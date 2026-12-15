@@ -416,13 +416,15 @@ struct GoneOfficer: Decodable {
     let how: String
     let amount: Double
     let per: Double
-    private enum K: String, CodingKey { case dep, how, a, p }
+    private enum K: String, CodingKey { case dep, how, a, per, p }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         dep = (try? c.decodeIfPresent(Double.self, forKey: .dep)) ?? 0
         how = (try? c.decodeIfPresent(String.self, forKey: .how)) ?? ""
         amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
-        per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
+        // the web app reads x.per, older rows carry p
+        let direct = try? c.decodeIfPresent(Double.self, forKey: .per)
+        per = (direct ?? (try? c.decodeIfPresent(Double.self, forKey: .p))) ?? 0
     }
 }
 
