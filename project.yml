@@ -34,6 +34,18 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
         SUPPORTS_MACCATALYST: "NO"
 
+  SufraTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SufraTests
+    dependencies:
+      - target: Sufra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sufra.mis.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+
   SufraUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -52,11 +64,24 @@ schemes:
     build:
       targets:
         Sufra: all
-        SufraUITests: [test]
+        SufraTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SufraTests
+    dependencies:
+      - target: Sufra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sufra.mis.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+
+  SufraUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       gatherCoverageData: false
       targets:
+        - SufraTests
         - SufraUITests
