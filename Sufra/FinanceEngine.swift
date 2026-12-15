@@ -100,7 +100,7 @@ enum FinanceEngine {
 
     static func cash(_ doc: BattalionData) -> Double {
         let paidBuys = doc.buys
-            .filter { $0.per == doc.per && !$0.cu }
+            .filter { $0.per == doc.per && $0.cu.isEmpty }
             .reduce(0.0) { $0 + $1.paid }
         let adv = doc.custodies
             .filter { $0.kind == "adv" && $0.per == doc.per }
@@ -166,7 +166,7 @@ enum FinanceEngine {
             }
         }
 
-        for b in doc.buys where b.per == per && !b.cu && b.paid > 0 {
+        for b in doc.buys where b.per == per && b.cu.isEmpty && b.paid > 0 {
             let who = b.who.isEmpty ? "" : " (" + b.who + ")"
             rows.append(LedgerRow(d: b.d, t: "مشتريات " + b.item + who, i: 0, o: b.paid, k: 2, at: b.at, sg: ""))
         }

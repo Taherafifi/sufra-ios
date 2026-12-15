@@ -138,7 +138,7 @@ struct Buy: Decodable {
     let d: String
     let k: String?
     let paid: Double
-    let cu: Bool
+    let cu: String
     let per: Double
     let at: Double?
     let who: String
@@ -157,7 +157,7 @@ struct Buy: Decodable {
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         k = try? c.decodeIfPresent(String.self, forKey: .k)
         paid = (try? c.decodeIfPresent(Double.self, forKey: .paid)) ?? 0
-        cu = (try? c.decodeIfPresent(Bool.self, forKey: .cu)) ?? false
+        cu = (try? c.decodeIfPresent(String.self, forKey: .cu)) ?? ""
         per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
         who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
@@ -286,7 +286,6 @@ struct Payment: Decodable {
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         receivedBy = (try? c.decodeIfPresent(String.self, forKey: .r)) ?? ""
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
-        gasShares = (try? c.decodeIfPresent([GasShare].self, forKey: .gasShares)) ?? []
     }
 }
 
@@ -305,7 +304,6 @@ struct Spend: Decodable {
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
-        gasShares = (try? c.decodeIfPresent([GasShare].self, forKey: .gasShares)) ?? []
     }
 }
 
@@ -326,7 +324,6 @@ struct ManualMove: Decodable {
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
-        gasShares = (try? c.decodeIfPresent([GasShare].self, forKey: .gasShares)) ?? []
     }
 }
 
@@ -411,7 +408,6 @@ struct Deposit: Decodable {
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? ""
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
-        gasShares = (try? c.decodeIfPresent([GasShare].self, forKey: .gasShares)) ?? []
     }
 }
 

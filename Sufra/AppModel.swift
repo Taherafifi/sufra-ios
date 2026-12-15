@@ -272,7 +272,6 @@ final class AppModel: ObservableObject {
                 error = "التوزيع مش مظبوط — الباقي \(Theme.number(abs(abs(dg) - allocated))) جنيه لازم يتوزّع"
                 return
             }
-            let short = dg < 0
             for (name, amount) in allocation where amount > 0.005 {
                 let who = name == "الميس" ? (member?.displayName ?? "مسؤول الميس") : name
                 rows.append((who: who, a: rd(amount)))
