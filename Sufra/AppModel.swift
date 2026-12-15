@@ -93,7 +93,7 @@ final class AppModel: ObservableObject {
     var lockoutMessage: String {
         guard let until = lockoutUntil else { return "" }
         let mins = max(1, Int(ceil(until.timeIntervalSinceNow / 60)))
-        return "وقفت المحاولة بعد \(Self.maxFailedAttempts) مرات كلمة سر غلط. جرّب تاني بعد \(mins) دقيقة."
+        return "وقفت المحاولة بعد \(Config.maxFailedAttempts) مرات كلمة سر غلط. جرّب تاني بعد \(mins) دقيقة."
     }
 
     private func registerFailure() {
