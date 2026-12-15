@@ -213,8 +213,11 @@ struct WasteItem: Decodable {
 }
 
 struct Meal: Decodable {
+    let id: String
     let ings: [Ingredient]
     let date: String
+    /// b = فطار, l = غداء, d = عشاء
+    let t: String
     let name: String
     let total: Double
     let sub: Bool
@@ -222,6 +225,9 @@ struct Meal: Decodable {
     let guest: Guest?
     let at: Double?
     let gasShares: [GasShare]
+    /// gas already taken off a cylinder for this meal, in piastres
+    let gasCents: Double?
+    let gasCylinder: String
 
     struct Guest: Decodable {
         let n: Double
@@ -250,10 +256,16 @@ struct Meal: Decodable {
         }
     }
 
-    private enum K: String, CodingKey { case ings, date, name, total, sub, eaters, g, at, gasShares }
+    private enum K: String, CodingKey {
+        case id, ings, date, t, name, total, sub, eaters, g, at, gasShares, gasCents, gasCylinder
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        t = (try? c.decodeIfPresent(String.self, forKey: .t)) ?? "l"
+        gasCents = try? c.decodeIfPresent(Double.self, forKey: .gasCents)
+        gasCylinder = (try? c.decodeIfPresent(String.self, forKey: .gasCylinder)) ?? ""
         ings = (try? c.decodeIfPresent([Ingredient].self, forKey: .ings)) ?? []
         date = (try? c.decodeIfPresent(String.self, forKey: .date)) ?? ""
         name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
@@ -268,16 +280,23 @@ struct Meal: Decodable {
 
 struct Ingredient: Decodable {
     let n: String
+    /// b = from stock, i = from issued goods
     let s: String
     let use: Double?
     let q: Double?
+    /// price per unit written on the meal
+    let p: Double
+    /// b == "c" means counted in pieces
+    let b: String
 
-    private enum K: String, CodingKey { case n, s, use, q }
+    private enum K: String, CodingKey { case n, s, use, q, p, b }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         n = (try? c.decodeIfPresent(String.self, forKey: .n)) ?? ""
         s = (try? c.decodeIfPresent(String.self, forKey: .s)) ?? ""
+        p = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
+        b = (try? c.decodeIfPresent(String.self, forKey: .b)) ?? ""
         use = try? c.decodeIfPresent(Double.self, forKey: .use)
         q = try? c.decodeIfPresent(Double.self, forKey: .q)
     }
