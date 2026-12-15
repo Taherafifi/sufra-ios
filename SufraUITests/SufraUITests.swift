@@ -28,6 +28,20 @@ final class SufraUITests: XCTestCase {
             attach("01-inventory", app.screenshot())
             print("SHOTS: inventory rendered")
 
+            let dayTab = app.tabBars.buttons.element(boundBy: 1)
+            if dayTab.waitForExistence(timeout: 20) {
+                dayTab.tap()
+                if app.staticTexts["day.net"].waitForExistence(timeout: 40) {
+                    attach("02-day", app.screenshot())
+                    print("SHOTS: day rendered")
+                } else {
+                    attach("02-day-missing", app.screenshot())
+                    print("SHOTS: day screen did not render")
+                }
+                app.tabBars.buttons.element(boundBy: 0).tap()
+                sleep(2)
+            }
+
             app.buttons["inventory.signout"].tap()
             sleep(3)
             attach("02-signin", app.screenshot())

@@ -1,0 +1,222 @@
+import Foundation
+
+/// One line of the cash ledger (دفتر الخزنة).
+struct LedgerRow {
+    var d: String
+    var t: String
+    var i: Double
+    var o: Double
+    var k: Int
+    var at: Double?
+    var sg: String
+    var bal: Double = 0
+}
+
+struct DayLines {
+    let rows: [LedgerRow]
+    let inn: Double
+    let out: Double
+    let net: Double
+}
+
+/// Port of the web app's cash side: ledgerRows(), cash() and dayLines() from
+/// index.html. Same inputs, same arithmetic, same rounding.
+enum FinanceEngine {
+
+    static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
+
+    static func officerName(_ doc: BattalionData, _ id: String) -> String {
+        doc.officers.first(where: { $0.id == id })?.name ?? ""
+    }
+
+    // MARK: officer deposits
+
+    static func required(_ doc: BattalionData, _ o: Officer) -> Double {
+        let raw: Double
+        if let req = o.req { raw = max(0, req) } else { raw = max(0, doc.fee) }
+        return raw > 0 ? rd(raw) : 0
+    }
+
+    static func depositOf(_ doc: BattalionData, _ o: Officer) -> Double {
+        if let dep = o.dep { return max(0, dep) }
+        return required(doc, o)
+    }
+
+    static func depositSum(_ doc: BattalionData, _ id: String, cashOnly: Bool, unfolded: Bool) -> Double {
+        let t = doc.deposits
+            .filter { $0.officer == id }
+            .filter { !cashOnly || $0.cash }
+            .filter { !unfolded || !$0.folded }
+            .reduce(0.0) { $0 + max(0, $1.amount) }
+        return rd(t)
+    }
+
+    static func depositFolded(_ doc: BattalionData, _ o: Officer) -> Double {
+        min(depositOf(doc, o), depositSum(doc, o.id, cashOnly: true, unfolded: true))
+    }
+
+    static func depositsCash(_ doc: BattalionData) -> Double {
+        doc.officers.reduce(0.0) { $0 + depositFolded(doc, $1) } + doc.gone.reduce(0.0) { $0 + $1.dep }
+    }
+
+    // MARK: meals
+
+    static func portions(_ m: Meal) -> Double {
+        Double(m.eaters.count) + (m.guest?.n ?? 0)
+    }
+
+    static func perHead(_ m: Meal) -> Double {
+        if m.sub { return 0 }
+        return m.total / max(1, portions(m))
+    }
+
+    static func guestCash(_ doc: BattalionData) -> Double {
+        doc.meals
+            .filter { $0.guest?.mode == "c" }
+            .reduce(0.0) { $0 + (($1.guest?.n ?? 0) * perHead($1)) }
+    }
+
+    // MARK: shortages
+
+    static func shortagePayments(_ doc: BattalionData) -> [(who: String, amount: Double, per: Double)] {
+        doc.shortages.flatMap { s in
+            s.pays.map { (who: s.from, amount: $0.amount, per: $0.per) }
+        }
+    }
+
+    static func shortageIn(_ doc: BattalionData) -> Double {
+        shortagePayments(doc).filter { $0.per == doc.per }.reduce(0.0) { $0 + $1.amount }
+    }
+
+    // MARK: cash
+
+    static func manualIn(_ doc: BattalionData) -> Double {
+        rd(doc.moves.filter { $0.dir == "in" }.reduce(0.0) { $0 + max(0, $1.amount) })
+    }
+
+    static func manualOut(_ doc: BattalionData) -> Double {
+        rd(doc.moves.filter { $0.dir == "out" }.reduce(0.0) { $0 + max(0, $1.amount) })
+    }
+
+    static func cash(_ doc: BattalionData) -> Double {
+        let paidBuys = doc.buys
+            .filter { $0.per == doc.per && !$0.cu }
+            .reduce(0.0) { $0 + $1.paid }
+        let adv = doc.custodies
+            .filter { $0.kind == "adv" && $0.per == doc.per }
+            .reduce(0.0) { $0 + $1.amount }
+        let ret = doc.custodies
+            .filter { $0.kind == "ret" && $0.per == doc.per }
+            .reduce(0.0) { $0 + $1.amount }
+        let spends = doc.spends.filter { $0.per == doc.per }.reduce(0.0) { $0 + $1.amount }
+        let pays = doc.pays.reduce(0.0) { $0 + $1.amount }
+
+        return doc.cash0
+            + guestCash(doc)
+            + depositsCash(doc)
+            + manualIn(doc)
+            - manualOut(doc)
+            + pays
+            - paidBuys
+            - adv
+            + ret
+            - spends
+            - doc.gas
+            - doc.misc
+            + shortageIn(doc)
+    }
+
+    // MARK: ledger
+
+    static func ledgerRows(_ doc: BattalionData, today: String) -> [LedgerRow] {
+        let per = doc.per
+        let dates = doc.meals.map { $0.date }.filter { !$0.isEmpty }.sorted()
+        let perFrom = !doc.perStart.isEmpty ? doc.perStart : (dates.first ?? today)
+
+        var rows: [LedgerRow] = []
+        rows.append(LedgerRow(d: perFrom, t: "رصيد افتتاحي (مرحّل)", i: doc.cash0, o: 0, k: -1, at: nil, sg: ""))
+
+        for p in doc.pays {
+            var t = "دفعة من " + officerName(doc, p.officer)
+            if !p.receivedBy.isEmpty && p.receivedBy != "الخزنة" {
+                t += " — استلمها " + p.receivedBy
+            }
+            rows.append(LedgerRow(d: p.d, t: t, i: p.amount, o: 0, k: 1, at: p.at, sg: ""))
+        }
+
+        for r in doc.deposits where r.cash && !r.folded && r.amount > 0 {
+            let label = r.kind == "top" ? "تكملة أساسي الميس: " : "أساسي الميس دخل الخزنة: "
+            rows.append(LedgerRow(d: r.d.isEmpty ? perFrom : r.d,
+                                  t: label + officerName(doc, r.officer),
+                                  i: max(0, r.amount), o: 0, k: 1, at: r.at, sg: ""))
+        }
+
+        for m in doc.meals where m.guest?.mode == "c" {
+            let g = m.guest
+            let who = (g?.who ?? "").isEmpty ? " (\(FinanceEngine.rd(g?.n ?? 0)))" : ": " + (g?.who ?? "")
+            rows.append(LedgerRow(d: m.date, t: "كاش ضيف" + who + " — " + m.name,
+                                  i: (g?.n ?? 0) * perHead(m), o: 0, k: 1, at: m.at, sg: ""))
+        }
+
+        for x in doc.custodies where x.per == per && (x.kind == "adv" || x.kind == "ret") {
+            if x.kind == "adv" {
+                rows.append(LedgerRow(d: x.d, t: "عهدة لـ " + x.who, i: 0, o: x.amount, k: 2, at: x.at, sg: x.sg))
+            } else {
+                rows.append(LedgerRow(d: x.d, t: "رجوع عهدة من " + x.who, i: x.amount, o: 0, k: 1, at: x.at, sg: x.sg))
+            }
+        }
+
+        for b in doc.buys where b.per == per && !b.cu && b.paid > 0 {
+            let who = b.who.isEmpty ? "" : " (" + b.who + ")"
+            rows.append(LedgerRow(d: b.d, t: "مشتريات " + b.item + who, i: 0, o: b.paid, k: 2, at: b.at, sg: ""))
+        }
+
+        for s in doc.spends where s.per == per {
+            rows.append(LedgerRow(d: s.d, t: "سداد لـ " + s.who, i: 0, o: s.amount, k: 2, at: s.at, sg: ""))
+        }
+
+        for c in shortagePayments(doc) where c.per == per {
+            rows.append(LedgerRow(d: "", t: "تحصيل عجز استلام من " + c.who, i: c.amount, o: 0, k: 1, at: nil, sg: ""))
+        }
+
+        for x in doc.moves where x.per == per {
+            if x.dir == "in" {
+                rows.append(LedgerRow(d: x.d, t: "دخل يدوي — " + x.why, i: x.amount, o: 0, k: 1, at: x.at, sg: ""))
+            } else {
+                rows.append(LedgerRow(d: x.d, t: "خرج يدوي — " + x.why, i: 0, o: x.amount, k: 2, at: x.at, sg: ""))
+            }
+        }
+
+        if doc.gas != 0 {
+            rows.append(LedgerRow(d: perFrom, t: "غاز (يدوي)", i: 0, o: doc.gas, k: 3, at: nil, sg: ""))
+        }
+        if doc.misc != 0 {
+            rows.append(LedgerRow(d: perFrom, t: "نثريات يدوية", i: 0, o: doc.misc, k: 3, at: nil, sg: ""))
+        }
+
+        let first = rows.removeFirst()
+        rows.sort { a, b in
+            let da = a.d.isEmpty ? "9999" : a.d
+            let db = b.d.isEmpty ? "9999" : b.d
+            if da == db { return a.k < b.k }
+            return da < db
+        }
+        rows.insert(first, at: 0)
+
+        var bal = 0.0
+        for idx in rows.indices {
+            bal += rows[idx].i - rows[idx].o
+            rows[idx].bal = bal
+        }
+        return rows
+    }
+
+    static func dayLines(_ doc: BattalionData, today: String, day: String, noSigned: Bool = false) -> DayLines {
+        let rows = ledgerRows(doc, today: today).filter { r in
+            r.k >= 0 && r.d == day && !(noSigned && r.sg == day)
+        }
+        let inn = rd(rows.reduce(0.0) { $0 + $1.i })
+        let out = rd(rows.reduce(0.0) { $0 + $1.o })
+        return DayLines(rows: rows, inn: inn, out: out, net: rd(inn - out))
+    }
+}

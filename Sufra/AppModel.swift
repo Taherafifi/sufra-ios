@@ -25,6 +25,9 @@ final class AppModel: ObservableObject {
 
     @Published var member: Member?
     @Published var stock = StockResult(lines: [], totalValue: 0)
+    @Published var doc = BattalionData()
+    @Published var today = ""
+
     @Published var version = 0
     @Published var lastLoaded: Date?
 
@@ -139,11 +142,28 @@ final class AppModel: ObservableObject {
             let payloads = (try? JSONDecoder().decode([BattalionPayload].self, from: payloadData)) ?? []
             let payload = payloads.first
             version = payload?.version ?? 0
-            stock = StockEngine.compute(payload?.data ?? BattalionData())
+            doc = payload?.data ?? BattalionData()
+            stock = StockEngine.compute(doc)
+            today = Self.dayString(Date())
             lastLoaded = Date()
         } catch {
             self.error = (error as? ApiError)?.message ?? error.localizedDescription
         }
+    }
+
+    // MARK: cash side
+
+    var drawerCash: Double { FinanceEngine.cash(doc) }
+
+    var todayLines: DayLines {
+        FinanceEngine.dayLines(doc, today: today, day: today)
+    }
+
+    private static func dayString(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: date)
     }
 
     // MARK: plumbing

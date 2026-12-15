@@ -11,7 +11,12 @@ struct RootView: View {
                     ProgressView().tint(Theme.terra)
                 }
             } else if model.session != nil {
-                NavigationStack { InventoryView() }
+                TabView {
+                    NavigationStack { InventoryView() }
+                        .tabItem { Label("المخزون", systemImage: "shippingbox") }
+                    NavigationStack { DailyCloseView() }
+                        .tabItem { Label("اليومية", systemImage: "banknote") }
+                }
             } else {
                 SignInView()
             }
