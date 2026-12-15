@@ -1,0 +1,170 @@
+import Foundation
+
+/// One line of the inventory screen.
+struct StockLine: Identifiable {
+    let id = UUID()
+    let name: String
+    let unit: String
+    let qty: Double
+    let ratio: Double
+    let unitCost: Double
+
+    var value: Double { max(0, qty) * unitCost }
+    var pieces: Double? { ratio > 0 ? qty * ratio : nil }
+    var isNegative: Bool { qty < 0.005 }
+}
+
+struct StockResult {
+    let lines: [StockLine]
+    let totalValue: Double
+}
+
+/// Straight port of the web app's stock() (index.html): opening stock plus
+/// purchases, minus usage from logged meals and waste, plus manual counts,
+/// valued with the same oldest-first (FIFO) lot logic.
+enum StockEngine {
+
+    private struct Lot {
+        var d: String
+        var i: Int
+        var q: Double
+        var c: Double
+    }
+
+    static func compute(_ data: BattalionData) -> StockResult {
+        var qty: [String: Double] = [:]
+        var unit: [String: String] = [:]
+        var ppu: [String: Double] = [:]
+        var ratio: [String: Double] = [:]
+        var lots: [String: [Lot]] = [:]
+        var order: [String] = []
+        var ix = 0
+
+        func ensure(_ name: String, _ u: String) {
+            if qty[name] == nil {
+                qty[name] = 0
+                unit[name] = u
+                ppu[name] = 0
+                ratio[name] = 0
+                order.append(name)
+            }
+        }
+
+        for o in data.opening where !o.n.isEmpty {
+            ensure(o.n, o.u)
+            qty[o.n, default: 0] += o.q
+            ppu[o.n] = o.uv
+            lots[o.n, default: []].append(Lot(d: o.d, i: ix, q: o.q, c: o.uv))
+            ix += 1
+        }
+
+        for b in data.buys where !b.item.isEmpty {
+            if b.k == "m" || b.k == "gas" { continue }
+            ensure(b.item, b.unit)
+            let target = unit[b.item] ?? b.unit
+            let q = Units.convert(b.qty, from: b.unit, to: target)
+            qty[b.item, default: 0] += q
+            if q != 0 { ppu[b.item] = b.total / q }
+            if let cnt = b.cnt, cnt > 0, q != 0 { ratio[b.item] = cnt / q }
+            lots[b.item, default: []].append(Lot(d: b.d, i: ix, q: q, c: q != 0 ? b.total / q : 0))
+            ix += 1
+        }
+
+        var used = data.used
+        for m in data.meals {
+            for ing in m.ings where ing.s != "i" {
+                used[ing.n, default: 0] += (ing.use ?? ing.q ?? 0)
+            }
+        }
+        for w in data.waste where w.src == "b" {
+            used[w.item, default: 0] += w.qty
+        }
+
+        for k in order {
+            qty[k] = (qty[k] ?? 0) - (used[k] ?? 0) + (data.adj[k] ?? 0)
+        }
+
+        for k in order {
+            let sorted = (lots[k] ?? []).sorted { a, b in
+                if a.d == b.d { return a.i < b.i }
+                return a.d < b.d
+            }
+            let bought = sorted.reduce(0.0) { $0 + $1.q }
+            let last = ppu[k] ?? 0
+            var cons = bought - (qty[k] ?? 0)
+            var remaining: [Lot] = []
+            for var x in sorted {
+                var q = x.q
+                if cons > 0 {
+                    let t = min(q, cons)
+                    q -= t
+                    cons -= t
+                }
+                if q > 1e-9 {
+                    x.q = q
+                    remaining.append(x)
+                }
+            }
+            if cons < -1e-9 {
+                remaining.append(Lot(d: "", i: ix, q: -cons, c: last))
+                ix += 1
+            }
+            let val = remaining.reduce(0.0) { $0 + $1.q * $1.c }
+            if (qty[k] ?? 0) > 1e-9 && val > 0 {
+                ppu[k] = val / (qty[k] ?? 1)
+            }
+        }
+
+        var lines: [StockLine] = []
+        var total = 0.0
+        for k in order {
+            let line = StockLine(
+                name: k,
+                unit: unit[k] ?? "",
+                qty: qty[k] ?? 0,
+                ratio: ratio[k] ?? 0,
+                unitCost: ppu[k] ?? 0
+            )
+            total += line.value
+            lines.append(line)
+        }
+        return StockResult(lines: lines, totalValue: total)
+    }
+}
+
+/// Unit handling, same table as the web app.
+enum Units {
+    static func normalized(_ s: String) -> String {
+        var t = String(String.UnicodeScalarView(
+            s.unicodeScalars.filter { scalar in
+                let v = scalar.value
+                let isDiacritic = (0x064B...0x0652).contains(v) || v == 0x0640
+                return !isDiacritic
+            }
+        ))
+        t = t.replacingOccurrences(of: "أ", with: "ا")
+        t = t.replacingOccurrences(of: "إ", with: "ا")
+        t = t.replacingOccurrences(of: "آ", with: "ا")
+        t = t.replacingOccurrences(of: "ة", with: "ه")
+        t = t.replacingOccurrences(of: "ى", with: "ي")
+        return t.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func info(_ u: String) -> (String, Double)? {
+        switch normalized(u) {
+        case "كيلو", "كجم", "كيلوجرام": return ("w", 1)
+        case "جرام", "جم", "غرام": return ("w", 0.001)
+        case "طن": return ("w", 1000)
+        case "لتر": return ("v", 1)
+        case "مل", "مللي": return ("v", 0.001)
+        case "قطعه", "قطع", "حبه": return ("c", 1)
+        case "دسته", "دزينه": return ("c", 12)
+        default: return nil
+        }
+    }
+
+    static func convert(_ q: Double, from: String, to: String) -> Double {
+        guard let a = info(from), let b = info(to), a.0 == b.0 else { return q }
+        return q * a.1 / b.1
+    }
+}

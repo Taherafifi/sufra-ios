@@ -1,0 +1,96 @@
+name: ios
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          echo "--- simulators ---"
+          xcrun simctl list devices available | sed -n '1,40p'
+
+      - name: Generate Xcode project
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+          xcodegen generate
+
+      - name: Build unsigned device app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Sufra.xcodeproj \
+            -scheme Sufra \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build.log 2>&1 || { echo "BUILD FAILED"; grep -E "error:|warning: " build.log | head -60; tail -n 40 build.log; exit 1; }
+          grep -E "BUILD SUCCEEDED|error:" build.log | head -20
+
+      - name: Package unsigned ipa
+        run: |
+          rm -rf Payload Sufra-unsigned.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Sufra.app Payload/
+          zip -qry Sufra-unsigned.ipa Payload
+          echo "--- contents ---"
+          unzip -l Sufra-unsigned.ipa | sed -n '1,20p'
+          echo "--- binary ---"
+          file Payload/Sufra.app/Sufra
+          echo "--- plist ---"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/Sufra.app/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/Sufra.app/Info.plist
+          ls -l Sufra-unsigned.ipa
+          shasum -a 256 Sufra-unsigned.ipa
+
+      - name: UI test with screenshots
+        continue-on-error: true
+        env:
+          SUFRA_TEST_EMAIL: ${{ secrets.SUFRA_TEST_EMAIL }}
+          SUFRA_TEST_PASSWORD: ${{ secrets.SUFRA_TEST_PASSWORD }}
+        run: |
+          set -o pipefail
+          rm -rf Test.xcresult
+          xcodebuild test \
+            -project Sufra.xcodeproj \
+            -scheme Sufra \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -resultBundlePath Test.xcresult \
+            TEST_RUNNER_SUFRA_TEST_EMAIL="$SUFRA_TEST_EMAIL" \
+            TEST_RUNNER_SUFRA_TEST_PASSWORD="$SUFRA_TEST_PASSWORD" \
+            > test.log 2>&1 || true
+          grep -E "Test Case|UITEST|error:|TEST (SUCCEEDED|FAILED)" test.log | head -80
+          tail -n 30 test.log
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          mkdir -p shots
+          xcrun xcresulttool export attachments --path Test.xcresult --output-path shots || true
+          echo "--- exported ---"
+          find shots -type f | head -40
+          ls -l shots || true
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sufra-ios
+          if-no-files-found: warn
+          path: |
+            Sufra-unsigned.ipa
+            shots
+            test.log
+            build.log

@@ -1,0 +1,62 @@
+name: Sufra
+options:
+  bundleIdPrefix: com.sufra
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: ""
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGNING_ALLOWED: "NO"
+
+targets:
+  Sufra:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sufra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sufra.mis
+        PRODUCT_NAME: Sufra
+        INFOPLIST_FILE: SufraInfo.plist
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+        SUPPORTS_MACCATALYST: "NO"
+
+  SufraUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SufraUITests
+    dependencies:
+      - target: Sufra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sufra.mis.uitests
+        TEST_TARGET_NAME: Sufra
+        GENERATE_INFOPLIST_FILE: "YES"
+
+schemes:
+  Sufra:
+    build:
+      targets:
+        Sufra: all
+        SufraUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - SufraUITests
