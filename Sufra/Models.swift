@@ -130,6 +130,7 @@ struct OpeningItem: Decodable {
 }
 
 struct Buy: Decodable {
+    let id: String
     let item: String
     let unit: String
     let qty: Double
@@ -142,13 +143,17 @@ struct Buy: Decodable {
     let per: Double
     let at: Double?
     let who: String
+    let by: String
+    /// ids of the receipt photos kept on this device
+    let ph: [String]
 
     private enum K: String, CodingKey {
-        case item, unit, qty, total, cnt, d, k, paid, cu, p, at, who
+        case id, item, unit, qty, total, cnt, d, k, paid, cu, p, at, who, by, ph
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         item = (try? c.decodeIfPresent(String.self, forKey: .item)) ?? ""
         unit = (try? c.decodeIfPresent(String.self, forKey: .unit)) ?? ""
         qty = (try? c.decodeIfPresent(Double.self, forKey: .qty)) ?? 0
@@ -161,6 +166,28 @@ struct Buy: Decodable {
         per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
         who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
+        by = (try? c.decodeIfPresent(String.self, forKey: .by)) ?? ""
+        ph = (try? c.decodeIfPresent([String].self, forKey: .ph)) ?? []
+    }
+
+    init(id: String, item: String, unit: String, qty: Double, total: Double, cnt: Double?,
+         d: String, k: String?, paid: Double, cu: String, per: Double, at: Double?,
+         who: String, by: String, ph: [String]) {
+        self.id = id
+        self.item = item
+        self.unit = unit
+        self.qty = qty
+        self.total = total
+        self.cnt = cnt
+        self.d = d
+        self.k = k
+        self.paid = paid
+        self.cu = cu
+        self.per = per
+        self.at = at
+        self.who = who
+        self.by = by
+        self.ph = ph
     }
 }
 

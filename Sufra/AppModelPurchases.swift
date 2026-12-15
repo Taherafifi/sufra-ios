@@ -1,0 +1,140 @@
+import Foundation
+
+/// What the purchases form collects. Strings stay strings until the save, the
+/// same way the web form reads its inputs.
+struct BuyDraft {
+    var d: String = ""
+    var item: String = ""
+    var unit: String = ""
+    var qty: String = ""
+    var pieces: String = ""
+    var total: String = ""
+    /// c = paid in full, d = credit, p = part paid
+    var mode: String = "c"
+    var paidPart: String = ""
+    var who: String = ""
+    /// empty means the drawer paid, otherwise a custody holder's name
+    var custody: String = ""
+    /// f = food, m = نثريات, mm = نثريات على الوجبة, gas = أنبوبة
+    var kind: String = "f"
+    var photos: [String] = []
+
+    var paid: Double {
+        let t = num(total)
+        switch mode {
+        case "c": return t
+        case "d": return 0
+        default: return min(t, num(paidPart))
+        }
+    }
+
+    func num(_ s: String) -> Double {
+        let t = s.trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: "\u{066B}", with: ".")
+            .replacingOccurrences(of: "\u{066C}", with: "")
+            .replacingOccurrences(of: ",", with: "")
+        return Double(t) ?? 0
+    }
+}
+
+extension AppModel {
+
+    /// Port of the web app's addBuy(): same checks, same row written into buys[].
+    /// Returns true when the row was written.
+    func saveBuy(_ draft: BuyDraft) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+
+        let item = draft.item.trimmingCharacters(in: .whitespaces)
+        let qty = draft.num(draft.qty)
+        let total = draft.num(draft.total)
+        let who = draft.who.trimmingCharacters(in: .whitespaces)
+        let day = draft.d.isEmpty ? today : draft.d
+
+        if item.isEmpty { error = "اكتب الصنف"; return false }
+        if qty <= 0 { error = "اكتب الكمية"; return false }
+        if total <= 0 { error = "اكتب إجمالي السعر"; return false }
+
+        let paid = draft.paid
+        if draft.mode == "p" && !(paid > 0 && paid < total) {
+            error = "اكتب المبلغ المدفوع (أقل من الإجمالي)"
+            return false
+        }
+        if paid < total && who.isEmpty {
+            error = "اختار المورد (آجل) أو اكتب اسمه"
+            return false
+        }
+        if draft.kind == "gas" && qty != 1 {
+            error = "سجّل الأنبوبة في حركة مشتريات لوحدها: كمية ١ وبسعرها"
+            return false
+        }
+
+        let id = "b" + String(UUID().uuidString.prefix(8))
+        var row: [String: Any] = [
+            "id": id,
+            "item": item,
+            "unit": draft.unit.trimmingCharacters(in: .whitespaces).isEmpty
+                ? "وحدة" : draft.unit.trimmingCharacters(in: .whitespaces),
+            "qty": qty,
+            "total": total,
+            "d": day,
+            "k": draft.kind,
+            "paid": (paid * 100).rounded() / 100,
+            "cu": draft.mode == "d" ? "" : draft.custody,
+            "p": doc.per,
+            "at": Date().timeIntervalSince1970 * 1000,
+            "who": who,
+            "by": member?.displayName ?? "",
+            "ph": draft.photos
+        ]
+        let pieces = draft.num(draft.pieces)
+        row["cnt"] = pieces > 0 ? pieces : NSNull()
+
+        var docJSON = rawDoc
+        var buys = docJSON["buys"] as? [[String: Any]] ?? []
+        buys.append(row)
+        docJSON["buys"] = buys
+
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// Removes a purchase. Gas rows are blocked the same way the web app blocks
+    /// them, because the cylinder cost is tied to a distribution.
+    func deleteBuy(_ buy: Buy) async {
+        if buy.k == "gas" {
+            error = "حركة أنبوبة الغاز مرتبطة بتوزيع التكلفة. التصحيح يحتاج مراجعة."
+            return
+        }
+        guard session != nil, !battalionID.isEmpty else { return }
+        error = nil
+        var docJSON = rawDoc
+        var buys = docJSON["buys"] as? [[String: Any]] ?? []
+        buys.removeAll { ($0["id"] as? String) == buy.id }
+        docJSON["buys"] = buys
+        await push(docJSON, expectedVersion: version)
+        if error == nil {
+            for id in buy.ph { PhotoStore.delete(id) }
+        }
+    }
+
+    /// Attaches receipt photos to a purchase, up to three like the web app.
+    func attachPhotos(_ ids: [String], to buyID: String) async {
+        guard !ids.isEmpty else { return }
+        guard session != nil, !battalionID.isEmpty else { return }
+        var docJSON = rawDoc
+        var buys = docJSON["buys"] as? [[String: Any]] ?? []
+        guard let idx = buys.firstIndex(where: { ($0["id"] as? String) == buyID }) else { return }
+        var ph = buys[idx]["ph"] as? [String] ?? []
+        let room = max(0, 3 - ph.count)
+        ph.append(contentsOf: ids.prefix(room))
+        buys[idx]["ph"] = ph
+        docJSON["buys"] = buys
+        await push(docJSON, expectedVersion: version)
+    }
+
+    var buyDays: [BuyDay] { PurchasesEngine.dayGroups(doc) }
+    var priceHistory: [PriceRow] { PurchasesEngine.priceHistory(doc) }
+    var suppliers: [String] { PurchasesEngine.suppliers(doc) }
+    var custodyNames: [String] { PurchasesEngine.custodyNames(doc) }
+}

@@ -32,7 +32,7 @@ final class AppModel: ObservableObject {
     @Published var closing = false
     /// the document exactly as it came from the server, so a write keeps every
     /// field even the ones this app does not read yet
-    private var rawDoc: [String: Any] = [:]
+    var rawDoc: [String: Any] = [:]
 
     @Published var version = 0
     @Published var lastLoaded: Date?
@@ -356,7 +356,7 @@ final class AppModel: ObservableObject {
         await push(docJSON, expectedVersion: version)
     }
 
-    private func push(_ docJSON: [String: Any], expectedVersion: Int) async {
+    func push(_ docJSON: [String: Any], expectedVersion: Int) async {
         guard let s = session else { return }
         let body: [String: Any] = [
             "data": docJSON,

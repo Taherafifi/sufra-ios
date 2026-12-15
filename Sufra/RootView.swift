@@ -16,6 +16,8 @@ struct RootView: View {
                         .tabItem { Label("المخزون", systemImage: "shippingbox") }
                     NavigationStack { DailyCloseView() }
                         .tabItem { Label("اليومية", systemImage: "banknote") }
+                    NavigationStack { PurchasesView() }
+                        .tabItem { Label("المشتريات", systemImage: "cart") }
                 }
             } else {
                 SignInView()
