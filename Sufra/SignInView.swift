@@ -138,13 +138,20 @@ struct SignInView: View {
                     captchaError = nil
                 },
                 onError: { message in
-                    captchaError = message
+                    // Never show a raw code to the user.
+                    captchaError = "التحقق لسه ما خلصش. اضغط المربع فوق، ولو ما ظهرش استنى ثانية."
                 },
                 onStatus: { status in
                     captchaStatus = status
                 }
             )
             .frame(height: 84)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(Theme.hairline, lineWidth: 1)
+            )
             Text(captchaToken != nil ? "تم التحقق ✓" : (captchaError ?? "تأكيد إنك مش روبوت"))
                 .font(.system(size: 11))
                 .foregroundColor(captchaToken != nil ? Theme.green : Theme.muted)
