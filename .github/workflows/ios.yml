@@ -58,10 +58,14 @@ jobs:
       - name: UI test with screenshots
         continue-on-error: true
         env:
+          SUFRA_TEST_EMAIL: ${{ secrets.SUFRA_TEST_EMAIL }}
+          SUFRA_TEST_PASSWORD: ${{ secrets.SUFRA_TEST_PASSWORD }}
           SUFRA_REFRESH_TOKEN: ${{ secrets.SUFRA_REFRESH_TOKEN }}
         run: |
           set -o pipefail
           rm -rf Test.xcresult
+          TEST_RUNNER_SUFRA_TEST_EMAIL="$SUFRA_TEST_EMAIL" \
+          TEST_RUNNER_SUFRA_TEST_PASSWORD="$SUFRA_TEST_PASSWORD" \
           TEST_RUNNER_SUFRA_REFRESH_TOKEN="$SUFRA_REFRESH_TOKEN" \
           xcodebuild test \
             -project Sufra.xcodeproj \
