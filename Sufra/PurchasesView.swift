@@ -279,9 +279,10 @@ struct BuyFormView: View {
                         .keyboardType(.decimalPad)
                         .environment(\.layoutDirection, .leftToRight)
                         .accessibilityIdentifier("buy.totalField")
-                    if let hint = priceHint {
-                        Text(hint).font(.system(size: 11)).foregroundColor(Theme.muted)
-                    }
+                    Text(priceHint)
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .accessibilityIdentifier("buy.priceHint")
                 } header: {
                     Text("الأصناف").font(.system(size: 12, weight: .semibold))
                 }
