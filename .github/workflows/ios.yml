@@ -81,6 +81,17 @@ jobs:
           find shots -type f | head -40
           ls -l shots || true
 
+      - name: Fail if any test failed
+        if: always()
+        run: |
+          if grep -q "TEST FAILED" test.log; then
+            echo "tests failed"
+            grep -E "error:|failed" test.log | head -40
+            exit 1
+          fi
+          grep -q "TEST SUCCEEDED" test.log || { echo "no test result found"; exit 1; }
+          echo "tests passed"
+
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v4

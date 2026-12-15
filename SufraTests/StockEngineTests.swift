@@ -28,13 +28,13 @@ final class StockEngineTests: XCTestCase {
     }
     """
 
-    private func run() throws -> StockResult {
+    private func computeStock() throws -> StockResult {
         let data = try JSONDecoder().decode(BattalionData.self, from: Data(fixture.utf8))
         return StockEngine.compute(data)
     }
 
     func testMatchesWebAppNumbers() throws {
-        let result = try run()
+        let result = try computeStock()
         let byName = Dictionary(uniqueKeysWithValues: result.lines.map { ($0.name, $0) })
 
         // Expenses and gas never enter inventory.
@@ -71,7 +71,7 @@ final class StockEngineTests: XCTestCase {
     func testIngredientMarkedAsIssuedIsNotCountedTwice() throws {
         // The أرز ingredient in the fixture is marked s = "i" (issued stock), so the
         // 99 in it must not be subtracted from inventory.
-        let result = try run()
+        let result = try computeStock()
         let rice = try XCTUnwrap(result.lines.first { $0.name == "أرز" })
         XCTAssertEqual(rice.qty, 32, accuracy: 0.001)
     }
