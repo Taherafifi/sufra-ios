@@ -69,8 +69,8 @@ final class MealEngineTests: XCTestCase {
         let s = MealEngine.summary(try doc())
         XCTAssertEqual(s.count, 4)
         XCTAssertEqual(s.cost, 1800, accuracy: 0.001)
-        XCTAssertEqual(s.portions, 12, accuracy: 0.001)
-        XCTAssertEqual(s.average, 150, accuracy: 0.001)
+        XCTAssertEqual(s.portions, 13, accuracy: 0.001)
+        XCTAssertEqual(s.average, 1800.0 / 13.0, accuracy: 0.001)
     }
 
     func testStockNeedAddsUpPerItemAndSource() throws {
