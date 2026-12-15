@@ -22,6 +22,7 @@ final class AppModel: ObservableObject {
     @Published var booted = false
     @Published var loading = false
     @Published var error: String?
+    @Published var lockoutUntil: Date?
 
     @Published var member: Member?
     @Published var stock = StockResult(lines: [], totalValue: 0)
@@ -36,6 +37,12 @@ final class AppModel: ObservableObject {
     // MARK: boot
 
     func restore() async {
+        loadLockout()
+        #if DEBUG
+        let env = ProcessInfo.processInfo.environment
+        if env["SUFRA_RESET_SESSION"] == "1" { Keychain.clear() }
+        if env["SUFRA_RESET_LOCKOUT"] == "1" { clearFailures() }
+        #endif
         if let data = Keychain.load(),
            let saved = try? JSONDecoder().decode(Session.self, from: data) {
             session = saved
@@ -58,7 +65,57 @@ final class AppModel: ObservableObject {
 
     // MARK: auth
 
+    // MARK: wrong-password lockout
+
+    private static let attemptsKey = "sufra.failedAttempts"
+    private static let lockoutKey = "sufra.lockoutUntil"
+
+    private var failedAttempts: Int {
+        get { UserDefaults.standard.integer(forKey: Self.attemptsKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.attemptsKey) }
+    }
+
+    private func loadLockout() {
+        let until = UserDefaults.standard.double(forKey: Self.lockoutKey)
+        lockoutUntil = until > 0 ? Date(timeIntervalSince1970: until) : nil
+        if let until = lockoutUntil, until <= Date() {
+            lockoutUntil = nil
+            UserDefaults.standard.removeObject(forKey: Self.lockoutKey)
+            failedAttempts = 0
+        }
+    }
+
+    var isLockedOut: Bool {
+        if let until = lockoutUntil { return until > Date() }
+        return false
+    }
+
+    var lockoutMessage: String {
+        guard let until = lockoutUntil else { return "" }
+        let mins = max(1, Int(ceil(until.timeIntervalSinceNow / 60)))
+        return "وقفت المحاولة بعد \(Self.maxFailedAttempts) مرات كلمة سر غلط. جرّب تاني بعد \(mins) دقيقة."
+    }
+
+    private func registerFailure() {
+        failedAttempts += 1
+        if failedAttempts >= Config.maxFailedAttempts {
+            let until = Date().addingTimeInterval(Double(Config.lockoutMinutes) * 60)
+            lockoutUntil = until
+            UserDefaults.standard.set(until.timeIntervalSince1970, forKey: Self.lockoutKey)
+        }
+    }
+
+    private func clearFailures() {
+        failedAttempts = 0
+        lockoutUntil = nil
+        UserDefaults.standard.removeObject(forKey: Self.lockoutKey)
+    }
+
     func signIn(email: String, password: String, captcha: String?) async {
+        if isLockedOut {
+            error = lockoutMessage
+            return
+        }
         loading = true
         error = nil
         defer { loading = false }
@@ -78,14 +135,22 @@ final class AppModel: ObservableObject {
             let s = try parseSession(data, fallbackEmail: email)
             session = s
             persist(s)
+            clearFailures()
             await loadInventory()
         } catch {
-            self.error = (error as? ApiError)?.message ?? error.localizedDescription
+            let message = (error as? ApiError)?.message ?? error.localizedDescription
+            if message.contains("الإيميل أو كلمة السر غلط") {
+                registerFailure()
+                self.error = isLockedOut ? lockoutMessage : message
+            } else {
+                self.error = message
+            }
         }
     }
 
     func signOut() {
         Keychain.clear()
+        clearFailures()
         session = nil
         member = nil
         stock = StockResult(lines: [], totalValue: 0)

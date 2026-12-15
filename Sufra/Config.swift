@@ -9,7 +9,11 @@ enum Config {
     /// Page origin the Turnstile widget must be rendered from: the web app's own
     /// origin is on the sitekey's allowlist. See CaptchaView.
     static let captchaOrigin = URL(string: "https://sufra-mis.pages.dev/")!
-    /// The Supabase project has CAPTCHA protection on for password sign-in, so the
-    /// app has to produce a Turnstile token. Flip to false if that toggle is turned off.
-    static let captchaRequired = true
+    /// CAPTCHA protection is off on the project (Supabase has one project-wide
+    /// toggle, it cannot be scoped to sign-up only). Sign-in is fully native.
+    static let captchaRequired = false
+    /// Wrong-password lockout, done in the app because Supabase has no per-account
+    /// lockout setting.
+    static let maxFailedAttempts = 5
+    static let lockoutMinutes = 15
 }

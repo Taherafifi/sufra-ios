@@ -5,10 +5,6 @@ struct SignInView: View {
 
     @State private var email = ""
     @State private var password = ""
-    @State private var captchaToken: String?
-    @State private var captchaError: String?
-    @State private var captchaReload = 0
-    @State private var captchaStatus = "start"
     @FocusState private var focused: Field?
 
     private enum Field { case email, password }
@@ -20,7 +16,13 @@ struct SignInView: View {
                 VStack(spacing: 16) {
                     header
                     fields
-                    if let err = model.error {
+                    if model.isLockedOut {
+                        Text(model.lockoutMessage)
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("signin.lockout")
+                    } else if let err = model.error {
                         Text(err)
                             .font(.system(size: 13))
                             .foregroundColor(Theme.red)
@@ -28,7 +30,6 @@ struct SignInView: View {
                             .accessibilityIdentifier("signin.error")
                     }
                     submit
-                    if Config.captchaRequired { captcha }
                     footer
                 }
                 .padding(.horizontal, 22)
@@ -37,13 +38,7 @@ struct SignInView: View {
             }
         }
         .accessibilityIdentifier("signin.root")
-        .onChange(of: model.error) { value in
-            if value != nil {
-                // Turnstile tokens are single use: get a fresh one for the next try.
-                captchaToken = nil
-                captchaReload += 1
-            }
-        }
+
     }
 
     private var header: some View {
@@ -121,7 +116,7 @@ struct SignInView: View {
             .foregroundColor(.white)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
-        .disabled(!canSend || model.loading)
+        .disabled(!canSend || model.loading || model.isLockedOut)
         .accessibilityIdentifier("signin.submit")
     }
 
@@ -129,36 +124,6 @@ struct SignInView: View {
         !email.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty
     }
 
-    private var captcha: some View {
-        VStack(spacing: 4) {
-            CaptchaView(
-                reloadToken: captchaReload,
-                onToken: { token in
-                    captchaToken = token
-                    captchaError = nil
-                },
-                onError: { message in
-                    // Never show a raw code to the user.
-                    captchaError = "التحقق لسه ما خلصش. اضغط المربع فوق، ولو ما ظهرش استنى ثانية."
-                },
-                onStatus: { status in
-                    captchaStatus = status
-                }
-            )
-            .frame(height: 84)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Theme.hairline, lineWidth: 1)
-            )
-            Text(captchaToken != nil ? "تم التحقق ✓" : (captchaError ?? "تأكيد إنك مش روبوت"))
-                .font(.system(size: 11))
-                .foregroundColor(captchaToken != nil ? Theme.green : Theme.muted)
-                .accessibilityIdentifier("signin.captcha.status")
-        }
-        .padding(.top, 4)
-    }
 
     private var footer: some View {
         Text("نفس حساب سفرة اللي بتستخدمه على الويب")
@@ -169,11 +134,7 @@ struct SignInView: View {
 
     private func send() {
         focused = nil
-        if Config.captchaRequired && captchaToken == nil {
-            captchaError = "استنى ثانية لحد ما التحقق يخلص وجرّب تاني."
-            return
-        }
         let mail = email.trimmingCharacters(in: .whitespaces)
-        Task { await model.signIn(email: mail, password: password, captcha: captchaToken) }
+        Task { await model.signIn(email: mail, password: password, captcha: nil) }
     }
 }

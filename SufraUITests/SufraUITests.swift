@@ -13,48 +13,92 @@ final class SufraUITests: XCTestCase {
         add(attachment)
     }
 
-    func testScreens() throws {
-        let env = ProcessInfo.processInfo.environment
-        let refreshToken = env["SUFRA_REFRESH_TOKEN"] ?? ""
-
+    private func freshApp() -> XCUIApplication {
         let app = XCUIApplication()
-        if !refreshToken.isEmpty {
-            app.launchEnvironment["SUFRA_REFRESH_TOKEN"] = refreshToken
-        }
-        app.launch()
+        app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
+        app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
+        return app
+    }
 
-        let total = app.staticTexts["inventory.total"]
-        if !refreshToken.isEmpty && total.waitForExistence(timeout: 150) {
-            attach("01-inventory", app.screenshot())
-            print("SHOTS: inventory rendered")
-
-            let dayTab = app.tabBars.buttons.element(boundBy: 1)
-            if dayTab.waitForExistence(timeout: 20) {
-                dayTab.tap()
-                if app.staticTexts["day.net"].waitForExistence(timeout: 40) {
-                    attach("02-day", app.screenshot())
-                    print("SHOTS: day rendered")
-                } else {
-                    attach("02-day-missing", app.screenshot())
-                    print("SHOTS: day screen did not render")
-                }
-                app.tabBars.buttons.element(boundBy: 0).tap()
-                sleep(2)
-            }
-
-            app.buttons["inventory.signout"].tap()
-            sleep(3)
-            attach("02-signin", app.screenshot())
-            XCTAssertTrue(app.textFields["signin.email"].waitForExistence(timeout: 40),
-                          "sign-in screen did not render after signing out")
-            print("SHOTS: sign-in rendered")
+    func testA_SignInAndScreens() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let email = env["SUFRA_TEST_EMAIL"], !email.isEmpty,
+              let password = env["SUFRA_TEST_PASSWORD"], !password.isEmpty
+        else {
+            print("SHOTS: no credentials supplied")
             return
         }
 
-        // No session: the app starts on sign-in.
+        let app = freshApp()
+        app.launch()
+
         let emailField = app.textFields["signin.email"]
         XCTAssertTrue(emailField.waitForExistence(timeout: 90), "sign-in screen did not render")
         attach("01-signin", app.screenshot())
-        print("SHOTS: sign-in only (no session supplied)")
+
+        emailField.tap()
+        emailField.typeText(email)
+        let passwordField = app.secureTextFields["signin.password"]
+        passwordField.tap()
+        passwordField.typeText(password)
+        app.buttons["signin.submit"].tap()
+
+        let total = app.staticTexts["inventory.total"]
+        let signedIn = total.waitForExistence(timeout: 120)
+        attach("02-after-signin", app.screenshot())
+        if !signedIn {
+            print("SHOTS: sign-in did not reach inventory")
+            print(app.debugDescription)
+        }
+        XCTAssertTrue(signedIn, "sign-in did not reach the inventory screen")
+        print("SHOTS: signed in and inventory rendered")
+
+        let dayTab = app.tabBars.buttons.element(boundBy: 1)
+        if dayTab.waitForExistence(timeout: 20) {
+            dayTab.tap()
+            if app.staticTexts["day.net"].waitForExistence(timeout: 40) {
+                attach("03-day", app.screenshot())
+                print("SHOTS: day screen rendered")
+            } else {
+                print("SHOTS: day screen did not render")
+            }
+            app.tabBars.buttons.element(boundBy: 0).tap()
+            sleep(2)
+        }
+
+        app.buttons["inventory.signout"].tap()
+        sleep(2)
+        XCTAssertTrue(app.textFields["signin.email"].waitForExistence(timeout: 30))
+    }
+
+    func testB_LockoutAfterFiveWrongPasswords() throws {
+        let app = freshApp()
+        app.launch()
+
+        let emailField = app.textFields["signin.email"]
+        XCTAssertTrue(emailField.waitForExistence(timeout: 90))
+        emailField.tap()
+        emailField.typeText("lockout-probe@example.invalid")
+
+        let passwordField = app.secureTextFields["signin.password"]
+        passwordField.tap()
+        passwordField.typeText("definitely-wrong")
+
+        for attempt in 1...5 {
+            app.buttons["signin.submit"].tap()
+            sleep(3)
+            print("LOCKOUT: attempt \(attempt) done")
+        }
+
+        let locked = app.staticTexts["signin.lockout"]
+        let appeared = locked.waitForExistence(timeout: 30)
+        attach("04-lockout", app.screenshot())
+        if appeared {
+            print("LOCKOUT: message = " + locked.label)
+        } else {
+            print("LOCKOUT: no lockout message")
+            print(app.debugDescription)
+        }
+        XCTAssertTrue(appeared, "the five-attempt lockout did not engage")
     }
 }
