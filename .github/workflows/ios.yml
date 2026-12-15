@@ -58,8 +58,7 @@ jobs:
       - name: UI test with screenshots
         continue-on-error: true
         env:
-          SUFRA_TEST_EMAIL: ${{ secrets.SUFRA_TEST_EMAIL }}
-          SUFRA_TEST_PASSWORD: ${{ secrets.SUFRA_TEST_PASSWORD }}
+          SUFRA_REFRESH_TOKEN: ${{ secrets.SUFRA_REFRESH_TOKEN }}
         run: |
           set -o pipefail
           rm -rf Test.xcresult
@@ -68,8 +67,7 @@ jobs:
             -scheme Sufra \
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             -resultBundlePath Test.xcresult \
-            TEST_RUNNER_SUFRA_TEST_EMAIL="$SUFRA_TEST_EMAIL" \
-            TEST_RUNNER_SUFRA_TEST_PASSWORD="$SUFRA_TEST_PASSWORD" \
+            TEST_RUNNER_SUFRA_REFRESH_TOKEN="$SUFRA_REFRESH_TOKEN" \
             > test.log 2>&1 || true
           grep -E "Test Case|UITEST|error:|TEST (SUCCEEDED|FAILED)" test.log | head -80
           tail -n 30 test.log
