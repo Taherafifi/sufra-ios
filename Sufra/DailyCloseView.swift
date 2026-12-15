@@ -7,12 +7,18 @@ struct DailyCloseView: View {
 
     private var lines: DayLines { model.todayLines }
 
+    @State private var countText = ""
+    @State private var allocation: [String: String] = [:]
+
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
                 todaySection
                 movementsSection
+                closeSection
+                balanceSection
+                sourcesSection
                 closedSection
                 if let err = model.error {
                     Section {
@@ -20,12 +26,6 @@ struct DailyCloseView: View {
                             .font(.system(size: 13))
                             .foregroundColor(Theme.red)
                     }
-                }
-                Section {
-                    Text("الميزان وتوزيع العجز لسه مش متنقلين للنسخة النيتف.")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.muted)
-                        .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.plain)
@@ -172,5 +172,259 @@ struct DailyCloseView: View {
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "HH:mm"
         return f.string(from: date)
+    }
+}
+
+// MARK: - الميزان والتقفيل
+
+extension DailyCloseView {
+    var countValue: Double? {
+        let t = countText.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty else { return nil }
+        let normalised = t
+            .replacingOccurrences(of: "\u{066B}", with: ".")
+            .replacingOccurrences(of: "\u{066C}", with: "")
+            .replacingOccurrences(of: ",", with: "")
+        return Double(normalised)
+    }
+
+    /// What the count is off by against the ledger. Negative means short.
+    var deficit: Double {
+        guard let c = countValue else { return 0 }
+        return ((c - model.drawerCash) * 100).rounded() / 100
+    }
+
+    var needsAllocation: Bool { countValue != nil && abs(deficit) >= 0.5 }
+
+    var allocated: Double {
+        allocation.values.reduce(0.0) { $0 + (Double($1) ?? 0) }
+    }
+
+    var remaining: Double { (abs(deficit) - allocated).rounded(to: 2) }
+
+    var canClose: Bool { !needsAllocation || abs(remaining) < 0.005 }
+
+    var balanceSection: some View {
+        Section {
+            ForEach(Array(model.balance.assets.enumerated()), id: \.offset) { _, line in
+                balanceRow(line)
+            }
+            HStack {
+                Text("الإجمالي").font(.system(size: 14, weight: .bold))
+                Spacer()
+                Text(Theme.number(model.balance.assetsTotal))
+                    .font(.system(size: 15, weight: .bold))
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            .listRowBackground(Theme.card2)
+        } header: {
+            header("الميزان — الأصول")
+        }
+    }
+
+    var sourcesSection: some View {
+        Section {
+            ForEach(Array(model.balance.sources.enumerated()), id: \.offset) { _, line in
+                balanceRow(line)
+            }
+            HStack {
+                Text("الإجمالي").font(.system(size: 14, weight: .bold))
+                Spacer()
+                Text(Theme.number(model.balance.sourcesTotal))
+                    .font(.system(size: 15, weight: .bold))
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            .listRowBackground(Theme.card2)
+
+            if abs(model.balance.gap) < 0.5 {
+                Text("الأصول والمصادر متساويين")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.green)
+                    .listRowBackground(Theme.card)
+                    .accessibilityIdentifier("day.balanced")
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("فرق \(Theme.number(abs(model.balance.gap))) جنيه")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(Theme.red)
+                    Text("الفرق بين اللي في الإيد واللي المفروض يكون — بيظهر لما العهد أو الهالك مش مسجلين كاملين")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                }
+                .listRowBackground(Theme.card)
+                .accessibilityIdentifier("day.gap")
+            }
+        } header: {
+            header("الميزان — المصادر")
+        }
+    }
+
+    func header(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(Theme.muted)
+    }
+
+    func balanceRow(_ line: BalanceLine) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(line.label)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.label)
+            Spacer(minLength: 8)
+            Text(Theme.number(line.value))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(line.value < 0 ? Theme.red : Theme.label)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .listRowBackground(Theme.card)
+    }
+
+    var closeSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("الفلوس اللي في الخزنة دلوقتي (عدّ — اختياري)")
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.muted)
+                TextField("سيبها فاضية لو مش عايز تعدّ", text: $countText)
+                    .keyboardType(.decimalPad)
+                    .font(.system(size: 16))
+                    .environment(\.layoutDirection, .leftToRight)
+                    .padding(.vertical, 9)
+                    .padding(.horizontal, 12)
+                    .background(Theme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .accessibilityIdentifier("day.count")
+
+                if needsAllocation { allocationBlock }
+
+                Button {
+                    Task { await submitClose() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if model.closing { ProgressView().tint(.white) }
+                        Text(model.todayRecord == nil ? "اقفل اليوم" : "حدّث تقفيل اليوم")
+                            .font(.system(size: 16, weight: .semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(canClose ? Theme.terra : Theme.terra.opacity(0.4))
+                    .foregroundColor(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .disabled(!canClose || model.closing)
+                .accessibilityIdentifier("day.close")
+
+                if let rec = model.todayRecord {
+                    Text(closedSummary(rec))
+                        .font(.system(size: 11))
+                        .foregroundColor(abs(rec.dg ?? 0) >= 0.5 ? Theme.red : Theme.muted)
+                        .accessibilityIdentifier("day.closedSummary")
+                }
+            }
+            .padding(.vertical, 6)
+            .listRowBackground(Theme.card)
+        } header: {
+            header("التقفيل")
+        }
+    }
+
+    var allocationBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(deficit < 0 ? "عجز" : "زيادة") \(Theme.number(abs(deficit))) جنيه")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundColor(Theme.red)
+            Text("عدّ \(Theme.number(countValue ?? 0)) والمتوقع \(Theme.number(model.drawerCash))")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+
+            HStack(spacing: 12) {
+                Button("وزّع بالتساوي") { allocateEvenly() }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.terra)
+                    .accessibilityIdentifier("day.splitEven")
+                Button("كله على الميس") { allocateToMays() }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.terra)
+                    .accessibilityIdentifier("day.splitMays")
+            }
+
+            ForEach(model.allocationNames, id: \.self) { name in
+                HStack {
+                    Text(name).font(.system(size: 13))
+                    Spacer()
+                    TextField("0", text: bindingFor(name))
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 110)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+            }
+
+            Text(abs(remaining) < 0.005 ? "التوزيع مظبوط" : "الباقي \(Theme.number(abs(remaining))) جنيه")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(abs(remaining) < 0.005 ? Theme.green : Theme.red)
+                .accessibilityIdentifier("day.allocRemaining")
+        }
+        .padding(10)
+        .background(Theme.card2)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    func bindingFor(_ name: String) -> Binding<String> {
+        Binding(
+            get: { allocation[name] ?? "" },
+            set: { allocation[name] = $0 }
+        )
+    }
+
+    func allocateEvenly() {
+        let names = model.allocationNames
+        guard !names.isEmpty else { return }
+        let each = ((abs(deficit) / Double(names.count)) * 100).rounded(.down) / 100
+        allocation = [:]
+        for (i, n) in names.enumerated() {
+            let value = i == names.count - 1
+                ? ((abs(deficit) - each * Double(names.count - 1)) * 100).rounded() / 100
+                : each
+            allocation[n] = Theme.number(value)
+        }
+    }
+
+    func allocateToMays() {
+        allocation = ["الميس": Theme.number(abs(deficit))]
+    }
+
+    func submitClose() async {
+        var map: [String: Double] = [:]
+        if needsAllocation {
+            for (k, v) in allocation {
+                if let d = Double(v.replacingOccurrences(of: ",", with: "")), d > 0.005 { map[k] = d }
+            }
+        }
+        await model.closeDay(count: countValue, allocation: map)
+        if model.error == nil { countText = ""; allocation = [:] }
+    }
+
+    func closedSummary(_ rec: DayRecord) -> String {
+        var text: String
+        if let cnt = rec.cnt {
+            let dg = rec.dg ?? 0
+            if abs(dg) < 0.5 {
+                text = "مطابق — عدّ \(Theme.number(cnt)) والمتوقع \(Theme.number(rec.exp ?? 0))"
+            } else {
+                text = "\(dg < 0 ? "عجز" : "زيادة") \(Theme.number(abs(dg))) جنيه — عدّ \(Theme.number(cnt)) والمتوقع \(Theme.number(rec.exp ?? 0))"
+            }
+        } else {
+            text = "اتقفل على كاش الدفتر (\(Theme.number(rec.cash))) من غير عدّ"
+        }
+        if !rec.by.isEmpty { text += " · بواسطة \(rec.by)" }
+        return text
+    }
+}
+
+extension Double {
+    func rounded(to places: Int) -> Double {
+        let p = pow(10.0, Double(places))
+        return (self * p).rounded() / p
     }
 }

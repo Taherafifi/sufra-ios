@@ -28,6 +28,11 @@ final class AppModel: ObservableObject {
     @Published var stock = StockResult(lines: [], totalValue: 0)
     @Published var doc = BattalionData()
     @Published var today = ""
+    @Published var battalionID = ""
+    @Published var closing = false
+    /// the document exactly as it came from the server, so a write keeps every
+    /// field even the ones this app does not read yet
+    private var rawDoc: [String: Any] = [:]
 
     @Published var version = 0
     @Published var lastLoaded: Date?
@@ -207,6 +212,12 @@ final class AppModel: ObservableObject {
             let payloads = (try? JSONDecoder().decode([BattalionPayload].self, from: payloadData)) ?? []
             let payload = payloads.first
             version = payload?.version ?? 0
+            battalionID = m.battalionID ?? ""
+            if let rows = (try? JSONSerialization.jsonObject(with: payloadData)) as? [[String: Any]],
+               let first = rows.first,
+               let raw = first["data"] as? [String: Any] {
+                rawDoc = raw
+            }
             doc = payload?.data ?? BattalionData()
             stock = StockEngine.compute(doc)
             today = Self.dayString(Date())
@@ -229,6 +240,156 @@ final class AppModel: ObservableObject {
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
         return f.string(from: date)
+    }
+
+    // MARK: closing the day
+
+    var allocationNames: [String] {
+        ["الميس"] + doc.officers.map { $0.name }
+    }
+
+    /// Port of the web app's closeDay(). A count that does not match the ledger
+    /// has to be allocated before the day can be recorded.
+    func closeDay(count: Double?, allocation: [String: Double]) async {
+        guard session != nil, !battalionID.isEmpty else { return }
+        closing = true
+        error = nil
+        defer { closing = false }
+
+        func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
+
+        let lines = todayLines
+        let stockValue = stock.totalValue
+        let before = BalanceEngine.recon(doc, stockValue: stockValue)
+        let cashAtClose = FinanceEngine.cash(doc)
+        let exp = rd(before.expectedCash)
+        let dg = count.map { rd($0 - exp) }
+
+        var rows: [(who: String, a: Double)] = []
+        if let dg, abs(dg) > 0.005 {
+            let allocated = allocation.values.reduce(0.0, +)
+            guard abs(abs(dg) - allocated) <= 0.005 else {
+                error = "التوزيع مش مظبوط — الباقي \(Theme.number(abs(abs(dg) - allocated))) جنيه لازم يتوزّع"
+                return
+            }
+            let short = dg < 0
+            for (name, amount) in allocation where amount > 0.005 {
+                let who = name == "الميس" ? (member?.displayName ?? "مسؤول الميس") : name
+                rows.append((who: who, a: rd(amount)))
+            }
+            guard !rows.isEmpty else {
+                error = "وزّع العجز على حد الأول"
+                return
+            }
+        }
+
+        let who = member?.displayName ?? "مسؤول الميس"
+        var docJSON = rawDoc
+        var days = docJSON["days"] as? [[String: Any]] ?? []
+        var custodies = docJSON["cl"] as? [[String: Any]] ?? []
+
+        // any earlier deficit rows for today are replaced, the same way the web app does
+        custodies = custodies.filter { ($0["sg"] as? String) != today }
+
+        var after = doc
+        after.custodies = after.custodies.filter { $0.sg != today }
+        if let dg, !rows.isEmpty {
+            let short = dg < 0
+            for r in rows {
+                let row: [String: Any] = [
+                    "id": UUID().uuidString,
+                    "k": short ? "adv" : "ret",
+                    "who": r.who,
+                    "a": r.a,
+                    "d": today,
+                    "at": Date().timeIntervalSince1970 * 1000,
+                    "by": who,
+                    "note": (short ? "عجز" : "زيادة") + " عدّ الخزنة",
+                    "p": doc.per,
+                    "sg": today
+                ]
+                custodies.append(row)
+                after.custodies.append(Custody(id: row["id"] as? String ?? UUID().uuidString,
+                                               kind: short ? "adv" : "ret",
+                                               who: r.who,
+                                               to: "",
+                                               amount: r.a,
+                                               d: today,
+                                               per: doc.per,
+                                               at: row["at"] as? Double,
+                                               by: who,
+                                               note: (short ? "عجز" : "زيادة") + " عدّ الخزنة",
+                                               sg: today))
+            }
+        }
+
+        // the web app works the gap out after the allocation is in place
+        let sides = BalanceEngine.sides(after, stockValue: stockValue, counted: count)
+        let sysDiff = BalanceEngine.recon(after, stockValue: stockValue).systemDiff
+
+        let rec: [String: Any] = [
+            "d": today,
+            "at": Date().timeIntervalSince1970 * 1000,
+            "inn": lines.inn,
+            "out": lines.out,
+            "net": lines.net,
+            "cash": rd(cashAtClose),
+            "gap": rd(sides.gap),
+            "n": lines.rows.count,
+            "cnt": (count.map { rd($0) as Any }) ?? NSNull(),
+            "exp": exp,
+            "dg": (dg.map { rd($0) as Any }) ?? NSNull(),
+            "by": who,
+            "sgs": rows.isEmpty ? (NSNull() as Any) : (rows.map { ["who": $0.who, "a": $0.a] as [String: Any] } as Any),
+            "sys": sysDiff
+        ]
+        if let idx = days.firstIndex(where: { ($0["d"] as? String) == today }) {
+            days[idx] = rec
+        } else {
+            days.insert(rec, at: 0)
+        }
+        if days.count > 120 { days = Array(days.prefix(120)) }
+
+        docJSON["days"] = days
+        docJSON["cl"] = custodies
+        if let c = count { docJSON["count"] = rd(c) }
+
+        await push(docJSON, expectedVersion: version)
+    }
+
+    private func push(_ docJSON: [String: Any], expectedVersion: Int) async {
+        guard let s = session else { return }
+        let body: [String: Any] = [
+            "data": docJSON,
+            "version": expectedVersion + 1,
+            "updated_at": ISO8601DateFormatter().string(from: Date())
+        ]
+        do {
+            let data = try await sendRaw(
+                path: "/rest/v1/battalion_data?battalion_id=eq.\(battalionID)&version=eq.\(expectedVersion)",
+                method: "PATCH",
+                body: body,
+                token: s.access,
+                extraHeaders: ["Prefer": "return=representation"]
+            )
+            let rows = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []
+            if rows.isEmpty {
+                error = "حد تاني عدّل بيانات الكتيبة. اسحب لتحديث الشاشة وجرّب تاني."
+                return
+            }
+            await loadInventory()
+        } catch {
+            self.error = (error as? ApiError)?.message ?? error.localizedDescription
+        }
+    }
+
+    /// The day record already stored for today, if the day is closed.
+    var todayRecord: DayRecord? {
+        doc.days.first { $0.d == today }
+    }
+
+    var balance: BalanceSides {
+        BalanceEngine.sides(doc, stockValue: stock.totalValue, counted: nil)
     }
 
     // MARK: plumbing
@@ -259,6 +420,16 @@ final class AppModel: ObservableObject {
         body: [String: Any]?,
         token: String?
     ) async throws -> Data {
+        try await sendRaw(path: path, method: method, body: body, token: token, extraHeaders: [:])
+    }
+
+    private func sendRaw(
+        path: String,
+        method: String,
+        body: [String: Any]?,
+        token: String?,
+        extraHeaders: [String: String]
+    ) async throws -> Data {
         guard let url = URL(string: base + path) else {
             throw ApiError(message: "عنوان السيرفر غلط.")
         }
@@ -269,6 +440,7 @@ final class AppModel: ObservableObject {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.timeoutInterval = 25
+        for (k, v) in extraHeaders { req.setValue(v, forHTTPHeaderField: k) }
         if let body {
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         }

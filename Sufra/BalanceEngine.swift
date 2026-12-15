@@ -1,0 +1,298 @@
+import Foundation
+
+/// One officer's account for the period.
+struct AccountRow {
+    let officerID: String
+    let name: String
+    let own: Double
+    let meals: Double
+    let gas: Double
+    let nc: Double
+    let share: Double
+    let opening: Double
+    let paid: Double
+    let total: Double
+    let balance: Double
+}
+
+struct Accounts {
+    let count: Double
+    let subsTotal: Double
+    let indirectTotal: Double
+    let portions: Double
+    let rate: Double
+    let share: Double
+    let rows: [AccountRow]
+}
+
+struct BalanceLine {
+    let label: String
+    let value: Double
+}
+
+struct BalanceSides {
+    let assets: [BalanceLine]
+    let sources: [BalanceLine]
+    let assetsTotal: Double
+    let sourcesTotal: Double
+    let gap: Double
+    let counted: Bool
+}
+
+struct Recon {
+    let stockValue: Double
+    let miscRemaining: Double
+    let gasRemaining: Double
+    let owed: Double
+    let supplierDebt: Double
+    let depositsInDrawer: Double
+    let carried: Double
+    let wasteLoss: Double
+    let freeGuests: Double
+    let custodyHeld: Double
+    let shortagesOwed: Double
+    let expectedCash: Double
+    /// What the books say the drawer should hold, worked out the other way round.
+    let expectedObligations: Double
+    /// Gap between the two independent reckonings of the drawer.
+    let systemDiff: Double
+}
+
+/// Port of the web app's acc(), debts(), recon() and closingSides().
+enum BalanceEngine {
+
+    private static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
+
+    // MARK: indirect costs (النثريات)
+
+    struct MiscRow {
+        let remaining: Double
+        let remainingValue: Double
+        let usedValue: Double
+    }
+
+    static func miscInventory(_ doc: BattalionData) -> [String: MiscRow] {
+        struct Build {
+            var open = 0.0
+            var openValue = 0.0
+            var boughtQty = 0.0
+            var boughtValue = 0.0
+            var unit = ""
+        }
+        var rows: [String: Build] = [:]
+
+        for (key, item) in doc.miscStock {
+            var r = rows[key] ?? Build()
+            r.open = item.qty
+            r.openValue = item.value
+            if !item.unit.isEmpty { r.unit = item.unit }
+            rows[key] = r
+        }
+
+        for b in doc.buys where b.k == "m" && b.per == doc.per {
+            let key = "b|" + b.item
+            var r = rows[key] ?? Build()
+            if r.unit.isEmpty { r.unit = b.unit }
+            r.boughtQty += Units.convert(b.qty, from: b.unit, to: r.unit)
+            r.boughtValue += b.total
+            rows[key] = r
+        }
+
+        for i in doc.issues where i.kind == "m" && i.per == doc.per {
+            let key = "i|" + i.item
+            var r = rows[key] ?? Build()
+            if r.unit.isEmpty { r.unit = i.unit }
+            r.boughtQty += Units.convert(i.qty, from: i.unit, to: r.unit)
+            rows[key] = r
+        }
+
+        var out: [String: MiscRow] = [:]
+        for (k, r) in rows {
+            let available = r.open + r.boughtQty
+            let avg = available > 0 ? (r.openValue + r.boughtValue) / available : 0
+            let stored = doc.miscRemaining[k]
+            let remaining = stored == nil ? 0 : min(max(0, stored ?? 0), available)
+            out[k] = MiscRow(remaining: remaining,
+                             remainingValue: remaining * avg,
+                             usedValue: (available - remaining) * avg)
+        }
+        return out
+    }
+
+    static func miscUsed(_ doc: BattalionData) -> Double {
+        miscInventory(doc).values.reduce(0.0) { $0 + $1.usedValue }
+    }
+
+    static func miscTotal(_ doc: BattalionData) -> Double { doc.misc + miscUsed(doc) }
+
+    static func wasteDistributed(_ doc: BattalionData) -> Double {
+        doc.waste.filter { $0.mode == "d" && $0.per == doc.per }.reduce(0.0) { $0 + $1.value }
+    }
+
+    static func wasteLoss(_ doc: BattalionData) -> Double {
+        doc.waste.filter { $0.mode == "l" }.reduce(0.0) { $0 + $1.value }
+    }
+
+    static func gasShare(_ m: Meal, _ id: String) -> Double {
+        ((m.gasShares.first { $0.id == id }?.cents) ?? 0) / 100
+    }
+
+    static func gasBalance(_ doc: BattalionData) -> Double {
+        let cylinders = doc.gasCylinders.reduce(0.0) { $0 + ($1.closed ? 0 : $1.remainingCents / 100) }
+        let old = doc.oldGas.reduce(0.0) { $0 + $1.qty * $1.unitValue }
+        return rd(cylinders + old)
+    }
+
+    // MARK: custody and shortages
+
+    static func custodyBalance(_ doc: BattalionData, _ who: String) -> Double {
+        let adv = doc.custodies.filter { $0.who == who && $0.kind == "adv" }.reduce(0.0) { $0 + $1.amount }
+        let ret = doc.custodies.filter { $0.who == who && $0.kind == "ret" }.reduce(0.0) { $0 + $1.amount }
+        let spent = doc.buys.filter { $0.cu == who }.reduce(0.0) { $0 + $1.paid }
+        let trOut = doc.custodies.filter { $0.who == who && $0.kind == "tr" }.reduce(0.0) { $0 + $1.amount }
+        let trIn = doc.custodies.filter { $0.to == who && $0.kind == "tr" }.reduce(0.0) { $0 + $1.amount }
+        let written = doc.custodies.filter { $0.who == who && $0.kind == "wo" }.reduce(0.0) { $0 + $1.amount }
+        let old = doc.custodies.filter { $0.who == who && $0.kind == "oadv" }.reduce(0.0) { $0 + $1.amount }
+        return adv - ret - spent - trOut + trIn - written + old
+    }
+
+    static func custodyHeld(_ doc: BattalionData) -> Double {
+        var names = Set(doc.custodies.map { $0.who })
+        for c in doc.custodies where c.kind == "tr" && !c.to.isEmpty { names.insert(c.to) }
+        return names.reduce(0.0) { $0 + custodyBalance(doc, $1) }
+    }
+
+    static func shortageRemaining(_ s: Shortage) -> Double {
+        let paid = s.pays.reduce(0.0) { $0 + $1.amount }
+        let got = s.got.reduce(0.0) { $0 + $1.v }
+        return max(0, s.total - paid - got)
+    }
+
+    static func shortagesOwed(_ doc: BattalionData) -> Double {
+        doc.shortages.reduce(0.0) { $0 + shortageRemaining($1) }
+    }
+
+    static func freeGuests(_ doc: BattalionData) -> Double {
+        doc.meals.filter { $0.guest?.mode == "f" }
+            .reduce(0.0) { $0 + (($1.guest?.n ?? 0) * FinanceEngine.perHead($1)) }
+    }
+
+    // MARK: accounts
+
+    static func officerDue(_ doc: BattalionData, _ id: String) -> Double {
+        doc.officerDues.filter { $0.officer == id }.reduce(0.0) { $0 + $1.amount }
+    }
+
+    static func accounts(_ doc: BattalionData) -> Accounts {
+        let n = Double(doc.officers.count) + Double(doc.gone.filter { $0.per == doc.per }.count)
+        let subsTotal = doc.meals.filter { $0.sub }.reduce(0.0) { $0 + $1.total }
+        let indirect = doc.gas + miscTotal(doc) + wasteDistributed(doc)
+        let portions = doc.meals.reduce(0.0) { $0 + Double($1.eaters.count) }
+        let rate = portions != 0 ? indirect / portions : 0
+        let share = n != 0 ? subsTotal / n : 0
+
+        var rows: [AccountRow] = []
+        for o in doc.officers {
+            var own = 0.0
+            var count = 0.0
+            var gas = 0.0
+            for m in doc.meals {
+                if m.eaters.contains(o.id) {
+                    count += 1
+                    if !m.sub { own += FinanceEngine.perHead(m) }
+                    gas += gasShare(m, o.id)
+                }
+                if m.guest?.mode == "o" && m.guest?.host == o.id && !m.sub {
+                    own += (m.guest?.n ?? 0) * FinanceEngine.perHead(m)
+                }
+            }
+            let nc = count * rate + gas
+            let officerShare = share + nc
+            let opening = (doc.open[o.id] ?? 0) + officerDue(doc, o.id)
+            let paid = doc.pays.filter { $0.officer == o.id }.reduce(0.0) { $0 + $1.amount }
+            let total = own + officerShare + opening
+            rows.append(AccountRow(officerID: o.id, name: o.name, own: own, meals: count, gas: gas,
+                                   nc: nc, share: officerShare, opening: opening, paid: paid,
+                                   total: total, balance: total - paid))
+        }
+        return Accounts(count: n, subsTotal: subsTotal, indirectTotal: indirect, portions: portions,
+                        rate: rate, share: share, rows: rows)
+    }
+
+    static func debts(_ doc: BattalionData) -> [String: Double] {
+        var m: [String: Double] = [:]
+        for d in doc.supplierDebts where !d.who.isEmpty { m[d.who, default: 0] += d.amount }
+        for b in doc.buys where !b.who.isEmpty { m[b.who, default: 0] += b.total - b.paid }
+        for s in doc.spends { m[s.who, default: 0] -= s.amount }
+        return m
+    }
+
+    static func departedOwed(_ doc: BattalionData) -> Double {
+        doc.gone.filter { $0.how == "debt" }.reduce(0.0) { $0 + rd($1.amount) }
+    }
+
+    // MARK: reconciliation
+
+    static func recon(_ doc: BattalionData, stockValue: Double) -> Recon {
+        let acc = accounts(doc)
+        // each officer's balance minus the opening figure and dues already counted there
+        var owe = 0.0
+        for row in acc.rows {
+            let extra = (doc.open[row.officerID] ?? 0) + officerDue(doc, row.officerID)
+            owe += row.balance - extra
+        }
+        owe += departedOwed(doc)
+
+        let supplier = debts(doc).values.reduce(0.0) { $0 + max(0, $1) }
+        let misc = miscInventory(doc).values.reduce(0.0) { $0 + $1.remainingValue }
+
+        let base = FinanceEngine.depositsCash(doc)
+        let carried = 0.0
+        let cashNow = FinanceEngine.cash(doc)
+        // the web app's recon(): expObl = base + ob − sv − mv − gas − owe + pay − wl − ch − so − gf + mvIn − mvOut
+        let obligations = rd(base + carried - stockValue - misc - gasBalance(doc) - owe + supplier
+                             - wasteLoss(doc) - custodyHeld(doc) - shortagesOwed(doc) - freeGuests(doc)
+                             + FinanceEngine.manualIn(doc) - FinanceEngine.manualOut(doc))
+        return Recon(stockValue: stockValue,
+                     miscRemaining: misc,
+                     gasRemaining: gasBalance(doc),
+                     owed: owe,
+                     supplierDebt: supplier,
+                     depositsInDrawer: base,
+                     carried: carried,
+                     wasteLoss: wasteLoss(doc),
+                     freeGuests: freeGuests(doc),
+                     custodyHeld: custodyHeld(doc),
+                     shortagesOwed: shortagesOwed(doc),
+                     expectedCash: cashNow,
+                     expectedObligations: obligations,
+                     systemDiff: rd(obligations - cashNow))
+    }
+
+    static func sides(_ doc: BattalionData, stockValue: Double, counted: Double?) -> BalanceSides {
+        let r = recon(doc, stockValue: stockValue)
+        let has = counted != nil
+        let cashNow = counted ?? FinanceEngine.cash(doc)
+
+        let assets = [
+            BalanceLine(label: "كاش في الخزنة" + (has ? " (بعد العدّ)" : " (المسجّل في الدفتر)"), value: cashNow),
+            BalanceLine(label: "بضاعة في المخزن", value: r.stockValue),
+            BalanceLine(label: "نثريات متبقية", value: r.miscRemaining),
+            BalanceLine(label: "غاز متبقي في الأنبوبة", value: r.gasRemaining),
+            BalanceLine(label: "عهد بره الخزنة", value: r.custodyHeld),
+            BalanceLine(label: "عجز مستحق على العساكر", value: r.shortagesOwed),
+            BalanceLine(label: "اللي على الضباط (أكلهم ونثرياتهم)", value: r.owed)
+        ]
+        let sources = [
+            BalanceLine(label: "أساسي الميس اللي دخل الخزنة", value: r.depositsInDrawer),
+            BalanceLine(label: "رصيد مرحّل من الشهر اللي فات", value: r.carried),
+            BalanceLine(label: "ديون الموردين (بضاعة اتدفعتش)", value: r.supplierDebt),
+            BalanceLine(label: "− هالك وتالف", value: -r.wasteLoss),
+            BalanceLine(label: "− ضيوف على الميس", value: -r.freeGuests)
+        ]
+        let sA = rd(assets.reduce(0.0) { $0 + $1.value })
+        let sB = rd(sources.reduce(0.0) { $0 + $1.value })
+        return BalanceSides(assets: assets, sources: sources, assetsTotal: sA, sourcesTotal: sB,
+                            gap: rd(sA - sB), counted: has)
+    }
+}
