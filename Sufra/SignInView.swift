@@ -8,6 +8,7 @@ struct SignInView: View {
     @State private var captchaToken: String?
     @State private var captchaError: String?
     @State private var captchaReload = 0
+    @State private var captchaStatus = "start"
     @FocusState private var focused: Field?
 
     private enum Field { case email, password }
@@ -66,7 +67,7 @@ struct SignInView: View {
     private var fields: some View {
         VStack(spacing: 12) {
             field(title: "الإيميل") {
-                TextField("", text: $email)
+                TextField("name@example.com", text: $email)
                     .textContentType(.username)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -76,7 +77,7 @@ struct SignInView: View {
                     .accessibilityIdentifier("signin.email")
             }
             field(title: "كلمة السر") {
-                SecureField("", text: $password)
+                SecureField("••••••••", text: $password)
                     .textContentType(.password)
                     .focused($focused, equals: .password)
                     .environment(\.layoutDirection, .leftToRight)
@@ -138,6 +139,9 @@ struct SignInView: View {
                 },
                 onError: { message in
                     captchaError = message
+                },
+                onStatus: { status in
+                    captchaStatus = status
                 }
             )
             .frame(height: 74)
@@ -145,6 +149,10 @@ struct SignInView: View {
                 .font(.system(size: 11))
                 .foregroundColor(captchaToken != nil ? Theme.green : Theme.muted)
                 .accessibilityIdentifier("signin.captcha.status")
+            Text("ts: " + captchaStatus)
+                .font(.system(size: 9))
+                .foregroundColor(Theme.muted.opacity(0.75))
+                .accessibilityIdentifier("signin.captcha.debug")
         }
         .padding(.top, 4)
     }

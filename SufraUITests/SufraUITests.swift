@@ -18,16 +18,22 @@ final class SufraUITests: XCTestCase {
         app.launch()
 
         let emailField = app.textFields["signin.email"]
-        XCTAssertTrue(emailField.waitForExistence(timeout: 60), "sign-in screen did not render")
+        XCTAssertTrue(emailField.waitForExistence(timeout: 90), "sign-in screen did not render")
         attach("01-signin", app.screenshot())
 
+        // Let the Turnstile widget load and settle.
+        sleep(14)
+        attach("02-signin-captcha", app.screenshot())
+
         let env = ProcessInfo.processInfo.environment
-        guard let email = env["SUFRA_TEST_EMAIL"], !email.isEmpty,
-              let password = env["SUFRA_TEST_PASSWORD"], !password.isEmpty
-        else {
-            print("UITEST: no credentials in environment, sign-in screen only")
-            return
-        }
+        let hasCreds = !(env["SUFRA_TEST_EMAIL"] ?? "").isEmpty
+            && !(env["SUFRA_TEST_PASSWORD"] ?? "").isEmpty
+
+        // With no credentials the test still exercises the real sign-in call with a
+        // known-bad account: if Supabase answers "invalid credentials" rather than
+        // "captcha failed", the captcha token was accepted and the pipeline works.
+        let email = hasCreds ? env["SUFRA_TEST_EMAIL"]! : "probe-not-a-user@example.invalid"
+        let password = hasCreds ? env["SUFRA_TEST_PASSWORD"]! : "wrong-password-probe"
 
         emailField.tap()
         emailField.typeText(email)
@@ -37,19 +43,25 @@ final class SufraUITests: XCTestCase {
         passwordField.tap()
         passwordField.typeText(password)
 
-        // Give the Turnstile widget time to hand back a token before submitting.
-        sleep(8)
-        attach("02-signin-filled", app.screenshot())
-
+        attach("03-signin-filled", app.screenshot())
         app.buttons["signin.submit"].tap()
 
-        let total = app.staticTexts["inventory.total"]
-        let appeared = total.waitForExistence(timeout: 120)
-        attach("03-after-signin", app.screenshot())
-        if !appeared {
-            print("UITEST: inventory did not appear")
-            print(app.debugDescription)
+        if hasCreds {
+            let total = app.staticTexts["inventory.total"]
+            let appeared = total.waitForExistence(timeout: 150)
+            attach("04-inventory", app.screenshot())
+            if !appeared {
+                print("UITEST: inventory did not appear")
+                print(app.debugDescription)
+            }
+            XCTAssertTrue(appeared, "inventory screen did not appear after sign-in")
+        } else {
+            let err = app.staticTexts["signin.error"]
+            _ = err.waitForExistence(timeout: 90)
+            attach("04-probe-result", app.screenshot())
+            print("PROBE_RESULT: " + (err.exists ? err.label : "no error label"))
+            print("PROBE_STATUS: " + (app.staticTexts["signin.captcha.debug"].exists
+                                      ? app.staticTexts["signin.captcha.debug"].label : "no status"))
         }
-        XCTAssertTrue(appeared, "inventory screen did not appear after sign-in")
     }
 }

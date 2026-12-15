@@ -9,6 +9,7 @@ struct CaptchaView: UIViewRepresentable {
     var reloadToken: Int
     var onToken: (String) -> Void
     var onError: (String) -> Void
+    var onStatus: (String) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -59,6 +60,7 @@ struct CaptchaView: UIViewRepresentable {
             delivered = false
             didFallback = false
             timer?.invalidate()
+            parent.onStatus("html")
             webView?.loadHTMLString(Self.html(siteKey: Config.turnstileSiteKey), baseURL: Config.captchaOrigin)
             timer = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
                 self?.fallback()
@@ -70,22 +72,30 @@ struct CaptchaView: UIViewRepresentable {
         private func fallback() {
             guard !delivered, !didFallback else { return }
             didFallback = true
+            parent.onStatus("fallback")
             webView?.load(URLRequest(url: Config.captchaOrigin))
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            parent.onStatus("page")
             guard didFallback, !delivered else { return }
             webView.evaluateJavaScript(Self.injectScript(siteKey: Config.turnstileSiteKey)) { _, _ in }
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            parent.onStatus("fail")
             parent.onError("webview: \(error.localizedDescription)")
         }
 
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
             guard let body = message.body as? String else { return }
+            if body.hasPrefix("log:") {
+                parent.onStatus(String(body.dropFirst(4)))
+                return
+            }
             if body.hasPrefix("err:") {
+                parent.onStatus("err " + body)
                 parent.onError(body)
                 fallback()
                 return
@@ -93,6 +103,7 @@ struct CaptchaView: UIViewRepresentable {
             guard !body.isEmpty else { return }
             delivered = true
             timer?.invalidate()
+            parent.onStatus("token")
             parent.onToken(body)
         }
 
@@ -105,13 +116,16 @@ struct CaptchaView: UIViewRepresentable {
             </head><body><div id="w"></div>
             <script>
             function post(m){try{window.webkit.messageHandlers.ts.postMessage(String(m))}catch(e){}}
+            window.onerror=function(m){post('log:jserr '+m)};
             function boot(){
               if(!window.turnstile){setTimeout(boot,200);return}
+              post('log:api-ready');
               try{
                 turnstile.render('#w',{sitekey:'\(siteKey)',language:'ar',theme:'light',
                   callback:function(t){post(t)},
                   'error-callback':function(e){post('err:'+e)},
                   'timeout-callback':function(){post('err:timeout')}});
+                post('log:rendered');
               }catch(e){post('err:'+e)}
             }
             boot();
@@ -134,10 +148,12 @@ struct CaptchaView: UIViewRepresentable {
                 }
                 function boot(){
                   if(!window.turnstile){setTimeout(boot,200);return}
+                  post('log:api-ready-injected');
                   try{
                     turnstile.render(host,{sitekey:'\(siteKey)',language:'ar',theme:'light',
                       callback:function(t){post(t)},
                       'error-callback':function(e){post('err:'+e)}});
+                    post('log:rendered-injected');
                   }catch(e){post('err:'+e)}
                 }
                 if(window.turnstile){boot()}
