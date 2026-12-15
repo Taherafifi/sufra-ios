@@ -1,0 +1,358 @@
+import SwiftUI
+
+/// الوجبات: the meals of the period, each with its per-head share, its guests
+/// and where its ingredients came from.
+struct MealsView: View {
+    @EnvironmentObject var model: AppModel
+
+    @State private var showForm = false
+    @State private var pendingDelete: Meal?
+    @State private var templates = false
+
+    var body: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            List {
+                summarySection
+                if let err = model.error {
+                    Section {
+                        Text(err)
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.red)
+                            .listRowBackground(Theme.card)
+                    }
+                }
+                if model.doc.meals.isEmpty {
+                    Section {
+                        Text("مفيش وجبات مسجلة. اضغط + وسجّل أول وجبة.")
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.muted)
+                            .listRowBackground(Theme.card)
+                    }
+                } else {
+                    Section {
+                        ForEach(MealEngine.rows(model.doc), id: \.meal.id) { row in
+                            mealRow(row)
+                                .listRowBackground(Theme.card)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        pendingDelete = row.meal
+                                    } label: {
+                                        Label("احذف", systemImage: "trash")
+                                    }
+                                }
+                        }
+                    } header: {
+                        Text("الوجبات")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.muted)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .refreshable { await model.loadInventory() }
+            .accessibilityIdentifier("meal.root")
+        }
+        .navigationTitle("الوجبات")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    showForm = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityIdentifier("meal.add")
+            }
+        }
+        .sheet(isPresented: $showForm) {
+            MealFormView()
+                .environmentObject(model)
+        }
+        .confirmationDialog("تحذف الوجبة دي؟", isPresented: Binding(
+            get: { pendingDelete != nil },
+            set: { if !$0 { pendingDelete = nil } }
+        ), titleVisibility: .visible) {
+            Button("احذف", role: .destructive) {
+                if let m = pendingDelete {
+                    Task { await model.deleteMeal(m) }
+                }
+                pendingDelete = nil
+            }
+            Button("إلغاء", role: .cancel) { pendingDelete = nil }
+        }
+    }
+
+    private var summarySection: some View {
+        let s = MealEngine.summary(model.doc)
+        return Section {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(s.count) وجبة · \(Theme.number(s.portions)) نصيب")
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.muted)
+                    Text("متوسط الفرد \(Theme.number(s.average))")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                }
+                Spacer()
+                Text(Theme.number(s.cost))
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundColor(Theme.terra)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityIdentifier("meal.cost")
+                Text("جنيه").font(.system(size: 12)).foregroundColor(Theme.muted)
+            }
+            .padding(.vertical, 6)
+            .listRowBackground(Theme.card)
+        }
+    }
+
+    private func mealRow(_ row: MealRow) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(row.meal.name).font(.system(size: 15, weight: .semibold))
+                if row.meal.sub {
+                    Text("مدعومة")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(Theme.gold)
+                }
+                Spacer(minLength: 6)
+                Text(Theme.number(row.total))
+                    .font(.system(size: 15, weight: .semibold))
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            Text("\(row.meal.date) · \(MealEngine.typeLabel(row.meal.t)) · \(Theme.number(row.portions)) آكل · للفرد \(Theme.number(row.perHead))")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+            Text("\(MealEngine.ingredientsLine(row.meal)) · \(row.kind)")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+            let guests = MealEngine.guestLine(row.meal)
+            if !guests.isEmpty {
+                Text(guests)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.terra.opacity(0.8))
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+// MARK: - the form
+
+struct MealDraft {
+    var date = ""
+    var type = "l"
+    var name = ""
+    var eaters: Set<String> = []
+    var sub = false
+    var guestCount = ""
+    /// f = on the mess, c = cash, o = on the host
+    var guestMode = "f"
+    var host = ""
+    var guestWho = ""
+    var flatTotal = ""
+    var lines: [Line] = []
+
+    struct Line: Identifiable {
+        let id = UUID()
+        var n = ""
+        var q = ""
+        var p = ""
+        /// b = stock, i = issued
+        var s = "b"
+        var pieces = false
+    }
+
+    func num(_ s: String) -> Double {
+        let t = s.trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: "\u{066B}", with: ".")
+            .replacingOccurrences(of: "\u{066C}", with: "")
+            .replacingOccurrences(of: ",", with: "")
+        return Double(t) ?? 0
+    }
+
+    var total: Double {
+        let used = lines.filter { !$0.n.isEmpty && num($0.q) > 0 }
+        if used.isEmpty { return num(flatTotal) }
+        return used.reduce(0.0) { $0 + num($1.q) * num($1.p) }
+    }
+
+    var guestN: Double { max(0, floor(num(guestCount))) }
+
+    var portions: Double { Double(eaters.count) + guestN }
+
+    var perHead: Double {
+        if sub { return 0 }
+        return total / max(1, portions)
+    }
+}
+
+struct MealFormView: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var draft = MealDraft()
+    @State private var saving = false
+
+    private struct Choice: Identifiable { let id: String; let label: String }
+    private let types = [Choice(id: "b", label: "فطار"),
+                         Choice(id: "l", label: "غداء"),
+                         Choice(id: "d", label: "عشاء")]
+    private let guestModes = [Choice(id: "f", label: "على الميس"),
+                              Choice(id: "c", label: "بيدفعوا كاش"),
+                              Choice(id: "o", label: "على الضابط المضيف")]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("اسم الوجبة", text: $draft.name)
+                        .accessibilityIdentifier("meal.name")
+                    Picker("النوع", selection: $draft.type) {
+                        ForEach(types) { Text($0.label).tag($0.id) }
+                    }
+                    TextField("التاريخ", text: $draft.date)
+                        .environment(\.layoutDirection, .leftToRight)
+                        .accessibilityIdentifier("meal.date")
+                    Toggle("مدعومة (مش على الضباط)", isOn: $draft.sub)
+                } header: {
+                    Text("الوجبة").font(.system(size: 12, weight: .semibold))
+                }
+
+                Section {
+                    ForEach($draft.lines) { $line in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                TextField("الصنف", text: $line.n)
+                                Picker("", selection: $line.s) {
+                                    Text("مخزن").tag("b")
+                                    Text("صرف").tag("i")
+                                }
+                                .labelsHidden()
+                                .pickerStyle(.menu)
+                            }
+                            HStack {
+                                TextField("الكمية", text: $line.q)
+                                    .keyboardType(.decimalPad)
+                                    .environment(\.layoutDirection, .leftToRight)
+                                TextField("سعر الوحدة", text: $line.p)
+                                    .keyboardType(.decimalPad)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                        }
+                    }
+                    .onDelete { idx in draft.lines.remove(atOffsets: idx) }
+                    Button {
+                        draft.lines.append(MealDraft.Line())
+                    } label: {
+                        Label("ضيف صنف", systemImage: "plus.circle")
+                    }
+                    .accessibilityIdentifier("meal.addLine")
+                    if draft.lines.isEmpty {
+                        TextField("أو اكتب تكلفة الوجبة جاهزة", text: $draft.flatTotal)
+                            .keyboardType(.decimalPad)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                } header: {
+                    Text("المكونات").font(.system(size: 12, weight: .semibold))
+                }
+
+                Section {
+                    ForEach(model.doc.officers, id: \.id) { o in
+                        Button {
+                            if draft.eaters.contains(o.id) {
+                                draft.eaters.remove(o.id)
+                            } else {
+                                draft.eaters.insert(o.id)
+                            }
+                        } label: {
+                            HStack {
+                                Text(o.name).foregroundColor(Theme.label)
+                                Spacer()
+                                Image(systemName: draft.eaters.contains(o.id) ? "checkmark.circle.fill" : "circle")
+                                    .foregroundColor(draft.eaters.contains(o.id) ? Theme.green : Theme.muted)
+                            }
+                        }
+                    }
+                    Text("\(draft.eaters.count) من \(model.doc.officers.count) ضابط")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                } header: {
+                    Text("مين أكل").font(.system(size: 12, weight: .semibold))
+                }
+
+                Section {
+                    TextField("عدد الضيوف", text: $draft.guestCount)
+                        .keyboardType(.numberPad)
+                        .environment(\.layoutDirection, .leftToRight)
+                    if draft.guestN > 0 {
+                        Picker("الضيوف", selection: $draft.guestMode) {
+                            ForEach(guestModes) { Text($0.label).tag($0.id) }
+                        }
+                        if draft.guestMode == "o" {
+                            Picker("المضيف", selection: $draft.host) {
+                                Text("اختار الضابط").tag("")
+                                ForEach(model.doc.officers, id: \.id) { Text($0.name).tag($0.id) }
+                            }
+                        }
+                        TextField("اسم الضيف (اختياري)", text: $draft.guestWho)
+                    }
+                } header: {
+                    Text("الضيوف").font(.system(size: 12, weight: .semibold))
+                }
+
+                Section {
+                    HStack {
+                        Text("إجمالي التكلفة")
+                        Spacer()
+                        Text(Theme.number(draft.total))
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                    HStack {
+                        Text(draft.sub ? "مدعومة — مش على الضباط" : "نصيب كل واحد من الـ \(Theme.number(draft.portions))")
+                        Spacer()
+                        Text(Theme.number(draft.perHead))
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                } header: {
+                    Text("الحساب").font(.system(size: 12, weight: .semibold))
+                }
+
+                if let err = model.error {
+                    Section {
+                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                    }
+                }
+            }
+            .navigationTitle("وجبة جديدة")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("إلغاء") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(saving ? "بيحفظ..." : "سجّل") {
+                        Task { await save() }
+                    }
+                    .disabled(saving)
+                    .accessibilityIdentifier("meal.save")
+                }
+            }
+            .onAppear {
+                if draft.date.isEmpty { draft.date = model.today }
+                if draft.name.isEmpty { draft.name = "وجبة" }
+            }
+        }
+    }
+
+    private func save() async {
+        saving = true
+        defer { saving = false }
+        let ok = await model.saveMeal(draft)
+        if ok { dismiss() }
+    }
+}
