@@ -149,10 +149,6 @@ struct SignInView: View {
                 .font(.system(size: 11))
                 .foregroundColor(captchaToken != nil ? Theme.green : Theme.muted)
                 .accessibilityIdentifier("signin.captcha.status")
-            Text("ts: " + captchaStatus)
-                .font(.system(size: 9))
-                .foregroundColor(Theme.muted.opacity(0.75))
-                .accessibilityIdentifier("signin.captcha.debug")
         }
         .padding(.top, 4)
     }
