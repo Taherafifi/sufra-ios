@@ -13,6 +13,30 @@ final class SufraUITests: XCTestCase {
         add(attachment)
     }
 
+    /// The Supabase project has CAPTCHA protection on for password sign-in, so the
+    /// app shows the real Cloudflare challenge. Tap it the way a person would.
+    private func passChallenge(_ app: XCUIApplication) {
+        let web = app.webViews.firstMatch
+        guard web.waitForExistence(timeout: 40) else {
+            print("CHALLENGE: no web view found")
+            return
+        }
+        let status = app.staticTexts["signin.captcha.status"]
+        for attempt in 1...4 {
+            if status.exists && status.label.contains("تم التحقق") { return }
+            let box = web.checkBoxes.firstMatch
+            if box.exists && box.isHittable {
+                box.tap()
+            } else if web.buttons.firstMatch.exists && web.buttons.firstMatch.isHittable {
+                web.buttons.firstMatch.tap()
+            } else {
+                web.coordinate(withNormalizedOffset: CGVector(dx: 0.70, dy: 0.5)).tap()
+            }
+            print("CHALLENGE: tap attempt \(attempt)")
+            sleep(6)
+        }
+    }
+
     func testSignInScreenAndInventory() throws {
         let app = XCUIApplication()
         app.launch()
@@ -24,6 +48,7 @@ final class SufraUITests: XCTestCase {
         // Let the Turnstile widget load and settle.
         sleep(14)
         attach("02-signin-captcha", app.screenshot())
+        passChallenge(app)
 
         let env = ProcessInfo.processInfo.environment
         let hasCreds = !(env["SUFRA_TEST_EMAIL"] ?? "").isEmpty

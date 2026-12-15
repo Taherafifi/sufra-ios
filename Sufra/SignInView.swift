@@ -144,7 +144,7 @@ struct SignInView: View {
                     captchaStatus = status
                 }
             )
-            .frame(height: 74)
+            .frame(height: 84)
             Text(captchaToken != nil ? "تم التحقق ✓" : (captchaError ?? "تأكيد إنك مش روبوت"))
                 .font(.system(size: 11))
                 .foregroundColor(captchaToken != nil ? Theme.green : Theme.muted)

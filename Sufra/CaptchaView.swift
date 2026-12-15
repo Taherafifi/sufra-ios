@@ -62,8 +62,11 @@ struct CaptchaView: UIViewRepresentable {
             timer?.invalidate()
             parent.onStatus("html")
             webView?.loadHTMLString(Self.html(siteKey: Config.turnstileSiteKey), baseURL: Config.captchaOrigin)
-            timer = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
-                self?.fallback()
+            // No timeout-driven fallback: the widget may simply be waiting for the
+            // visitor to tick the box. Only a real error replaces the document.
+            timer = Timer.scheduledTimer(withTimeInterval: 40, repeats: false) { [weak self] _ in
+                guard let self, !self.delivered else { return }
+                self.parent.onStatus("waiting")
             }
         }
 
@@ -111,7 +114,7 @@ struct CaptchaView: UIViewRepresentable {
             """
             <!doctype html><html dir="rtl"><head>
             <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-            <style>html,body{margin:0;padding:0;background:transparent;height:100%;display:flex;align-items:center;justify-content:center}</style>
+            <style>html,body{margin:0;padding:0;background:#FFFFFF;height:100%;display:flex;align-items:center;justify-content:center;border-radius:12px}</style>
             <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
             </head><body><div id="w"></div>
             <script>
