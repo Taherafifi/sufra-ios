@@ -79,7 +79,7 @@ final class PurchasesEngineTests: XCTestCase {
     func testSuppliersAndCustodyNames() throws {
         let d = try doc()
         XCTAssertEqual(PurchasesEngine.suppliers(d).first, "مورد اللحوم")
-        XCTAssertEqual(PurchasesEngine.custodyNames(d), ["محمود"])
+        XCTAssertEqual(PurchasesEngine.custodyNames(d), ["محمود", "سيد"])
     }
 
     /// The row the app writes has to decode back with every field the web app reads.
