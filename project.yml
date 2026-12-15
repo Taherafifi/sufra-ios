@@ -64,19 +64,8 @@ schemes:
     build:
       targets:
         Sufra: all
-        SufraTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - path: SufraTests
-    dependencies:
-      - target: Sufra
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.sufra.mis.tests
-        GENERATE_INFOPLIST_FILE: "YES"
-
-  SufraUITests: [test]
+        SufraTests: [test]
+        SufraUITests: [test]
     run:
       config: Debug
     test:
