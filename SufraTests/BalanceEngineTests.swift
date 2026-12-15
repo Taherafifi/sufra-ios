@@ -129,9 +129,10 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(r.systemDiff, -12413.5, accuracy: 0.01)
     }
 
-    /// A count that is short by X, put on one person's custody, moves X out of the
-    /// drawer and into custody: the two sides of الميزان still differ by the same gap.
-    func testAllocatingTheDeficitKeepsTheGap() throws {
+    /// A shortfall put on one person's custody shows up as a receivable: عهد بره الخزنة
+    /// grows by the amount and so does the gap, exactly like the web app's closingSides()
+    /// when a counted figure is in play.
+    func testAllocatingTheDeficitShowsItAsCustody() throws {
         let d = try doc()
         let stockValue = StockEngine.compute(d).totalValue
         let counted = 6900.0
@@ -142,7 +143,8 @@ final class BalanceEngineTests: XCTestCase {
                                        amount: 40, d: "2026-12-15", per: d.per, at: 0,
                                        by: "مسؤول الميس", note: "عجز عدّ الخزنة", sg: "2026-12-15"))
         let sides = BalanceEngine.sides(after, stockValue: stockValue, counted: counted)
-        XCTAssertEqual(sides.gap, before.gap, accuracy: 0.01)
         XCTAssertEqual(sides.assets[4].value, before.assets[4].value + 40, accuracy: 0.01)
+        XCTAssertEqual(sides.gap, 12523.5, accuracy: 0.01)
+        XCTAssertEqual(BalanceEngine.custodyBalance(after, "علي"), 40, accuracy: 0.01)
     }
 }

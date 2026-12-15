@@ -59,6 +59,12 @@ final class SufraUITests: XCTestCase {
             if app.staticTexts["day.net"].waitForExistence(timeout: 40) {
                 attach("03-day", app.screenshot())
                 print("SHOTS: day screen rendered")
+                for i in 1...3 {
+                    app.swipeUp()
+                    sleep(1)
+                    attach("03-day-scroll\(i)", app.screenshot())
+                }
+                print("SHOTS: day screen scrolled to the balance")
             } else {
                 print("SHOTS: day screen did not render")
             }
