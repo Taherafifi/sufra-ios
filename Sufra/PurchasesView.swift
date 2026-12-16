@@ -182,14 +182,31 @@ struct PurchasesView: View {
         }
     }
 
+    private var periodTotal: Double {
+        model.doc.buys.filter { $0.per == model.doc.per }.reduce(0.0) { $0 + $1.total }
+    }
+
+    private var hasOlderPeriods: Bool {
+        model.doc.buys.contains { $0.per != model.doc.per }
+    }
+
     private var summarySection: some View {
         Section {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("إجمالي المشتريات").font(.system(size: 12)).foregroundColor(Theme.muted)
-                    Text("\(model.doc.buys.count) حركة")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.muted)
+                    // the register below lists every purchase on the document, so the total is
+                    // every purchase, not this month's: say so, and give the month's own figure
+                    Text("إجمالي المشتريات المسجلة").font(.system(size: 12)).foregroundColor(Theme.muted)
+                    HStack(spacing: 6) {
+                        Text("\(model.doc.buys.count) حركة")
+                        if hasOlderPeriods {
+                            Text("·")
+                            Text("الفترة الحالية \(Theme.number(periodTotal)) جنيه")
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
+                    }
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
                 }
                 Spacer()
                 Text(Theme.number(model.doc.buys.reduce(0.0) { $0 + $1.total }))
