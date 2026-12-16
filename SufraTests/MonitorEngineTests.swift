@@ -1,0 +1,123 @@
+import XCTest
+@testable import Sufra
+
+/// المراقبة: the checks the web app runs by itself. Each fixture below triggers
+/// one of them; the wording is the web app's own.
+final class MonitorEngineTests: XCTestCase {
+
+    private let today = "2026-12-15"
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    private func ids(_ doc: BattalionData) -> [String] {
+        MonitorEngine.findings(doc, today: today).map { $0.id }
+    }
+
+    func testCleanDocumentHasNoFindings() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"],
+                   "ings":[{"n":"لحمة","s":"b","q":2,"p":150}]}]}
+        """)
+        XCTAssertEqual(ids(d), [])
+        XCTAssertEqual(MonitorEngine.headline(MonitorEngine.findings(d, today: today)),
+                       "مفيش حاجة محتاجة انتباهك.")
+    }
+
+    func testMealTaggedToAClosedCylinder() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "gasCylinders":[{"id":"c1","closed":true,"remainingCents":0}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"],
+                   "gasCylinder":"c1","ings":[{"n":"لحمة","s":"b","q":2,"p":150}]}]}
+        """)
+        let findings = MonitorEngine.findings(d, today: today)
+        let tag = try XCTUnwrap(findings.first { $0.id == "tag:c1" })
+        XCTAssertEqual(tag.severity, "bad")
+        XCTAssertTrue(tag.title.contains("1 وجبة"))
+        XCTAssertTrue(tag.why.contains("خلصت"))
+        XCTAssertEqual(findings.first?.id, "tag:c1")
+    }
+
+    func testZeroMealsDuplicatesAndUnpricedIngredients() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "meals":[
+           {"id":"z1","date":"2026-12-15","t":"l","name":"وجبة","total":0,"eaters":["o1"]},
+           {"id":"d1","date":"2026-12-14","t":"l","name":"غدا","total":300,"eaters":["o1"],
+            "ings":[{"n":"لحمة","s":"b","q":2,"p":150}]},
+           {"id":"d2","date":"2026-12-14","t":"l","name":"غدا","total":300,"eaters":["o1"],
+            "ings":[{"n":"لحمة","s":"b","q":2,"p":150}]},
+           {"id":"u1","date":"2026-12-13","t":"d","name":"عشا","total":0,"eaters":["o1"],
+            "ings":[{"n":"جبنة","s":"b","q":1,"p":0}]}
+         ]}
+        """)
+        let got = ids(d)
+        XCTAssertTrue(got.contains("noprice0"))
+        XCTAssertTrue(got.contains("dup"))
+        XCTAssertTrue(got.contains("noprice"))
+    }
+
+    /// A supported meal or one built only from issued goods may legitimately cost
+    /// zero, so it is not a finding.
+    func testSupportedAndIssuedMealsAreNotFlagged() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "meals":[
+           {"id":"s1","date":"2026-12-15","t":"l","name":"مدعومة","total":0,"sub":true,"eaters":["o1"],
+            "ings":[{"n":"لحمة","s":"b","q":2,"p":0}]},
+           {"id":"i1","date":"2026-12-14","t":"l","name":"من الصرف","total":0,"eaters":["o1"],
+            "ings":[{"n":"أرز","s":"i","q":3,"p":0}]}
+         ]}
+        """)
+        XCTAssertFalse(ids(d).contains("noprice"))
+    }
+
+    func testOpenPeriodPhonesAndDeposits() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-05",
+         "officers":[{"id":"o1","name":"محمود","ph":"","req":100,"dep":40},
+                     {"id":"o2","name":"سيد","req":100,"dep":100}]}
+        """)
+        let findings = MonitorEngine.findings(d, today: today)
+        let got = findings.map { $0.id }
+        XCTAssertTrue(got.contains("open"))
+        let open = try XCTUnwrap(findings.first { $0.id == "open" })
+        XCTAssertEqual(open.title, "الفترة مفتوحة من 10 يوم")
+        XCTAssertTrue(got.contains("phone"))
+        let phone = try XCTUnwrap(findings.first { $0.id == "phone" })
+        XCTAssertEqual(phone.title, "ضابط واحد من غير رقم تليفون")
+        XCTAssertTrue(got.contains("depshort"))
+        let dep = try XCTUnwrap(findings.first { $0.id == "depshort" })
+        XCTAssertTrue(dep.title.contains("60"))     // 100 required − 40 paid
+        XCTAssertTrue(dep.title.contains("ضابط واحد"))
+    }
+
+    func testDepositShortIsTheWebAppFormula() throws {
+        let d = try doc("""
+        {"per":3,"officers":[{"id":"o1","name":"محمود","req":100,"dep":40},
+                             {"id":"o2","name":"سيد","req":100,"dep":120}]}
+        """)
+        let o1 = try XCTUnwrap(d.officers.first { $0.id == "o1" })
+        let o2 = try XCTUnwrap(d.officers.first { $0.id == "o2" })
+        XCTAssertEqual(MonitorEngine.depositShort(d, o1), 60, accuracy: 0.01)
+        XCTAssertEqual(MonitorEngine.depositShort(d, o2), 0, accuracy: 0.01)
+    }
+
+    func testBadFindingsComeFirst() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-14",
+         "officers":[{"id":"o1","name":"محمود","ph":"","req":100,"dep":100}],
+         "meals":[{"id":"z1","date":"2026-12-15","t":"l","name":"وجبة","total":0,"eaters":["o1"]}]}
+        """)
+        let findings = MonitorEngine.findings(d, today: today)
+        XCTAssertEqual(findings.first?.severity, "bad")
+        XCTAssertEqual(findings.last?.severity, "warn")
+    }
+}

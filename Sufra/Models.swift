@@ -427,14 +427,17 @@ struct Officer: Decodable {
     let name: String
     let dep: Double?
     let req: Double?
+    /// his phone number, used for his statement and complaints
+    let ph: String
 
-    private enum K: String, CodingKey { case id, name, dep, req }
+    private enum K: String, CodingKey { case id, name, dep, req, ph }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
         dep = try? c.decodeIfPresent(Double.self, forKey: .dep)
         req = try? c.decodeIfPresent(Double.self, forKey: .req)
+        ph = (try? c.decodeIfPresent(String.self, forKey: .ph)) ?? ""
     }
 }
 
@@ -581,11 +584,13 @@ struct OldGas: Decodable {
 }
 
 struct GasCylinder: Decodable {
+    let id: String
     let closed: Bool
     let remainingCents: Double
-    private enum K: String, CodingKey { case closed, remainingCents }
+    private enum K: String, CodingKey { case id, closed, remainingCents }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         closed = (try? c.decodeIfPresent(Bool.self, forKey: .closed)) ?? false
         remainingCents = (try? c.decodeIfPresent(Double.self, forKey: .remainingCents)) ?? 0
     }

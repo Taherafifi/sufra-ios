@@ -22,6 +22,8 @@ struct RootView: View {
                         .tabItem { Label("المشتريات", systemImage: "cart") }
                     NavigationStack { MealsView() }
                         .tabItem { Label("الوجبات", systemImage: "fork.knife") }
+                    NavigationStack { MonitorView() }
+                        .tabItem { Label("المراقبة", systemImage: "checkmark.shield") }
                 }
             } else {
                 SignInView()
