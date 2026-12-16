@@ -54,6 +54,15 @@ struct InventoryView: View {
                 }
                 .accessibilityIdentifier("inventory.refresh")
             }
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    NavigationLink { StocktakeView() } label: { Label("جرد موجّه", systemImage: "square.and.pencil") }
+                    NavigationLink { TrashView() } label: { Label("السلة", systemImage: "trash") }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityIdentifier("inventory.more")
+            }
         }
     }
 

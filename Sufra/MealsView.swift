@@ -58,6 +58,17 @@ struct MealsView: View {
             .accessibilityIdentifier("meal.root")
         }
         .navigationTitle("الوجبات")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    NavigationLink { MealPlanView() } label: { Label("الجدول", systemImage: "calendar") }
+                    NavigationLink { SuggestView() } label: { Label("اقتراح", systemImage: "lightbulb") }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityIdentifier("meals.more")
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {

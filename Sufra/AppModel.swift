@@ -188,6 +188,34 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Deleting the account removes his membership and ends the session. A battalion owner
+    /// with other members is refused: walking away would strand them, so the responsibility
+    /// has to move first.
+    func deleteAccount() async {
+        guard let s = session else { return }
+        if member?.role == "owner" && doc.officers.count > 1 {
+            error = "لازم تنقل المسؤولية أو تفصل الأعضاء الأول."
+            return
+        }
+        error = nil
+        if s.access == "demo" {
+            signOut()
+            return
+        }
+        do {
+            _ = try await sendRaw(
+                path: "/rest/v1/members?user_id=eq.\(s.uid)",
+                method: "DELETE",
+                body: nil,
+                token: s.access,
+                extraHeaders: ["Prefer": "return=minimal"]
+            )
+            signOut()
+        } catch {
+            self.error = (error as? ApiError)?.message ?? "مش عارف أحذف الحساب دلوقتي."
+        }
+    }
+
     func signOut() {
         Keychain.clear()
         clearFailures()

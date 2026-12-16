@@ -14,6 +14,12 @@ enum PhotoStore {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 
+    /// Whether this device can keep a receipt photo at all.
+    static var isAvailable: Bool {
+        ensure()
+        return FileManager.default.isWritableFile(atPath: dir.path)
+    }
+
     static func path(_ id: String) -> URL {
         dir.appendingPathComponent(id).appendingPathExtension("jpg")
     }

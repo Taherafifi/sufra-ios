@@ -62,6 +62,14 @@ struct MoreView: View {
                      subtitle: monitorSubtitle, id: "more.monitor")
                 link(LogView(), icon: "clock.arrow.circlepath", title: "السجل",
                      subtitle: "مين عمل إيه وامتى", id: "more.log")
+                link(AuditView(), icon: "checklist", title: "مراجعة الأرقام",
+                     subtitle: "البرنامج بيراجع أرقامه", id: "more.audit")
+                link(ReferencesView(), icon: "book.pages", title: "المراجع",
+                     subtitle: "قواعد بتلف على كل البيانات", id: "more.references")
+                link(GuideView(), icon: "questionmark.circle", title: "الدليل",
+                     subtitle: "شرح الشاشات والقواعد", id: "more.guide")
+                link(DeviceCheckView(), icon: "iphone.gen2", title: "فحص الجهاز",
+                     subtitle: "التخزين والصور والمشاركة", id: "more.devicecheck")
             } header: {
                 header("المراقبة والصحة")
             }
@@ -80,6 +88,14 @@ struct MoreView: View {
                 link(AccountView(), icon: "person.crop.circle", title: "حسابي",
                      subtitle: (model.member?.displayName ?? "—") + " · " + (model.member?.roleArabic ?? ""),
                      id: "more.account")
+                link(SettingsView(), icon: "slider.horizontal.3", title: "الإعدادات",
+                     subtitle: "أساسي الميس والغاز والنسخة", id: "more.settings")
+                link(PrivacyView(), icon: "lock.shield", title: "الخصوصية",
+                     subtitle: "اللي بيتخزن وحذف الحساب", id: "more.privacy")
+                link(OpeningBalanceView(), icon: "flag.checkered", title: "رصيد البداية",
+                     subtitle: "اللي موجود فعلاً النهاردة", id: "more.opening")
+                link(OpenBooksView(), icon: "books.vertical", title: "بداية الحساب",
+                     subtitle: "فتح الكتب بقيد مزدوج", id: "more.openbooks")
             } header: {
                 header("الإعدادات والبداية")
             }

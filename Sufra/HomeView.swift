@@ -232,14 +232,53 @@ struct HomeView: View {
                     shortcutLabel("الضباط", icon: "person.2")
                 }
                 .accessibilityIdentifier("home.officers")
+                NavigationLink {
+                    AccountsView()
+                } label: {
+                    shortcutLabel("كشف الحساب", icon: "function")
+                }
+                .accessibilityIdentifier("home.accounts")
+                NavigationLink {
+                    CollectionView()
+                } label: {
+                    shortcutLabel("تحصيل", icon: "tray.and.arrow.down")
+                }
+                .accessibilityIdentifier("home.collection")
+                NavigationLink {
+                    CashBookView()
+                } label: {
+                    shortcutLabel("دفتر الخزنة", icon: "book.closed")
+                }
+                .accessibilityIdentifier("home.cashbook")
+                NavigationLink {
+                    SuppliersView()
+                } label: {
+                    shortcutLabel("الموردين", icon: "shippingbox.and.arrow.backward")
+                }
+                .accessibilityIdentifier("home.suppliers")
+                NavigationLink {
+                    AuditView()
+                } label: {
+                    shortcutLabel("مراجعة الأرقام", icon: "checklist")
+                }
+                .accessibilityIdentifier("home.audit")
+                NavigationLink {
+                    MonthCloseView()
+                } label: {
+                    shortcutLabel("قفل الشهر", icon: "lock")
+                }
+                .accessibilityIdentifier("home.monthclose")
+                NavigationLink {
+                    TrashView()
+                } label: {
+                    shortcutLabel("سلة المحذوفات", icon: "trash")
+                }
+                .accessibilityIdentifier("home.trash")
             }
             .listRowBackground(Theme.card)
             .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
 
-            Text("اختصارات لسه مش متنقلة: كشف الحساب، تحصيل، دفتر الخزنة، الموردين، قفل الشهر")
-                .font(.system(size: 11))
-                .foregroundColor(Theme.muted)
-                .listRowBackground(Theme.card)
+
         } header: {
             header("اختصارات")
         }

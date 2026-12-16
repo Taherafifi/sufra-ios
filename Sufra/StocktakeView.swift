@@ -1,0 +1,100 @@
+import SwiftUI
+
+/// جرد موجّه: the real engine behind المخزون. One item at a time, a big number pad, and the
+/// counted figure committed as an adjustment so the balance becomes what is on the shelf.
+struct StocktakeView: View {
+    @EnvironmentObject var model: AppModel
+
+    @State private var counted: [String: String] = [:]
+    @State private var search = ""
+
+    private var lines: [StockLine] {
+        let all = StockEngine.compute(model.doc).lines
+        guard !search.isEmpty else { return all }
+        return all.filter { $0.name.contains(search) }
+    }
+
+    var body: some View {
+        ScreenList("stocktake.root") {
+            Section {
+                FieldRow(label: "بحث", text: $search, placeholder: "اسم الصنف")
+                    .listRowBackground(Theme.card)
+                MoneyLine(label: "قيمة المخزون", value: StockEngine.compute(model.doc).totalValue, bold: true)
+                    .listRowBackground(Theme.card)
+            }
+
+            Section {
+                if lines.isEmpty {
+                    Text("مفيش أصناف. سجّل مشتريات الأول.")
+                        .font(.system(size: 13)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                } else {
+                    ForEach(lines) { line in
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack {
+                                Text(line.name).font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(line.isNegative ? Theme.red : Theme.label)
+                                Spacer()
+                                Text("\(Theme.number(line.qty)) \(line.unit)")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(line.isNegative ? Theme.red : Theme.terra)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                            HStack(spacing: 8) {
+                                Text("جرد فعلي").font(.system(size: 11)).foregroundColor(Theme.muted)
+                                TextField(Theme.number(line.qty),
+                                          text: Binding(get: { counted[line.name] ?? "" },
+                                                        set: { counted[line.name] = $0 }))
+                                    .keyboardType(.decimalPad)
+                                    .textFieldStyle(.roundedBorder)
+                                    .frame(width: 90)
+                                    .environment(\.layoutDirection, .leftToRight)
+                                Button("جرد") { Task { await commit(line) } }
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 12).padding(.vertical, 6)
+                                    .background(Theme.terra).clipShape(Capsule())
+                                Spacer()
+                                Text("القيمة \(Theme.number(line.value))")
+                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                }
+            } header: {
+                Text("الأصناف (\(lines.count))")
+            }
+
+            if let err = model.error {
+                Section {
+                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                        .listRowBackground(Color.clear)
+                }
+            }
+
+            Section {
+                Text("الجرد بيثبت الفعلي كرصيد: الفرق بيتسجل تسوية على الصنف. أي عجز في الجرد بيتسجّل بتمنه.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Color.clear)
+            }
+        }
+        .navigationTitle("جرد موجّه")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func commit(_ line: StockLine) async {
+        guard let text = counted[line.name], !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        let value = parseNumber(text)
+        let delta = value - line.qty
+        guard abs(delta) > 0.0001 else { counted[line.name] = nil; return }
+        let key = line.name
+        _ = await model.writeDoc("جرد \(line.name): الفعلي \(Theme.number(value)) بدل \(Theme.number(line.qty))") { doc in
+            var adj = doc["adj"] as? [String: Double] ?? [:]
+            adj[key] = ((adj[key] ?? 0) + delta)
+            doc["adj"] = adj
+        }
+        counted[line.name] = nil
+    }
+}

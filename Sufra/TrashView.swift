@@ -1,0 +1,139 @@
+import SwiftUI
+
+/// السلة: everything deleted is kept for 30 days and can come back. Permanent delete and
+/// emptying the bin both ask first.
+struct TrashView: View {
+    @EnvironmentObject var model: AppModel
+
+    @State private var confirmingEmpty = false
+
+    private struct Item: Identifiable {
+        let id: String
+        let kind: String
+        let label: String
+        let at: Double
+        let row: [String: Any]
+
+        var daysLeft: Int {
+            let deleted = Date(timeIntervalSince1970: at / 1000)
+            let expiry = deleted.addingTimeInterval(30 * 24 * 3600)
+            return max(0, Calendar.current.dateComponents([.day], from: Date(), to: expiry).day ?? 0)
+        }
+    }
+
+    private var items: [Item] {
+        model.rows("trash").enumerated().compactMap { index, row in
+            guard let payload = row["row"] as? [String: Any] else { return nil }
+            let kind = (row["kind"] as? String) ?? ""
+            let label = (payload["name"] as? String)
+                ?? (payload["item"] as? String)
+                ?? (payload["title"] as? String)
+                ?? "سطر محذوف"
+            return Item(id: (row["id"] as? String) ?? "t\(index)", kind: kind, label: label,
+                        at: (row["at"] as? Double) ?? 0, row: payload)
+        }
+    }
+
+    var body: some View {
+        ScreenList("trash.root") {
+            Section {
+                if items.isEmpty {
+                    Text("السلة فاضية.").font(.system(size: 13)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                } else {
+                    ForEach(items) { item in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(item.label).font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(Theme.label)
+                                Spacer()
+                                Text("باقي \(item.daysLeft) يوم")
+                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            }
+                            Text(kindLabel(item.kind))
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            HStack(spacing: 10) {
+                                Button("استرجاع") { Task { await restore(item) } }
+                                    .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                                Button("حذف نهائي") { Task { await purge(item) } }
+                                    .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
+                            }
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                    Button(role: .destructive) {
+                        confirmingEmpty = true
+                    } label: {
+                        Text("تفريغ السلة").font(.system(size: 13, weight: .semibold))
+                    }
+                    .listRowBackground(Theme.card)
+                    .confirmationDialog("ده بيمسح كل حاجة في السلة نهائي",
+                                        isPresented: $confirmingEmpty, titleVisibility: .visible) {
+                        Button("فرّغها", role: .destructive) { Task { await empty() } }
+                        Button("إلغاء", role: .cancel) { }
+                    }
+                }
+            } header: {
+                Text("المحذوفات (\(items.count))")
+            }
+
+            if let err = model.error {
+                Section {
+                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                        .listRowBackground(Color.clear)
+                }
+            }
+
+            Section {
+                Text("أي حاجة بتتمسح بتفضل هنا 30 يوم وبعدها بتتشال لوحدها.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Color.clear)
+            }
+        }
+        .navigationTitle("السلة")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func kindLabel(_ kind: String) -> String {
+        switch kind {
+        case "officer": return "ضابط"
+        case "meal": return "وجبة"
+        case "buy": return "مشتريات"
+        default: return "سطر"
+        }
+    }
+
+    private func restore(_ item: Item) async {
+        _ = await model.writeDoc("استرجاع \(item.label) من السلة") { doc in
+            var trash = doc["trash"] as? [[String: Any]] ?? []
+            trash.removeAll { ($0["row"] as? [String: Any]).map { row in
+                (row["name"] as? String) == item.label || (row["item"] as? String) == item.label
+            } ?? false }
+            doc["trash"] = trash
+            switch item.kind {
+            case "officer":
+                var officers = doc["officers"] as? [[String: Any]] ?? []
+                officers.append(item.row)
+                doc["officers"] = officers
+            default:
+                break
+            }
+        }
+    }
+
+    private func purge(_ item: Item) async {
+        _ = await model.writeDoc("حذف نهائي: \(item.label)") { doc in
+            var trash = doc["trash"] as? [[String: Any]] ?? []
+            trash.removeAll { ($0["row"] as? [String: Any]).map { row in
+                (row["name"] as? String) == item.label || (row["item"] as? String) == item.label
+            } ?? false }
+            doc["trash"] = trash
+        }
+    }
+
+    private func empty() async {
+        _ = await model.writeDoc("تفريغ السلة") { doc in
+            doc["trash"] = [[String: Any]]()
+        }
+    }
+}
