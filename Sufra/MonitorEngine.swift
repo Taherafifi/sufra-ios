@@ -133,6 +133,12 @@ enum MonitorEngine {
                                place: "الضباط"))
         }
 
+        // the «مراجعة الأرقام» checks the web app also folds into this screen
+        let known = Set(out.map { $0.id })
+        for f in AuditEngine.findings(doc, today: today) where !known.contains(f.id) {
+            out.append(f)
+        }
+
         // bad first, the same order the web app shows
         return out.sorted { a, b in
             if a.severity != b.severity { return a.severity == "bad" }
