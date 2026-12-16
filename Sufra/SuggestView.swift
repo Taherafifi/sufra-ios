@@ -1,62 +1,24 @@
 import SwiftUI
 
-/// اقتراح: what the store can feed, for how many men and for how many days, and what it
-/// cannot. Reading only; «حط الخطة» is the one button that writes, and it says so first.
+/// اقتراح: what the kitchen can cook out of what is actually in the store, for how many men and
+/// how many days, what is one ingredient short, and a plan that avoids repeating a dish inside
+/// three days. The arithmetic is ChefEngine's, which is a port of the web app's chef.
 struct SuggestView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var people = ""
     @State private var days = ""
     @State private var from = ""
-    @State private var excluded = ""
+    @State private var types: Set<String> = ["b", "l", "d"]
 
-    private struct Suggestion: Identifiable {
-        let id: String
-        let day: String
-        let type: String
-        let dish: String
-        let enough: Double
-        let missing: String
-    }
+    private var head: Int { max(1, Int(parseNumber(people))) }
+    private var span: Int { max(1, min(31, Int(parseNumber(days)))) }
+    private var start: String { from.isEmpty ? model.today : from }
 
-    private var suggestions: [Suggestion] {
-        let head = max(1, parseNumber(people))
-        let span = max(1, Int(parseNumber(days)))
-        let skip = Set(excluded.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
-        let lines = StockEngine.compute(model.doc).lines
-            .filter { !skip.contains($0.name) && $0.qty > 0.01 }
-            .sorted { $0.qty > $1.qty }
-        guard !lines.isEmpty else { return [] }
-
-        var out: [Suggestion] = []
-        var pool = lines
-        for day in 0..<span {
-            for type in ["b", "l", "d"] {
-                guard !pool.isEmpty else { break }
-                let pick = pool.removeFirst()
-                // one head eats roughly a quarter of a kilo of the main item per meal
-                let need = head * 0.25
-                let enough = need > 0 ? pick.qty / need : 0
-                out.append(Suggestion(id: "\(day)-\(type)", day: date(day), type: type,
-                                      dish: pick.name, enough: enough,
-                                      missing: enough < 1 ? "ناقص \(Theme.number((need - pick.qty) * 100 / 100)) \(pick.unit)" : ""))
-                if pool.isEmpty { pool = lines }
-            }
-        }
-        return out
-    }
-
-    private func date(_ offset: Int) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        let base = formatter.date(from: from.isEmpty ? model.today : from) ?? Date()
-        let calendar = Calendar.current
-        return formatter.string(from: calendar.date(byAdding: .day, value: offset, to: base) ?? base)
-    }
-
-    private func typeLabel(_ t: String) -> String {
-        t == "b" ? "فطار" : t == "l" ? "غداء" : "عشاء"
+    private var store: ChefEngine.Store { ChefEngine.store(model.doc) }
+    private var result: (slots: [ChefEngine.Slot], left: ChefEngine.Store) {
+        ChefEngine.plan(people: head, days: span, types: ["b", "l", "d"].filter { types.contains($0) },
+                        start: start, store: store)
     }
 
     var body: some View {
@@ -68,42 +30,152 @@ struct SuggestView: View {
                     .listRowBackground(Theme.card)
                 FieldRow(label: "من تاريخ", text: $from, latin: true, placeholder: model.today)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "أصناف مش داخلة", text: $excluded, placeholder: "مفصولة بفاصلة")
-                    .listRowBackground(Theme.card)
+                HStack(spacing: 8) {
+                    ForEach(["b", "l", "d"], id: \.self) { t in
+                        let on = types.contains(t)
+                        Button {
+                            if on { types.remove(t) } else { types.insert(t) }
+                        } label: {
+                            Text(ChefEngine.typeLabel(t))
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(on ? .white : Theme.terra)
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(on ? Theme.terra : Theme.gold.opacity(0.16))
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Spacer()
+                }
+                .listRowBackground(Theme.card)
             } header: {
-                Text("الاقتراح")
+                Text("لمين ولكام يوم")
             }
 
             Section {
-                if suggestions.isEmpty {
+                if store.order.isEmpty {
                     Text("المخزون فاضي. سجّل مشتريات أو صرف الأول.")
-                        .font(.system(size: 13)).foregroundColor(Theme.muted)
+                        .font(.system(size: 12)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
                 } else {
-                    ForEach(suggestions) { suggestion in
+                    Text(store.order.map { key in
+                        (ChefEngine.ingredient(key)?.name ?? key) + ": " + ChefEngine.amountText(key, store.available(key))
+                    }.joined(separator: "، "))
+                        .font(.system(size: 12)).foregroundColor(Theme.label)
+                        .listRowBackground(Theme.card)
+                }
+                if !store.unknown.isEmpty {
+                    Text("أصناف مش داخلة في الاقتراح: " + store.unknown.joined(separator: "، "))
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
+            } header: {
+                Text("الموجود عندك")
+            }
+
+            Section {
+                let ready = ChefEngine.recipes
+                    .map { ($0, ChefEngine.servings($0, store)) }
+                    .filter { $0.1 >= 1 }
+                    .sorted { $0.1 > $1.1 }
+                if ready.isEmpty {
+                    Text("الموجود مش كفاية لأي أكلة.").font(.system(size: 12)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                } else {
+                    ForEach(Array(ready.enumerated()), id: \.offset) { _, pair in
+                        let recipe = pair.0
+                        let enough = pair.1
+                        let costEach = perManCost(recipe)
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("\(suggestion.day) · \(typeLabel(suggestion.type))")
-                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                                    .environment(\.layoutDirection, .leftToRight)
-                                Text(suggestion.dish)
-                                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                                Text(recipe.name).font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(Theme.label)
+                                Text(recipe.types.map { ChefEngine.typeLabel($0) }.joined(separator: " / "))
+                                    .font(.system(size: 10)).foregroundColor(Theme.muted)
                             }
                             Spacer()
-                            Text(suggestion.enough >= 1 ? "يكفي" : "ناقص")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(suggestion.enough >= 1 ? Theme.green : Theme.red)
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text("يكفي \(enough) فرد").font(.system(size: 11, weight: .semibold))
+                                    .foregroundColor(Theme.green)
+                                Text(costEach > 0 ? "للفرد \(Theme.number(costEach))" : "من المخزون/الصرف")
+                                    .font(.system(size: 10)).foregroundColor(Theme.muted)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
                         }
                         .listRowBackground(Theme.card)
                     }
-                    PrimaryButton(title: "حط الخطة في الجدول", enabled: !people.isEmpty && !days.isEmpty) {
-                        Task { await putPlan() }
-                    }
-                    .listRowBackground(Theme.card)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
                 }
             } header: {
-                Text("الخطة المقترحة")
+                Text("تقدر تعمل دلوقتي")
+            }
+
+            let short = ChefEngine.recipes
+                .filter { ChefEngine.servings($0, store) < head }
+                .map { ($0, ChefEngine.missing($0, store, people: head)) }
+                .filter { $0.1.count == 1 }
+            if !short.isEmpty {
+                Section {
+                    ForEach(Array(short.enumerated()), id: \.offset) { _, pair in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(pair.0.name).font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Theme.label)
+                            Text(pair.1[0]).font(.system(size: 11)).foregroundColor(Theme.terra)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                } header: {
+                    Text("ناقصها حاجة واحدة بس")
+                }
+            }
+
+            Section {
+                let slots = result.slots
+                let grouped = Dictionary(grouping: slots, by: { $0.date })
+                ForEach(grouped.keys.sorted(), id: \.self) { date in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(date)
+                            .font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.muted)
+                            .environment(\.layoutDirection, .leftToRight)
+                        ForEach(Array((grouped[date] ?? []).enumerated()), id: \.offset) { _, slot in
+                            HStack(alignment: .top, spacing: 6) {
+                                Text(ChefEngine.typeLabel(slot.type))
+                                    .font(.system(size: 10, weight: .semibold)).foregroundColor(Theme.terra)
+                                    .frame(width: 34, alignment: .leading)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(slot.recipe?.name ?? "مفيش مخزون يكفي \(head) فرد")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(slot.recipe == nil ? Theme.muted : Theme.label)
+                                    if slot.recipe != nil {
+                                        Text(slot.used.joined(separator: "، "))
+                                            .font(.system(size: 10)).foregroundColor(Theme.muted)
+                                        Text(slot.cost > 0 ? "تكلفة \(Theme.number(slot.cost))" : "من المخزون/الصرف")
+                                            .font(.system(size: 10)).foregroundColor(Theme.muted)
+                                            .environment(\.layoutDirection, .leftToRight)
+                                    }
+                                }
+                                Spacer()
+                            }
+                        }
+                    }
+                    .listRowBackground(Theme.card)
+                }
+                Text("الخطة بتوزّع الموجود على الأيام من غير ما تكرر نفس الأكلة قريب، وبتقف لما المخزون يخلص.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            } header: {
+                Text("خطة \(span) يوم لـ \(head) فرد")
+            }
+
+            Section {
+                PrimaryButton(title: "حط الخطة في الجدول",
+                              enabled: result.slots.contains { $0.recipe != nil }) {
+                    Task { await commitPlan() }
+                }
+                .listRowBackground(Theme.card)
+                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                Text("بيتكتب في الجدول اسم الأكلة بس — الحساب بيتم وقت ما تسجّل الوجبة بمكوناتها.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
             }
 
             if let err = model.error {
@@ -112,24 +184,28 @@ struct SuggestView: View {
                         .listRowBackground(Color.clear)
                 }
             }
-
-            Section {
-                Text("الاقتراح قراءة بس. «حط الخطة» هو اللي بيكتب، وبيحط اسم الأكلة في الجدول من غير ما يسجّل وجبة ولا يصرف حاجة من المخزون.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                    .listRowBackground(Color.clear)
-            }
         }
         .navigationTitle("اقتراح")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if people.isEmpty { people = String(model.doc.officers.count) }
+            if days.isEmpty { days = "7" }
+        }
     }
 
-    private func putPlan() async {
-        let list = suggestions
-        guard !list.isEmpty else { return }
-        _ = await model.writeDoc("حط خطة \(list.count) وجبة في الجدول") { doc in
+    private func perManCost(_ recipe: ChefEngine.Recipe) -> Double {
+        var copy = store
+        return ChefEngine.cook(recipe, &copy, people: 1).cost
+    }
+
+    private func commitPlan() async {
+        let slots = result.slots.filter { $0.recipe != nil }
+        guard !slots.isEmpty else { return }
+        _ = await model.writeDoc("حط الخطة في الجدول: \(slots.count) وجبة") { doc in
             var plan = doc["plan"] as? [String: String] ?? [:]
-            for suggestion in list {
-                plan[suggestion.day + "|" + suggestion.type] = suggestion.dish
+            for slot in slots {
+                guard let recipe = slot.recipe else { continue }
+                plan[slot.date + "|" + slot.type] = recipe.name
             }
             doc["plan"] = plan
         }
