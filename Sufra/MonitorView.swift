@@ -18,6 +18,8 @@ struct MonitorView: View {
         model.monitorPlans
     }
 
+    @State private var detail: Finding?
+
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
@@ -74,8 +76,14 @@ struct MonitorView: View {
                     }
                 } else {
                     ForEach(findings, id: \.id) { f in
-                        card(f)
-                            .listRowBackground(Theme.card)
+                        Button {
+                            detail = f
+                        } label: {
+                            card(f)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("monitor.finding")
                     }
                 }
             }
@@ -94,6 +102,45 @@ struct MonitorView: View {
             set: { if $0 == nil { plan = nil } }
         )) { box in
             confirmSheet(box.plan)
+        }
+        .sheet(item: Binding(
+            get: { detail.map { DetailBox(finding: $0) } },
+            set: { if $0 == nil { detail = nil } }
+        )) { box in
+            NavigationStack {
+                List {
+                    Section {
+                        Text(box.finding.title)
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(Theme.label)
+                        Text(box.finding.why)
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.muted)
+                    }
+                    Section("الحل المقترح") {
+                        Text(box.finding.fix)
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.terra)
+                    }
+                    Section("مكانها") {
+                        Text(box.finding.place)
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.label)
+                    }
+                    Section {
+                        Text(box.finding.severity == "bad" ? "خطأ" : "ملاحظة عادية")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(box.finding.severity == "bad" ? Theme.red : Theme.gold)
+                    }
+                }
+                .navigationTitle("تنبيه")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("تم") { detail = nil }
+                    }
+                }
+            }
         }
         .confirmationDialog("ترجع عن: \(model.lastUndoLabel)", isPresented: $undoAsk, titleVisibility: .visible) {
             Button("تراجع", role: .destructive) {
@@ -227,6 +274,12 @@ struct MonitorView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
     }
+}
+
+/// Lets a finding drive `.sheet(item:)`.
+private struct DetailBox: Identifiable {
+    let finding: Finding
+    var id: String { finding.id }
 }
 
 /// Lets a plan drive `.sheet(item:)`.
