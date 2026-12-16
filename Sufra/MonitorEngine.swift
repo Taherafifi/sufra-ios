@@ -133,6 +133,67 @@ enum MonitorEngine {
                                place: "الضباط"))
         }
 
+        // 8. the drawer and the closing equation disagree
+        //
+        // Both work out the same drawer in two different ways: the book adds up every movement
+        // that was recorded, the equation starts from what came in and takes off what turned
+        // into stock, incidentals and custody. A difference means a movement was recorded on
+        // one side and not the other — it is not money that disappeared.
+        let stockValue = StockEngine.compute(doc).totalValue
+        let recon = BalanceEngine.recon(doc, stockValue: stockValue)
+        let drawerGap = rd(recon.expectedObligations - recon.expectedCash)
+        if abs(drawerGap) > 0.5 {
+            // what the difference can be pinned on: a meal ingredient that was charged to the
+            // officers while its own purchase or issue was never written down
+            let bought = Set(doc.buys.filter { $0.per == doc.per }.map { $0.item })
+            let issued = Set(doc.issues.filter { $0.per == doc.per }.map { $0.item })
+            var missingBuy: Set<String> = []
+            var missingIssue: Set<String> = []
+            for meal in doc.meals {
+                for ing in meal.ings where !ing.n.isEmpty {
+                    if ing.s == "i" {
+                        if !issued.contains(ing.n) { missingIssue.insert(ing.n) }
+                    } else if ing.s == "b" {
+                        if !bought.contains(ing.n) { missingBuy.insert(ing.n) }
+                    }
+                }
+            }
+            let names = Array(missingIssue).sorted() + Array(missingBuy).sorted()
+            if let first = names.first {
+                let fromIssue = missingIssue.contains(first)
+                out.append(Finding(id: "gap",
+                                   severity: "bad",
+                                   title: "دفتر الخزنة ومعادلة التقفيل فرقهم " + NumberText.plain(abs(drawerGap)) + " جنيه",
+                                   why: "الفرق كله من وجبات فيها مكونات مسجلة في الوجبة ومش مسجلة في "
+                                       + (fromIssue ? "الصرف" : "المشتريات") + " (" + names.joined(separator: "، ")
+                                       + "): التكلفة اتحسبت على الضباط والفلوس ما خرجتش من الخزنة في الدفتر. مش فلوس ضايعة.",
+                                   fix: "سجّل " + (fromIssue ? "صرف" : "مشتريات") + " «" + first
+                                       + "» بالكمية والسعر، والفرق يتقفل.",
+                                   place: fromIssue ? "الصرف" : "المشتريات"))
+            } else {
+                out.append(Finding(id: "gap",
+                                   severity: "bad",
+                                   title: "دفتر الخزنة ومعادلة التقفيل فرقهم " + NumberText.plain(abs(drawerGap)) + " جنيه",
+                                   why: "الاتنين بيحسبوا نفس الخزنة بطريقتين: الدفتر بيجمع كل حركة اتسجلت، والمعادلة بتحسب اللي دخل ناقص اللي اتحوّل بضاعة ونثريات وعهد. الفرق معناه حركة مسجلة في طرف ومش في التاني — مش فلوس ضايعة.",
+                                   fix: drawerGap < 0
+                                       ? "هسجل الفرق عجز على الاسم اللي تختاره، فيبقى طرفي التقفيل متساويين. مفيش فلوس بتتحرك من الخزنة."
+                                       : "افتح دفتر الخزنة وطابق الحركات مع بنود المعادلة.",
+                                   place: "دفتر الخزنة"))
+            }
+        }
+
+        // 9. the audit itself disagrees about a line
+        let auditBad = AuditEngine.findings(doc, today: today).filter { $0.severity == "bad" }
+        if !auditBad.isEmpty {
+            let names = auditBad.prefix(3).map { $0.title }.joined(separator: "، ")
+            out.append(Finding(id: "eq",
+                               severity: "bad",
+                               title: "\(auditBad.count) بند في مراجعة الأرقام مش متسق",
+                               why: "البرنامج بيحسب نفس البند مرتين وبيطلع رقمين مختلفين: " + names + ".",
+                               fix: "افتح مراجعة الأرقام وشوف الفرق في كل بند.",
+                               place: "مراجعة الأرقام"))
+        }
+
         // the «مراجعة الأرقام» checks the web app also folds into this screen
         let known = Set(out.map { $0.id })
         for f in AuditEngine.findings(doc, today: today) where !known.contains(f.id) {

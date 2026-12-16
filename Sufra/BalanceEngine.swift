@@ -296,7 +296,9 @@ enum BalanceEngine {
         let misc = miscInventory(doc).values.reduce(0.0) { $0 + $1.remainingValue }
 
         let base = FinanceEngine.depositsCash(doc)
-        let carried = 0.0
+        // what the last month close carried in, not a zero: without it the sources side is
+        // short by the carried amount after the first close, and a real gap looks legitimate
+        let carried = rd(doc.carried)
         let cashNow = FinanceEngine.cash(doc)
         // the web app's recon(): expObl = base + ob − sv − mv − gas − owe + pay − wl − ch − so − gf + mvIn − mvOut
         let obligations = rd(base + carried - stockValue - misc - gasBalance(doc) - owe + supplier

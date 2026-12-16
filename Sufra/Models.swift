@@ -64,6 +64,9 @@ struct BattalionData: Decodable {
     var per: Double = 0
     var perStart: String = ""
     var cash0: Double = 0
+    /// رصيد مرحّل من الشهر اللي فات: the drawer figure carried into this period by the last
+    /// month close. It is a source in the balance, and it is part of the obligations equation.
+    var carried: Double = 0
     var fee: Double = 0
     var gas: Double = 0
     var misc: Double = 0
@@ -90,7 +93,7 @@ struct BattalionData: Decodable {
 
     private enum K: String, CodingKey {
         case ost, buys, used, waste, adj, meals
-        case per, perStart, cash0, fee, gas, misc
+        case per, perStart, cash0, ob, fee, gas, misc
         case pays, sp, mv, cl, officers, deps, offGone, short, days
         case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, hand, log
     }
@@ -108,6 +111,7 @@ struct BattalionData: Decodable {
         per = (try? c.decodeIfPresent(Double.self, forKey: .per)) ?? 0
         perStart = (try? c.decodeIfPresent(String.self, forKey: .perStart)) ?? ""
         cash0 = (try? c.decodeIfPresent(Double.self, forKey: .cash0)) ?? 0
+        carried = (try? c.decodeIfPresent(Double.self, forKey: .ob)) ?? 0
         fee = (try? c.decodeIfPresent(Double.self, forKey: .fee)) ?? 0
         gas = (try? c.decodeIfPresent(Double.self, forKey: .gas)) ?? 0
         misc = (try? c.decodeIfPresent(Double.self, forKey: .misc)) ?? 0

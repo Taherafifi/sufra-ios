@@ -4,6 +4,16 @@ import SwiftUI
 /// exists today — cash, stock, gas, money in people's hands, money on officers, supplier
 /// debts, an old shortage — and the app starts from there. The drawer and the equation have
 /// to agree before the opening can be fixed.
+
+/// The rule for fixing the opening balance, kept out of the view so it can be tested.
+enum OpeningRules {
+    /// «مش هينفع أثبّت رصيد بداية بالسالب» — and the two sides have to agree before it is
+    /// fixed at all.
+    static func canFix(cash: Double, gap: Double, locked: Bool) -> Bool {
+        !locked && cash >= 0 && abs(gap) < 0.5
+    }
+}
+
 struct OpeningBalanceView: View {
     @EnvironmentObject var model: AppModel
 
@@ -146,7 +156,10 @@ struct OpeningBalanceView: View {
             }
 
             Section {
-                PrimaryButton(title: "تثبيت رصيد البداية", enabled: !locked && abs(gap) < 0.5) {
+                // a negative starting drawer is refused outright, the same rule the web
+                // states in words: «مش هينفع أثبّت رصيد بداية بالسالب»
+                PrimaryButton(title: "تثبيت رصيد البداية",
+                              enabled: OpeningRules.canFix(cash: parseNumber(cash), gap: gap, locked: locked)) {
                     Task { await fix() }
                 }
                 .listRowBackground(Theme.card)
