@@ -268,6 +268,21 @@ enum BooksEngine {
         Built(title: "", dr: [], cr: [], error: why)
     }
 
+    /// An amount split into whole piastres, one share each, with whatever will not divide
+    /// going to the last one: «القرش ده عادي اخر واحد ياخده». The shares add up to the amount
+    /// exactly, so the entry still balances and no piastre is left without an owner.
+    /// The deficit on the closing screen is not split this way: it rotates (see DeficitSplit).
+    static func piastreShares(_ amount: Double, count: Int) -> [Double] {
+        guard count > 0 else { return [] }
+        let cents = Int((abs(amount) * 100).rounded())
+        let base = cents / count
+        let leftover = cents % count
+        return (0..<count).map { i in
+            let c = base + (i == count - 1 ? leftover : 0)
+            return Double(c) / 100 * (amount < 0 ? -1 : 1)
+        }
+    }
+
     /// One movement turned into its two sides, exactly the way the web app's bkBuild does it.
     static func build(_ key: String, _ input: Input) -> Built {
         let v = rd(input.amount)
@@ -329,13 +344,15 @@ enum BooksEngine {
             let eaters = input.eaters
             let guests = max(0, input.guests)
             guard !eaters.isEmpty || guests > 0 else { return failed("اختار مين أكل") }
-            let people = Double(eaters.count) + guests
-            let share = rd(v / people)
-            var dr = eaters.map { Line(account: officerPrefix + $0, amount: share) }
-            // What is left of the cost after the officers' equal shares is the Mays's own
-            // burden: the guests' part, and the odd piastre a share cannot divide. Putting it
-            // here is what keeps the two sides equal — the food left stock at exactly v.
-            let rest = rd(v - share * Double(eaters.count))
+            let people = eaters.count + Int(guests.rounded())
+            let parts = piastreShares(v, count: people)
+            let shares = Array(parts.prefix(eaters.count))
+            let charged = rd(shares.reduce(0.0) { $0 + $1 })
+            var dr = eaters.enumerated().map { Line(account: officerPrefix + $1, amount: shares[$0]) }
+            // What is left of the cost after the officers' shares is the guests' part: the odd
+            // piastre went to the last officer, so the shares plus this add up to v exactly and
+            // the food left stock at exactly v.
+            let rest = rd(v - charged)
             if rest != 0 {
                 dr.append(Line(account: loss, amount: rest))
             }
@@ -351,12 +368,12 @@ enum BooksEngine {
         case "gasuse":
             guard v > 0 else { return failed("اكتب قيمة الغاز المستهلك") }
             guard !input.eaters.isEmpty else { return failed("اختار اللي أكلوا") }
-            let share = rd(v / Double(input.eaters.count))
-            // the gas account is credited with what the officers were actually charged, so an
-            // odd piastre stays in the cylinder's account instead of unbalancing the entry
-            let charged = rd(share * Double(input.eaters.count))
+            let shares = piastreShares(v, count: input.eaters.count)
+            // the gas account is credited with what the officers were actually charged, and
+            // that is the whole value consumed: the last man carries the odd piastre
+            let charged = rd(shares.reduce(0.0) { $0 + $1 })
             return Built(title: "غاز مستهلك",
-                         dr: input.eaters.map { Line(account: officerPrefix + $0, amount: share) },
+                         dr: input.eaters.enumerated().map { Line(account: officerPrefix + $1, amount: shares[$0]) },
                          cr: [Line(account: gas, amount: charged)], error: "")
 
         case "waste":

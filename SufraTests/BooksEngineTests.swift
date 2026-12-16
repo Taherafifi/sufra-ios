@@ -106,16 +106,32 @@ final class BooksEngineTests: XCTestCase {
         XCTAssertTrue(meal.balanced)
     }
 
-    /// A share that does not divide leaves an odd piastre, and it has to land somewhere or the
-    /// entry is refused: the Mays carries it.
-    func testAnOddPiastreGoesToTheMaysSoTheEntryStillBalances() {
+    /// A share that does not divide leaves an odd piastre, and the last officer takes it:
+    /// «القرش ده عادي اخر واحد ياخده». The shares add up to the cost, so the entry still balances
+    /// and nothing lands on the Mays.
+    func testAnOddPiastreGoesToTheLastOfficerAndTheEntryStillBalances() {
         let meal = BooksEngine.build("meal", input(item: "غدا", amount: 100,
                                                    eaters: ["أحمد", "محمود", "كريم"]))
-        XCTAssertEqual(meal.dr.first?.amount ?? 0, 33.33, accuracy: 0.001)
-        XCTAssertEqual(meal.dr.last?.account, "خسائر")
-        XCTAssertEqual(meal.dr.last?.amount ?? 0, 0.01, accuracy: 0.001)
+        XCTAssertEqual(meal.dr.count, 3, "no loss line: the officers carry the whole cost")
+        XCTAssertEqual(meal.dr[0].amount, 33.33, accuracy: 0.001)
+        XCTAssertEqual(meal.dr[1].amount, 33.33, accuracy: 0.001)
+        XCTAssertEqual(meal.dr[2].account, "ضابط:كريم")
+        XCTAssertEqual(meal.dr[2].amount, 33.34, accuracy: 0.001)
+        XCTAssertEqual(meal.debitTotal, 100, accuracy: 0.001)
         XCTAssertTrue(meal.balanced)
         XCTAssertEqual(meal.creditTotal, 100, accuracy: 0.001)
+    }
+
+    /// The same rule for the gas a meal drew: the last man carries the odd piastre, and the
+    /// cylinder's account is cleared by exactly the value that was consumed.
+    func testGasConsumedPutsItsOddPiastreOnTheLastMan() {
+        let use = BooksEngine.build("gasuse", input(amount: 100, eaters: ["أحمد", "محمود", "كريم"]))
+        XCTAssertEqual(use.dr.count, 3)
+        XCTAssertEqual(use.dr[0].amount, 33.33, accuracy: 0.001)
+        XCTAssertEqual(use.dr[1].amount, 33.33, accuracy: 0.001)
+        XCTAssertEqual(use.dr[2].amount, 33.34, accuracy: 0.001)
+        XCTAssertEqual(use.cr.first?.amount ?? 0, 100, accuracy: 0.001, "the whole value consumed")
+        XCTAssertTrue(use.balanced)
     }
 
     func testAMealNeedsSomeoneWhoAte() {
