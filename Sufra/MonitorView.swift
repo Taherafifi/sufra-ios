@@ -80,6 +80,7 @@ struct MonitorView: View {
                 }
             }
             .listStyle(.plain)
+            .scrollIndicators(.hidden)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
@@ -154,7 +155,7 @@ struct MonitorView: View {
         NavigationStack {
             ZStack {
                 Theme.bg.ignoresSafeArea()
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 14) {
                         Text(p.summary)
                             .font(.system(size: 15, weight: .semibold))

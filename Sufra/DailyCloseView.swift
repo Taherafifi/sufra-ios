@@ -29,6 +29,7 @@ struct DailyCloseView: View {
                 }
             }
             .listStyle(.plain)
+            .scrollIndicators(.hidden)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }

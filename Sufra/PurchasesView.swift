@@ -117,6 +117,7 @@ struct PurchasesView: View {
                 }
             }
             .listStyle(.plain)
+            .scrollIndicators(.hidden)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable {
@@ -506,7 +507,7 @@ struct ReceiptGallery: View {
         NavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 12) {
                         ForEach(buy.ph, id: \.self) { id in
                             if let img = PhotoStore.image(id) {
@@ -586,6 +587,7 @@ struct PriceHistoryView: View {
                     }
                 }
                 .listStyle(.plain)
+            .scrollIndicators(.hidden)
                 .scrollContentBackground(.hidden)
             }
             .navigationTitle("تاريخ الأسعار")

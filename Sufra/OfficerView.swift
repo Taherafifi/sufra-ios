@@ -16,7 +16,7 @@ struct OfficerView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             if let page {
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 14) {
                         hero(page)
                         picker
