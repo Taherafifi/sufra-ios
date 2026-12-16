@@ -84,12 +84,13 @@ final class AccountsTests: XCTestCase {
         let accounts = BalanceEngine.accounts(try doc(fixture))
         let shares = accounts.rows.map { $0.nc }
         XCTAssertEqual(shares.count, 3)
-        // 200 (50 typed + 150 gas, no cylinder here) over three officers: 66.66 each, and the
-        // two piastres that will not divide land on the last officer
-        XCTAssertEqual(shares[0], 66.66, accuracy: 0.001)
-        XCTAssertEqual(shares[1], 66.66, accuracy: 0.001)
-        XCTAssertEqual(shares[2], 66.68, accuracy: 0.001, "the odd piastres go to the last officer")
-        XCTAssertEqual(shares.reduce(0.0) { $0 + $1 }, 200, accuracy: 0.0001,
+        // 50 of typed incidentals over three officers, and nothing else: there is no gas field
+        // any more, so the pool is the incidentals alone. 16.66 each, and the two piastres that
+        // will not divide land on the last officer.
+        XCTAssertEqual(shares[0], 16.66, accuracy: 0.001)
+        XCTAssertEqual(shares[1], 16.66, accuracy: 0.001)
+        XCTAssertEqual(shares[2], 16.68, accuracy: 0.001, "the odd piastres go to the last officer")
+        XCTAssertEqual(shares.reduce(0.0) { $0 + $1 }, 50, accuracy: 0.0001,
                        "the three shares add up to the pool to the piastre")
     }
 

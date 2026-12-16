@@ -263,19 +263,11 @@ enum BalanceEngine {
     }
 
     /// A cylinder covers the period when one was bought in it, or when the mess is still
-    /// drawing from one that holds money. Either way the gas already reaches the men through
-    /// the meals it was distributed over, so the typed monthly figure must stay out of the
-    /// equal pool: counting it there charges the same gas twice, and charges it to every
-    /// officer whether he ate or not.
+    /// drawing from one that holds money. Kept for the screens that say where the gas came
+    /// from; no figure is charged or spared on the strength of it.
     static func cylinderCoversPeriod(_ doc: BattalionData) -> Bool {
         if doc.buys.contains(where: { $0.k == "gas" && $0.per == doc.per }) { return true }
         return doc.gasCylinders.contains { !$0.closed && $0.remainingCents > 0 }
-    }
-
-    /// The typed monthly gas figure as the accounts use it: nothing in a period a cylinder
-    /// covers, the figure itself in a period nothing does.
-    static func monthlyGasInPool(_ doc: BattalionData) -> Double {
-        cylinderCoversPeriod(doc) ? 0 : GasSource.resolve(doc).amount
     }
 
     /// A cost that follows the meals hands each officer his share by how many of the
@@ -309,8 +301,9 @@ enum BalanceEngine {
         // Gas and incidentals are the Mays's running costs, so they are shared over every
         // officer on the roll, not only over those who ate: a man who ate nothing all month
         // still lived off the same kitchen soap. A meal's own cost, a meal's gas and the waste
-        // that was distributed over the meals follow the men who ate them.
-        let indirect = monthlyGasInPool(doc) + miscTotal(doc)
+        // that was distributed over the meals follow the men who ate them. There is no typed
+        // gas figure: gas reaches the men through the cylinder and the meals that used it.
+        let indirect = miscTotal(doc)
         // every equal share is handed out in whole piastres, the odd ones on the last officer,
         // so the shares add up to what was spent and a printed statement cannot miss a piastre
         let poolShares = BooksEngine.piastreShares(indirect, count: roll.count)

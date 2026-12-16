@@ -185,23 +185,17 @@ final class BalanceEngineTests: XCTestCase {
 
     // MARK: the rules the card depends on
 
-    /// A cylinder covers the period, so the gas is already on the meals that used it. The
-    /// typed monthly figure must stay out of the equal pool: otherwise the same gas is charged
-    /// twice, and the second time to a man who ate nothing.
-    func testAGasCylinderKeepsTheTypedMonthlyFigureOutOfThePool() throws {
+    /// The typed gas figure is gone, and a document that still carries one must not count it:
+    /// not in the equal pool, not as an expense. Gas reaches the men through the cylinder.
+    func testAStoredManualGasFigureNeverCounts() throws {
         let d = try doc("""
-        {"per":3,"gas":150,
+        {"per":3,"gas":150,"cash0":0,
          "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"}],
-         "gasCylinders":[{"id":"c1","closed":false,"remainingCents":30000}],
          "meals":[{"date":"2026-12-15","name":"غدا","total":300,"eaters":["o1"]}]}
         """)
-        XCTAssertTrue(BalanceEngine.cylinderCoversPeriod(d))
-        XCTAssertEqual(BalanceEngine.monthlyGasInPool(d), 0, accuracy: 0.001,
-                       "the gas comes out of the cylinder, not out of the typed figure")
-        let a = BalanceEngine.accounts(d)
-        XCTAssertEqual(a.rate, 0, accuracy: 0.001, "nothing equal to share: the pool is empty")
-        let sayed = try XCTUnwrap(a.rows.first { $0.officerID == "o2" })
-        XCTAssertEqual(sayed.nc, 0, accuracy: 0.001, "he ate nothing, so no gas lands on him")
+        XCTAssertEqual(BalanceEngine.accounts(d).rate, 0, accuracy: 0.001,
+                       "nothing equal to share: no incidentals, and gas is not a pool")
+        XCTAssertEqual(FinanceEngine.cash(d), 0, accuracy: 0.001, "and it never leaves the drawer")
     }
 
     /// A man who left during the period has no row, so he is not in the divisor. Counting him

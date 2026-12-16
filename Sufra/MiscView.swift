@@ -21,7 +21,6 @@ struct MiscView: View {
                     MoneyLine(label: "المستهلك", value: used, tint: Theme.red)
                     MoneyLine(label: "المتبقي", value: rows.reduce(0.0) { $0 + $1.remainingValue }, tint: Theme.green)
                     MoneyLine(label: "سعر الوجبة من النثريات", value: perMeal, bold: true)
-                    MoneyLine(label: "غاز يدوي", value: BalanceEngine.monthlyGasInPool(model.doc))
                 }
                 .listRowBackground(Theme.card)
             }

@@ -72,8 +72,10 @@ final class AuditEngineTests: XCTestCase {
     }
 
     func testIndirectCostsWithNoMeals() throws {
+        // incidentals, not gas: gas is no longer a typed figure, and the finding is about a
+        // pool of incidentals with no meals to spread it over
         let d = try doc("""
-        {"per":3,"gas":150,
+        {"per":3,"misc":150,
          "officers":[{"id":"o1","name":"محمود","ph":"0100"}]}
         """)
         XCTAssertTrue(ids(d).contains("audit:indirect"))

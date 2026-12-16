@@ -110,8 +110,6 @@ enum FinanceEngine {
             .reduce(0.0) { $0 + $1.amount }
         let spends = doc.spends.filter { $0.per == doc.per }.reduce(0.0) { $0 + $1.amount }
         let pays = doc.pays.reduce(0.0) { $0 + $1.amount }
-        // gas leaves the drawer once: as the cylinder purchase, or as the manual figure
-        let gas = GasSource.resolve(doc).amount
 
         return doc.cash0
             + guestCash(doc)
@@ -121,7 +119,6 @@ enum FinanceEngine {
             - adv
             + ret
             - spends
-            - gas
             - doc.misc
             + shortageIn(doc)
     }
@@ -191,10 +188,6 @@ enum FinanceEngine {
             rows.append(LedgerRow(d: "", t: "تحصيل عجز استلام من " + c.who, i: c.amount, o: 0, k: 1, at: nil, sg: ""))
         }
 
-        let gas = GasSource.resolve(doc)
-        if gas.amount != 0 {
-            rows.append(LedgerRow(d: doc.gasD.isEmpty ? perFrom : doc.gasD, t: "غاز (يدوي)", i: 0, o: gas.amount, k: 3, at: nil, sg: ""))
-        }
         if doc.misc != 0 {
             rows.append(LedgerRow(d: doc.miscD.isEmpty ? perFrom : doc.miscD, t: "نثريات يدوية", i: 0, o: doc.misc, k: 3, at: nil, sg: ""))
         }

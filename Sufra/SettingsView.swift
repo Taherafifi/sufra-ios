@@ -1,22 +1,23 @@
 import SwiftUI
 
 /// الإعدادات: the numbers and names the whole app reads — who holds the Mays and his
-/// WhatsApp, the default mais deposit, the manual gas and extra incidentals, the opening
-/// drawer figure — plus the backup and the way into the month close.
+/// WhatsApp, the default mais deposit, extra incidentals, the opening drawer figure — plus the
+/// backup and the way into the month close.
+///
+/// There is no manual gas field. It was ignored whenever a cylinder covered the period, so a
+/// figure typed into it could read as counted when it was not; gas is distributed from the
+/// cylinder over the meals that used it, and gas paid with no cylinder is an ordinary drawer
+/// expense.
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var maisName = ""
     @State private var whatsapp = ""
     @State private var fee = ""
-    @State private var gas = ""
     @State private var misc = ""
     @State private var cash0 = ""
     @State private var backupDays = ""
-    @State private var gasDate = ""
     @State private var miscDate = ""
-
-    private var gasSource: GasSource.Resolved { GasSource.resolve(model.doc) }
 
     var body: some View {
         ScreenList("settings.root") {
@@ -34,30 +35,18 @@ struct SettingsView: View {
             }
 
             Section {
-                FieldRow(label: "مصاريف الغاز اليدوية", text: $gas, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                if gasSource.isBlocked {
-                    Text(gasSource.blockedReason)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(Theme.red)
-                        .listRowBackground(Theme.card)
-                } else if BalanceEngine.cylinderCoversPeriod(model.doc) && abs(gasSource.manualEntry) > 0.005 {
-                    Text("فيه أنبوبة شغالة في الفترة دي، فالغاز بيتحسب على الوجبات اللي استخدمته، والخانة اليدوية مش بتتحسب على الضباط.")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(Theme.red)
-                        .listRowBackground(Theme.card)
-                }
-                FieldRow(label: "تاريخ الغاز في دفتر الخزنة", text: $gasDate, latin: true, placeholder: model.today)
-                    .listRowBackground(Theme.card)
                 FieldRow(label: "نثريات إضافية يدوي", text: $misc, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
                 FieldRow(label: "تاريخ النثريات في دفتر الخزنة", text: $miscDate, latin: true, placeholder: model.today)
                     .listRowBackground(Theme.card)
-                Text("لو سيبت تاريخ الغاز أو النثريات فاضي، دفتر الخزنة بيحسب الحركة على أول يوم في الفترة.")
+                Text("لو سيبت تاريخ النثريات فاضي، دفتر الخزنة بيحسب الحركة على أول يوم في الفترة.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+                Text("مفيش خانة للغاز: الغاز بيتوزّع من الأنبوبة على الوجبات اللي استخدمته. ولو دفعت غاز من غير أنبوبة، سجّله مصروف في الخزنة.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
             } header: {
-                Text("الغاز والنثريات")
+                Text("النثريات")
             }
 
             Section {
@@ -116,29 +105,26 @@ struct SettingsView: View {
         maisName = (model.rawDoc["maisName"] as? String) ?? ""
         whatsapp = (model.rawDoc["wa"] as? String) ?? ""
         fee = Theme.number(model.doc.fee)
-        gas = Theme.number(model.doc.gas)
+        misc = Theme.number(model.doc.misc)
         misc = Theme.number(model.doc.misc)
         cash0 = Theme.number(model.doc.cash0)
         backupDays = Theme.number((model.rawDoc["backupDays"] as? Double) ?? 7)
-        gasDate = (model.rawDoc["gasD"] as? String) ?? ""
         miscDate = (model.rawDoc["miscD"] as? String) ?? ""
     }
 
     private func save() async {
         let feeValue = parseNumber(fee)
-        let gasValue = parseNumber(gas)
         let miscValue = parseNumber(misc)
         let cashValue = parseNumber(cash0)
         _ = await model.writeDoc("تعديل الإعدادات") { doc in
             doc["maisName"] = maisName
             doc["wa"] = whatsapp
             doc["fee"] = (feeValue * 100).rounded() / 100
-            doc["gas"] = (gasValue * 100).rounded() / 100
             doc["misc"] = (miscValue * 100).rounded() / 100
             doc["cash0"] = (cashValue * 100).rounded() / 100
             doc["backupDays"] = parseNumber(backupDays)
-            // where the gas and incidental lines sit in the drawer's book
-            doc["gasD"] = gasDate
+            // where the incidental line sits in the drawer's book. A gas figure left over in an
+            // older document is not read and not rewritten: it is left exactly as it is
             doc["miscD"] = miscDate
         }
     }
