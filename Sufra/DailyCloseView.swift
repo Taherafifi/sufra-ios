@@ -383,14 +383,11 @@ extension DailyCloseView {
     func allocateEvenly() {
         let names = model.allocationNames
         guard !names.isEmpty else { return }
-        let each = ((abs(deficit) / Double(names.count)) * 100).rounded(.down) / 100
+        // equal to the piastre, and the leftover piastre moves to a different officer
+        // each day instead of always landing on the last name in the list
+        let shares = DeficitSplit.even(abs(deficit), over: names, seed: DeficitSplit.seed(for: model.today))
         allocation = [:]
-        for (i, n) in names.enumerated() {
-            let value = i == names.count - 1
-                ? ((abs(deficit) - each * Double(names.count - 1)) * 100).rounded() / 100
-                : each
-            allocation[n] = Theme.number(value)
-        }
+        for share in shares { allocation[share.name] = Theme.number(share.amount) }
     }
 
     func allocateToMays() {

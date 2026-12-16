@@ -186,9 +186,14 @@ enum BalanceEngine {
     static func accounts(_ doc: BattalionData) -> Accounts {
         let n = Double(doc.officers.count) + Double(doc.gone.filter { $0.per == doc.per }.count)
         let subsTotal = doc.meals.filter { $0.sub }.reduce(0.0) { $0 + $1.total }
-        let indirect = doc.gas + miscTotal(doc) + wasteDistributed(doc)
+        // Gas, incidentals and distributed waste are the Mays's running costs, so they
+        // are shared over every officer on the books, not only over those who ate: a man
+        // who ate nothing all month still lived off the same kitchen gas and soap.
+        // A meal's own cost is the part that is split over the men who ate it.
+        let indirect = GasSource.resolve(doc).amount + miscTotal(doc) + wasteDistributed(doc)
         let portions = doc.meals.reduce(0.0) { $0 + Double($1.eaters.count) }
-        let rate = portions != 0 ? indirect / portions : 0
+        let divisor = n
+        let rate = divisor != 0 ? indirect / divisor : 0
         let share = n != 0 ? subsTotal / n : 0
 
         var rows: [AccountRow] = []
@@ -206,7 +211,9 @@ enum BalanceEngine {
                     own += (m.guest?.n ?? 0) * FinanceEngine.perHead(m)
                 }
             }
-            let nc = count * rate + gas
+            // his share of gas, incidentals and waste: an equal share as an officer on the
+            // books, plus whatever his own meals drew from the cylinder
+            let nc = rate + gas
             let officerShare = share + nc
             let opening = (doc.open[o.id] ?? 0) + officerDue(doc, o.id)
             let paid = doc.pays.filter { $0.officer == o.id }.reduce(0.0) { $0 + $1.amount }

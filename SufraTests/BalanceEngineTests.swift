@@ -2,7 +2,10 @@ import XCTest
 @testable import Sufra
 
 /// Expected numbers come from running the web app's own acc(), debts(), recon()
-/// and closingSides() over this exact fixture.
+/// and closingSides() over this exact fixture, with the two rules this app settles
+/// differently applied to the same inputs (see GasSource and BalanceEngine.accounts):
+/// gas leaves the drawer once, and gas, incidentals and waste are shared over every
+/// officer rather than over the men who ate.
 final class BalanceEngineTests: XCTestCase {
 
     private let fixture = """
@@ -68,28 +71,28 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(r.freeGuests, 225, accuracy: 0.01)
         XCTAssertEqual(r.custodyHeld, 60, accuracy: 0.01)
         XCTAssertEqual(r.shortagesOwed, 50, accuracy: 0.01)
-        XCTAssertEqual(r.expectedCash, 6940, accuracy: 0.01)
+        XCTAssertEqual(r.expectedCash, 7090, accuracy: 0.01)
     }
 
     func testAccountsMatchWebApp() throws {
         let a = BalanceEngine.accounts(try doc())
         XCTAssertEqual(a.count, 4, accuracy: 0.001)
-        XCTAssertEqual(a.rate, 58, accuracy: 0.01)
+        XCTAssertEqual(a.rate, 64, accuracy: 0.01)   // (150 + 240 + 16) over 4 officers, no double-charged gas
         XCTAssertEqual(a.share, 100, accuracy: 0.01)
 
         XCTAssertEqual(a.rows.count, 3)
         let mahmoud = a.rows[0]
         XCTAssertEqual(mahmoud.own, 255, accuracy: 0.01)
-        XCTAssertEqual(mahmoud.nc, 178.5, accuracy: 0.01)
-        XCTAssertEqual(mahmoud.share, 278.5, accuracy: 0.01)
-        XCTAssertEqual(mahmoud.balance, 458.5, accuracy: 0.01)
+        XCTAssertEqual(mahmoud.nc, 68.5, accuracy: 0.01)   // 64 his share of gas/incidentals + 4.5 from the cylinder
+        XCTAssertEqual(mahmoud.share, 168.5, accuracy: 0.01)
+        XCTAssertEqual(mahmoud.balance, 348.5, accuracy: 0.01)
 
         let sayed = a.rows[1]
         XCTAssertEqual(sayed.own, 380, accuracy: 0.01)
         XCTAssertEqual(sayed.opening, 5, accuracy: 0.01)
-        XCTAssertEqual(sayed.balance, 619, accuracy: 0.01)
+        XCTAssertEqual(sayed.balance, 509, accuracy: 0.01)
 
-        XCTAssertEqual(a.rows[2].balance, 338, accuracy: 0.01)
+        XCTAssertEqual(a.rows[2].balance, 344, accuracy: 0.01)
     }
 
     func testDebtsMatchWebApp() throws {
@@ -104,9 +107,9 @@ final class BalanceEngineTests: XCTestCase {
         let s = BalanceEngine.sides(d, stockValue: StockEngine.compute(d).totalValue, counted: nil)
         XCTAssertEqual(s.assets.count, 7)
         XCTAssertEqual(s.sources.count, 5)
-        XCTAssertEqual(s.assetsTotal, 12808.5, accuracy: 0.01)
+        XCTAssertEqual(s.assetsTotal, 12744.5, accuracy: 0.01)
         XCTAssertEqual(s.sourcesTotal, 285, accuracy: 0.01)
-        XCTAssertEqual(s.gap, 12523.5, accuracy: 0.01)
+        XCTAssertEqual(s.gap, 12459.5, accuracy: 0.01)
         XCTAssertFalse(s.counted)
     }
 
@@ -117,16 +120,16 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertTrue(s.counted)
         XCTAssertEqual(s.assets[0].label, "كاش في الخزنة (بعد العدّ)")
         XCTAssertEqual(s.assets[0].value, 6900, accuracy: 0.01)
-        XCTAssertEqual(s.gap, 12483.5, accuracy: 0.01)
+        XCTAssertEqual(s.gap, 12269.5, accuracy: 0.01)
     }
 
     /// recon().expObl and recon().sys from the web app's own recon().
     func testObligationsAndSystemGapMatchWebApp() throws {
         let d = try doc()
         let r = BalanceEngine.recon(d, stockValue: StockEngine.compute(d).totalValue)
-        XCTAssertEqual(r.expectedCash, 6940, accuracy: 0.01)
-        XCTAssertEqual(r.expectedObligations, -5473.5, accuracy: 0.01)
-        XCTAssertEqual(r.systemDiff, -12413.5, accuracy: 0.01)
+        XCTAssertEqual(r.expectedCash, 7090, accuracy: 0.01)
+        XCTAssertEqual(r.expectedObligations, -5259.5, accuracy: 0.01)
+        XCTAssertEqual(r.systemDiff, -12349.5, accuracy: 0.01)
     }
 
     /// A shortfall put on one person's custody shows up as a receivable: عهد بره الخزنة
@@ -144,7 +147,7 @@ final class BalanceEngineTests: XCTestCase {
                                        by: "مسؤول الميس", note: "عجز عدّ الخزنة", sg: "2026-12-15"))
         let sides = BalanceEngine.sides(after, stockValue: stockValue, counted: counted)
         XCTAssertEqual(sides.assets[4].value, before.assets[4].value + 40, accuracy: 0.01)
-        XCTAssertEqual(sides.gap, 12523.5, accuracy: 0.01)
+        XCTAssertEqual(sides.gap, 12309.5, accuracy: 0.01)
         XCTAssertEqual(BalanceEngine.custodyBalance(after, "علي"), 40, accuracy: 0.01)
     }
 }
