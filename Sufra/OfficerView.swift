@@ -127,6 +127,7 @@ struct OfficerView: View {
             .foregroundColor(Color(hex: 0xFFF6EE))
 
             Text("أكلك \(Theme.number(page.own)) + نثرياتك \(Theme.number(page.indirect))"
+                 + (abs(page.gas) > 0.004 ? " + غازك \(Theme.number(page.gas))" : "")
                  + (abs(page.opening) > 0.004 ? " + مرحّل \(Theme.number(page.opening))" : "")
                  + " − اللي دفعته \(Theme.number(page.paid))")
                 .font(.system(size: 12.5))
@@ -162,6 +163,7 @@ struct OfficerView: View {
         VStack(spacing: 0) {
             line("أكلك", page.own)
             line("نثرياتك", page.indirect)
+            if abs(page.gas) > 0.004 { line("غازك", page.gas) }
             if abs(page.subsidy) > 0.004 { line("نصيبك من المدعوم", page.subsidy) }
             if abs(page.opening) > 0.004 { line("مرحّل عليك", page.opening) }
             line("اللي دفعته", -page.paid)

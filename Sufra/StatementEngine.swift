@@ -34,7 +34,11 @@ enum StatementEngine {
     static func lines(_ row: AccountRow) -> [Line] {
         [
             Line(label: "أكله", value: row.own, isTotal: false),
-            Line(label: "نثرياته وغازُه", value: row.nc, isTotal: false),
+            // two lines, not one: the incidentals never included his gas, and a statement that
+            // says «نثرياته وغازُه» over a single figure invites the reader to check it against
+            // the incidentals screen and find a different number
+            Line(label: "نثرياته", value: row.incidentals, isTotal: false),
+            Line(label: "غازُه", value: row.gas, isTotal: false),
             Line(label: "نصيب المدعوم", value: row.share - row.nc, isTotal: false),
             Line(label: "رصيد مرحّل ومبالغ افتتاحية", value: row.opening, isTotal: false),
             Line(label: "الإجمالي", value: row.total, isTotal: true),

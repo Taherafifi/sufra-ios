@@ -18,6 +18,11 @@ struct AccountRow {
 /// A sheet presents one officer's row, so the row carries its own identity.
 extension AccountRow: Identifiable {
     var id: String { officerID }
+
+    /// His share of the incidentals and of the waste that was distributed, without his gas.
+    /// The screens print this and his gas side by side: the one figure that used to be
+    /// labelled «نثرياته» carried both, which read as a contradiction of its own note.
+    var incidentals: Double { nc - gas }
 }
 
 struct Accounts {

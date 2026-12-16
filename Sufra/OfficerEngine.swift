@@ -32,8 +32,10 @@ struct OfficerPage {
     let balance: Double
     /// his own food
     let own: Double
-    /// his share of the indirect costs (gas, misc, distributed waste)
+    /// his share of the indirect costs: consumed incidentals and distributed waste, no gas
     let indirect: Double
+    /// what his own meals drew from the cylinder, kept apart from the incidentals
+    let gas: Double
     /// the subsidised-meal share added on top of the indirect share
     let subsidy: Double
     let opening: Double
@@ -107,7 +109,8 @@ enum OfficerEngine {
         return OfficerPage(name: name,
                            balance: rd(row.balance),
                            own: rd(row.own),
-                           indirect: rd(row.nc),
+                           indirect: rd(row.incidentals),
+                           gas: rd(row.gas),
                            subsidy: rd(row.share - row.nc),
                            opening: rd(row.opening),
                            paid: rd(row.paid),
@@ -129,6 +132,6 @@ enum OfficerEngine {
     /// Note: this leaves out the subsidised-meal share, exactly like the web app,
     /// so it can differ from the balance when the period has supported meals.
     static func breakdownTotal(_ page: OfficerPage) -> Double {
-        rd(page.own + page.indirect + page.opening - page.paid)
+        rd(page.own + page.indirect + page.gas + page.opening - page.paid)
     }
 }

@@ -80,7 +80,7 @@ struct AccountsView: View {
                     figure("المستحق للضباط", totals.credit, tint: Theme.green)
                 }
                 Rectangle().fill(Theme.hairline).frame(height: 1)
-                Text("الغاز والنثريات والهالك بيتقسموا بالتساوي على كل الضباط، وأكل الوجبة بيتقسم على اللي أكلها.")
+                Text("النثريات المستهلكة بتتقسم بالتساوي على كل الضباط. الغاز والهالك الموزّع بيتحسبوا على الوجبات، يعني على اللي أكل. وأكل الوجبة على اللي أكلها.")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
                 HStack(spacing: 14) {
@@ -120,7 +120,8 @@ struct AccountsView: View {
                 }
                 HStack(spacing: 10) {
                     Text("أكل \(Theme.number(row.own))")
-                    Text("نثريات \(Theme.number(row.nc))")
+                    Text("نثريات \(Theme.number(row.incidentals))")
+                    Text("غاز \(Theme.number(row.gas))")
                     Text("مدعوم \(Theme.number(row.share - row.nc))")
                     if abs(row.opening) > 0.005 { Text("مرحّل \(Theme.number(row.opening))") }
                 }
@@ -156,7 +157,7 @@ struct AccountsView: View {
             HStack {
                 Text("الضابط").frame(maxWidth: .infinity, alignment: .leading)
                 Text("أكل").frame(width: 56, alignment: .trailing)
-                Text("نثريات").frame(width: 56, alignment: .trailing)
+                Text("نثريات+غاز").frame(width: 56, alignment: .trailing)
                 Text("مدفوع").frame(width: 56, alignment: .trailing)
                 Text("الصافي").frame(width: 60, alignment: .trailing)
             }

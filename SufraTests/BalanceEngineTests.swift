@@ -111,6 +111,19 @@ final class BalanceEngineTests: XCTestCase {
 
         // he ate one of the seven eater-meals, so only 2.30 of the 16 of waste is his
         XCTAssertEqual(a.rows[2].balance, 395.64, accuracy: 0.01)
+
+        // the two figures the screens print side by side: his incidentals without his gas, and
+        // his gas on its own. Together they are exactly what the row charges him.
+        XCTAssertEqual(mahmoud.incidentals, 86.85, accuracy: 0.01)
+        XCTAssertEqual(mahmoud.gas, 4.5, accuracy: 0.01)
+        XCTAssertEqual(a.rows.reduce(0.0) { $0 + $1.incidentals }, 256, accuracy: 0.0001,
+                       "the incidentals shown are the pool plus the distributed waste, to the piastre")
+        XCTAssertEqual(a.rows.reduce(0.0) { $0 + $1.gas }, 4.5, accuracy: 0.0001,
+                       "and the gas is the cylinder's, once")
+        for row in a.rows {
+            XCTAssertEqual(row.incidentals + row.gas, row.nc, accuracy: 0.0001,
+                           "splitting the label must not move a piastre")
+        }
     }
 
     func testSupplierDebts() throws {

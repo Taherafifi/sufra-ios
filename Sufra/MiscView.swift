@@ -86,10 +86,13 @@ struct MiscView: View {
 
             Section {
                 ForEach(BalanceEngine.accounts(model.doc).rows, id: \.officerID) { row in
-                    HStack {
+                    HStack(spacing: 10) {
                         Text(row.name).font(.system(size: 13)).foregroundColor(Theme.label)
                         Spacer()
-                        Text("نثرياته \(Theme.number(row.nc))")
+                        Text("نثرياته \(Theme.number(row.incidentals))")
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                            .environment(\.layoutDirection, .leftToRight)
+                        Text("غازه \(Theme.number(row.gas))")
                             .font(.system(size: 12)).foregroundColor(Theme.muted)
                             .environment(\.layoutDirection, .leftToRight)
                     }
@@ -107,7 +110,7 @@ struct MiscView: View {
             }
 
             Section {
-                Text("نثريات الضابط = حصته من (النثريات المستهلكة + الهالك) بالتساوي على كل الضباط، مش بعدد الوجبات اللي أكلها. الغاز مش من النثريات: بيتحسب على الوجبة وعلى اللي أكلها. وسعر الوجبة اللي فوق رقم تاني بيوصف الشهر، مش حصة أحد.")
+                Text("نثرياته = حصته من النثريات المستهلكة بالتساوي على كل الضباط + حصته من الهالك الموزّع، بعدد الوجبات اللي أكلها. غازه رقم لوحده: اللي وجباته سحبته من الأنبوبة، بيتحسب على اللي أكل. وسعر الوجبة اللي فوق رقم تاني بيوصف الشهر، مش حصة أحد.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }

@@ -44,6 +44,7 @@ final class OfficerEngineTests: XCTestCase {
         XCTAssertEqual(page.balance, 389.99, accuracy: 0.01)
         XCTAssertEqual(page.own, 255, accuracy: 0.01)
         XCTAssertEqual(page.indirect, 76.66, accuracy: 0.01)   // 230 over the three officers on the roll, however many meals he ate
+        XCTAssertEqual(page.gas, 0, accuracy: 0.01, "no cylinder gas on his meals in this fixture")
         XCTAssertEqual(page.subsidy, 133.33, accuracy: 0.01)   // 400 of supported meals over the same three
         XCTAssertEqual(page.opening, 25, accuracy: 0.01)
         XCTAssertEqual(page.paid, 100, accuracy: 0.01)
