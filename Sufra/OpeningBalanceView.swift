@@ -63,8 +63,15 @@ struct OpeningBalanceView: View {
                 FieldRow(label: "غاز مرحّل (قيمته)", text: $gas, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
                 Button("حفظ الكاش والغاز") { Task { await saveCash() } }
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(canFixOpening ? Theme.terra : Theme.muted)
+                    .disabled(!canFixOpening)
                     .listRowBackground(Theme.card)
+                if !canFixOpening {
+                    Text(OpeningRules.reason(cash: parseNumber(cash), gap: gap, locked: openingLocked))
+                        .font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.red)
+                        .listRowBackground(Theme.card)
+                }
                 Text("ده الكاش اللي في الصندوق بس، من غير الفلوس اللي في إيد حد.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
@@ -216,6 +223,16 @@ struct OpeningBalanceView: View {
 
     @State private var shortageAmount = ""
 
+    /// The opening is fixed once, before the books move, and only when the drawer and the
+    /// closing equation already agree — the web app's own rule.
+    private var openingLocked: Bool {
+        !model.doc.pays.isEmpty || !model.doc.buys.isEmpty || !model.doc.meals.isEmpty || model.doc.per > 0
+    }
+
+    private var canFixOpening: Bool {
+        OpeningRules.canFix(cash: parseNumber(cash), gap: gap, locked: openingLocked)
+    }
+
     private func officerName(_ id: String) -> String {
         model.doc.officers.first { $0.id == id }?.name ?? id
     }
@@ -334,5 +351,21 @@ struct OpeningBalanceView: View {
             officer = ""
             officerAmount = ""
         }
+    }
+}
+
+/// When the opening may be fixed: once, before the books have moved, and only when the drawer
+/// and the closing equation already agree. A negative opening is refused outright — the box
+/// cannot start holding less than nothing.
+enum OpeningRules {
+    static func canFix(cash: Double, gap: Double, locked: Bool) -> Bool {
+        !locked && cash >= 0 && abs(gap) < 0.5
+    }
+
+    static func reason(cash: Double, gap: Double, locked: Bool) -> String {
+        if locked { return "البداية اتقفلت بعد أول حركة، والخانات للعرض بس." }
+        if cash < 0 { return "الكاش ما ينفعش يبدأ بالسالب." }
+        if abs(gap) >= 0.5 { return "الطرفين لسه مش متساويين بفرق \(Theme.number(abs(gap))) جنيه." }
+        return ""
     }
 }
