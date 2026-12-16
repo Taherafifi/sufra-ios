@@ -30,6 +30,12 @@ enum GasSource {
         }
     }
 
+    /// The cylinder the mess is drawing from: the first one that is neither finished nor
+    /// waiting its turn. Gas on a meal comes out of this one's remaining value.
+    static func active(_ doc: BattalionData) -> GasCylinder? {
+        doc.gasCylinders.first { !$0.closed && !$0.waiting }
+    }
+
     static func resolve(_ doc: BattalionData) -> Resolved {
         let cylinders = doc.buys.filter { $0.k == "gas" && $0.per == doc.per }.count
         return Resolved(amount: cylinders > 0 ? 0 : doc.gas,

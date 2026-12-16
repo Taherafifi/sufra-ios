@@ -95,6 +95,25 @@ extension AppModel {
         buys.append(row)
         docJSON["buys"] = buys
 
+        // A cylinder bought here becomes the cylinder the meals draw from: its full price is
+        // what it holds, and it waits its turn if one is still open.
+        if draft.kind == "gas" {
+            let cents = (total * 100).rounded()
+            var cylinders = docJSON["gasCylinders"] as? [[String: Any]] ?? []
+            cylinders.append([
+                "id": "c" + String(UUID().uuidString.prefix(8)),
+                "date": day,
+                "source": "b",
+                "costCents": cents,
+                "remainingCents": cents,
+                "percent": 100,
+                "fromPeriod": doc.per,
+                "closed": false,
+                "waiting": GasSource.active(doc) != nil
+            ])
+            docJSON["gasCylinders"] = cylinders
+        }
+
         var logLine = "تسجيل مشتريات " + item + " " + Theme.number(total)
         if paid < total { logLine += " (آجل \(Theme.number(total - paid)) لـ \(who))" }
         if !draft.custody.isEmpty && draft.mode != "d" { logLine += " من عهدة " + draft.custody }

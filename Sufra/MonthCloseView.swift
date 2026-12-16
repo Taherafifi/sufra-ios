@@ -78,7 +78,7 @@ struct MonthCloseView: View {
                             ok: pendingGasMeals.isEmpty,
                             detail: pendingGasMeals.isEmpty
                                 ? "مفيش وجبة مستنية توزيع الغاز."
-                                : "\(pendingGasMeals.count) وجبة متعلّم عليها استخدام الغاز ولسه ما اتوزّعتش. وزّعها من النثريات الأول."))
+                                : "\(pendingGasMeals.count) وجبة متعلّم عليها استخدام الغاز ولسه ما اتوزّعتش. وزّعها من «غاز الأنبوبة» الأول."))
         }
         out.append(Step(title: "عجز الاستلام والتسليم",
                         ok: true,
@@ -134,6 +134,16 @@ struct MonthCloseView: View {
                             }
                             Spacer()
                         }
+                    }
+                    .listRowBackground(Theme.card)
+                }
+                if hasCylinder && !pendingGasMeals.isEmpty {
+                    NavigationLink {
+                        GasView()
+                    } label: {
+                        Label("غاز الأنبوبة — وزّع التكلفة", systemImage: "flame")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.terra)
                     }
                     .listRowBackground(Theme.card)
                 }

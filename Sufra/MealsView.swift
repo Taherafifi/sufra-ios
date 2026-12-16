@@ -176,6 +176,8 @@ struct MealDraft {
     var host = ""
     var guestWho = ""
     var flatTotal = ""
+    /// what this meal burned from the open cylinder, in pounds
+    var gasAmount = ""
     var lines: [Line] = []
 
     struct Line: Identifiable {
@@ -201,6 +203,9 @@ struct MealDraft {
         if used.isEmpty { return num(flatTotal) }
         return used.reduce(0.0) { $0 + num($1.q) * num($1.p) }
     }
+
+    /// the meal's gas in piastres, the unit the document stores
+    var gasCents: Double { (num(gasAmount) * 100).rounded() }
 
     var guestN: Double { max(0, floor(num(guestCount))) }
 
@@ -384,6 +389,32 @@ struct MealFormView: View {
                     }
                 } header: {
                     Text("الحساب").font(.system(size: 12, weight: .semibold))
+                }
+
+                Section {
+                    if let cylinder = GasSource.active(model.doc) {
+                        HStack {
+                            Text("غاز من الأنبوبة")
+                            Spacer()
+                            TextField("٠", text: $draft.gasAmount)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 100)
+                                .environment(\.layoutDirection, .leftToRight)
+                                .accessibilityIdentifier("meal.gas")
+                        }
+                        Text("الباقي في الأنبوبة \(Theme.number(cylinder.remainingCents / 100)) جنيه. اللي تكتبه هنا بيتقسم على اللي أكلوا، وبيتخصم من الأنبوبة.")
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        if draft.gasCents > 0 && !draft.eaters.isEmpty {
+                            Text("نصيب الواحد غاز \(Theme.number(draft.gasCents / 100 / Double(draft.eaters.count))) جنيه")
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        }
+                    } else {
+                        Text("مفيش أنبوبة غاز مفتوحة، فمفيش غاز يتحسب على الوجبة دي. سجّل الأنبوبة من المشتريات لو الوجبة استخدمت غاز.")
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    }
+                } header: {
+                    Text("غاز").font(.system(size: 12, weight: .semibold))
                 }
 
                 if let err = model.error {

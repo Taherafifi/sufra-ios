@@ -595,12 +595,15 @@ struct OldGas: Decodable {
 struct GasCylinder: Decodable {
     let id: String
     let closed: Bool
+    /// a cylinder recorded while another one is still in use waits its turn
+    let waiting: Bool
     let remainingCents: Double
-    private enum K: String, CodingKey { case id, closed, remainingCents }
+    private enum K: String, CodingKey { case id, closed, waiting, remainingCents }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         closed = (try? c.decodeIfPresent(Bool.self, forKey: .closed)) ?? false
+        waiting = (try? c.decodeIfPresent(Bool.self, forKey: .waiting)) ?? false
         remainingCents = (try? c.decodeIfPresent(Double.self, forKey: .remainingCents)) ?? 0
     }
 }

@@ -1,0 +1,158 @@
+import SwiftUI
+
+/// غاز الأنبوبة: the cylinder's money goes onto the meals that burned it, and from there onto
+/// the men who ate them. The screen shows what the cylinder is holding, which meals are waiting
+/// for their gas, and exactly what each will carry before anything is written.
+struct GasView: View {
+    @EnvironmentObject var model: AppModel
+
+    @State private var leftText = ""
+    @State private var busy = false
+
+    private var cylinder: GasCylinder? { GasSource.active(model.doc) }
+    private var waiting: [GasEngine.Pending] {
+        guard let cylinder else { return [] }
+        return GasEngine.pending(model.doc, cylinderID: cylinder.id)
+    }
+    private var charged: [Meal] {
+        guard let cylinder else { return [] }
+        return model.doc.meals.filter { $0.gasCylinder == cylinder.id && $0.gasCents != nil }
+    }
+    private var leftValue: Double? {
+        let text = leftText.trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? nil : parseNumber(text)
+    }
+    private var plan: GasEngine.Plan? {
+        guard let cylinder, let left = leftValue else { return nil }
+        return GasEngine.plan(model.doc, cylinderID: cylinder.id, leftInCylinder: left)
+    }
+
+    var body: some View {
+        ScreenList("gas.root") {
+            Section {
+                CardBox {
+                    if let cylinder {
+                        MoneyLine(label: "الباقي في الأنبوبة", value: cylinder.remainingCents / 100, bold: true)
+                        MoneyLine(label: "وجبات مستنية غازها", value: Double(waiting.count))
+                        MoneyLine(label: "وجبات اتحسب عليها غاز", value: Double(charged.count))
+                    } else {
+                        Text("مفيش أنبوبة غاز مفتوحة. سجّل أنبوبة من المشتريات، وهي هتفتح لوحدها.")
+                            .font(.system(size: 13)).foregroundColor(Theme.muted)
+                    }
+                }
+                .listRowBackground(Theme.card)
+            }
+
+            if cylinder != nil {
+                Section {
+                    FieldRow(label: "فاضل كام جنيه في الأنبوبة؟", text: $leftText,
+                             keyboard: .decimalPad, latin: true)
+                        .listRowBackground(Theme.card)
+                    if let plan {
+                        if plan.ok {
+                            MoneyLine(label: "هيتوزّع على \(plan.meals.count) وجبة",
+                                      value: Double(plan.costCents) / 100, tint: Theme.red)
+                            MoneyLine(label: "يفضل في الأنبوبة",
+                                      value: Double(plan.remainingCents) / 100, tint: Theme.green)
+                            ForEach(Array(plan.meals.enumerated()), id: \.element) { index, mealID in
+                                MoneyLine(label: mealLabel(mealID),
+                                          value: Double(plan.cents(forMealAt: index)) / 100)
+                            }
+                        } else {
+                            Text(plan.error)
+                                .font(.system(size: 12)).foregroundColor(Theme.red)
+                        }
+                    }
+                    PrimaryButton(title: busy ? "بيوزّع..." : "وزّع على الوجبات",
+                                  enabled: !busy && (plan?.ok ?? false)) {
+                        Task { await commit() }
+                    }
+                    Button("الأنبوبة خلصت — وزّع الباقي كله") { Task { await emptyCylinder() } }
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                        .disabled(busy)
+                        .listRowBackground(Theme.card)
+                } header: {
+                    Text("توزيع الغاز")
+                }
+            }
+
+            if !waiting.isEmpty {
+                Section {
+                    ForEach(waiting) { meal in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(meal.name).font(.system(size: 13)).foregroundColor(Theme.label)
+                                Text(meal.date.isEmpty ? "من غير تاريخ" : meal.date)
+                                    .font(.system(size: 10)).foregroundColor(Theme.muted)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                            Spacer()
+                            Text("\(meal.eaters.count) أكلوا")
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                } header: {
+                    Text("مستنية غاز")
+                }
+            }
+
+            if !charged.isEmpty {
+                Section {
+                    ForEach(charged, id: \.id) { meal in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(meal.name).font(.system(size: 13)).foregroundColor(Theme.label)
+                                Text(meal.date.isEmpty ? "من غير تاريخ" : meal.date)
+                                    .font(.system(size: 10)).foregroundColor(Theme.muted)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                            Spacer()
+                            Text(Theme.number(MealEngine.gasCost(meal)))
+                                .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.label)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                } header: {
+                    Text("غاز اتحسب")
+                }
+            }
+
+            if let err = model.error {
+                Section {
+                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                        .listRowBackground(Color.clear)
+                }
+            }
+
+            Section {
+                Text("غاز الأنبوبة بيتحسب على اللي أكل الوجبة بس. اللي بتكتبه هنا هو اللي فاضل في الأنبوبة، والفرق هو اللي بيتوزّع.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Color.clear)
+            }
+        }
+        .navigationTitle("غاز الأنبوبة")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func mealLabel(_ id: String) -> String {
+        guard let meal = model.doc.meals.first(where: { $0.id == id }) else { return id }
+        return meal.name + (meal.date.isEmpty ? "" : " · " + meal.date)
+    }
+
+    private func commit() async {
+        guard let cylinder, let left = leftValue else { return }
+        busy = true
+        defer { busy = false }
+        _ = await model.distributeGas(cylinderID: cylinder.id, leftInCylinder: left)
+    }
+
+    private func emptyCylinder() async {
+        guard let cylinder else { return }
+        leftText = "0"
+        busy = true
+        defer { busy = false }
+        _ = await model.distributeGas(cylinderID: cylinder.id, leftInCylinder: 0)
+    }
+}

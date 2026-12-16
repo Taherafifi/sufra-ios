@@ -27,6 +27,23 @@ struct MiscView: View {
             }
 
             Section {
+                NavigationLink {
+                    GasView()
+                } label: {
+                    HStack {
+                        Text("غاز الأنبوبة").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                        Spacer()
+                        Text(GasSource.active(model.doc).map { Theme.number($0.remainingCents / 100) + " جنيه" } ?? "مفيش أنبوبة")
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                }
+                .listRowBackground(Theme.card)
+            } header: {
+                Text("غاز")
+            }
+
+            Section {
                 if rows.isEmpty {
                     Text("لسه مفيش نثريات مسجلة.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -90,7 +107,7 @@ struct MiscView: View {
             }
 
             Section {
-                Text("نثريات الضابط = حصته من (نثريات مستهلكة + غاز + هالك) بالتساوي على كل الضباط، مش بعدد الوجبات اللي أكلها. وسعر الوجبة اللي فوق رقم تاني بيوصف الشهر، مش حصة أحد.")
+                Text("نثريات الضابط = حصته من (النثريات المستهلكة + الهالك) بالتساوي على كل الضباط، مش بعدد الوجبات اللي أكلها. الغاز مش من النثريات: بيتحسب على الوجبة وعلى اللي أكلها. وسعر الوجبة اللي فوق رقم تاني بيوصف الشهر، مش حصة أحد.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
