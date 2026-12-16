@@ -42,7 +42,7 @@ struct SettingsView: View {
                 Text("لو سيبت تاريخ النثريات فاضي، دفتر الخزنة بيحسب الحركة على أول يوم في الفترة.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
-                Text("مفيش خانة للغاز: الغاز بيتوزّع من الأنبوبة على الوجبات اللي استخدمته. ولو دفعت غاز من غير أنبوبة، سجّله مصروف في الخزنة.")
+                Text("مفيش خانة للغاز: الغاز بيتوزّع من الأنبوبة على الوجبات اللي استخدمته. ولو دفعت غاز من غير أنبوبة، سجّله من شاشة «مصروف» في المزيد.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
             } header: {

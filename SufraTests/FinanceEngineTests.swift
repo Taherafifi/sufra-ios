@@ -46,6 +46,26 @@ final class FinanceEngineTests: XCTestCase {
         try JSONDecoder().decode(BattalionData.self, from: Data(fixture.utf8))
     }
 
+    /// A «مصروف» row is cash out of the drawer and it reduces what that person is owed. The row
+    /// carries the web's own keys, so both clients write and read the same thing.
+    func testASpendRowLeavesTheDrawerAndReducesTheDebt() throws {
+        let row = SpendEngine.row(who: "مورد الغاز", amount: 120, date: "2026-12-16",
+                                  period: 3, id: "s1", at: 1766000000000)
+        XCTAssertEqual(row["who"] as? String, "مورد الغاز")
+        XCTAssertEqual(row["a"] as? Double ?? 0, 120, accuracy: 0.001)
+        XCTAssertEqual(row["p"] as? Double ?? 0, 3, accuracy: 0.001)
+        XCTAssertEqual(row["id"] as? String, "s1")
+        XCTAssertEqual(row["at"] as? Double ?? 0, 1766000000000, accuracy: 0.001)
+
+        let data = try JSONSerialization.data(withJSONObject: ["per": 3, "cash0": 1000, "sp": [row]])
+        let d = try JSONDecoder().decode(BattalionData.self, from: data)
+        XCTAssertEqual(FinanceEngine.cash(d), 880, accuracy: 0.001, "the 120 left the drawer")
+        XCTAssertEqual(BalanceEngine.debts(d)["مورد الغاز"] ?? 0, -120, accuracy: 0.001,
+                       "and it went against what he was owed")
+        XCTAssertTrue(FinanceEngine.ledgerRows(d, today: "2026-12-16").contains { $0.t.contains("سداد") },
+                      "the ledger sees it")
+    }
+
     func testCash() throws {
         // 500 + 240 guest cash + 100 deposit + 100 payment − 470 paid purchases − 50 custody
         // + 20 returned − 200 paid to a supplier + 30 shortage. The 75 in and 25 out that the old

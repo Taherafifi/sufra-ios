@@ -34,6 +34,8 @@ struct MoreView: View {
                      subtitle: "الحركة والرصيد بعد كل سطر", id: "more.cashbook")
                 link(NewMovementView(), icon: "plus.square.on.square", title: "حركة جديدة",
                      subtitle: "قيد بطرفين", id: "more.movement")
+                link(SpendView(), icon: "banknote", title: "مصروف",
+                     subtitle: "فلوس خارجة من الخزنة", id: "more.spend")
                 link(IssuesView(), icon: "arrow.up.bin", title: "الصرف",
                      subtitle: issueSubtitle, id: "more.issues")
                 link(SuppliersView(), icon: "shippingbox.and.arrow.backward", title: "الموردين والعهد",
