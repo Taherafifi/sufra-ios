@@ -17,6 +17,12 @@ workflows:
       vars:
         SCHEME: Sufra
         PROJECT: Sufra.xcodeproj
+        # Where this build may write. The app shares his production Supabase project, so a
+        # build only writes to the battalion named here; leave it empty and the app is
+        # read-only, which is the safe default while the rebuild is being checked.
+        SUFRA_TEST_BATTALION: ""
+        # Set to 1 only when he wants the app writing to the real battalion document.
+        SUFRA_ALLOW_PRODUCTION_WRITES: "0"
     triggering:
       events:
         - push

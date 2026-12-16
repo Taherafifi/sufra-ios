@@ -202,6 +202,10 @@ final class AppModel: ObservableObject {
             signOut()
             return
         }
+        guard Config.mayWrite(battalionID: battalionID) else {
+            error = Config.readOnlyNote
+            return
+        }
         do {
             _ = try await sendRaw(
                 path: "/rest/v1/members?user_id=eq.\(s.uid)",
@@ -428,6 +432,11 @@ final class AppModel: ObservableObject {
     func push(_ docJSON: [String: Any], expectedVersion: Int) async {
         guard let s = session else { return }
         if s.access == "demo" { return }
+        // the guard: a verification build must never write to his real document
+        guard Config.mayWrite(battalionID: battalionID) else {
+            error = Config.readOnlyNote
+            return
+        }
         let body: [String: Any] = [
             "data": docJSON,
             "version": expectedVersion + 1,

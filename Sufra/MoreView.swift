@@ -85,6 +85,11 @@ struct MoreView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(Theme.label)
                 }
+                if !Config.mayWrite(battalionID: model.battalionID) {
+                    Text(Config.readOnlyNote)
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.red)
+                }
                 link(AccountView(), icon: "person.crop.circle", title: "حسابي",
                      subtitle: (model.member?.displayName ?? "—") + " · " + (model.member?.roleArabic ?? ""),
                      id: "more.account")

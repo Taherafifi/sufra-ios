@@ -16,4 +16,37 @@ enum Config {
     /// lockout setting.
     static let maxFailedAttempts = 5
     static let lockoutMinutes = 15
+
+    // MARK: - where this build may write
+
+    /// The app talks to the same Supabase project as the live web app, so a signed-in owner
+    /// lands on the real battalion document with real officers and real money in it. While
+    /// the native app is still being checked, a build may only write to one named test
+    /// battalion; everything else is read-only and the screens say so.
+    ///
+    /// SUFRA_TEST_BATTALION       the battalion id this build may write to
+    /// SUFRA_ALLOW_PRODUCTION_WRITES=1  turns the guard off, for when he wants the real one
+    static let testBattalion: String = {
+        (ProcessInfo.processInfo.environment["SUFRA_TEST_BATTALION"] ?? "")
+            .trimmingCharacters(in: .whitespaces)
+    }()
+
+    static let productionWritesAllowed: Bool =
+        (ProcessInfo.processInfo.environment["SUFRA_ALLOW_PRODUCTION_WRITES"] ?? "0") == "1"
+
+    /// The in-app sample battalion never touches the server at all.
+    static func mayWrite(battalionID: String) -> Bool {
+        if battalionID.isEmpty { return false }
+        if battalionID == "demo" || battalionID.hasPrefix("demo") { return true }
+        if !testBattalion.isEmpty { return battalionID == testBattalion }
+        return productionWritesAllowed
+    }
+
+    /// What the banner says when a write is refused.
+    static var readOnlyNote: String {
+        if testBattalion.isEmpty {
+            return "النسخة دي للقراءة بس: مفيش كتيبة اختبار محددة، والكتابة على بياناته الحقيقية متقفلة."
+        }
+        return "النسخة دي بتكتب على كتيبة الاختبار بس. أي كتيبة تانية للقراءة."
+    }
 }
