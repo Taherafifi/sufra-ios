@@ -1,25 +1,19 @@
 import SwiftUI
 
-/// رصيد البداية: if the Mays was already running before the app, write down what actually
-/// exists today — cash, stock, gas, money in people's hands, money on officers, supplier
-/// debts, an old shortage — and the app starts from there. The drawer and the equation have
-/// to agree before the opening can be fixed.
-
-/// The rule for fixing the opening balance, kept out of the view so it can be tested.
-enum OpeningRules {
-    /// «مش هينفع أثبّت رصيد بداية بالسالب» — and the two sides have to agree before it is
-    /// fixed at all.
-    static func canFix(cash: Double, gap: Double, locked: Bool) -> Bool {
-        !locked && cash >= 0 && abs(gap) < 0.5
-    }
-}
-
+/// رصيد البداية: what was already in the Mays before the app was used — the cash in the drawer,
+/// the goods in the store item by item with their unit and unit value, money in people's hands,
+/// a shortage that predates the app, what is owed to suppliers, and what officers already owe.
+///
+/// It writes into the document's own fields, the ones every other screen reads: `cash0`, `ost`,
+/// `cl` as «oadv», `short`, `odebt`, `odue`. The web app keeps its opening in exactly those
+/// places, so an opening entered here is the opening the accounts and the closing equation see.
 struct OpeningBalanceView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var cash = ""
     @State private var gas = ""
     @State private var item = ""
+    @State private var itemUnit = ""
     @State private var itemQty = ""
     @State private var itemValue = ""
     @State private var person = ""
@@ -31,23 +25,21 @@ struct OpeningBalanceView: View {
     @State private var shortage = ""
     @State private var shortageWhy = ""
 
-    private var opening: [String: Any] { model.rawDoc["opening2"] as? [String: Any] ?? [:] }
-    private var stock: [[String: Any]] { opening["stock"] as? [[String: Any]] ?? [] }
-    private var people: [[String: Any]] { opening["people"] as? [[String: Any]] ?? [] }
-    private var suppliers: [[String: Any]] { opening["suppliers"] as? [[String: Any]] ?? [] }
-    private var officers: [[String: Any]] { opening["officers"] as? [[String: Any]] ?? [] }
-    private var locked: Bool { (opening["locked"] as? Bool) ?? false }
-
-    private func sum(_ rows: [[String: Any]], _ key: String) -> Double {
-        rows.reduce(0.0) { $0 + ((($1[key] as? Double) ?? 0)) }
-    }
+    private var openingStock: [OpeningItem] { model.doc.opening }
+    private var inHands: [Custody] { model.doc.custodies.filter { $0.kind == "oadv" } }
+    private var supplierDebts: [SupplierDebt] { model.doc.supplierDebts }
+    private var officerDues: [OfficerDue] { model.doc.officerDues }
+    private var shortages: [Shortage] { model.doc.shortages }
 
     private var stockValue: Double {
-        stock.reduce(0.0) { $0 + ((($1["qty"] as? Double) ?? 0) * (($1["value"] as? Double) ?? 0)) }
+        openingStock.reduce(0.0) { $0 + $1.q * $1.uv }
     }
     private var assets: Double {
-        parseNumber(cash) + stockValue + parseNumber(gas) + sum(people, "amount")
-            + sum(officers, "amount") + parseNumber(shortage) + sum(suppliers, "amount")
+        model.doc.cash0 + stockValue + parseNumber(gas)
+            + inHands.reduce(0.0) { $0 + $1.amount }
+            + officerDues.reduce(0.0) { $0 + $1.amount }
+            + shortages.reduce(0.0) { $0 + $1.total }
+            + supplierDebts.reduce(0.0) { $0 + $1.amount }
     }
     private var maisBase: Double { FinanceEngine.depositsCash(model.doc) }
     private var gap: Double { maisBase - assets }
@@ -56,7 +48,6 @@ struct OpeningBalanceView: View {
         ScreenList("opening.root") {
             Section {
                 CardBox {
-                    TextLine(label: "الحالة", value: locked ? "البداية اتقفلت بعد أول حركة" : "لسه مفتوحة")
                     MoneyLine(label: "أساسي الميس اللي دخل الخزنة", value: maisBase)
                     MoneyLine(label: "إجمالي أصول البداية", value: assets, bold: true)
                     MoneyLine(label: abs(gap) < 0.5 ? "الخزنة ومعادلة التقفيل متطابقين" : "في فرق",
@@ -66,26 +57,48 @@ struct OpeningBalanceView: View {
             }
 
             Section {
-                FieldRow(label: "١. الكاش اللي في الخزنة دلوقتي", text: $cash, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "الكاش اللي في الخزنة دلوقتي", text: $cash,
+                         keyboard: .decimalPad, latin: true, placeholder: Theme.number(model.doc.cash0))
                     .listRowBackground(Theme.card)
-                FieldRow(label: "٧. غاز مرحّل (قيمته)", text: $gas, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "غاز مرحّل (قيمته)", text: $gas, keyboard: .decimalPad, latin: true)
+                    .listRowBackground(Theme.card)
+                Button("حفظ الكاش والغاز") { Task { await saveCash() } }
+                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                    .listRowBackground(Theme.card)
+                Text("ده الكاش اللي في الصندوق بس، من غير الفلوس اللي في إيد حد.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
             } header: {
-                Text("الكاش والغاز")
+                Text("١. الكاش")
             }
 
             Section {
-                ForEach(Array(stock.enumerated()), id: \.offset) { _, row in
+                ForEach(Array(openingStock.enumerated()), id: \.offset) { index, row in
                     HStack {
-                        Text((row["item"] as? String) ?? "").font(.system(size: 13))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(row.n).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                            Text("\(Theme.number(row.q)) \(row.u) × \(Theme.number(row.uv))")
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
                         Spacer()
-                        Text("\(Theme.number((row["qty"] as? Double) ?? 0)) × \(Theme.number((row["value"] as? Double) ?? 0))")
-                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                        Text(Theme.number(row.q * row.uv))
+                            .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.label)
                             .environment(\.layoutDirection, .leftToRight)
+                        Button {
+                            Task { await removeStock(index) }
+                        } label: {
+                            Image(systemName: "trash").font(.system(size: 12)).foregroundColor(Theme.red)
+                        }
+                        .buttonStyle(.plain)
                     }
                     .listRowBackground(Theme.card)
                 }
-                FieldRow(label: "صنف", text: $item)
+                TextLine(label: "قيمة البضاعة", value: Theme.number(stockValue) + " جنيه")
+                    .listRowBackground(Theme.card)
+                FieldRow(label: "الصنف", text: $item)
+                    .listRowBackground(Theme.card)
+                FieldRow(label: "الوحدة", text: $itemUnit, placeholder: "كيلو")
                     .listRowBackground(Theme.card)
                 FieldRow(label: "الكمية", text: $itemQty, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
@@ -95,85 +108,98 @@ struct OpeningBalanceView: View {
                     .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                     .listRowBackground(Theme.card)
             } header: {
-                Text("٢. بضاعة في المخزن")
+                Text("٢. بضاعة في المخزن (\(openingStock.count))")
             }
 
             Section {
-                ForEach(Array(people.enumerated()), id: \.offset) { _, row in
-                    TextLine(label: (row["name"] as? String) ?? "", value: Theme.number((row["amount"] as? Double) ?? 0))
+                ForEach(Array(inHands.enumerated()), id: \.offset) { _, row in
+                    TextLine(label: row.who, value: Theme.number(row.amount) + " جنيه")
                         .listRowBackground(Theme.card)
                 }
-                FieldRow(label: "٣. فلوس في إيد (الاسم)", text: $person)
+                FieldRow(label: "الاسم", text: $person)
                     .listRowBackground(Theme.card)
                 FieldRow(label: "المبلغ", text: $personAmount, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
-                Button("إضافة") { Task { await addRow("people", name: person, amount: personAmount) } }
+                Button("إضافة") { Task { await addInHands() } }
                     .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                     .listRowBackground(Theme.card)
+                Text("فلوس كانت مع حد قبل البرنامج: مش استلام عهدة جديد ولا حركة في الخزنة.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
             } header: {
-                Text("فلوس في إيد ناس")
+                Text("٣. فلوس في إيد ناس (\(inHands.count))")
             }
 
             Section {
-                FieldRow(label: "٤. عجز موجود من قبل", text: $shortage, keyboard: .decimalPad, latin: true)
+                ForEach(Array(shortages.enumerated()), id: \.offset) { _, row in
+                    TextLine(label: row.from, value: Theme.number(row.total) + " جنيه")
+                        .listRowBackground(Theme.card)
+                }
+                FieldRow(label: "الاسم", text: $shortage)
+                    .listRowBackground(Theme.card)
+                FieldRow(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
                 FieldRow(label: "سببه", text: $shortageWhy)
                     .listRowBackground(Theme.card)
+                Button("إضافة عجز") { Task { await addShortage() } }
+                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                    .listRowBackground(Theme.card)
             } header: {
-                Text("عجز قديم")
+                Text("٤. عجز موجود من قبل (\(shortages.count))")
             }
 
             Section {
-                ForEach(Array(suppliers.enumerated()), id: \.offset) { _, row in
-                    TextLine(label: (row["name"] as? String) ?? "", value: Theme.number((row["amount"] as? Double) ?? 0))
-                        .listRowBackground(Theme.card)
+                ForEach(Array(supplierDebts.enumerated()), id: \.offset) { index, row in
+                    HStack {
+                        Text(row.who).font(.system(size: 13)).foregroundColor(Theme.label)
+                        Spacer()
+                        Text(Theme.number(row.amount))
+                            .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.label)
+                            .environment(\.layoutDirection, .leftToRight)
+                        Button {
+                            Task { await removeDebt(index) }
+                        } label: {
+                            Image(systemName: "trash").font(.system(size: 12)).foregroundColor(Theme.red)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .listRowBackground(Theme.card)
                 }
-                FieldRow(label: "٥. مورد", text: $supplier)
+                FieldRow(label: "اسم المورد", text: $supplier)
                     .listRowBackground(Theme.card)
                 FieldRow(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
-                Button("إضافة دين مورد") { Task { await addRow("suppliers", name: supplier, amount: supplierAmount) } }
+                Button("إضافة دين مورد") { Task { await addDebt() } }
                     .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                     .listRowBackground(Theme.card)
             } header: {
-                Text("ديون موردين")
+                Text("٥. ديون للموردين من قبل (\(supplierDebts.count))")
             }
 
             Section {
-                ForEach(Array(officers.enumerated()), id: \.offset) { _, row in
-                    TextLine(label: (row["name"] as? String) ?? "", value: Theme.number((row["amount"] as? Double) ?? 0))
+                ForEach(Array(officerDues.enumerated()), id: \.offset) { _, row in
+                    TextLine(label: officerName(row.officer), value: Theme.number(row.amount) + " جنيه")
                         .listRowBackground(Theme.card)
                 }
-                FieldRow(label: "٦. ضابط", text: $officer)
+                if !model.doc.officers.isEmpty {
+                    Picker("الضابط", selection: $officer) {
+                        Text("اختار").tag("")
+                        ForEach(model.doc.officers, id: \.id) { o in Text(o.name).tag(o.id) }
+                    }
+                    .pickerStyle(.menu)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "المبلغ", text: $officerAmount, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                Button("إضافة مبلغ على ضابط") { Task { await addRow("officers", name: officer, amount: officerAmount) } }
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                    .listRowBackground(Theme.card)
+                    FieldRow(label: "المبلغ", text: $officerAmount, keyboard: .decimalPad, latin: true)
+                        .listRowBackground(Theme.card)
+                    Button("إضافة مبلغ على ضابط") { Task { await addOfficerDue() } }
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                        .listRowBackground(Theme.card)
+                } else {
+                    Text("ضيف الضباط الأول، وبعدها ترجع هنا.")
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
             } header: {
-                Text("فلوس على ضباط من قبل")
-            }
-
-            Section {
-                // a negative starting drawer is refused outright, the same rule the web
-                // states in words: «مش هينفع أثبّت رصيد بداية بالسالب»
-                PrimaryButton(title: "تثبيت رصيد البداية",
-                              enabled: OpeningRules.canFix(cash: parseNumber(cash), gap: gap, locked: locked)) {
-                    Task { await fix() }
-                }
-                .listRowBackground(Theme.card)
-                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-                if abs(gap) >= 0.5 {
-                    Text("في فرق \(Theme.number(abs(gap))) جنيه بين الخزنة والمعادلة — لازم يوصل صفر.")
-                        .font(.system(size: 11)).foregroundColor(Theme.red)
-                        .listRowBackground(Theme.card)
-                }
-                if parseNumber(cash) < 0 {
-                    Text("مش هينفع أثبّت رصيد بداية بالسالب.")
-                        .font(.system(size: 11)).foregroundColor(Theme.red)
-                        .listRowBackground(Theme.card)
-                }
+                Text("٦. فلوس على ضباط من قبل (\(officerDues.count))")
             }
 
             if let err = model.error {
@@ -185,48 +211,128 @@ struct OpeningBalanceView: View {
         }
         .navigationTitle("رصيد البداية")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear(perform: load)
+    }
+
+    @State private var shortageAmount = ""
+
+    private func officerName(_ id: String) -> String {
+        model.doc.officers.first { $0.id == id }?.name ?? id
+    }
+
+    private func load() {
+        guard cash.isEmpty else { return }
+        cash = Theme.number(model.doc.cash0)
+        gas = Theme.number(model.doc.oldGas.reduce(0.0) { $0 + $1.qty * $1.unitValue })
+    }
+
+    private func saveCash() async {
+        let cashValue = parseNumber(cash)
+        let gasValue = parseNumber(gas)
+        _ = await model.writeDoc("رصيد البداية: كاش \(Theme.number(cashValue))") { doc in
+            doc["cash0"] = (cashValue * 100).rounded() / 100
+            // the gas left in the cylinder before the app: quantity one, valued at the figure
+            let gasRows: [[String: Any]] = gasValue > 0 ? [["q": 1.0, "uv": gasValue]] : []
+            doc["ogas"] = gasRows
+        }
     }
 
     private func addStock() async {
-        let row: [String: Any] = ["item": item, "qty": parseNumber(itemQty), "value": parseNumber(itemValue)]
-        guard !item.isEmpty else { return }
-        _ = await model.writeDoc("رصيد بداية: بضاعة \(item)") { doc in
-            var opening = doc["opening2"] as? [String: Any] ?? [:]
-            var stock = opening["stock"] as? [[String: Any]] ?? []
-            stock.append(row)
-            opening["stock"] = stock
-            doc["opening2"] = opening
+        let name = item.trimmingCharacters(in: .whitespaces)
+        let qty = parseNumber(itemQty)
+        guard !name.isEmpty, qty > 0 else { return }
+        let unit = itemUnit.trimmingCharacters(in: .whitespaces)
+        let value = parseNumber(itemValue)
+        let ok = await model.writeDoc("رصيد البداية: بضاعة \(name)") { doc in
+            var rows = doc["ost"] as? [[String: Any]] ?? []
+            rows.append(["n": name, "u": unit, "q": qty, "uv": value, "d": DayText.today()])
+            doc["ost"] = rows
         }
-        item = ""; itemQty = ""; itemValue = ""
+        if ok {
+            item = ""
+            itemUnit = ""
+            itemQty = ""
+            itemValue = ""
+        }
     }
 
-    private func addRow(_ key: String, name: String, amount: String) async {
-        guard !name.isEmpty else { return }
-        let row: [String: Any] = ["name": name, "amount": parseNumber(amount)]
-        _ = await model.writeDoc("رصيد بداية: \(name)") { doc in
-            var opening = doc["opening2"] as? [String: Any] ?? [:]
-            var rows = opening[key] as? [[String: Any]] ?? []
-            rows.append(row)
-            opening[key] = rows
-            doc["opening2"] = opening
+    private func removeStock(_ index: Int) async {
+        _ = await model.writeDoc("رصيد البداية: حذف بضاعة") { doc in
+            var rows = doc["ost"] as? [[String: Any]] ?? []
+            if rows.indices.contains(index) { rows.remove(at: index) }
+            doc["ost"] = rows
         }
-        if key == "people" { person = ""; personAmount = "" }
-        if key == "suppliers" { supplier = ""; supplierAmount = "" }
-        if key == "officers" { officer = ""; officerAmount = "" }
     }
 
-    private func fix() async {
-        let cashValue = parseNumber(cash)
-        guard cashValue >= 0 else { return }
-        _ = await model.writeDoc("تثبيت رصيد البداية") { doc in
-            var opening = doc["opening2"] as? [String: Any] ?? [:]
-            opening["locked"] = true
-            opening["cash"] = cashValue
-            opening["gas"] = parseNumber(gas)
-            opening["shortage"] = parseNumber(shortage)
-            opening["shortageWhy"] = shortageWhy
-            doc["opening2"] = opening
-            doc["cash0"] = (cashValue * 100).rounded() / 100
+    private func addInHands() async {
+        let name = person.trimmingCharacters(in: .whitespaces)
+        let amount = parseNumber(personAmount)
+        guard !name.isEmpty, amount > 0 else { return }
+        let ok = await model.writeDoc("رصيد البداية: فلوس في إيد \(name)") { doc in
+            var rows = doc["cl"] as? [[String: Any]] ?? []
+            rows.append(["id": "c" + String(UUID().uuidString.prefix(8)), "k": "oadv", "who": name,
+                         "a": amount, "d": DayText.today(), "p": doc["per"] ?? 0,
+                         "by": "", "note": "من رصيد البداية"])
+            doc["cl"] = rows
+        }
+        if ok {
+            person = ""
+            personAmount = ""
+        }
+    }
+
+    private func addShortage() async {
+        let name = shortage.trimmingCharacters(in: .whitespaces)
+        let amount = parseNumber(shortageAmount)
+        guard !name.isEmpty, amount > 0 else { return }
+        let why = shortageWhy.trimmingCharacters(in: .whitespaces)
+        let ok = await model.writeDoc("رصيد البداية: عجز \(name)") { doc in
+            var rows = doc["short"] as? [[String: Any]] ?? []
+            rows.append(["from": name, "kind": "cash", "total": amount, "pays": [], "got": [],
+                         "reason": why, "op": true, "d": DayText.today()])
+            doc["short"] = rows
+        }
+        if ok {
+            shortage = ""
+            shortageAmount = ""
+            shortageWhy = ""
+        }
+    }
+
+    private func addDebt() async {
+        let name = supplier.trimmingCharacters(in: .whitespaces)
+        let amount = parseNumber(supplierAmount)
+        guard !name.isEmpty, amount > 0 else { return }
+        let ok = await model.writeDoc("رصيد البداية: دين \(name)") { doc in
+            var rows = doc["odebt"] as? [[String: Any]] ?? []
+            rows.append(["who": name, "a": amount, "d": DayText.today()])
+            doc["odebt"] = rows
+        }
+        if ok {
+            supplier = ""
+            supplierAmount = ""
+        }
+    }
+
+    private func removeDebt(_ index: Int) async {
+        _ = await model.writeDoc("رصيد البداية: حذف دين") { doc in
+            var rows = doc["odebt"] as? [[String: Any]] ?? []
+            if rows.indices.contains(index) { rows.remove(at: index) }
+            doc["odebt"] = rows
+        }
+    }
+
+    private func addOfficerDue() async {
+        let amount = parseNumber(officerAmount)
+        guard !officer.isEmpty, amount > 0 else { return }
+        let ok = await model.writeDoc("رصيد البداية: على \(officerName(officer))") { doc in
+            var rows = doc["odue"] as? [[String: Any]] ?? []
+            rows.append(["o": officer, "a": amount, "d": DayText.today()])
+            doc["odue"] = rows
+        }
+        if ok {
+            officer = ""
+            officerAmount = ""
         }
     }
 }
