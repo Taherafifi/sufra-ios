@@ -56,6 +56,21 @@ final class ReaderTests: XCTestCase {
         XCTAssertEqual(HandoverEngine.oldShortage(d, "محمود"), 40, accuracy: 0.001)
     }
 
+    /// With nobody picked there is no balance to report. An empty name used to add up every
+    /// row that carries no name, the purchases paid straight from the drawer among them, and
+    /// the handover screen read that as a man with thousands in his hand.
+    func testNoCustodianPickedMeansNothingOwed() throws {
+        let d = try doc("""
+        {"per":3,
+         "buys":[{"item":"أرز","unit":"كيلو","qty":10,"total":5000,"paid":5000,"who":"مورد","p":3,"d":"2026-12-02"},
+                 {"item":"لحمة","unit":"كيلو","qty":2,"total":240,"paid":240,"cu":"سيد","p":3,"d":"2026-12-03"}]}
+        """)
+        XCTAssertEqual(HandoverEngine.cashInHand(d, ""), 0, accuracy: 0.001,
+                       "nobody picked, nothing owed, and not the 5,240 the empty name added up")
+        XCTAssertEqual(HandoverEngine.cashInHand(d, "سيد"), -240, accuracy: 0.001,
+                       "he paid 240 out of his own pocket, and that is a real figure")
+    }
+
     func testAHandoverReadsBackWithItsDifference() throws {
         let d = try doc("""
         {"per":3,"hand":[

@@ -28,7 +28,11 @@ enum HandoverEngine {
     /// recorded as a custody advance in his name, so it is already inside that balance;
     /// adding it again would ask him to hand over the same forty pounds twice.
     static func cashInHand(_ doc: BattalionData, _ name: String) -> Double {
-        BalanceEngine.custodyBalance(doc, name)
+        // Nobody has a balance. An empty name would add up every row that carries no name —
+        // the purchases paid straight from the drawer among them — and report a man who does
+        // not exist as owing thousands. Nothing picked means nothing owed.
+        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return 0 }
+        return BalanceEngine.custodyBalance(doc, name)
     }
 
     /// The cash shortage already inside his balance, for the screen to name rather than add.
@@ -71,7 +75,13 @@ struct HandoversView: View {
             Section {
                 CardBox {
                     TextLine(label: "المسؤول الحالي", value: currentHolder)
-                    TextLine(label: "المفروض في إيده", value: Theme.number(expected))
+                    if from.isEmpty {
+                        Text("اختار المسلّم عشان يبان اللي في إيده.")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                    } else {
+                        TextLine(label: "المفروض في إيده", value: Theme.number(expected))
+                    }
                 }
                 .listRowBackground(Theme.card)
             }
@@ -101,7 +111,7 @@ struct HandoversView: View {
                     .listRowBackground(Theme.card)
                 FieldRow(label: "اللي اتسلّم فعلاً (كاش)", text: $given, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
-                if abs(diff) > 0.005 {
+                if !from.isEmpty && abs(diff) > 0.005 {
                     FieldRow(label: "سبب الفرق", text: $reason)
                         .listRowBackground(Theme.card)
                     Text(diff < 0

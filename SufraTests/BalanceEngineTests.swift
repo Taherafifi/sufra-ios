@@ -287,6 +287,31 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(close.reduce(0.0) { $0 + $1 }, 100.50, accuracy: 0.0001)
     }
 
+    /// The audit names a custody debt, so the card has to name it too, and the named lines are
+    /// the same figures as the «عهد بره الخزنة» row. A debt the audit sees and the screen does
+    /// not is a disagreement he cannot settle from the screen.
+    func testTheCardNamesTheCustodyTheAuditNames() throws {
+        let d = try doc("""
+        {"per":3,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"}],
+         "cl":[{"k":"adv","who":"محمود","a":40,"d":"2026-12-14","p":3}],
+         "buys":[{"item":"لحمة","unit":"كيلو","qty":2,"total":100,"paid":100,"cu":"سيد","p":3,"d":"2026-12-03"}]}
+        """)
+        let c = BalanceEngine.closingCard(d, stockValue: StockEngine.compute(d).totalValue, counted: nil)
+        let names = c.custody.map { $0.label }
+        XCTAssertTrue(names.contains("سيد"), "the man the mess owes")
+        XCTAssertTrue(names.contains("محمود"), "the man holding mess money")
+        let owed = try XCTUnwrap(c.custody.first { $0.label == "سيد" })
+        XCTAssertEqual(owed.value, -100, accuracy: 0.01, "he paid 100 from his own pocket")
+        XCTAssertEqual(c.custody.reduce(0.0) { $0 + $1.value }, -60, accuracy: 0.01,
+                       "the named lines are the custody row, to the piastre")
+        let custodyLine = try XCTUnwrap(c.liyya.first { $0.label.contains("عهد") })
+        XCTAssertEqual(custodyLine.value, -60, accuracy: 0.01)
+        let findings = AuditEngine.findings(d, today: "2026-12-15")
+        XCTAssertTrue(findings.contains { $0.id == "audit:custody:سيد" },
+                      "and the audit names the same man")
+    }
+
     /// The card he approved: ليّا minus عليّا is فلوس الميس, and that same figure is what the
     /// officers paid into the drawer plus what last month carried.
     func testTheClosingCardIsLiyyaMinusAleyyaAndItEqualsWhatCameInPlusTheCarried() throws {

@@ -28,6 +28,12 @@ struct ClosingView: View {
         return text.isEmpty ? nil : parseNumber(text)
     }
 
+    /// The count already written into today's day close. The audit reads this figure, so the
+    /// screen has to show it too, or a recorded surplus exists in the audit and nowhere else.
+    private var recordedCount: Double? {
+        model.doc.days.first { $0.d == model.today && $0.cnt != nil }?.cnt
+    }
+
     var body: some View {
         ScreenList("closing.root") {
             Section {
@@ -39,6 +45,13 @@ struct ClosingView: View {
                         let diff = countValue - expectedCash
                         MoneyLine(label: diff >= 0 ? "زيادة" : "عجز", value: abs(diff),
                                   tint: diff >= 0 ? Theme.green : Theme.red, bold: true)
+                    }
+                    if let recorded = recordedCount {
+                        TextLine(label: "العدّ المسجّل في تقفيل اليوم", value: Theme.number(recorded))
+                        let dg = recorded - expectedCash
+                        MoneyLine(label: dg >= 0 ? "زيادة عن الدفتر" : "عجز عن الدفتر",
+                                  value: abs(dg),
+                                  tint: dg >= 0 ? Theme.green : Theme.red)
                     }
                 }
                 .listRowBackground(Theme.card)
@@ -58,6 +71,14 @@ struct ClosingView: View {
                 }
                 MoneyLine(label: "الإجمالي", value: card.liyyaTotal, bold: true)
                     .listRowBackground(Theme.card)
+                ForEach(card.custody, id: \.label) { line in
+                    Text(line.value < 0
+                         ? "الميس مديون لـ \(line.label) \(Theme.number(abs(line.value)))"
+                         : "عهدة مع \(line.label) \(Theme.number(line.value))")
+                        .font(.system(size: 11))
+                        .foregroundColor(line.value < 0 ? Theme.red : Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
                 if card.wasteDistributed > 0.005 {
                     Text("من اللي على الضباط \(Theme.number(card.wasteDistributed)) هالك موزّع على الوجبات، اتحسب عليهم زي الأكل. الهالك اللي على الميس بيتخصم لوحده تحت.")
                         .font(.system(size: 11))

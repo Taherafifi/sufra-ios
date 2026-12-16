@@ -126,6 +126,16 @@ struct AccountsView: View {
                 }
                 .font(.system(size: 11))
                 .foregroundColor(Theme.muted)
+                // his custody, the figure المراقبة names: money in his hand, or money the mess
+                // owes him, which the balance above does not carry and no other screen showed
+                let custody = BalanceEngine.custodyBalance(model.doc, row.name)
+                if abs(custody) > 0.005 {
+                    Text(custody < 0
+                         ? "الميس مديون له \(Theme.number(-custody)) عهدة"
+                         : "معاه عهدة \(Theme.number(custody))")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(custody < 0 ? Theme.red : Theme.muted)
+                }
                 HStack(spacing: 8) {
                     Text("الإجمالي \(Theme.number(row.total)) · دفع \(Theme.number(row.paid))")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)

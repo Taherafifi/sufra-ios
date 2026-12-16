@@ -65,6 +65,9 @@ struct ClosingCard {
     let freeGuests: Double
     /// هالك موزّع على الوجبات: charged to the officers, so it sits inside what they owe
     let wasteDistributed: Double
+    /// كل واحد وعهدته: positive is money in his hand, negative is money the mess owes him.
+    /// The same figures the audit names, so the screen and the audit cannot disagree.
+    let custody: [BalanceLine]
     /// أساسي الميس + المرحّل − هالك − ضيوف, the other way of saying فلوس الميس
     let mineTotal: Double
 
@@ -409,6 +412,19 @@ enum BalanceEngine {
                      systemDiff: rd(obligations - cashNow))
     }
 
+    /// Each person's custody balance, the same figure the audit names: money in his hand when
+    /// it is positive, money the mess owes him when it is negative. A row with nobody on it is
+    /// not a person the screen can name, so empty names are left out.
+    static func custodyByPerson(_ doc: BattalionData) -> [BalanceLine] {
+        var names = Set(doc.custodies.map { $0.who })
+        for c in doc.custodies where !c.to.isEmpty { names.insert(c.to) }
+        return names
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .map { BalanceLine(label: $0, value: rd(custodyBalance(doc, $0))) }
+            .filter { abs($0.value) > 0.005 }
+            .sorted { $0.label < $1.label }
+    }
+
     /// التقفيل as the card he reads it on: ليّا is everything the mess holds and is owed,
     /// عليّا is what it owes the suppliers, and the difference is the mess's own money. It
     /// has to come to the same figure as what the officers actually paid in, plus what last
@@ -431,6 +447,7 @@ enum BalanceEngine {
                            wasteLoss: r.wasteLoss,
                            freeGuests: r.freeGuests,
                            wasteDistributed: rd(wasteDistributed(doc)),
+                           custody: custodyByPerson(doc),
                            mineTotal: rd(r.depositsInDrawer + r.carried - r.wasteLoss - r.freeGuests))
     }
 
