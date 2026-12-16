@@ -2,9 +2,13 @@ import XCTest
 @testable import Sufra
 
 /// The figures are pinned to the web app's own ledgerRows(), cash() and dayLines() over this
-/// exact fixture, with two deliberate differences where the web contradicts itself: a manual
-/// movement counts only in its own month, and a departed officer's deposit rows leave the book
-/// when the cash figure lets them go. Both differences are named where they bite.
+/// exact fixture, with one deliberate difference where the web contradicts itself: a departed
+/// officer's deposit rows leave the book when the cash figure lets them go. That difference is
+/// named where it bites.
+///
+/// The fixture still carries two rows under `mv`, one in and one out, because a document
+/// written by an older build can. They are not money: neither the drawer figure nor the book
+/// reads them, and the numbers here are the ones the same document gives without them.
 final class FinanceEngineTests: XCTestCase {
 
     private let today = "2026-12-11"
@@ -43,16 +47,17 @@ final class FinanceEngineTests: XCTestCase {
     }
 
     func testCash() throws {
-        // 500 + 240 guest cash + 100 deposit + 100 payment + 75 − 25 movements − 470 paid
-        // purchases − 50 custody + 20 returned − 200 paid to a supplier + 30 shortage.
-        // The 40 on the record of the officer who left is not here: his deposit went out of the
-        // drawer with him, and his departure settlement is what records the money that moved.
-        XCTAssertEqual(FinanceEngine.cash(try doc()), 320, accuracy: 0.001)
+        // 500 + 240 guest cash + 100 deposit + 100 payment − 470 paid purchases − 50 custody
+        // + 20 returned − 200 paid to a supplier + 30 shortage. The 75 in and 25 out that the old
+        // build wrote are not counted: nothing without an owner moves the drawer.
+        // The 40 on the record of the officer who left is not here either: his deposit went out of
+        // the drawer with him, and his departure settlement is what records the money that moved.
+        XCTAssertEqual(FinanceEngine.cash(try doc()), 270, accuracy: 0.001)
     }
 
     func testLedger() throws {
         let rows = FinanceEngine.ledgerRows(try doc(), today: today)
-        XCTAssertEqual(rows.count, 12)
+        XCTAssertEqual(rows.count, 10, "no line for the two rows the old build left behind")
 
         XCTAssertEqual(rows[0].t, "رصيد افتتاحي (مرحّل)")
         XCTAssertEqual(rows[0].bal, 500, accuracy: 0.001)
@@ -72,16 +77,16 @@ final class FinanceEngineTests: XCTestCase {
         XCTAssertEqual(rows[4].bal, 620, accuracy: 0.001)
 
         // a shortage payment carries no date, so it sorts last and is not "today"
-        XCTAssertEqual(rows[11].t, "تحصيل عجز استلام من عسكري")
-        XCTAssertEqual(rows[11].bal, 320, accuracy: 0.001)
+        XCTAssertEqual(rows[9].t, "تحصيل عجز استلام من عسكري")
+        XCTAssertEqual(rows[9].bal, 270, accuracy: 0.001)
     }
 
     func testTodayLines() throws {
         let d = FinanceEngine.dayLines(try doc(), today: today, day: today)
-        XCTAssertEqual(d.rows.count, 7)
-        XCTAssertEqual(d.inn, 335, accuracy: 0.001)
-        XCTAssertEqual(d.out, 425, accuracy: 0.001)
-        XCTAssertEqual(d.net, -90, accuracy: 0.001)
+        XCTAssertEqual(d.rows.count, 5)
+        XCTAssertEqual(d.inn, 260, accuracy: 0.001)
+        XCTAssertEqual(d.out, 400, accuracy: 0.001)
+        XCTAssertEqual(d.net, -140, accuracy: 0.001)
     }
 
     /// The book and the cash figure are two sums of the same drawer, so they end at the same
@@ -91,7 +96,26 @@ final class FinanceEngineTests: XCTestCase {
     func testTheBookEndsAtTheDrawerCash() throws {
         let d = try doc()
         let rows = FinanceEngine.ledgerRows(d, today: today)
-        XCTAssertEqual(rows.last!.bal, 320, accuracy: 0.001)
-        XCTAssertEqual(FinanceEngine.cash(d), 320, accuracy: 0.001)
+        XCTAssertEqual(rows.last!.bal, 270, accuracy: 0.001)
+        XCTAssertEqual(FinanceEngine.cash(d), 270, accuracy: 0.001)
+    }
+
+    /// A row an older build wrote under `mv` is data, not money. It stays in the document, and
+    /// the drawer figure and the book come out exactly the same with it there.
+    func testALeftoverManualMovementCountsForNothing() throws {
+        let plain = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":3,"perStart":"2026-12-01","cash0":500,
+         "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}]}
+        """.utf8))
+        let leftover = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":3,"perStart":"2026-12-01","cash0":500,
+         "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "mv":[{"dir":"in","a":75,"why":"فكة","d":"2026-12-11","p":3},
+               {"dir":"out","a":25,"why":"تاكسي","d":"2026-12-11","p":3}]}
+        """.utf8))
+        XCTAssertEqual(FinanceEngine.cash(leftover), FinanceEngine.cash(plain), accuracy: 0.001)
+        let a = FinanceEngine.ledgerRows(plain, today: today).map { $0.t }
+        let b = FinanceEngine.ledgerRows(leftover, today: today).map { $0.t }
+        XCTAssertEqual(a, b, "no line, no balance and no total changes because of it")
     }
 }

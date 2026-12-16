@@ -72,7 +72,6 @@ struct BattalionData: Decodable {
     var misc: Double = 0
     var pays: [Payment] = []
     var spends: [Spend] = []
-    var moves: [ManualMove] = []
     var custodies: [Custody] = []
     var officers: [Officer] = []
     var deposits: [Deposit] = []
@@ -97,7 +96,7 @@ struct BattalionData: Decodable {
     private enum K: String, CodingKey {
         case ost, buys, used, waste, adj, meals
         case per, perStart, cash0, ob, fee, gas, misc
-        case pays, sp, mv, cl, officers, deps, offGone, short, days
+        case pays, sp, cl, officers, deps, offGone, short, days
         case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, hand, log
         case gasD, miscD
     }
@@ -121,7 +120,6 @@ struct BattalionData: Decodable {
         misc = (try? c.decodeIfPresent(Double.self, forKey: .misc)) ?? 0
         pays = (try? c.decodeIfPresent([Payment].self, forKey: .pays)) ?? []
         spends = (try? c.decodeIfPresent([Spend].self, forKey: .sp)) ?? []
-        moves = (try? c.decodeIfPresent([ManualMove].self, forKey: .mv)) ?? []
         custodies = (try? c.decodeIfPresent([Custody].self, forKey: .cl)) ?? []
         officers = (try? c.decodeIfPresent([Officer].self, forKey: .officers)) ?? []
         deposits = (try? c.decodeIfPresent([Deposit].self, forKey: .deps)) ?? []
@@ -381,26 +379,6 @@ struct Spend: Decodable {
         let c = try decoder.container(keyedBy: K.self)
         who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
         amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
-        d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
-        per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
-        at = try? c.decodeIfPresent(Double.self, forKey: .at)
-    }
-}
-
-struct ManualMove: Decodable {
-    let dir: String
-    let amount: Double
-    let why: String
-    let d: String
-    let per: Double
-    let at: Double?
-
-    private enum K: String, CodingKey { case dir, a, why, d, p, at }
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: K.self)
-        dir = (try? c.decodeIfPresent(String.self, forKey: .dir)) ?? ""
-        amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
-        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
         at = try? c.decodeIfPresent(Double.self, forKey: .at)

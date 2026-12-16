@@ -78,7 +78,9 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(r.freeGuests, 225, accuracy: 0.01)
         XCTAssertEqual(r.custodyHeld, 60, accuracy: 0.01)
         XCTAssertEqual(r.shortagesOwed, 50, accuracy: 0.01)
-        XCTAssertEqual(r.expectedCash, 7050, accuracy: 0.01)
+        // the two rows under mv in this fixture are what an older build left behind: they are
+        // not money, so the drawer is 110 lower than it was when they were counted
+        XCTAssertEqual(r.expectedCash, 6940, accuracy: 0.01)
     }
 
     func testAccountsSplitIncidentalsEqually() throws {
@@ -114,9 +116,9 @@ final class BalanceEngineTests: XCTestCase {
         let s = BalanceEngine.sides(d, stockValue: StockEngine.compute(d).totalValue, counted: nil)
         XCTAssertEqual(s.assets.count, 7)
         XCTAssertEqual(s.sources.count, 5)
-        XCTAssertEqual(s.assetsTotal, 12704.5, accuracy: 0.01)
+        XCTAssertEqual(s.assetsTotal, 12594.5, accuracy: 0.01)
         XCTAssertEqual(s.sourcesTotal, 245, accuracy: 0.01)
-        XCTAssertEqual(s.gap, 12459.5, accuracy: 0.01)
+        XCTAssertEqual(s.gap, 12349.5, accuracy: 0.01)
         XCTAssertFalse(s.counted)
     }
 
@@ -134,9 +136,10 @@ final class BalanceEngineTests: XCTestCase {
     func testObligationsAndSystemGap() throws {
         let d = try doc()
         let r = BalanceEngine.recon(d, stockValue: StockEngine.compute(d).totalValue)
-        XCTAssertEqual(r.expectedCash, 7050, accuracy: 0.01)
-        XCTAssertEqual(r.expectedObligations, -5299.5, accuracy: 0.01)
-        XCTAssertEqual(r.systemDiff, -12349.5, accuracy: 0.01)
+        XCTAssertEqual(r.expectedCash, 6940, accuracy: 0.01)
+        XCTAssertEqual(r.expectedObligations, -5409.5, accuracy: 0.01)
+        XCTAssertEqual(r.systemDiff, -12349.5, accuracy: 0.01,
+                       "both sides lose the same 110, so the gap between them does not move")
     }
 
     /// A shortfall put on one person's custody shows up as a receivable: عهد بره الخزنة

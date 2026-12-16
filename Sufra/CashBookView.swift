@@ -1,17 +1,12 @@
 import SwiftUI
 
-/// دفتر الخزنة: a manual movement in or out with a reason that is required, and the whole
-/// book beside it with the balance after every line, compared with the counted figure.
+/// دفتر الخزنة: the whole book with the balance after every line, compared with the counted
+/// figure. Every pound in it came through a movement that has an owner — a payment, a deposit,
+/// a purchase, a custody — so there is no free entry to add here.
 struct CashBookView: View {
     @EnvironmentObject var model: AppModel
 
-    @State private var direction = "in"
-    @State private var amount = ""
-    @State private var reason = ""
-    @State private var date = ""
     @State private var countText = ""
-
-    private let commonReasons = ["رجّعت فكة من جيبي", "مصروف نقدي", "سلفة", "تصحيح تسجيل", "عجز عدّ"]
 
     private var rows: [LedgerRow] { FinanceEngine.ledgerRows(model.doc, today: model.today) }
     private var bookBalance: Double { rows.last?.bal ?? 0 }
@@ -30,45 +25,6 @@ struct CashBookView: View {
                     }
                 }
                 .listRowBackground(Theme.card)
-            }
-
-            Section {
-                Picker("الحركة", selection: $direction) {
-                    Text("دخلت الخزنة").tag("in")
-                    Text("خرجت من الخزنة").tag("out")
-                }
-                .pickerStyle(.segmented)
-                .listRowBackground(Theme.card)
-
-                FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "السبب", text: $reason, placeholder: "مثال: رجّعت فكة من جيبي")
-                    .listRowBackground(Theme.card)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(commonReasons, id: \.self) { text in
-                            Button { reason = text } label: {
-                                Text(text).font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(Theme.terra)
-                                    .padding(.horizontal, 10).padding(.vertical, 6)
-                                    .background(Theme.gold.opacity(0.16))
-                                    .clipShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .listRowBackground(Theme.card)
-                FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
-                    .listRowBackground(Theme.card)
-                PrimaryButton(title: "سجّل الحركة",
-                              enabled: parseNumber(amount) > 0.005 && !reason.trimmingCharacters(in: .whitespaces).isEmpty) {
-                    Task { await save() }
-                }
-                .listRowBackground(Theme.card)
-                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            } header: {
-                Text("حركة جديدة")
             }
 
             Section {
@@ -117,22 +73,5 @@ struct CashBookView: View {
         }
         .navigationTitle("دفتر الخزنة")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func save() async {
-        let value = parseNumber(amount)
-        let why = reason.trimmingCharacters(in: .whitespaces)
-        let day = date.isEmpty ? model.today : date
-        let ok = await model.writeDoc("\(direction == "in" ? "دخل" : "خرج") \(Theme.number(value)) جنيه — \(why)") { doc in
-            var moves = doc["mv"] as? [[String: Any]] ?? []
-            moves.append(["dir": direction, "a": (value * 100).rounded() / 100,
-                          "why": why, "d": day, "p": doc["per"] ?? 0])
-            doc["mv"] = moves
-        }
-        if ok {
-            amount = ""
-            reason = ""
-            date = ""
-        }
     }
 }

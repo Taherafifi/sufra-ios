@@ -300,10 +300,11 @@ enum BalanceEngine {
         // short by the carried amount after the first close, and a real gap looks legitimate
         let carried = rd(doc.carried)
         let cashNow = FinanceEngine.cash(doc)
-        // the web app's recon(): expObl = base + ob − sv − mv − gas − owe + pay − wl − ch − so − gf + mvIn − mvOut
+        // the web app's recon(): expObl = base + ob − sv − mv − gas − owe + pay − wl − ch − so − gf
+        // plus its mvIn − mvOut, which this app does not have: a free movement in or out of the
+        // drawer is gone, so there is no such term to add.
         let obligations = rd(base + carried - stockValue - misc - gasBalance(doc) - owe + supplier
-                             - wasteLoss(doc) - custodyHeld(doc) - shortagesOwed(doc) - freeGuests(doc)
-                             + FinanceEngine.manualIn(doc) - FinanceEngine.manualOut(doc))
+                             - wasteLoss(doc) - custodyHeld(doc) - shortagesOwed(doc) - freeGuests(doc))
         return Recon(stockValue: stockValue,
                      miscRemaining: misc,
                      gasRemaining: gasBalance(doc),

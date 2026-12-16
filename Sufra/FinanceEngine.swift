@@ -93,20 +93,11 @@ enum FinanceEngine {
 
     // MARK: cash
 
-    /// A movement belongs to the period it was recorded in. At the close, the drawer figure of
-    /// that period becomes the next period's opening balance, so counting an old movement again
-    /// would put the same pound in the box twice. The web app leaves these unfiltered while its
-    /// own book filters them, which is why its book and its equation drift apart after a close.
-    static func manualIn(_ doc: BattalionData) -> Double {
-        rd(doc.moves.filter { $0.dir == "in" && $0.per == doc.per }
-            .reduce(0.0) { $0 + max(0, $1.amount) })
-    }
-
-    static func manualOut(_ doc: BattalionData) -> Double {
-        rd(doc.moves.filter { $0.dir == "out" && $0.per == doc.per }
-            .reduce(0.0) { $0 + max(0, $1.amount) })
-    }
-
+    /// The drawer is moved only by movements that have an owner: a payment, a deposit, a
+    /// purchase, a custody, a shortage, a gas or incidental figure. A free movement in or out
+    /// of the box with nothing behind it is not money the books can account for, so nothing
+    /// here reads one. A document written by an older build can still carry rows under `mv`;
+    /// they stay in the document and count for nothing.
     static func cash(_ doc: BattalionData) -> Double {
         let paidBuys = doc.buys
             .filter { $0.per == doc.per && $0.cu.isEmpty }
@@ -125,8 +116,6 @@ enum FinanceEngine {
         return doc.cash0
             + guestCash(doc)
             + depositsCash(doc)
-            + manualIn(doc)
-            - manualOut(doc)
             + pays
             - paidBuys
             - adv
@@ -200,14 +189,6 @@ enum FinanceEngine {
 
         for c in shortagePayments(doc) where c.per == per {
             rows.append(LedgerRow(d: "", t: "تحصيل عجز استلام من " + c.who, i: c.amount, o: 0, k: 1, at: nil, sg: ""))
-        }
-
-        for x in doc.moves where x.per == per {
-            if x.dir == "in" {
-                rows.append(LedgerRow(d: x.d, t: "دخل يدوي — " + x.why, i: x.amount, o: 0, k: 1, at: x.at, sg: ""))
-            } else {
-                rows.append(LedgerRow(d: x.d, t: "خرج يدوي — " + x.why, i: 0, o: x.amount, k: 2, at: x.at, sg: ""))
-            }
         }
 
         let gas = GasSource.resolve(doc)

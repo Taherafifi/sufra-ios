@@ -2,7 +2,7 @@ import XCTest
 @testable import Sufra
 
 /// The defects the parity audit found in the money sections: the carried balance, the
-/// drawer-versus-book alarm, a movement counted in two periods, and a negative opening balance.
+/// drawer-versus-book alarm, a departed officer's deposit, and a negative opening balance.
 final class MoneyParityTests: XCTestCase {
 
     private func doc(_ json: String) throws -> BattalionData {
@@ -47,24 +47,6 @@ final class MoneyParityTests: XCTestCase {
                      "the book and the cash figure describe the same drawer here")
         XCTAssertEqual(FinanceEngine.ledgerRows(busy, today: "2026-12-15").last?.bal ?? -1,
                        FinanceEngine.cash(busy), accuracy: 0.01)
-    }
-
-    // MARK: a pound belongs to one period
-
-    /// The drawer figure of a closed period becomes the next period's opening balance, so a
-    /// movement recorded in the closed period must not be counted again. The book already
-    /// scopes movements to the period; the cash figure now does too, and the two agree.
-    func testAMovementFromAClosedPeriodIsNotCountedTwice() throws {
-        let d = try doc("""
-        {"per":3,"cash0":1000,
-         "mv":[{"dir":"in","a":500,"why":"فكة الشهر اللي فات","d":"2026-11-20","p":2},
-               {"dir":"in","a":50,"why":"فكة","d":"2026-12-11","p":3},
-               {"dir":"out","a":30,"why":"تاكسي","d":"2026-12-12","p":3}]}
-        """)
-        XCTAssertEqual(FinanceEngine.cash(d), 1020, accuracy: 0.001,
-                       "1000 + 50 − 30; the 500 from period 2 is already inside the 1000")
-        XCTAssertEqual(FinanceEngine.ledgerRows(d, today: "2026-12-15").last?.bal ?? -1,
-                       1020, accuracy: 0.001)
     }
 
     /// An officer who leaves takes his deposit out of the drawer figure with him, and the book
