@@ -254,14 +254,16 @@ enum ChatEngine {
                          body: message.body)
     }
 
-    /// What the officer wrote in his own words: everything after «كلامي:».
+    /// What the officer wrote in his own words: everything after «كلامي:». The note starts on
+    /// the line below the label, so the newline has to go with the rest of the surrounding
+    /// space — trimming only spaces left it in front of his words.
     static func note(from body: String) -> String {
         guard let range = body.range(of: "كلامي:") else {
             return body.split(separator: "\n").dropFirst()
                 .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("مرجع ") }
-                .joined(separator: "\n").trimmingCharacters(in: .whitespaces)
+                .joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        return String(body[range.upperBound...]).trimmingCharacters(in: .whitespaces)
+        return String(body[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// The decisions the manager has recorded, read from the document.
