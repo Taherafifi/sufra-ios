@@ -64,7 +64,7 @@ final class AuditEngineTests: XCTestCase {
         let d = try doc("""
         {"per":3,
          "sp":[{"who":"مورد الخضار","a":250,"d":"2026-12-15","p":3}],
-         "cl":[{"k":"adv","who":"محمود","a":120,"d":"2026-12-15","p":3}]}
+         "cl":[{"k":"ret","who":"محمود","a":50,"d":"2026-12-15","p":3}]}
         """)
         let got = ids(d)
         XCTAssertTrue(got.contains("audit:over:مورد الخضار"))

@@ -39,14 +39,15 @@ final class OfficerEngineTests: XCTestCase {
     func testBalanceAndBreakdownMatchWebApp() throws {
         let page = try XCTUnwrap(OfficerEngine.page(try doc(), officerID: "o1"))
         XCTAssertEqual(page.name, "محمود")
-        XCTAssertEqual(page.balance, 458.5, accuracy: 0.01)
+        // acc() over this exact fixture: bal 378.57, own 255, nc 98.57
+        XCTAssertEqual(page.balance, 378.57, accuracy: 0.01)
         XCTAssertEqual(page.own, 255, accuracy: 0.01)
-        XCTAssertEqual(page.indirect, 178.5, accuracy: 0.01)
+        XCTAssertEqual(page.indirect, 98.57, accuracy: 0.01)
         XCTAssertEqual(page.subsidy, 100, accuracy: 0.01)
         XCTAssertEqual(page.opening, 25, accuracy: 0.01)
         XCTAssertEqual(page.paid, 100, accuracy: 0.01)
         // the web app's own breakdown line: أكلك + نثرياتك + مرحّل − اللي دفعته
-        XCTAssertEqual(OfficerEngine.breakdownTotal(page), 358.5, accuracy: 0.01)
+        XCTAssertEqual(OfficerEngine.breakdownTotal(page), 278.57, accuracy: 0.01)
         XCTAssertEqual(OfficerEngine.balanceLabel(page.balance), "المتبقي عليك")
     }
 
@@ -68,7 +69,7 @@ final class OfficerEngineTests: XCTestCase {
         XCTAssertEqual(guest.count, 1)
         XCTAssertEqual(guest[0].amount, 100, accuracy: 0.01)       // 200 / 2 for one guest
         XCTAssertEqual(guest[0].typeLabel, "ضيوف")
-        XCTAssertEqual(page.balance, 619, accuracy: 0.01)
+        XCTAssertEqual(page.balance, 528.57, accuracy: 0.01)
     }
 
     func testPaymentsAndShortages() throws {

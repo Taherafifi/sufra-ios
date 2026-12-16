@@ -68,9 +68,10 @@ enum LogEngine {
         return f.string(from: date)
     }
 
-    static func timeLabel(_ date: Date) -> String {
+    static func timeLabel(_ date: Date, timeZone: TimeZone = .current) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = timeZone
         f.dateFormat = "HH:mm"
         return f.string(from: date)
     }

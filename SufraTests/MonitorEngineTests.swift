@@ -92,7 +92,8 @@ final class MonitorEngineTests: XCTestCase {
         XCTAssertEqual(open.title, "الفترة مفتوحة من 10 يوم")
         XCTAssertTrue(got.contains("phone"))
         let phone = try XCTUnwrap(findings.first { $0.id == "phone" })
-        XCTAssertEqual(phone.title, "ضابط واحد من غير رقم تليفون")
+        // both officers in this fixture have no phone number
+        XCTAssertEqual(phone.title, "ضابطين من غير رقم تليفون")
         XCTAssertTrue(got.contains("depshort"))
         let dep = try XCTUnwrap(findings.first { $0.id == "depshort" })
         XCTAssertTrue(dep.title.contains("60"))     // 100 required − 40 paid

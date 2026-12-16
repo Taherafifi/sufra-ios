@@ -43,7 +43,7 @@ final class LogEngineTests: XCTestCase {
         XCTAssertEqual(entries[0].text, "تقفيل اليوم")
         XCTAssertEqual(entries[1].text, "تسجيل مشتريات أرز 800")
         XCTAssertEqual(entries[2].text, "حذف وجبة عشا")
-        XCTAssertEqual(LogEngine.timeLabel(entries[0].date), "11:30")
+        XCTAssertEqual(LogEngine.timeLabel(entries[0].date, timeZone: calendar.timeZone), "11:30")
     }
 
     func testGroupedByDayWithTodayAndYesterdayLabels() throws {
@@ -57,7 +57,7 @@ final class LogEngineTests: XCTestCase {
         XCTAssertEqual(days[0].label, "اليوم")
         XCTAssertEqual(days[1].label, "أمس")
         XCTAssertEqual(days[0].entries.count, 1)
-        XCTAssertTrue(days[2].label.contains("12"))
+        XCTAssertTrue(days[2].label.contains("ديسمبر"), "got \(days[2].label)")
     }
 
     func testFilterByAuthor() throws {
