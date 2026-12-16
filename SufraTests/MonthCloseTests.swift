@@ -97,6 +97,19 @@ final class MonthCloseTests: XCTestCase {
         XCTAssertEqual(BalanceEngine.recon(after, stockValue: 0).supplierDebt, 300, accuracy: 0.001)
     }
 
+    /// A document written before this fix stored the flag as the number 1, which the decoder
+    /// reads as neither true nor false but rejects. It has to read as folded all the same, or the
+    /// fee money counts a second time and the drawer audit is out by its amount.
+    func testAnOldFoldedFlagStoredAsOneStillReadsAsFolded() throws {
+        let d = try doc("""
+        {"per":4,"cash0":580,"fee":100,
+         "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":100,"cash":1,"folded":1,"d":"2026-12-02"}]}
+        """)
+        XCTAssertEqual(FinanceEngine.depositsCash(d), 0, accuracy: 0.001, "folded, so it is not this period's income")
+        XCTAssertEqual(FinanceEngine.cash(d), 580, accuracy: 0.001)
+    }
+
     // MARK: - the rule he set
 
     /// The rule: after a close, ليّا minus عليّا is أساسي الميس plus المرحّل minus الهالك minus

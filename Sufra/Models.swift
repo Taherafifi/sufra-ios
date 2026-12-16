@@ -485,11 +485,21 @@ struct Deposit: Decodable {
         let c = try decoder.container(keyedBy: K.self)
         officer = (try? c.decodeIfPresent(String.self, forKey: .o)) ?? ""
         amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
-        cash = (try? c.decodeIfPresent(Bool.self, forKey: .cash)) ?? false
-        folded = (try? c.decodeIfPresent(Bool.self, forKey: .folded)) ?? false
+        cash = Deposit.flag(c, .cash)
+        folded = Deposit.flag(c, .folded)
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? ""
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
+    }
+
+    /// A flag a document may hold as a real boolean, as 1/0, or as "1"/"true". A number is not
+    /// a Bool to the decoder, so reading these with `Bool.self` alone silently turned a stored 1
+    /// into false, and the fee money counted a second time after a close.
+    private static func flag(_ c: KeyedDecodingContainer<K>, _ key: K) -> Bool {
+        if let b = try? c.decode(Bool.self, forKey: key) { return b }
+        if let n = try? c.decode(Double.self, forKey: key) { return n != 0 }
+        if let t = try? c.decode(String.self, forKey: key) { return t == "1" || t.lowercased() == "true" }
+        return false
     }
 }
 

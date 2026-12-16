@@ -76,7 +76,7 @@ enum MonthCloseEngine {
         // the fee money is inside the carried balance now, so it stops counting as this period's
         if var deps = out["deps"] as? [[String: Any]] {
             for i in deps.indices where isCash(deps[i]["cash"]) {
-                deps[i]["folded"] = 1
+                deps[i]["folded"] = true
             }
             out["deps"] = deps
         }
