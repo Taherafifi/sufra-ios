@@ -10,6 +10,8 @@ struct RootView: View {
                     Theme.bg.ignoresSafeArea()
                     ProgressView().tint(Theme.terra)
                 }
+            } else if model.session != nil && model.member?.role == "officer" {
+                NavigationStack { OfficerView() }
             } else if model.session != nil {
                 TabView {
                     NavigationStack { InventoryView() }

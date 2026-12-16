@@ -7,9 +7,11 @@ struct Member: Decodable {
     let displayName: String?
     let battalionID: String?
     let battalionName: String?
+    /// links an officer's account to his row in the battalion document
+    let officerRef: String?
 
     private enum K: String, CodingKey {
-        case role, display_name, battalion_id, battalions
+        case role, display_name, battalion_id, battalions, officer_ref
     }
     private struct Battalion: Decodable { let name: String? }
 
@@ -18,6 +20,7 @@ struct Member: Decodable {
         role = try? c.decodeIfPresent(String.self, forKey: .role)
         displayName = try? c.decodeIfPresent(String.self, forKey: .display_name)
         battalionID = try? c.decodeIfPresent(String.self, forKey: .battalion_id)
+        officerRef = try? c.decodeIfPresent(String.self, forKey: .officer_ref)
         let b = try? c.decodeIfPresent(Battalion.self, forKey: .battalions)
         battalionName = b?.name
     }

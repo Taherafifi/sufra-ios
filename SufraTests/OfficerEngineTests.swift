@@ -1,0 +1,106 @@
+import XCTest
+@testable import Sufra
+
+/// The numbers an officer sees on his own page. They come from the web app's
+/// acc() rows, which the statement snapshot publishes as bal and bd
+/// (o / n / op / pd), and from phOf() for each meal he ate.
+final class OfficerEngineTests: XCTestCase {
+
+    private let fixture = """
+    {
+      "per": 3, "perStart": "2026-12-01", "cash0": 12000, "fee": 100, "gas": 150, "misc": 80,
+      "open": {"o1": 25, "o2": -10},
+      "officers": [{"id":"o1","name":"محمود","dep":100,"req":100},
+                   {"id":"o2","name":"سيد","req":100},
+                   {"id":"o3","name":"كريم","req":100}],
+      "offGone": [{"dep":40,"how":"debt","a":75,"per":3}],
+      "pays": [{"o":"o1","a":100,"d":"2026-12-10","r":"الخزنة"},
+               {"o":"o2","a":40,"d":"2026-12-15"}],
+      "cl": [{"k":"adv","who":"محمود","a":40,"d":"2026-12-15","p":3,"sg":"2026-12-15","by":"مسؤول الميس","note":"عجز عدّ الخزنة"},
+             {"k":"adv","who":"محمود","a":120,"d":"2026-12-14","p":3}],
+      "meals": [
+        {"id":"m1","date":"2026-12-15","t":"l","name":"غدا الضباط","total":900,"eaters":["o1","o2","o3"],
+         "g":{"n":2,"mode":"c","who":"ضيوف الميس"}},
+        {"id":"m2","date":"2026-12-14","t":"d","name":"عشا","total":400,"sub":true,"eaters":["o1","o2"]},
+        {"id":"m3","date":"2026-12-13","t":"b","name":"فطار ضيوف","total":300,"eaters":["o1"],"g":{"n":3,"mode":"f"}},
+        {"id":"m4","date":"2026-12-12","t":"l","name":"عزومة","total":200,"eaters":["o2"],"g":{"n":1,"mode":"o","host":"o2"}}
+      ]
+    }
+    """
+
+    private func doc() throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(fixture.utf8))
+    }
+
+    private func member(_ json: String) throws -> Member {
+        try JSONDecoder().decode(Member.self, from: Data(json.utf8))
+    }
+
+    func testBalanceAndBreakdownMatchWebApp() throws {
+        let page = try XCTUnwrap(OfficerEngine.page(try doc(), officerID: "o1"))
+        XCTAssertEqual(page.name, "محمود")
+        XCTAssertEqual(page.balance, 458.5, accuracy: 0.01)
+        XCTAssertEqual(page.own, 255, accuracy: 0.01)
+        XCTAssertEqual(page.indirect, 178.5, accuracy: 0.01)
+        XCTAssertEqual(page.subsidy, 100, accuracy: 0.01)
+        XCTAssertEqual(page.opening, 25, accuracy: 0.01)
+        XCTAssertEqual(page.paid, 100, accuracy: 0.01)
+        // the web app's own breakdown line: أكلك + نثرياتك + مرحّل − اللي دفعته
+        XCTAssertEqual(OfficerEngine.breakdownTotal(page), 358.5, accuracy: 0.01)
+        XCTAssertEqual(OfficerEngine.balanceLabel(page.balance), "المتبقي عليك")
+    }
+
+    func testHisMealsCarryHisOwnShare() throws {
+        let page = try XCTUnwrap(OfficerEngine.page(try doc(), officerID: "o1"))
+        XCTAssertEqual(page.meals.count, 3)
+        XCTAssertEqual(page.meals.map { $0.d }, ["2026-12-13", "2026-12-14", "2026-12-15"])
+        XCTAssertEqual(page.meals[0].amount, 75, accuracy: 0.01)   // 300 / 4 with 3 guests
+        XCTAssertEqual(page.meals[1].amount, 0, accuracy: 0.01)    // supported meal
+        XCTAssertEqual(page.meals[2].amount, 180, accuracy: 0.01)  // 900 / 5 with 2 guests
+        XCTAssertEqual(page.meals[2].typeLabel, "غداء")
+        XCTAssertFalse(page.meals.contains { $0.isGuest })
+    }
+
+    /// A guest he hosted is his own line, charged on top of his share.
+    func testHostedGuestsAreHisOwnLine() throws {
+        let page = try XCTUnwrap(OfficerEngine.page(try doc(), officerID: "o2"))
+        let guest = page.meals.filter { $0.isGuest }
+        XCTAssertEqual(guest.count, 1)
+        XCTAssertEqual(guest[0].amount, 100, accuracy: 0.01)       // 200 / 2 for one guest
+        XCTAssertEqual(guest[0].typeLabel, "ضيوف")
+        XCTAssertEqual(page.balance, 619, accuracy: 0.01)
+    }
+
+    func testPaymentsAndShortages() throws {
+        let page = try XCTUnwrap(OfficerEngine.page(try doc(), officerID: "o1"))
+        XCTAssertEqual(page.payments.count, 1)
+        XCTAssertEqual(page.payments[0].amount, 100, accuracy: 0.01)
+        XCTAssertEqual(page.lastPayment?.d, "2026-12-10")
+        // only the count-deficit row carries sg; the older custody row is not his page's business
+        XCTAssertEqual(page.custodies.count, 1)
+        XCTAssertEqual(page.custodies[0].amount, 40, accuracy: 0.01)
+        XCTAssertTrue(page.custodies[0].isShort)
+        XCTAssertEqual(page.custodies[0].note, "عجز عدّ الخزنة")
+    }
+
+    func testWhichOfficerRowBelongsToTheAccount() throws {
+        let d = try doc()
+        let linked = try member(#"{"role":"officer","display_name":"مراد","officer_ref":"o1"}"#)
+        XCTAssertEqual(OfficerEngine.officerID(d, member: linked), "o1")
+
+        let byName = try member(#"{"role":"officer","display_name":"سيد"}"#)
+        XCTAssertEqual(OfficerEngine.officerID(d, member: byName), "o2")
+
+        let stranger = try member(#"{"role":"officer","display_name":"حد تاني"}"#)
+        XCTAssertNil(OfficerEngine.officerID(d, member: stranger))
+
+        let owner = try member(#"{"role":"owner","display_name":"طاهر"}"#)
+        XCTAssertNil(OfficerEngine.officerID(d, member: owner))
+    }
+
+    func testBalanceLabels() {
+        XCTAssertEqual(OfficerEngine.balanceLabel(0), "حسابك خالص")
+        XCTAssertEqual(OfficerEngine.balanceLabel(-50), "ليك عند الميس")
+        XCTAssertEqual(OfficerEngine.balanceLabel(50), "المتبقي عليك")
+    }
+}
