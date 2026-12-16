@@ -89,12 +89,18 @@ enum FinanceEngine {
 
     // MARK: cash
 
+    /// A movement belongs to the period it was recorded in. At the close, the drawer figure of
+    /// that period becomes the next period's opening balance, so counting an old movement again
+    /// would put the same pound in the box twice. The web app leaves these unfiltered while its
+    /// own book filters them, which is why its book and its equation drift apart after a close.
     static func manualIn(_ doc: BattalionData) -> Double {
-        rd(doc.moves.filter { $0.dir == "in" }.reduce(0.0) { $0 + max(0, $1.amount) })
+        rd(doc.moves.filter { $0.dir == "in" && $0.per == doc.per }
+            .reduce(0.0) { $0 + max(0, $1.amount) })
     }
 
     static func manualOut(_ doc: BattalionData) -> Double {
-        rd(doc.moves.filter { $0.dir == "out" }.reduce(0.0) { $0 + max(0, $1.amount) })
+        rd(doc.moves.filter { $0.dir == "out" && $0.per == doc.per }
+            .reduce(0.0) { $0 + max(0, $1.amount) })
     }
 
     static func cash(_ doc: BattalionData) -> Double {
@@ -174,6 +180,10 @@ enum FinanceEngine {
 
         for s in doc.spends where s.per == per {
             rows.append(LedgerRow(d: s.d, t: "سداد لـ " + s.who, i: 0, o: s.amount, k: 2, at: s.at, sg: ""))
+        }
+
+        for g in doc.gone where g.dep > 0 {
+            rows.append(LedgerRow(d: perFrom, t: "أساسي الميس من ضابط مشي", i: g.dep, o: 0, k: 1, at: nil, sg: ""))
         }
 
         for c in shortagePayments(doc) where c.per == per {

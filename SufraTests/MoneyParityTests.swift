@@ -49,6 +49,36 @@ final class MoneyParityTests: XCTestCase {
                        FinanceEngine.cash(busy), accuracy: 0.01)
     }
 
+    // MARK: a pound belongs to one period
+
+    /// The drawer figure of a closed period becomes the next period's opening balance, so a
+    /// movement recorded in the closed period must not be counted again. The book already
+    /// scopes movements to the period; the cash figure now does too, and the two agree.
+    func testAMovementFromAClosedPeriodIsNotCountedTwice() throws {
+        let d = try doc("""
+        {"per":3,"cash0":1000,
+         "mv":[{"dir":"in","a":500,"why":"فكة الشهر اللي فات","d":"2026-11-20","p":2},
+               {"dir":"in","a":50,"why":"فكة","d":"2026-12-11","p":3},
+               {"dir":"out","a":30,"why":"تاكسي","d":"2026-12-12","p":3}]}
+        """)
+        XCTAssertEqual(FinanceEngine.cash(d), 1020, accuracy: 0.001,
+                       "1000 + 50 − 30; the 500 from period 2 is already inside the 1000")
+        XCTAssertEqual(FinanceEngine.ledgerRows(d, today: "2026-12-15").last?.bal ?? -1,
+                       1020, accuracy: 0.001)
+    }
+
+    /// A departed officer's deposit is money the drawer received, so the book shows it as well
+    /// as the cash figure counting it. The two sides of the alarm stay equal.
+    func testADepartedOfficersDepositIsInTheBook() throws {
+        let d = try doc("""
+        {"per":3,"cash0":1000,"offGone":[{"name":"سيد","a":0,"how":"settled","dep":200,"per":3}]}
+        """)
+        XCTAssertEqual(FinanceEngine.cash(d), 1200, accuracy: 0.001)
+        XCTAssertEqual(FinanceEngine.ledgerRows(d, today: "2026-12-15").last?.bal ?? -1,
+                       1200, accuracy: 0.001)
+        XCTAssertNil(MonitorEngine.findings(d, today: "2026-12-15").first { $0.id == "gap" })
+    }
+
     func testAnEmptyMonthHasNoDrawerAlarm() throws {
         let clean = try doc(#"{"per":3,"cash0":0}"#)
         let findings = MonitorEngine.findings(clean, today: "2026-12-15")
