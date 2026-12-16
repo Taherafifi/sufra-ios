@@ -85,13 +85,14 @@ struct BattalionData: Decodable {
     var miscRemaining: [String: Double] = [:]
     var issues: [Issue] = []
     var leaves: [Leave] = []
+    var handovers: [Handover] = []
     var log: [LogItem] = []
 
     private enum K: String, CodingKey {
         case ost, buys, used, waste, adj, meals
         case per, perStart, cash0, fee, gas, misc
         case pays, sp, mv, cl, officers, deps, offGone, short, days
-        case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, log
+        case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, hand, log
     }
 
     init() {}
@@ -128,6 +129,7 @@ struct BattalionData: Decodable {
         miscRemaining = (try? c.decodeIfPresent([String: Double].self, forKey: .mrem)) ?? [:]
         issues = (try? c.decodeIfPresent([Issue].self, forKey: .iss)) ?? []
         leaves = (try? c.decodeIfPresent([Leave].self, forKey: .leaves)) ?? []
+        handovers = (try? c.decodeIfPresent([Handover].self, forKey: .hand)) ?? []
         log = (try? c.decodeIfPresent([LogItem].self, forKey: .log)) ?? []
     }
 }
@@ -654,6 +656,33 @@ struct Issue: Decodable {
         note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
+    }
+}
+
+/// Handing the Mays, or what is in your hand, from one person to another.
+struct Handover: Decodable {
+    let id: String
+    let from: String
+    let to: String
+    let d: String
+    let note: String
+    let reason: String
+    let kind: String
+    let expected: Double
+    let given: Double
+
+    private enum K: String, CodingKey { case id, from, to, d, note, reason, kind, expected, given }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? ""
+        to = (try? c.decodeIfPresent(String.self, forKey: .to)) ?? ""
+        d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
+        note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
+        reason = (try? c.decodeIfPresent(String.self, forKey: .reason)) ?? ""
+        kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? "officer"
+        expected = (try? c.decodeIfPresent(Double.self, forKey: .expected)) ?? 0
+        given = (try? c.decodeIfPresent(Double.self, forKey: .given)) ?? 0
     }
 }
 

@@ -1,93 +1,100 @@
 import SwiftUI
 
 /// المزيد: the door to everything that is not one of the four daily tabs, grouped the way
-/// the spec groups them so a screen has one home and people learn where it lives.
+/// the spec groups them so every screen has one home and people learn where it lives.
 /// Keeping this a real screen (instead of a sixth tab) means the tab bar never collapses
 /// into iOS's automatic «More» list, and every pushed screen keeps the native back gesture.
 struct MoreView: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        ZStack {
-            Theme.bg.ignoresSafeArea()
-            List {
-                Section {
-                    NavigationLink {
-                        OfficersView()
-                    } label: {
-                        row(icon: "person.2", title: "الضباط", subtitle: rosterSubtitle)
-                    }
-                    .accessibilityIdentifier("more.officers")
-                } header: {
-                    header("فلوس الضباط والحسابات")
-                }
-                .listRowBackground(Theme.card)
-
-                Section {
-                    NavigationLink {
-                        IssuesView()
-                    } label: {
-                        row(icon: "arrow.up.bin", title: "الصرف", subtitle: issueSubtitle)
-                    }
-                    .accessibilityIdentifier("more.issues")
-                } header: {
-                    header("الخزنة والحركات")
-                }
-                .listRowBackground(Theme.card)
-
-                Section {
-                    NavigationLink {
-                        MonitorView()
-                    } label: {
-                        row(icon: "checkmark.shield", title: "المراقبة", subtitle: monitorSubtitle)
-                    }
-                    .accessibilityIdentifier("more.monitor")
-
-                    NavigationLink {
-                        LogView()
-                    } label: {
-                        row(icon: "clock.arrow.circlepath", title: "السجل", subtitle: "مين عمل إيه وامتى")
-                    }
-                    .accessibilityIdentifier("more.log")
-                } header: {
-                    header("المراقبة والصحة")
-                }
-                .listRowBackground(Theme.card)
-
-                Section {
-                    HStack {
-                        Text("الكتيبة")
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.muted)
-                        Spacer()
-                        Text(model.member?.battalionName ?? "—")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Theme.label)
-                    }
-
-                    NavigationLink {
-                        AccountView()
-                    } label: {
-                        row(icon: "person.crop.circle",
-                            title: "حسابي",
-                            subtitle: (model.member?.displayName ?? "—")
-                                + " · " + (model.member?.roleArabic ?? ""))
-                    }
-                    .accessibilityIdentifier("more.account")
-                } header: {
-                    header("الإعدادات والبداية")
-                }
-                .listRowBackground(Theme.card)
+        ScreenList("more.root") {
+            Section {
+                link(OfficersView(), icon: "person.2", title: "الضباط",
+                     subtitle: rosterSubtitle, id: "more.officers")
+                link(AccountsView(), icon: "function", title: "الحساب",
+                     subtitle: accountsSubtitle, id: "more.accounts")
+                link(HandoversView(), icon: "arrow.left.arrow.right", title: "التسليم",
+                     subtitle: "تسليم الميس من ضابط لضابط", id: "more.handovers")
+                link(CollectionView(), icon: "tray.and.arrow.down", title: "التحصيل",
+                     subtitle: collectionSubtitle, id: "more.collection")
+                link(MiscView(), icon: "bag", title: "النثريات",
+                     subtitle: "المتاح والمتبقي والمستهلك", id: "more.misc")
+                link(PeopleView(), icon: "person.text.rectangle", title: "حساب الأشخاص",
+                     subtitle: "معاه، عليه، وعجزه", id: "more.people")
+                link(CustodyHandoverView(), icon: "hand.raised", title: "تسليم ميس",
+                     subtitle: "تسليم اللي في إيدك لحد تاني", id: "more.custodyhandover")
+            } header: {
+                header("فلوس الضباط والحسابات")
             }
-            .listStyle(.plain)
-            .scrollIndicators(.hidden)
-            .tabBarClearance()
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg)
-            .accessibilityIdentifier("more.root")
+            .listRowBackground(Theme.card)
+
+            Section {
+                link(CashBookView(), icon: "book.closed", title: "دفتر الخزنة",
+                     subtitle: "الحركة والرصيد بعد كل سطر", id: "more.cashbook")
+                link(NewMovementView(), icon: "plus.square.on.square", title: "حركة جديدة",
+                     subtitle: "قيد بطرفين", id: "more.movement")
+                link(IssuesView(), icon: "arrow.up.bin", title: "الصرف",
+                     subtitle: issueSubtitle, id: "more.issues")
+                link(SuppliersView(), icon: "shippingbox.and.arrow.backward", title: "الموردين والعهد",
+                     subtitle: suppliersSubtitle, id: "more.suppliers")
+                link(TasksView(), icon: "wrench.and.screwdriver", title: "المهمات",
+                     subtitle: "أجهزة وأدوات وحالتها", id: "more.tasks")
+            } header: {
+                header("الخزنة والحركات")
+            }
+            .listRowBackground(Theme.card)
+
+            Section {
+                link(ArchiveView(), icon: "archivebox", title: "الأرشيف",
+                     subtitle: "الشهور المقفولة واعتمادها", id: "more.archive")
+                link(MonthCloseView(), icon: "lock", title: "قفل الشهر",
+                     subtitle: "معالج القفل بالترتيب", id: "more.monthclose")
+                link(ClosingView(), icon: "equal.circle", title: "التقفيل",
+                     subtitle: "فين راح كل جنيه", id: "more.closing")
+            } header: {
+                header("الشهر والتقفيل")
+            }
+            .listRowBackground(Theme.card)
+
+            Section {
+                link(MonitorView(), icon: "checkmark.shield", title: "المراقبة",
+                     subtitle: monitorSubtitle, id: "more.monitor")
+                link(LogView(), icon: "clock.arrow.circlepath", title: "السجل",
+                     subtitle: "مين عمل إيه وامتى", id: "more.log")
+            } header: {
+                header("المراقبة والصحة")
+            }
+            .listRowBackground(Theme.card)
+
+            Section {
+                HStack {
+                    Text("الكتيبة")
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.muted)
+                    Spacer()
+                    Text(model.member?.battalionName ?? "—")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                }
+                link(AccountView(), icon: "person.crop.circle", title: "حسابي",
+                     subtitle: (model.member?.displayName ?? "—") + " · " + (model.member?.roleArabic ?? ""),
+                     id: "more.account")
+            } header: {
+                header("الإعدادات والبداية")
+            }
+            .listRowBackground(Theme.card)
         }
         .navigationTitle("المزيد")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func link<Destination: View>(_ destination: Destination, icon: String,
+                                         title: String, subtitle: String, id: String) -> some View {
+        NavigationLink { destination } label: {
+            row(icon: icon, title: title, subtitle: subtitle)
+        }
+        .accessibilityIdentifier(id)
     }
 
     private var rosterSubtitle: String {
@@ -97,6 +104,24 @@ struct MoreView: View {
         return short > 0.005
             ? "\(count) ضابط · ناقص \(Theme.number(short)) أساسي الميس"
             : "\(count) ضابط · مفيش نواقص"
+    }
+
+    private var accountsSubtitle: String {
+        let accounts = BalanceEngine.accounts(model.doc)
+        if accounts.rows.isEmpty { return "ضيف الضباط الأول" }
+        let totals = StatementEngine.totals(accounts)
+        return "المتبقي على الضباط " + Theme.number(totals.due)
+    }
+
+    private var collectionSubtitle: String {
+        let accounts = BalanceEngine.accounts(model.doc)
+        let due = accounts.rows.reduce(0.0) { $0 + max(0, $1.balance) }
+        return due > 0.005 ? "متبقي \(Theme.number(due)) على الضباط" : "مفيش متبقي"
+    }
+
+    private var suppliersSubtitle: String {
+        let total = BalanceEngine.debts(model.doc).values.reduce(0.0) { $0 + max(0, $1) }
+        return total > 0.005 ? "مستحق \(Theme.number(total)) للموردين" : "مفيش مستحقات"
     }
 
     private var issueSubtitle: String {

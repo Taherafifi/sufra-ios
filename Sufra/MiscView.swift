@@ -1,0 +1,118 @@
+import SwiftUI
+
+/// النثريات: the month's incidentals — what was available, what is left, what was used —
+/// and the per-meal figure that comes out of them. «المتبقي» is written at the end of the
+/// month; an empty box means the whole item was used.
+struct MiscView: View {
+    @EnvironmentObject var model: AppModel
+
+    @State private var remaining: [String: String] = [:]
+
+    private var rows: [BalanceEngine.MiscItem] { BalanceEngine.miscRows(model.doc) }
+    private var used: Double { BalanceEngine.miscUsed(model.doc) }
+    private var mealCount: Double { Double(MealEngine.summary(model.doc).count) }
+    private var perMeal: Double { mealCount > 0 ? used / mealCount : 0 }
+
+    var body: some View {
+        ScreenList("misc.root") {
+            Section {
+                CardBox {
+                    MoneyLine(label: "المتاح", value: rows.reduce(0.0) { $0 + $1.availableValue })
+                    MoneyLine(label: "المستهلك", value: used, tint: Theme.red)
+                    MoneyLine(label: "المتبقي", value: rows.reduce(0.0) { $0 + $1.remainingValue }, tint: Theme.green)
+                    MoneyLine(label: "سعر الوجبة من النثريات", value: perMeal, bold: true)
+                    MoneyLine(label: "غاز يدوي", value: GasSource.resolve(model.doc).amount)
+                }
+                .listRowBackground(Theme.card)
+            }
+
+            Section {
+                if rows.isEmpty {
+                    Text("لسه مفيش نثريات مسجلة.").font(.system(size: 13)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                } else {
+                    ForEach(rows) { row in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(row.item).font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(Theme.label)
+                                Spacer()
+                                Text("\(Theme.number(row.available)) \(row.unit)")
+                                    .font(.system(size: 12)).foregroundColor(Theme.muted)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                            HStack(spacing: 8) {
+                                Text("المتبقي آخر الشهر")
+                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                TextField("فاضي = اتستهلك كله",
+                                          text: Binding(get: { remaining[row.item] ?? Theme.number(row.remaining) },
+                                                        set: { remaining[row.item] = $0 }))
+                                    .keyboardType(.decimalPad)
+                                    .textFieldStyle(.roundedBorder)
+                                    .frame(width: 90)
+                                    .environment(\.layoutDirection, .leftToRight)
+                                Text("مستهلك \(Theme.number(row.usedValue)) جنيه")
+                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                    .environment(\.layoutDirection, .leftToRight)
+                                Spacer()
+                            }
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                    PrimaryButton(title: "حفظ") { Task { await save() } }
+                        .listRowBackground(Theme.card)
+                        .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                }
+            } header: {
+                Text("أصناف النثريات")
+            }
+
+            Section {
+                ForEach(BalanceEngine.accounts(model.doc).rows, id: \.officerID) { row in
+                    HStack {
+                        Text(row.name).font(.system(size: 13)).foregroundColor(Theme.label)
+                        Spacer()
+                        Text("نثرياته \(Theme.number(row.nc))")
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                    .listRowBackground(Theme.card)
+                }
+            } header: {
+                Text("توزيعها على الضباط")
+            }
+
+            if let err = model.error {
+                Section {
+                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                        .listRowBackground(Color.clear)
+                }
+            }
+
+            Section {
+                Text("نثريات الضابط = حصته من (نثريات مستهلكة + غاز + هالك) بالتساوي على كل الضباط، مش بعدد الوجبات اللي أكلها. وسعر الوجبة اللي فوق رقم تاني بيوصف الشهر، مش حصة أحد.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Color.clear)
+            }
+        }
+        .navigationTitle("النثريات")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func save() async {
+        var update: [String: Double] = [:]
+        for row in rows {
+            if let text = remaining[row.item], !text.trimmingCharacters(in: .whitespaces).isEmpty {
+                update[row.key] = parseNumber(text)
+            } else {
+                update[row.key] = 0
+            }
+        }
+        let ok = await model.writeDoc("تحديث متبقي النثريات (\(update.count) صنف)") { doc in
+            var mrem = doc["mrem"] as? [String: Double] ?? [:]
+            for (key, value) in update { mrem[key] = value }
+            doc["mrem"] = mrem
+        }
+        if ok { remaining = [:] }
+    }
+}

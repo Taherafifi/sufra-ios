@@ -71,13 +71,43 @@ enum BalanceEngine {
     // MARK: indirect costs (النثريات)
 
     struct MiscRow {
+        let item: String
+        let unit: String
+        let available: Double
+        let availableValue: Double
         let remaining: Double
         let remainingValue: Double
         let usedValue: Double
     }
 
+    /// One incidentals item as a screen needs it: what was available, what is left, and
+    /// what it cost. Sorted by name so the list does not jump about between reads.
+    struct MiscItem: Identifiable {
+        let key: String
+        let item: String
+        let unit: String
+        let available: Double
+        let availableValue: Double
+        let remaining: Double
+        let remainingValue: Double
+        let usedValue: Double
+        var id: String { key }
+    }
+
+    static func miscRows(_ doc: BattalionData) -> [MiscItem] {
+        miscInventory(doc)
+            .map { key, row in
+                MiscItem(key: key, item: row.item, unit: row.unit,
+                         available: row.available, availableValue: row.availableValue,
+                         remaining: row.remaining, remainingValue: row.remainingValue,
+                         usedValue: row.usedValue)
+            }
+            .sorted { $0.item < $1.item }
+    }
+
     static func miscInventory(_ doc: BattalionData) -> [String: MiscRow] {
         struct Build {
+            var item = ""
             var open = 0.0
             var openValue = 0.0
             var boughtQty = 0.0
@@ -88,6 +118,7 @@ enum BalanceEngine {
 
         for (key, item) in doc.miscStock {
             var r = rows[key] ?? Build()
+            r.item = item.item
             r.open = item.qty
             r.openValue = item.value
             if !item.unit.isEmpty { r.unit = item.unit }
@@ -97,6 +128,7 @@ enum BalanceEngine {
         for b in doc.buys where b.k == "m" && b.per == doc.per {
             let key = "b|" + b.item
             var r = rows[key] ?? Build()
+            if r.item.isEmpty { r.item = b.item }
             if r.unit.isEmpty { r.unit = b.unit }
             r.boughtQty += Units.convert(b.qty, from: b.unit, to: r.unit)
             r.boughtValue += b.total
@@ -106,6 +138,7 @@ enum BalanceEngine {
         for i in doc.issues where i.kind == "m" && i.per == doc.per {
             let key = "i|" + i.item
             var r = rows[key] ?? Build()
+            if r.item.isEmpty { r.item = i.item }
             if r.unit.isEmpty { r.unit = i.unit }
             r.boughtQty += Units.convert(i.qty, from: i.unit, to: r.unit)
             rows[key] = r
@@ -117,7 +150,11 @@ enum BalanceEngine {
             let avg = available > 0 ? (r.openValue + r.boughtValue) / available : 0
             let stored = doc.miscRemaining[k]
             let remaining = stored == nil ? 0 : min(max(0, stored ?? 0), available)
-            out[k] = MiscRow(remaining: remaining,
+            out[k] = MiscRow(item: r.item.isEmpty ? k : r.item,
+                             unit: r.unit,
+                             available: available,
+                             availableValue: available * avg,
+                             remaining: remaining,
                              remainingValue: remaining * avg,
                              usedValue: (available - remaining) * avg)
         }
