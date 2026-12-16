@@ -238,10 +238,19 @@ enum BalanceEngine {
         return adv - ret - spent - trOut + trIn - written + old
     }
 
-    static func custodyHeld(_ doc: BattalionData) -> Double {
+    /// Every name a custody balance can land on: the man the custody was handed to, the man a
+    /// transfer went to, and the man who paid for a purchase out of his own pocket. The last one
+    /// has no custody row of his own, so leaving him out of the list dropped his balance off the
+    /// card: his advance was named and his purchase was not.
+    static func custodyNames(_ doc: BattalionData) -> Set<String> {
         var names = Set(doc.custodies.map { $0.who })
-        for c in doc.custodies where c.kind == "tr" && !c.to.isEmpty { names.insert(c.to) }
-        return names.reduce(0.0) { $0 + custodyBalance(doc, $1) }
+        for c in doc.custodies where !c.to.isEmpty { names.insert(c.to) }
+        for b in doc.buys where !b.cu.isEmpty { names.insert(b.cu) }
+        return names.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+    }
+
+    static func custodyHeld(_ doc: BattalionData) -> Double {
+        custodyNames(doc).reduce(0.0) { $0 + custodyBalance(doc, $1) }
     }
 
     static func shortageRemaining(_ s: Shortage) -> Double {
@@ -416,10 +425,7 @@ enum BalanceEngine {
     /// it is positive, money the mess owes him when it is negative. A row with nobody on it is
     /// not a person the screen can name, so empty names are left out.
     static func custodyByPerson(_ doc: BattalionData) -> [BalanceLine] {
-        var names = Set(doc.custodies.map { $0.who })
-        for c in doc.custodies where !c.to.isEmpty { names.insert(c.to) }
-        return names
-            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        custodyNames(doc)
             .map { BalanceLine(label: $0, value: rd(custodyBalance(doc, $0))) }
             .filter { abs($0.value) > 0.005 }
             .sorted { $0.label < $1.label }

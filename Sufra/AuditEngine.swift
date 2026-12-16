@@ -91,9 +91,9 @@ enum AuditEngine {
         }
 
         // custody: the mess owes the person
-        var custodyNames = Set(doc.custodies.map { $0.who })
-        for c in doc.custodies where !c.to.isEmpty { custodyNames.insert(c.to) }
-        for who in custodyNames.sorted() {
+        // the same name set the card uses, so a man who paid for a purchase out of his own
+        // pocket is named here too and the audit cannot disagree with the row it is auditing
+        for who in BalanceEngine.custodyNames(doc).sorted() {
             let balance = BalanceEngine.custodyBalance(doc, who)
             if balance < -0.005 {
                 out.append(Finding(id: "audit:custody:" + who,

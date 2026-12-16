@@ -71,7 +71,8 @@ final class OfficerEngineTests: XCTestCase {
         XCTAssertEqual(guest.count, 1)
         XCTAssertEqual(guest[0].amount, 100, accuracy: 0.01)       // 200 / 2 for one guest
         XCTAssertEqual(guest[0].typeLabel, "ضيوف")
-        XCTAssertEqual(page.balance, 487.5, accuracy: 0.01)
+        // 380 own + 133.33 of subsidy + 26.66 of incidentals − the 10 he was owed − the 40 he paid
+        XCTAssertEqual(page.balance, 489.99, accuracy: 0.01)
     }
 
     func testPaymentsAndShortages() throws {
