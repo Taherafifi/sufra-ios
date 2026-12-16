@@ -118,6 +118,7 @@ struct PurchasesView: View {
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
+            .tabBarClearance()
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable {
@@ -437,6 +438,7 @@ struct BuyFormView: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("مشتريات جديدة")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -588,6 +590,7 @@ struct PriceHistoryView: View {
                 }
                 .listStyle(.plain)
             .scrollIndicators(.hidden)
+            .tabBarClearance()
                 .scrollContentBackground(.hidden)
             }
             .navigationTitle("تاريخ الأسعار")

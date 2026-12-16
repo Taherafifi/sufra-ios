@@ -32,6 +32,18 @@ final class SufraShotsTests: XCTestCase {
         element.waitForExistence(timeout: seconds)
     }
 
+    /// Scrolls until the element can actually be tapped, so a screenshot never
+    /// depends on where a row happens to fall.
+    @discardableResult
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 8) -> Bool {
+        for _ in 0..<tries {
+            if element.exists && element.isHittable { return true }
+            app.swipeUp()
+            sleep(1)
+        }
+        return element.exists && element.isHittable
+    }
+
     /// The sign-in screen, with no demo data and no account.
     func test01_SignIn() throws {
         let app = app(demo: false)
@@ -51,42 +63,50 @@ final class SufraShotsTests: XCTestCase {
         let tabs = app.tabBars.buttons
         XCTAssertTrue(waitFor(tabs.element(boundBy: 1), 30), "tab bar missing")
 
-        // اليومية: the day, then a counted figure so the closing block shows,
-        // then the balance below it.
+        // اليومية: the day, then the closing block with a counted figure typed in,
+        // then the balance under it.
         tabs.element(boundBy: 1).tap()
         if waitFor(app.staticTexts["day.net"]) { shot(app, "03-today") }
 
         let countField = app.textFields["day.count"]
-        if waitFor(countField, 20) {
+        if reveal(countField, in: app) {
             countField.tap()
             countField.typeText("6900")
             sleep(1)
-            shot(app, "04-closing-with-shortfall")
-        }
-        for _ in 1...3 {
+            // scrolling dismisses the keyboard, so the block is fully visible
             app.swipeUp()
             sleep(1)
+            shot(app, "04-closing-with-shortfall")
+        } else {
+            print("SHOT-MISS: day.count never became tappable")
+            shot(app, "04-closing-with-shortfall-missing")
         }
+
+        // الميزان sits below the closing block
+        for _ in 1...2 { app.swipeUp(); sleep(1) }
         shot(app, "05-balance")
 
-        // المشتريات: the list, then one receipt photo.
+        // المشتريات: the list, one receipt photo, and the price history sheet.
         tabs.element(boundBy: 2).tap()
         if waitFor(app.staticTexts["buy.total"]) {
             shot(app, "06-purchases")
             let thumb = app.images.element(boundBy: 0)
-            if thumb.exists {
+            if thumb.exists && thumb.isHittable {
                 thumb.tap()
                 sleep(2)
                 shot(app, "07-receipt-photo")
                 if app.buttons["تم"].exists { app.buttons["تم"].tap() }
                 sleep(1)
             }
-            if app.buttons["buy.prices"].exists {
-                app.buttons["buy.prices"].tap()
+            let prices = app.navigationBars.buttons["buy.prices"]
+            if prices.waitForExistence(timeout: 15) {
+                prices.tap()
                 sleep(2)
                 shot(app, "08-price-history")
                 if app.buttons["تم"].exists { app.buttons["تم"].tap() }
                 sleep(1)
+            } else {
+                print("SHOT-MISS: buy.prices not found in the navigation bar")
             }
         }
 
@@ -97,22 +117,45 @@ final class SufraShotsTests: XCTestCase {
         // المزيد → المراقبة (a pushed screen), then back with the edge swipe
         tabs.element(boundBy: 4).tap()
         let monitorRow = app.staticTexts["المراقبة"]
-        if waitFor(monitorRow, 30) {
-            shot(app, "10-more")
-            monitorRow.tap()
-            if waitFor(app.navigationBars["المراقبة"], 30) { shot(app, "11-monitoring") }
-            // the native back gesture: swipe in from the left edge
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-            start.press(forDuration: 0.05, thenDragTo: end)
-            sleep(2)
-            shot(app, "12-after-edge-swipe-back")
+        guard waitFor(monitorRow, 30) else {
+            print("SHOT-MISS: المزيد never rendered")
+            return
+        }
+        shot(app, "10-more")
 
-            let logRow = app.staticTexts["السجل"]
-            if logRow.waitForExistence(timeout: 20) {
-                logRow.tap()
-                if waitFor(app.navigationBars["السجل"], 30) { shot(app, "13-log") }
+        monitorRow.tap()
+        let pushed = waitFor(app.navigationBars["المراقبة"], 30)
+        XCTAssertTrue(pushed, "المراقبة did not open")
+        if pushed { shot(app, "11-monitoring") }
+
+        // the native back gesture: a fast drag in from the very left edge
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5))
+        start.press(forDuration: 0.02, thenDragTo: end,
+                    withVelocity: .fast, thenHoldForDuration: 0.05)
+        sleep(2)
+
+        // proof that the screen actually changed: we are back on المزيد
+        let backOnMore = monitorRow.waitForExistence(timeout: 15)
+        if backOnMore {
+            print("EDGE-SWIPE: returned to المزيد")
+            shot(app, "12-back-on-more")
+        } else {
+            print("EDGE-SWIPE: still on المراقبة, using the back button")
+            if app.navigationBars.buttons.element(boundBy: 0).exists {
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+                sleep(2)
             }
+            shot(app, "12-back-on-more")
+        }
+
+        // السجل, pushed from المزيد
+        let logRow = app.staticTexts["السجل"]
+        if logRow.waitForExistence(timeout: 20) {
+            logRow.tap()
+            if waitFor(app.navigationBars["السجل"], 30) { shot(app, "13-log") }
+        } else {
+            print("SHOT-MISS: السجل row not found on المزيد")
         }
     }
 

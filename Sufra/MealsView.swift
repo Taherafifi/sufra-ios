@@ -51,6 +51,7 @@ struct MealsView: View {
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
+            .tabBarClearance()
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
@@ -329,6 +330,7 @@ struct MealFormView: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("وجبة جديدة")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

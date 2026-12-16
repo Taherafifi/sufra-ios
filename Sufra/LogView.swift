@@ -65,6 +65,7 @@ struct LogView: View {
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
+            .tabBarClearance()
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }

@@ -47,6 +47,7 @@ struct OfficerView: View {
                     .padding(.bottom, 24)
                 }
                 .refreshable { await model.loadInventory() }
+                .tabBarClearance()
             } else {
                 VStack(spacing: 10) {
                     Text("حسابك مش مربوط بضابط في الكتيبة.")

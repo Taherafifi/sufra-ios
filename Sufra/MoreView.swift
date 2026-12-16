@@ -68,6 +68,7 @@ struct MoreView: View {
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
+            .tabBarClearance()
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .accessibilityIdentifier("more.root")
