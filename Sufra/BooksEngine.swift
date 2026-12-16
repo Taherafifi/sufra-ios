@@ -1,0 +1,392 @@
+import Foundation
+
+/// The Mays's books: every pound has two sides. A port of the web app's double-entry journal
+/// (its BKA chart of accounts, bkPost, bkFlow and bkSnap) and of the fourteen movement types
+/// it offers in حركة جديدة.
+///
+/// The journal lives in the document under `books`, exactly as the web app stores it:
+/// `{ open: bool, at: string, entries: [ { id, d, t, dr: [[account, amount]], cr: [[...]], tag } ] }`.
+/// Accounts are either one of the seven fixed names or a named one with a prefix:
+/// «ضابط:اسم», «عهد:اسم», «مورد:اسم», «عسكري:اسم», «زيادة:جرد».
+enum BooksEngine {
+
+    // MARK: - accounts
+
+    static let cash = "الخزنة"
+    static let custody = "عهد"
+    static let stock = "بضاعة"
+    static let gas = "غاز"
+    static let deposits = "أساسي الميس"
+    static let loss = "خسائر"
+    static let equity = "حق الميس"
+
+    static let officerPrefix = "ضابط:"
+    static let custodyPrefix = "عهد:"
+    static let supplierPrefix = "مورد:"
+    static let soldierPrefix = "عسكري:"
+
+    /// The name a person reads for an account: the prefix says whose it is, so it is not shown.
+    static func name(_ account: String) -> String {
+        var t = account
+        for p in [officerPrefix, custodyPrefix, supplierPrefix, soldierPrefix, "زيادة:"] {
+            t = t.replacingOccurrences(of: p, with: "")
+        }
+        if account.hasPrefix(custodyPrefix) { return "عهدة " + t }
+        if account.hasPrefix(soldierPrefix) { return "عسكري " + t }
+        return t
+    }
+
+    // MARK: - entries
+
+    struct Line {
+        let account: String
+        let amount: Double
+    }
+
+    struct Entry {
+        let id: String
+        let d: String
+        let t: String
+        let tag: String
+        let dr: [Line]
+        let cr: [Line]
+    }
+
+    /// Money out of a decoded document. The web stores plain numbers; a hand-edited or older
+    /// document may carry a string, and a whole number may decode as an Int.
+    static func money(_ value: Any?) -> Double {
+        if let d = value as? Double { return d }
+        if let i = value as? Int { return Double(i) }
+        if let n = value as? NSNumber { return n.doubleValue }
+        if let s = value as? String { return Double(s.trimmingCharacters(in: .whitespaces)) ?? 0 }
+        return 0
+    }
+
+    private static func lines(_ value: Any?) -> [Line] {
+        guard let rows = value as? [[Any]] else { return [] }
+        return rows.compactMap { row in
+            guard let account = row.first as? String else { return nil }
+            let amount = money(row.count > 1 ? row[1] : nil)
+            return Line(account: account, amount: amount)
+        }
+    }
+
+    static func isOpen(_ raw: [String: Any]) -> Bool {
+        ((raw["books"] as? [String: Any])?["open"] as? Bool) ?? false
+    }
+
+    static func entries(_ raw: [String: Any]) -> [Entry] {
+        guard let books = raw["books"] as? [String: Any],
+              let rows = books["entries"] as? [[String: Any]] else { return [] }
+        return rows.map { row in
+            Entry(id: (row["id"] as? String) ?? "",
+                  d: (row["d"] as? String) ?? "",
+                  t: (row["t"] as? String) ?? "",
+                  tag: (row["tag"] as? String) ?? "",
+                  dr: lines(row["dr"]),
+                  cr: lines(row["cr"]))
+        }
+    }
+
+    // MARK: - balances
+
+    static func balance(_ raw: [String: Any], _ account: String) -> Double {
+        var total = 0.0
+        for e in entries(raw) {
+            for line in e.dr where line.account == account { total += line.amount }
+            for line in e.cr where line.account == account { total -= line.amount }
+        }
+        return rd(total)
+    }
+
+    /// Every named account under one prefix, with its net movement.
+    static func namedTotals(_ raw: [String: Any], _ prefix: String) -> [String: Double] {
+        var out: [String: Double] = [:]
+        for e in entries(raw) {
+            for line in e.dr where line.account.hasPrefix(prefix) {
+                out[line.account] = rd((out[line.account] ?? 0) + line.amount)
+            }
+            for line in e.cr where line.account.hasPrefix(prefix) {
+                out[line.account] = rd((out[line.account] ?? 0) - line.amount)
+            }
+        }
+        return out
+    }
+
+    static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
+
+    /// What the books say the Mays is worth, split the way the web app splits it.
+    struct Snapshot {
+        let cash: Double
+        let custody: Double
+        let stock: Double
+        let gas: Double
+        let losses: Double
+        let deposits: Double
+        let equity: Double
+        let owedByOfficers: Double
+        let owedToOfficers: Double
+        let owedBySoldiers: Double
+        let owedBySuppliers: Double
+        let owedToSuppliers: Double
+        let held: Double
+        let claims: Double
+        let left: Double
+        let inflow: Double
+        let difference: Double
+    }
+
+    static func snapshot(_ raw: [String: Any]) -> Snapshot {
+        let officers = namedTotals(raw, officerPrefix)
+        let soldiers = namedTotals(raw, soldierPrefix)
+        let suppliers = namedTotals(raw, supplierPrefix)
+
+        let positive = officers.values.reduce(0.0) { $0 + max(0, $1) }
+        let negative = officers.values.reduce(0.0) { $0 + max(0, -$1) }
+        let soldierDebt = soldiers.values.reduce(0.0) { $0 + max(0, $1) }
+        let supplierDebt = suppliers.values.reduce(0.0) { $0 + max(0, $1) }
+        let supplierCredit = suppliers.values.reduce(0.0) { $0 + max(0, -$1) }
+        let custodyNamed = namedTotals(raw, custodyPrefix).values.reduce(0.0) { $0 + $1 }
+
+        let cashNow = balance(raw, cash)
+        let custodyNow = rd(balance(raw, custody) + custodyNamed)
+        let stockNow = balance(raw, stock)
+        let gasNow = balance(raw, gas)
+        let lossNow = balance(raw, loss)
+        // deposits and equity are credits, so their balance is negative: flip it to read as a
+        // positive figure, and show nothing at all when the books have never been opened
+        let dep = balance(raw, deposits)
+        let eq = balance(raw, equity)
+        let depositsNow = dep == 0 ? 0 : -dep
+        let equityNow = eq == 0 ? 0 : -eq
+
+        let held = rd(cashNow + custodyNow + stockNow + gasNow)
+        let claims = rd(positive + soldierDebt + supplierDebt)
+        let left = rd(held + claims + lossNow)
+        let inflow = rd(depositsNow + negative + supplierCredit + equityNow)
+
+        return Snapshot(cash: cashNow, custody: custodyNow, stock: stockNow, gas: gasNow,
+                        losses: lossNow, deposits: depositsNow, equity: equityNow,
+                        owedByOfficers: rd(positive), owedToOfficers: rd(negative),
+                        owedBySoldiers: rd(soldierDebt), owedBySuppliers: rd(supplierDebt),
+                        owedToSuppliers: rd(supplierCredit),
+                        held: held, claims: claims, left: left, inflow: inflow,
+                        difference: rd(left - inflow))
+    }
+
+    /// Which way the money went, in the words the web app uses: the drawer first when it is
+    /// one of the two sides, otherwise the credit side then the debit side.
+    static func flow(_ e: Entry) -> (from: String, to: String) {
+        let dr = e.dr.filter { $0.account != equity }
+        let cr = e.cr.filter { $0.account != equity }
+        func label(_ lines: [Line]) -> String {
+            lines.map { name($0.account) + " " + NumberText.plain($0.amount) }.joined(separator: " · ")
+        }
+        if let cashOut = cr.first(where: { $0.account == cash }) {
+            return ("الخزنة " + NumberText.plain(cashOut.amount), label(dr))
+        }
+        if let cashIn = dr.first(where: { $0.account == cash }) {
+            return (label(cr), "الخزنة " + NumberText.plain(cashIn.amount))
+        }
+        return (label(cr), label(dr))
+    }
+
+    // MARK: - the fourteen movement types
+
+    struct Kind {
+        let key: String
+        let label: String
+        /// the heading over the amount field, when it is not simply «المبلغ»
+        let amountLabel: String
+        let needsOfficer: Bool
+        let needsWho: Bool
+        let whoLabel: String
+        let needsItem: Bool
+        let itemLabel: String
+        let needsEaters: Bool
+    }
+
+    static let kinds: [Kind] = [
+        Kind(key: "bas", label: "أساسي الميس مستحق على ضابط", amountLabel: "المبلغ",
+             needsOfficer: true, needsWho: false, whoLabel: "", needsItem: false, itemLabel: "", needsEaters: false),
+        Kind(key: "pay", label: "دفعة من ضابط", amountLabel: "المبلغ",
+             needsOfficer: true, needsWho: false, whoLabel: "", needsItem: false, itemLabel: "", needsEaters: false),
+        Kind(key: "buyc", label: "شراء كاش من الخزنة", amountLabel: "المبلغ",
+             needsOfficer: false, needsWho: false, whoLabel: "", needsItem: true, itemLabel: "الصنف", needsEaters: false),
+        Kind(key: "buycr", label: "شراء آجل على مورد", amountLabel: "المبلغ",
+             needsOfficer: false, needsWho: true, whoLabel: "المورد", needsItem: true, itemLabel: "الصنف", needsEaters: false),
+        Kind(key: "buycu", label: "شراء من عهدة", amountLabel: "المبلغ",
+             needsOfficer: false, needsWho: true, whoLabel: "الشخص", needsItem: true, itemLabel: "الصنف", needsEaters: false),
+        Kind(key: "spay", label: "سداد لمورد", amountLabel: "المبلغ",
+             needsOfficer: false, needsWho: true, whoLabel: "المورد", needsItem: false, itemLabel: "", needsEaters: false),
+        Kind(key: "cuout", label: "عهدة خارجة من الخزنة", amountLabel: "المبلغ",
+             needsOfficer: false, needsWho: true, whoLabel: "الشخص", needsItem: false, itemLabel: "", needsEaters: false),
+        Kind(key: "cuin", label: "عهدة راجعة للخزنة", amountLabel: "المبلغ",
+             needsOfficer: false, needsWho: true, whoLabel: "الشخص", needsItem: false, itemLabel: "", needsEaters: false),
+        Kind(key: "meal", label: "وجبة", amountLabel: "تكلفة الوجبة",
+             needsOfficer: false, needsWho: false, whoLabel: "", needsItem: true, itemLabel: "اسم الوجبة", needsEaters: true),
+        Kind(key: "gasbuy", label: "أنبوبة غاز كاش", amountLabel: "المبلغ",
+             needsOfficer: false, needsWho: false, whoLabel: "", needsItem: false, itemLabel: "", needsEaters: false),
+        Kind(key: "gasuse", label: "غاز مستهلك", amountLabel: "قيمة الغاز المستهلك",
+             needsOfficer: false, needsWho: false, whoLabel: "", needsItem: false, itemLabel: "", needsEaters: true),
+        Kind(key: "waste", label: "هالك", amountLabel: "قيمة الهالك",
+             needsOfficer: false, needsWho: false, whoLabel: "", needsItem: true, itemLabel: "الصنف", needsEaters: false),
+        Kind(key: "short", label: "عجز على عسكري", amountLabel: "المبلغ",
+             needsOfficer: false, needsWho: true, whoLabel: "اسم العسكري", needsItem: false, itemLabel: "", needsEaters: false),
+        Kind(key: "count", label: "جرد الخزنة", amountLabel: "اللي عدّيته في الخزنة",
+             needsOfficer: false, needsWho: false, whoLabel: "", needsItem: false, itemLabel: "", needsEaters: false)
+    ]
+
+    static func kind(_ key: String) -> Kind {
+        kinds.first { $0.key == key } ?? kinds[0]
+    }
+
+    struct Input {
+        var officer = ""
+        var who = ""
+        var item = ""
+        var amount: Double = 0
+        var eaters: [String] = []
+        var guests: Double = 0
+        /// the drawer as the books already have it, for جرد الخزنة
+        var countedCash: Double = 0
+    }
+
+    struct Built {
+        let title: String
+        let dr: [Line]
+        let cr: [Line]
+        let error: String
+
+        var ok: Bool { error.isEmpty }
+        var debitTotal: Double { BooksEngine.rd(dr.reduce(0.0) { $0 + $1.amount }) }
+        var creditTotal: Double { BooksEngine.rd(cr.reduce(0.0) { $0 + $1.amount }) }
+        var balanced: Bool { abs(debitTotal - creditTotal) <= 0.005 }
+    }
+
+    private static func failed(_ why: String) -> Built {
+        Built(title: "", dr: [], cr: [], error: why)
+    }
+
+    /// One movement turned into its two sides, exactly the way the web app's bkBuild does it.
+    static func build(_ key: String, _ input: Input) -> Built {
+        let v = rd(input.amount)
+        let person = input.officer.isEmpty ? "بدون اسم" : input.officer
+        let who = input.who.isEmpty ? "بدون اسم" : input.who
+        let item = input.item.isEmpty ? "بدون اسم" : input.item
+
+        switch key {
+        case "bas":
+            guard v > 0 else { return failed("اكتب المبلغ") }
+            return Built(title: "أساسي الميس " + person + " مستحق",
+                         dr: [Line(account: officerPrefix + person, amount: v)],
+                         cr: [Line(account: deposits, amount: v)], error: "")
+
+        case "pay":
+            guard v > 0 else { return failed("اكتب المبلغ") }
+            return Built(title: "دفعة من " + person,
+                         dr: [Line(account: cash, amount: v)],
+                         cr: [Line(account: officerPrefix + person, amount: v)], error: "")
+
+        case "buyc":
+            guard v > 0 else { return failed("اكتب المبلغ") }
+            return Built(title: "شراء " + item + " كاش",
+                         dr: [Line(account: stock, amount: v)],
+                         cr: [Line(account: cash, amount: v)], error: "")
+
+        case "buycr":
+            guard v > 0 else { return failed("اكتب المبلغ") }
+            return Built(title: "شراء " + item + " آجل",
+                         dr: [Line(account: stock, amount: v)],
+                         cr: [Line(account: supplierPrefix + who, amount: v)], error: "")
+
+        case "buycu":
+            guard v > 0 else { return failed("اكتب المبلغ") }
+            return Built(title: "شراء " + item + " من عهدة " + who,
+                         dr: [Line(account: stock, amount: v)],
+                         cr: [Line(account: custodyPrefix + who, amount: v)], error: "")
+
+        case "spay":
+            guard v > 0 else { return failed("اكتب المبلغ") }
+            return Built(title: "سداد لـ " + who,
+                         dr: [Line(account: supplierPrefix + who, amount: v)],
+                         cr: [Line(account: cash, amount: v)], error: "")
+
+        case "cuout":
+            guard v > 0 else { return failed("اكتب المبلغ") }
+            return Built(title: "عهدة لـ " + who,
+                         dr: [Line(account: custodyPrefix + who, amount: v)],
+                         cr: [Line(account: cash, amount: v)], error: "")
+
+        case "cuin":
+            guard v > 0 else { return failed("اكتب المبلغ") }
+            return Built(title: "عهدة راجعة من " + who,
+                         dr: [Line(account: cash, amount: v)],
+                         cr: [Line(account: custodyPrefix + who, amount: v)], error: "")
+
+        case "meal":
+            guard v > 0 else { return failed("اكتب تكلفة الوجبة") }
+            let eaters = input.eaters
+            let guests = max(0, input.guests)
+            guard !eaters.isEmpty || guests > 0 else { return failed("اختار مين أكل") }
+            let people = Double(eaters.count) + guests
+            let share = rd(v / people)
+            var dr = eaters.map { Line(account: officerPrefix + $0, amount: share) }
+            // What is left of the cost after the officers' equal shares is the Mays's own
+            // burden: the guests' part, and the odd piastre a share cannot divide. Putting it
+            // here is what keeps the two sides equal — the food left stock at exactly v.
+            let rest = rd(v - share * Double(eaters.count))
+            if rest != 0 {
+                dr.append(Line(account: loss, amount: rest))
+            }
+            return Built(title: "وجبة " + (input.item.isEmpty ? "" : input.item),
+                         dr: dr, cr: [Line(account: stock, amount: v)], error: "")
+
+        case "gasbuy":
+            guard v > 0 else { return failed("اكتب المبلغ") }
+            return Built(title: "أنبوبة غاز",
+                         dr: [Line(account: gas, amount: v)],
+                         cr: [Line(account: cash, amount: v)], error: "")
+
+        case "gasuse":
+            guard v > 0 else { return failed("اكتب قيمة الغاز المستهلك") }
+            guard !input.eaters.isEmpty else { return failed("اختار اللي أكلوا") }
+            let share = rd(v / Double(input.eaters.count))
+            // the gas account is credited with what the officers were actually charged, so an
+            // odd piastre stays in the cylinder's account instead of unbalancing the entry
+            let charged = rd(share * Double(input.eaters.count))
+            return Built(title: "غاز مستهلك",
+                         dr: input.eaters.map { Line(account: officerPrefix + $0, amount: share) },
+                         cr: [Line(account: gas, amount: charged)], error: "")
+
+        case "waste":
+            guard v > 0 else { return failed("اكتب قيمة الهالك") }
+            return Built(title: "هالك " + (input.item.isEmpty ? "" : input.item),
+                         dr: [Line(account: loss, amount: v)],
+                         cr: [Line(account: stock, amount: v)], error: "")
+
+        case "short":
+            guard v > 0 else { return failed("اكتب المبلغ") }
+            return Built(title: "عجز على " + who,
+                         dr: [Line(account: soldierPrefix + who, amount: v)],
+                         cr: [Line(account: cash, amount: v)], error: "")
+
+        case "count":
+            guard v > 0 else { return failed("اكتب اللي عدّيته") }
+            let diff = rd(v - input.countedCash)
+            guard abs(diff) > 0.005 else { return failed("العدّ مطابق للمسجل، مفيش حركة") }
+            if diff < 0 {
+                let short = rd(-diff)
+                return Built(title: "عجز جرد " + NumberText.plain(short),
+                             dr: [Line(account: loss, amount: short)],
+                             cr: [Line(account: cash, amount: short)], error: "")
+            }
+            return Built(title: "زيادة جرد " + NumberText.plain(diff),
+                         dr: [Line(account: cash, amount: diff)],
+                         cr: [Line(account: "زيادة:جرد", amount: diff)], error: "")
+
+        default:
+            return failed("نوع الحركة مش معروف")
+        }
+    }
+}

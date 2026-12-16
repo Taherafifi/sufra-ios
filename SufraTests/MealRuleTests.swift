@@ -101,4 +101,17 @@ final class MealRuleTests: XCTestCase {
             XCTAssertEqual(row.total, row.food + row.gas, accuracy: 0.001)
         }
     }
+    /// A supported meal is not free and it is not nobody's: the eaters pay nothing for it, and
+    /// the Mays's cost is shared equally over every officer on the books. The form used to say
+    /// «مش على الضباط», which is the opposite of what the accounts charge.
+    func testASupportedMealIsSharedOverEveryOfficer() {
+        var draft = MealDraft()
+        draft.sub = true
+        draft.flatTotal = "900"
+        XCTAssertEqual(draft.total, 900, accuracy: 0.001)
+        XCTAssertEqual(draft.perHead, 0, accuracy: 0.001, "the men who ate pay nothing for it")
+        XCTAssertEqual(draft.subsidyEach(officers: 3), 300, accuracy: 0.001)
+        XCTAssertEqual(draft.subsidyEach(officers: 0), 0, accuracy: 0.001)
+    }
+
 }

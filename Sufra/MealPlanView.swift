@@ -7,6 +7,7 @@ struct MealPlanView: View {
 
     @State private var planDraft: [String: String] = [:]
     @State private var weekOffset = 0
+    @State private var details: Meal?
 
     private let types = [("b", "فطار"), ("l", "غداء"), ("d", "عشاء")]
 
@@ -58,10 +59,17 @@ struct MealPlanView: View {
                                 if let existing {
                                     Text(existing.name)
                                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.label)
+                                    Text("· \(MealEngine.kind(existing))")
+                                        .font(.system(size: 11)).foregroundColor(Theme.muted)
                                     Text("· للفرد \(Theme.number(FinanceEngine.perHead(existing)))")
                                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                                         .environment(\.layoutDirection, .leftToRight)
                                 }
+                            }
+                            if let existing {
+                                Button("تفاصيل") { details = existing }
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundColor(Theme.terra)
                             }
                             if existing == nil {
                                 TextField("المخطط (اختياري)",
@@ -95,6 +103,9 @@ struct MealPlanView: View {
         }
         .navigationTitle("الجدول")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $details) { meal in
+            MealDetailsSheet(meal: meal).environmentObject(model)
+        }
     }
 
     private func savePlan(_ day: String, _ type: String) async {
@@ -109,3 +120,116 @@ struct MealPlanView: View {
         planDraft[key] = nil
     }
 }
+
+/// تفاصيل الوجبة: the ingredients with their source and cost, what the meal cost in total, and
+/// who ate it and what each of them carries — the sheet the web app opens from a cell.
+struct MealDetailsSheet: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    let meal: Meal
+
+    private func officer(_ id: String) -> String {
+        model.doc.officers.first { $0.id == id }?.name ?? id
+    }
+
+    private var eaters: [String] { meal.eaters.map(officer) }
+
+    private var total: Double { MealEngine.total(meal) }
+
+    var body: some View {
+        NavigationStack {
+            ScreenList("meal.details") {
+                Section {
+                    CardBox {
+                        Text(meal.name + " · " + MealEngine.typeLabel(meal.t) + " · " + MealEngine.kind(meal))
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                        Text(meal.date)
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                    .listRowBackground(Theme.card)
+                }
+
+                if !meal.ings.isEmpty {
+                    Section {
+                        ForEach(Array(meal.ings.enumerated()), id: \.offset) { _, ing in
+                            let qty = ing.use ?? ing.q ?? 0
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(ing.n).font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(Theme.label)
+                                    Text(Theme.number(qty) + (ing.b == "c" ? " قطعة" : "")
+                                         + " · " + (ing.s == "i" ? "صرف" : "مشتريات"))
+                                        .font(.system(size: 10)).foregroundColor(Theme.muted)
+                                }
+                                Spacer()
+                                Text(ing.s == "i"
+                                     ? "بدون سعر"
+                                     : Theme.number(qty * ing.p) + " (" + Theme.number(ing.p) + " للواحدة)")
+                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                            .listRowBackground(Theme.card)
+                        }
+                    } header: {
+                        Text("المكونات")
+                    }
+                }
+
+                Section {
+                    TextLine(label: "إجمالي التكلفة", value: Theme.number(total) + " جنيه")
+                        .listRowBackground(Theme.card)
+                    if meal.sub {
+                        TextLine(label: "مدعومة، موزعة على كل الضباط", value: "")
+                            .listRowBackground(Theme.card)
+                    } else {
+                        TextLine(label: "نصيب كل ضابط", value: Theme.number(FinanceEngine.perHead(meal)) + " جنيه")
+                            .listRowBackground(Theme.card)
+                    }
+                    let guests = MealEngine.guestLine(meal)
+                    if !guests.isEmpty {
+                        Text(guests).font(.system(size: 11)).foregroundColor(Theme.terra.opacity(0.8))
+                            .listRowBackground(Theme.card)
+                    }
+                    if MealEngine.gasCost(meal) > 0 {
+                        TextLine(label: "غاز الأنبوبة",
+                                 value: Theme.number(MealEngine.gasCost(meal)) + " جنيه")
+                            .listRowBackground(Theme.card)
+                        ForEach(Array(meal.gasShares.enumerated()), id: \.offset) { _, share in
+                            TextLine(label: "نصيب الغاز — " + officer(share.id),
+                                     value: Theme.number(share.cents / 100) + " جنيه")
+                                .listRowBackground(Theme.card)
+                        }
+                    }
+                } header: {
+                    Text("الحساب")
+                }
+
+                Section {
+                    if eaters.isEmpty {
+                        Text("مفيش آكلين مسجلين.").font(.system(size: 12)).foregroundColor(Theme.muted)
+                            .listRowBackground(Theme.card)
+                    } else {
+                        ForEach(Array(eaters.enumerated()), id: \.offset) { _, name in
+                            TextLine(label: name,
+                                     value: meal.sub ? "—" : Theme.number(FinanceEngine.perHead(meal)) + " جنيه")
+                                .listRowBackground(Theme.card)
+                        }
+                    }
+                } header: {
+                    Text("الآكلين")
+                }
+            }
+            .navigationTitle("تفاصيل الوجبة")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("إغلاق") { dismiss() }
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                }
+            }
+        }
+    }
+}
+
+extension Meal: Identifiable {}

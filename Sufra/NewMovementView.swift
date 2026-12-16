@@ -1,143 +1,252 @@
 import SwiftUI
 
-/// حركة جديدة: one movement, two sides. Pick the type, write the amount, and the two sides
-/// are shown before saving so the entry is never a surprise.
+/// حركة جديدة: one movement, two sides. The fourteen types are the web app's own, and each one
+/// is shown with both of its sides before it is saved, so an entry is never a surprise.
+///
+/// This screen writes the double-entry journal (دفتر الحساب). The drawer figure and the
+/// officers' accounts are computed from the records themselves — purchases, payments, custody,
+/// meals — so a journal entry here records the movement in two-sided form; it does not move the
+/// drawer on its own. That is the web app's arrangement too, and the note at the foot of the
+/// screen says so.
 struct NewMovementView: View {
     @EnvironmentObject var model: AppModel
 
-    @State private var type = "custody"
-    @State private var amount = ""
+    @State private var type = "bas"
     @State private var officer = ""
     @State private var who = ""
-    @State private var note = ""
+    @State private var item = ""
+    @State private var amount = ""
+    @State private var guests = ""
+    @State private var eaters: Set<String> = []
     @State private var date = ""
+    @State private var showOpen = false
 
-    private struct Kind {
-        let key: String
-        let label: String
-        let debit: String
-        let credit: String
-        let needsOfficer: Bool
-        let needsName: Bool
+    private var kind: BooksEngine.Kind { BooksEngine.kind(type) }
+    private var snapshot: BooksEngine.Snapshot { BooksEngine.snapshot(model.rawDoc) }
+    private var entries: [BooksEngine.Entry] { BooksEngine.entries(model.rawDoc) }
+    private var opened: Bool { BooksEngine.isOpen(model.rawDoc) }
+
+    private var chosenEaters: [String] {
+        model.doc.officers.map { $0.name }.filter { eaters.contains($0) }
     }
 
-    private let kinds: [Kind] = [
-        Kind(key: "custody", label: "عهدة لضابط", debit: "عهدة (أصل)", credit: "الخزنة", needsOfficer: true, needsName: false),
-        Kind(key: "supplier", label: "سداد مورد", debit: "ديون الموردين", credit: "الخزنة", needsOfficer: false, needsName: true),
-        Kind(key: "mais", label: "دفع أساسي الميس", debit: "الخزنة", credit: "أساسي الميس (أمانة)", needsOfficer: true, needsName: false),
-        Kind(key: "meal", label: "مصروف على وجبة", debit: "أكل الضباط", credit: "الخزنة", needsOfficer: false, needsName: false),
-        Kind(key: "gas", label: "غاز مستهلك", debit: "نثريات الغاز", credit: "غاز الأنبوبة", needsOfficer: false, needsName: false),
-        Kind(key: "shortage", label: "عجز على عسكري", debit: "عجز مستحق على العساكر", credit: "هالك وعجز", needsOfficer: false, needsName: true),
-        Kind(key: "in", label: "دخل يدوي للخزنة", debit: "الخزنة", credit: "دخل متنوع", needsOfficer: false, needsName: false),
-        Kind(key: "out", label: "خرج يدوي من الخزنة", debit: "مصروف متنوع", credit: "الخزنة", needsOfficer: false, needsName: false)
-    ]
+    private var built: BooksEngine.Built {
+        BooksEngine.build(type, BooksEngine.Input(officer: officer,
+                                                  who: who,
+                                                  item: item,
+                                                  amount: parseNumber(amount),
+                                                  eaters: chosenEaters,
+                                                  guests: parseNumber(guests),
+                                                  countedCash: snapshot.cash))
+    }
 
-    private var kind: Kind { kinds.first { $0.key == type } ?? kinds[0] }
-    private var value: Double { parseNumber(amount) }
+    private var canSave: Bool { built.ok && built.balanced && built.debitTotal > 0 }
 
     var body: some View {
         ScreenList("movement.root") {
-            Section {
-                Picker("النوع", selection: $type) {
-                    ForEach(kinds, id: \.key) { Text($0.label).tag($0.key) }
+            if !opened {
+                Section {
+                    CardBox {
+                        Text("الكتب لسه مفتحتش.")
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                        Text("افتح الحساب الأول بأرصدة أول المدة، وبعدها سجّل الحركات.")
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        Button("بداية الحساب") { showOpen = true }
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                    }
+                    .listRowBackground(Theme.card)
                 }
-                .pickerStyle(.menu)
-                .listRowBackground(Theme.card)
-
-                if kind.needsOfficer {
-                    Picker("الضابط", selection: $officer) {
-                        Text("اختار").tag("")
-                        ForEach(model.doc.officers, id: \.id) { o in Text(o.name).tag(o.name) }
+            } else {
+                Section {
+                    Picker("نوع الحركة", selection: $type) {
+                        ForEach(BooksEngine.kinds, id: \.key) { k in
+                            Text(k.label).tag(k.key)
+                        }
                     }
                     .pickerStyle(.menu)
                     .listRowBackground(Theme.card)
-                }
-                if kind.needsName {
-                    FieldRow(label: "الاسم", text: $who)
+
+                    if kind.needsOfficer {
+                        Picker("الضابط", selection: $officer) {
+                            Text("اختار").tag("")
+                            ForEach(model.doc.officers, id: \.id) { o in
+                                Text(o.name).tag(o.name)
+                            }
+                        }
+                        .pickerStyle(.menu)
                         .listRowBackground(Theme.card)
+                    }
+
+                    if kind.needsWho {
+                        FieldRow(label: kind.whoLabel, text: $who)
+                            .listRowBackground(Theme.card)
+                    }
+
+                    if kind.needsItem {
+                        FieldRow(label: kind.itemLabel, text: $item)
+                            .listRowBackground(Theme.card)
+                    }
+
+                    if kind.needsEaters {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("مين أكل").font(.system(size: 12)).foregroundColor(Theme.muted)
+                            if model.doc.officers.isEmpty {
+                                Text("ضيف الضباط الأول.").font(.system(size: 11)).foregroundColor(Theme.muted)
+                            } else {
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 8) {
+                                        ForEach(model.doc.officers, id: \.id) { o in
+                                            let on = eaters.contains(o.name)
+                                            Button {
+                                                if on { eaters.remove(o.name) } else { eaters.insert(o.name) }
+                                            } label: {
+                                                Text(o.name)
+                                                    .font(.system(size: 12, weight: .semibold))
+                                                    .foregroundColor(on ? .white : Theme.terra)
+                                                    .padding(.horizontal, 10).padding(.vertical, 6)
+                                                    .background(on ? Theme.terra : Theme.gold.opacity(0.16))
+                                                    .clipShape(Capsule())
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+
+                    if type == "meal" {
+                        FieldRow(label: "عدد الضيوف على الميس", text: $guests,
+                                 keyboard: .decimalPad, latin: true, placeholder: "0")
+                            .listRowBackground(Theme.card)
+                    }
+
+                    FieldRow(label: kind.amountLabel, text: $amount, keyboard: .decimalPad, latin: true)
+                        .listRowBackground(Theme.card)
+
+                    FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
+                        .listRowBackground(Theme.card)
+                } header: {
+                    Text("الحركة")
                 }
-                FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "ملاحظة", text: $note)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("الحركة")
-            }
 
-            Section {
-                MoneyLine(label: "مدين: \(kind.debit)", value: value)
-                    .listRowBackground(Theme.card)
-                MoneyLine(label: "دائن: \(kind.credit)", value: value)
-                    .listRowBackground(Theme.card)
-                Text("اتسجلت: \(kind.debit) = \(kind.credit) = \(Theme.number(value)) جنيه")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(value > 0.005 ? Theme.green : Theme.muted)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("طرفي القيد")
-            }
-
-            Section {
-                PrimaryButton(title: "سجّل الحركة", enabled: value > 0.005 && ready) {
-                    Task { await save() }
-                }
-                .listRowBackground(Theme.card)
-                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            }
-
-            if let err = model.error {
                 Section {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                    if built.ok {
+                        let flow = BooksEngine.flow(BooksEngine.Entry(id: "", d: "", t: built.title,
+                                                                     tag: "", dr: built.dr, cr: built.cr))
+                        Text(built.title)
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                            .listRowBackground(Theme.card)
+                        HStack(spacing: 6) {
+                            Text(flow.from).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
+                            Text("←").font(.system(size: 12)).foregroundColor(Theme.muted)
+                            Text(flow.to).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.green)
+                        }
+                        .environment(\.layoutDirection, .leftToRight)
+                        .listRowBackground(Theme.card)
+
+                        ForEach(Array(built.dr.enumerated()), id: \.offset) { _, line in
+                            TextLine(label: "مدين: " + BooksEngine.name(line.account),
+                                     value: Theme.number(line.amount))
+                                .listRowBackground(Theme.card)
+                        }
+                        ForEach(Array(built.cr.enumerated()), id: \.offset) { _, line in
+                            TextLine(label: "دائن: " + BooksEngine.name(line.account),
+                                     value: Theme.number(line.amount))
+                                .listRowBackground(Theme.card)
+                        }
+                        Text(built.balanced
+                             ? "القيد متوازن: \(Theme.number(built.debitTotal)) = \(Theme.number(built.creditTotal))"
+                             : "القيد مش متوازن: \(Theme.number(built.debitTotal)) مقابل \(Theme.number(built.creditTotal))")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(built.balanced ? Theme.green : Theme.red)
+                            .listRowBackground(Theme.card)
+                    } else {
+                        Text(built.error)
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                            .listRowBackground(Theme.card)
+                    }
+                } header: {
+                    Text("طرفي القيد")
+                }
+
+                Section {
+                    PrimaryButton(title: "سجّل الحركة", enabled: canSave) {
+                        Task { await save() }
+                    }
+                    .listRowBackground(Theme.card)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                }
+
+                if let err = model.error {
+                    Section {
+                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                            .listRowBackground(Color.clear)
+                    }
+                }
+
+                if !entries.isEmpty {
+                    Section {
+                        ForEach(Array(entries.suffix(8).reversed().enumerated()), id: \.offset) { _, e in
+                            let flow = BooksEngine.flow(e)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(e.t).font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(Theme.label)
+                                Text(flow.from + " ← " + flow.to)
+                                    .font(.system(size: 10)).foregroundColor(Theme.muted)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                            .listRowBackground(Theme.card)
+                        }
+                    } header: {
+                        Text("آخر الحركات (\(entries.count))")
+                    }
+                }
+
+                Section {
+                    Text("القيود هنا بتتسجل بطرفين في دفتر الحساب. أرقام الخزنة وحساب الضباط بتتحسب من السجلات نفسها — المشتريات والدفعات والعهد والوجبات — فالقيد لوحده مش بيغيّرها.")
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Color.clear)
                 }
-            }
-
-            Section {
-                Text("الدخل والخرج اليدوي بيتحركوا في دفتر الخزنة فورًا. الأنواع التانية بتتسجل في دفتر القيود بطرفيها، وأثرها في الحساب بيجي من الشاشة اللي بتخصها.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                    .listRowBackground(Color.clear)
             }
         }
         .navigationTitle("حركة جديدة")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var ready: Bool {
-        if kind.needsOfficer && officer.isEmpty { return false }
-        if kind.needsName && who.trimmingCharacters(in: .whitespaces).isEmpty { return false }
-        return true
+        .sheet(isPresented: $showOpen) {
+            NavigationStack { OpenBooksView().environmentObject(model) }
+        }
     }
 
     private func save() async {
         let day = date.isEmpty ? model.today : date
+        let made = built
+        guard made.ok, made.balanced else { return }
         let entry: [String: Any] = [
             "id": "e" + String(UUID().uuidString.prefix(8)),
-            "kind": kind.key,
-            "debit": kind.debit,
-            "credit": kind.credit,
-            "amount": (value * 100).rounded() / 100,
-            "officer": officer,
-            "who": who,
-            "note": note,
             "d": day,
-            "p": model.doc.per,
-            "at": Date().timeIntervalSince1970 * 1000
+            "t": made.title,
+            "tag": "ui",
+            "dr": made.dr.map { [$0.account, $0.amount] },
+            "cr": made.cr.map { [$0.account, $0.amount] }
         ]
-        let ok = await model.writeDoc("حركة: \(kind.debit) = \(kind.credit) = \(Theme.number(value)) جنيه") { doc in
-            var entries = doc["entries"] as? [[String: Any]] ?? []
-            entries.append(entry)
-            doc["entries"] = entries
-            // the two manual directions are drawer movements, so they move the book too
-            if kind.key == "in" || kind.key == "out" {
-                var moves = doc["mv"] as? [[String: Any]] ?? []
-                moves.append(["dir": kind.key, "a": (value * 100).rounded() / 100,
-                              "why": note.isEmpty ? kind.label : note, "d": day,
-                              "p": doc["per"] ?? 0])
-                doc["mv"] = moves
-            }
+        let flow = BooksEngine.flow(BooksEngine.Entry(id: "", d: day, t: made.title, tag: "",
+                                                      dr: made.dr, cr: made.cr))
+        let ok = await model.writeDoc("حركة جديدة: \(made.title) — \(flow.from) ← \(flow.to)") { doc in
+            var books = doc["books"] as? [String: Any] ?? ["open": false, "entries": []]
+            var list = books["entries"] as? [[String: Any]] ?? []
+            list.append(entry)
+            books["entries"] = list
+            doc["books"] = books
         }
-        if ok { amount = ""; note = ""; who = ""; officer = ""; date = "" }
+        if ok {
+            amount = ""
+            item = ""
+            who = ""
+            officer = ""
+            guests = ""
+            eaters = []
+            date = ""
+        }
     }
 }

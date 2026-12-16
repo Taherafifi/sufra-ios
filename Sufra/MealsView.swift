@@ -210,6 +210,13 @@ struct MealDraft {
         if sub { return 0 }
         return total / max(1, portions)
     }
+
+    /// What a supported meal costs each officer: the Mays carries the cost and every officer on
+    /// the books takes an equal share of it, the way BalanceEngine.accounts divides the subsidy.
+    func subsidyEach(officers: Double) -> Double {
+        guard sub, officers > 0 else { return 0 }
+        return total / officers
+    }
 }
 
 struct MealFormView: View {
@@ -226,6 +233,12 @@ struct MealFormView: View {
     private let guestModes = [Choice(id: "f", label: "ضيوف مش تابعين لحد"),
                               Choice(id: "c", label: "الضيف بيدفع كاش"),
                               Choice(id: "o", label: "على ضابط (المضيف)")]
+
+    /// The share of a supported meal that lands on each officer, in the same figure the
+    /// accounts charge them.
+    private var subsidyEach: Double {
+        draft.subsidyEach(officers: BalanceEngine.accounts(model.doc).count)
+    }
 
     /// Whose money the guests land on, said under the picker — this is the only place he
     /// decides who pays for them.
@@ -359,9 +372,14 @@ struct MealFormView: View {
                             .environment(\.layoutDirection, .leftToRight)
                     }
                     HStack {
-                        Text(draft.sub ? "مدعومة — مش على الضباط" : "نصيب كل واحد من الـ \(Theme.number(draft.portions))")
+                        // a supported meal is not free: its cost comes off the Mays and is
+                        // shared equally over every officer on the books, which is what the
+                        // accounts charge — so say that instead of «مش على الضباط»
+                        Text(draft.sub
+                             ? "مدعومة — التكلفة على الميس وبتتوزع على كل الضباط"
+                             : "نصيب كل واحد من الـ \(Theme.number(draft.portions))")
                         Spacer()
-                        Text(Theme.number(draft.perHead))
+                        Text(Theme.number(draft.sub ? subsidyEach : draft.perHead))
                             .environment(\.layoutDirection, .leftToRight)
                     }
                 } header: {
