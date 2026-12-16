@@ -342,12 +342,18 @@ private struct StatementSheet: View {
 }
 
 /// Wraps the statement PDF so ShareLink hands over a real file with a sensible name.
+/// The file is written to the temporary folder first, because a representation's file name
+/// is decided per item and only a file on disk carries it.
 private struct StatementFile: Transferable {
     let data: Data
     let name: String
 
     static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .pdf) { $0.data }
-            .suggestedFileName("كشف-\(name).pdf")
+        FileRepresentation(exportedContentType: .pdf) { item in
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("كشف-\(item.name).pdf")
+            try? item.data.write(to: url, options: .atomic)
+            return SentTransferredFile(url)
+        }
     }
 }
