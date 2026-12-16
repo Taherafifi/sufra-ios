@@ -45,6 +45,17 @@ final class ReaderTests: XCTestCase {
         XCTAssertEqual(HandoverEngine.cashInHand(d, "سيد"), 0, accuracy: 0.001)
     }
 
+    /// A cash shortage is recorded as a custody advance in his name, so it is already inside
+    /// his custody balance. What is in his hand is that balance, once.
+    func testAShortageIsNotCountedTwice() throws {
+        let d = try doc("""
+        {"per":3,"cl":[{"k":"adv","who":"محمود","a":40,"d":"2026-12-15","p":3,"sg":"2026-12-15","note":"عجز عدّ الخزنة"}]}
+        """)
+        XCTAssertEqual(HandoverEngine.cashInHand(d, "محمود"), 40, accuracy: 0.001,
+                       "forty pounds of shortage, not eighty")
+        XCTAssertEqual(HandoverEngine.oldShortage(d, "محمود"), 40, accuracy: 0.001)
+    }
+
     func testAHandoverReadsBackWithItsDifference() throws {
         let d = try doc("""
         {"per":3,"hand":[

@@ -38,7 +38,9 @@ enum StatementEngine {
             Line(label: "نصيب المدعوم", value: row.share - row.nc, isTotal: false),
             Line(label: "رصيد مرحّل ومبالغ افتتاحية", value: row.opening, isTotal: false),
             Line(label: "الإجمالي", value: row.total, isTotal: true),
-            Line(label: "المدفوع", value: row.paid, isTotal: false),
+            // المدفوع is a summary line, not one of the parts: the parts above add up to
+            // الإجمالي, and the balance is what is left after this is taken off it
+            Line(label: "المدفوع", value: row.paid, isTotal: true),
             Line(label: row.balance >= 0 ? "المتبقي عليه" : "المتبقي له", value: abs(row.balance), isTotal: true)
         ]
     }

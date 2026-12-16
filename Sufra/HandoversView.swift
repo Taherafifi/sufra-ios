@@ -22,14 +22,20 @@ enum HandoverEngine {
         var diff: Double { given - expected }
     }
 
-    /// What should be in a man's hand: his custody plus any cash shortage already standing
-    /// against him.
+    /// What should be in a man's hand.
+    ///
+    /// It is his custody balance and nothing else. A cash shortage standing against him is
+    /// recorded as a custody advance in his name, so it is already inside that balance;
+    /// adding it again would ask him to hand over the same forty pounds twice.
     static func cashInHand(_ doc: BattalionData, _ name: String) -> Double {
-        let custody = BalanceEngine.custodyBalance(doc, name)
-        let shortage = doc.custodies
+        BalanceEngine.custodyBalance(doc, name)
+    }
+
+    /// The cash shortage already inside his balance, for the screen to name rather than add.
+    static func oldShortage(_ doc: BattalionData, _ name: String) -> Double {
+        doc.custodies
             .filter { $0.who == name && $0.note.contains("عجز") }
             .reduce(0.0) { $0 + $1.amount }
-        return custody + shortage
     }
 
     static func rows(_ doc: BattalionData) -> [Record] {
@@ -222,10 +228,9 @@ struct CustodyHandoverView: View {
                 if !from.isEmpty {
                     MoneyLine(label: "المفروض في إيده", value: expected, bold: true)
                         .listRowBackground(Theme.card)
-                    let old = model.doc.custodies.filter { $0.who == from && $0.note.contains("عجز") }
-                        .reduce(0.0) { $0 + $1.amount }
+                    let old = HandoverEngine.oldShortage(model.doc, from)
                     if old > 0.005 {
-                        Text("عليه عجز كاش قديم \(Theme.number(old))")
+                        Text("من ضمن اللي في إيده عجز كاش قديم \(Theme.number(old))")
                             .font(.system(size: 11)).foregroundColor(Theme.red)
                             .listRowBackground(Theme.card)
                     }

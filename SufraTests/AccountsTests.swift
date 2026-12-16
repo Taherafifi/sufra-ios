@@ -44,6 +44,21 @@ final class AccountsTests: XCTestCase {
         }
     }
 
+    /// المدفوع is what he paid, not one of the parts that make up الإجمالي. Counting it as a
+    /// part adds it to both sides and the statement stops adding up — which is exactly the
+    /// twenty pounds this test caught.
+    func testPaidIsNotOneOfTheParts() throws {
+        let accounts = BalanceEngine.accounts(try doc(fixture))
+        let row = try XCTUnwrap(accounts.rows.first { $0.paid > 0.005 })
+        let lines = StatementEngine.lines(row)
+        let parts = lines.filter { !$0.isTotal }
+        XCTAssertFalse(parts.contains { $0.label == "المدفوع" })
+        XCTAssertTrue(lines.contains { $0.label == "المدفوع" && $0.isTotal })
+        XCTAssertEqual(parts.reduce(0.0) { $0 + $1.value },
+                       lines.first { $0.label == "الإجمالي" }?.value ?? -1,
+                       accuracy: 0.01)
+    }
+
     func testTheLastLineSaysWhichWayTheMoneyGoes() throws {
         let accounts = BalanceEngine.accounts(try doc(fixture))
         let row = try XCTUnwrap(accounts.rows.first { $0.officerID == "o1" })
