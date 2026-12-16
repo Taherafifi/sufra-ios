@@ -39,7 +39,6 @@ workflows:
 
       - name: Run the unit tests
         script: |
-          set -o pipefail
           xcodebuild test \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
@@ -47,8 +46,16 @@ workflows:
             -only-testing:SufraTests \
             -resultBundlePath unit.xcresult \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            2>&1 | tee test.log
-          grep -q "TEST SUCCEEDED" test.log
+            > test.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            echo "=== COMPILE ERRORS, one per line ==="
+            grep -E "error: " test.log | sed 's|.*/Sufra/|Sufra/|' | sort -u | head -60
+            echo "=== END OF ERRORS (rc=$rc) ==="
+            exit $rc
+          fi
+          grep -q "TEST SUCCEEDED" test.log || { echo "no TEST SUCCEEDED in the log"; tail -40 test.log; exit 1; }
+          echo "unit tests passed"
 
       - name: UI tests (non-blocking, needs the test account)
         ignore_failure: true
@@ -68,7 +75,6 @@ workflows:
 
       - name: Build the unsigned device app
         script: |
-          set -o pipefail
           xcodebuild \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
@@ -76,8 +82,15 @@ workflows:
             -sdk iphoneos \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            2>&1 | tee build.log
-          grep -q "BUILD SUCCEEDED" build.log
+            > build.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ] || ! grep -q "BUILD SUCCEEDED" build.log; then
+            echo "=== COMPILE ERRORS, one per line ==="
+            grep -E "error: " build.log | sed 's|.*/Sufra/|Sufra/|' | sort -u | head -60
+            echo "=== END OF ERRORS (rc=$rc) ==="
+            exit 1
+          fi
+          echo "release build succeeded"
 
       - name: Package the unsigned ipa
         script: |
