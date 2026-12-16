@@ -239,4 +239,57 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertTrue(c.balances, "the check line passes on a book that adds up")
         XCTAssertEqual(c.aleyya.first?.label, "مين له فلوس عندنا (بضاعة ما اتدفعتش)")
     }
+
+    /// The card the app prints, with every term it applies printed too. The fixture has all
+    /// three of them non-zero: 300 the mess already had in the drawer, 25 of stock lost and
+    /// borne by the mess, 50 of a guest's food the mess paid for, and 50 of waste that was
+    /// distributed over the meals and so charged to the officers.
+    func testTheClosingCardPrintsEveryTermAndItsTwoSidesAgree() throws {
+        let d = try doc("""
+        {"per":3,"cash0":300,"ob":300,"fee":1000,
+         "officers":[{"id":"o1","name":"محمود","dep":1000,"req":1000}],
+         "deps":[{"o":"o1","a":1000,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "buys":[{"item":"أرز","unit":"كيلو","qty":10,"total":1000,"paid":1000,"who":"مورد","p":3,"d":"2026-12-02"}],
+         "waste":[{"item":"أرز","qty":0.5,"src":"b","v":50,"mode":"d","p":3,"unit":"كيلو"},
+                  {"item":"أرز","qty":0.25,"src":"b","v":25,"mode":"l","p":3,"unit":"كيلو"}],
+         "meals":[{"date":"2026-12-14","name":"غدا","total":800,"eaters":["o1"],"ings":[{"n":"أرز","s":"b","q":8}]},
+                  {"date":"2026-12-15","name":"فطار ضيف","total":100,"eaters":["o1"],"g":{"n":1,"mode":"f"},"ings":[{"n":"أرز","s":"b","q":1}]}]}
+        """)
+        let stockValue = StockEngine.compute(d).totalValue
+        let c = BalanceEngine.closingCard(d, stockValue: stockValue, counted: nil)
+        XCTAssertEqual(c.collected, 1000, accuracy: 0.01)
+        XCTAssertEqual(c.carried, 300, accuracy: 0.01)
+        XCTAssertEqual(c.wasteDistributed, 50, accuracy: 0.01, "distributed, so it sits inside what the officers owe")
+        XCTAssertEqual(c.wasteLoss, 25, accuracy: 0.01, "lost on the mess, and a row of its own")
+        XCTAssertEqual(c.freeGuests, 50, accuracy: 0.01)
+        XCTAssertEqual(c.liyyaTotal, 1225, accuracy: 0.01)
+        XCTAssertEqual(c.aleyyaTotal, 0, accuracy: 0.01)
+        XCTAssertEqual(c.mess, 1225, accuracy: 0.01)
+        XCTAssertEqual(c.mineTotal, 1225, accuracy: 0.01)
+        // the printed left side against the printed right side, to the piastre
+        let right = ((c.collected + c.carried - c.wasteLoss - c.freeGuests) * 100).rounded() / 100
+        XCTAssertEqual(c.mess, right, accuracy: 0.0001, "the sentence the card prints has to be true")
+        XCTAssertTrue(c.balances)
+    }
+
+    /// When the book does not close, the two printed sides disagree by exactly the gap the
+    /// sheet shows, so the ✗ line cannot be softened into a ✓ that prints its own refutation.
+    func testTheCardsTwoSidesDifferByExactlyTheGap() throws {
+        let d = try doc("""
+        {"per":3,"cash0":500,"ob":300,"fee":1000,
+         "officers":[{"id":"o1","name":"محمود","dep":1000,"req":1000}],
+         "deps":[{"o":"o1","a":1000,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "buys":[{"item":"أرز","unit":"كيلو","qty":10,"total":1000,"paid":1000,"who":"مورد","p":3,"d":"2026-12-02"}],
+         "waste":[{"item":"أرز","qty":0.5,"src":"b","v":50,"mode":"d","p":3,"unit":"كيلو"},
+                  {"item":"أرز","qty":0.25,"src":"b","v":25,"mode":"l","p":3,"unit":"كيلو"}],
+         "meals":[{"date":"2026-12-14","name":"غدا","total":800,"eaters":["o1"],"ings":[{"n":"أرز","s":"b","q":8}]},
+                  {"date":"2026-12-15","name":"فطار ضيف","total":100,"eaters":["o1"],"g":{"n":1,"mode":"f"},"ings":[{"n":"أرز","s":"b","q":1}]}]}
+        """)
+        let stockValue = StockEngine.compute(d).totalValue
+        let c = BalanceEngine.closingCard(d, stockValue: stockValue, counted: nil)
+        let s = BalanceEngine.sides(d, stockValue: stockValue, counted: nil)
+        XCTAssertEqual(s.gap, 200, accuracy: 0.01, "200 more in the drawer than the book can account for")
+        XCTAssertFalse(c.balances)
+        XCTAssertEqual(c.difference, s.gap, accuracy: 0.01, "the printed difference is the sheet's own gap")
+    }
 }

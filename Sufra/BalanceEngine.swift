@@ -57,7 +57,15 @@ struct ClosingCard {
     let aleyyaTotal: Double
     /// فلوس الميس = ليّا − عليّا
     let mess: Double
-    /// أساسي الميس + المرحّل − الهالك − الضيوف, the other way of saying فلوس الميس
+    /// المرحّل من الشهر اللي فات: money the mess already had before this month
+    let carried: Double
+    /// هالك على الميس: stock the mess paid for, lost, and nobody carries
+    let wasteLoss: Double
+    /// ضيوف على الميس: guests the mess fed and nobody pays for
+    let freeGuests: Double
+    /// هالك موزّع على الوجبات: charged to the officers, so it sits inside what they owe
+    let wasteDistributed: Double
+    /// أساسي الميس + المرحّل − هالك − ضيوف, the other way of saying فلوس الميس
     let mineTotal: Double
 
     var difference: Double { ((mess - mineTotal) * 100).rounded() / 100 }
@@ -369,8 +377,10 @@ enum BalanceEngine {
 
     /// التقفيل as the card he reads it on: ليّا is everything the mess holds and is owed,
     /// عليّا is what it owes the suppliers, and the difference is the mess's own money. It
-    /// has to come to the same figure as what the officers actually paid in plus what last
-    /// month carried, less what was lost as waste or eaten by guests the mess paid for.
+    /// has to come to the same figure as what the officers actually paid in, plus what last
+    /// month carried, less what was lost as waste or eaten by guests the mess paid for. Every
+    /// one of those terms is carried on the card so the screen can print it, never apply it
+    /// quietly.
     static func closingCard(_ doc: BattalionData, stockValue: Double, counted: Double?) -> ClosingCard {
         let s = sides(doc, stockValue: stockValue, counted: counted)
         let r = recon(doc, stockValue: stockValue)
@@ -383,6 +393,10 @@ enum BalanceEngine {
                            aleyya: aleyya,
                            aleyyaTotal: aleyyaTotal,
                            mess: rd(liyyaTotal - aleyyaTotal),
+                           carried: r.carried,
+                           wasteLoss: r.wasteLoss,
+                           freeGuests: r.freeGuests,
+                           wasteDistributed: rd(wasteDistributed(doc)),
                            mineTotal: rd(r.depositsInDrawer + r.carried - r.wasteLoss - r.freeGuests))
     }
 

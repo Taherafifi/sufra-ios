@@ -58,6 +58,12 @@ struct ClosingView: View {
                 }
                 MoneyLine(label: "الإجمالي", value: card.liyyaTotal, bold: true)
                     .listRowBackground(Theme.card)
+                if card.wasteDistributed > 0.005 {
+                    Text("من اللي على الضباط \(Theme.number(card.wasteDistributed)) هالك موزّع على الوجبات، اتحسب عليهم زي الأكل. الهالك اللي على الميس بيتخصم لوحده تحت.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
             } header: {
                 Text("ليّا")
             }
@@ -80,16 +86,27 @@ struct ClosingView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(Theme.label)
                     .listRowBackground(Theme.card)
+                MoneyLine(label: "المرحّل من الشهر اللي فات", value: card.carried)
+                    .listRowBackground(Theme.card)
+                MoneyLine(label: "− هالك على الميس", value: card.wasteLoss)
+                    .listRowBackground(Theme.card)
+                MoneyLine(label: "− ضيوف على الميس", value: card.freeGuests)
+                    .listRowBackground(Theme.card)
+                MoneyLine(label: "= أساسي الميس + المرحّل − هالك − ضيوف", value: card.mineTotal, bold: true)
+                    .listRowBackground(Theme.card)
+            }
+
+            Section {
+                Text(equationLine)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                    .listRowBackground(Theme.card)
                 Text(checkLine)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(card.balances ? Theme.green : Theme.red)
                     .listRowBackground(Theme.card)
-                Text(mineLine)
-                    .font(.system(size: 12))
-                    .foregroundColor(Theme.muted)
-                    .listRowBackground(Theme.card)
                 if card.balances {
-                    Text("ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي دخل الخزنة + الرصيد المرحّل.")
+                    Text("ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي دخل الخزنة + الرصيد المرحّل − الهالك − الضيوف.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -121,26 +138,24 @@ struct ClosingView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// The line that says the two reckonings agree, in his words, or says by how much they
-    /// do not and that nothing is being explained away.
-    private var checkLine: String {
-        let liyya = Theme.number(card.liyyaTotal)
-        let aleyya = Theme.number(card.aleyyaTotal)
-        let mess = Theme.number(card.mess)
-        if card.balances {
-            return "✓ ليّا ناقص عليّا = فلوس الميس: \(liyya) − \(aleyya) = \(mess)"
-        }
-        return "✗ مش متساوي: ليّا ناقص عليّا = \(mess)، وأساسي الميس + المرحّل = \(Theme.number(card.mineTotal))، والفرق \(Theme.number(abs(card.difference))) جنيه"
+    /// The sentence the card prints, with every number in it: the left side is what the mess
+    /// holds less what it owes, the right side is what came in plus what was carried, less
+    /// what was lost and what the guests ate. Both sides are printed, so neither can be
+    /// restated as something else.
+    private var equationLine: String {
+        "فلوس الميس \(Theme.number(card.mess)) = أساسي الميس \(Theme.number(card.collected))"
+            + " + المرحّل \(Theme.number(card.carried))"
+            + " − هالك على الميس \(Theme.number(card.wasteLoss))"
+            + " − ضيوف على الميس \(Theme.number(card.freeGuests))"
     }
 
-    /// «وهي نفس أساسي الميس + المرحّل»: the same figure reached the other way, with the
-    /// difference spelled out when the two are a piastre or two apart but still agree.
-    private var mineLine: String {
-        var line = "وهي نفس أساسي الميس + المرحّل: \(Theme.number(card.mineTotal))"
-        if card.balances && abs(card.difference) >= 0.005 {
-            line += " (فرق \(Theme.number(card.difference)))"
+    /// The line that says the two sides of that sentence agree, or says by how much they do
+    /// not and that nothing is being explained away.
+    private var checkLine: String {
+        if card.balances {
+            return "✓ الطرفين متساويين: ليّا ناقص عليّا = \(Theme.number(card.mess))، وأساسي الميس + المرحّل − هالك − ضيوف = \(Theme.number(card.mineTotal))"
         }
-        return line
+        return "✗ مش متساوي: ليّا ناقص عليّا = \(Theme.number(card.mess))، وأساسي الميس + المرحّل − هالك − ضيوف = \(Theme.number(card.mineTotal))، والفرق \(Theme.number(abs(card.difference))) جنيه"
     }
 
     /// The count against the book, written down as a custody line: a shortfall is owed by the
