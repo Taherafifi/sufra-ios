@@ -53,7 +53,12 @@ final class BalanceEngineTests: XCTestCase {
     """
 
     private func doc() throws -> BattalionData {
-        try JSONDecoder().decode(BattalionData.self, from: Data(fixture.utf8))
+        try doc(fixture)
+    }
+
+    /// The same decode for the small fixtures the rule tests carry inline.
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
     }
 
     func testReconFigures() throws {
@@ -237,7 +242,7 @@ final class BalanceEngineTests: XCTestCase {
                   {"date":"2026-12-06","name":"م6","total":60,"eaters":["o2"]}]}
         """)
         let a = BalanceEngine.accounts(d)
-        let byID = Dictionary(uniqueKeysWithValues: a.rows.map { ($0.officerID, $0) })
+        let byID: [String: AccountRow] = Dictionary(uniqueKeysWithValues: a.rows.map { ($0.officerID, $0) })
         XCTAssertEqual(byID["o1"]?.nc ?? -1, 50, accuracy: 0.01, "three of the six eater-meals")
         XCTAssertEqual(byID["o2"]?.nc ?? -1, 50, accuracy: 0.01, "the other three")
         XCTAssertEqual(byID["o3"]?.nc ?? -1, 0, accuracy: 0.01, "he ate nothing, so no waste lands on him")
@@ -329,7 +334,8 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(c.mess, 1225, accuracy: 0.01)
         XCTAssertEqual(c.mineTotal, 1225, accuracy: 0.01)
         // the printed left side against the printed right side, to the piastre
-        let right = ((c.collected + c.carried - c.wasteLoss - c.freeGuests) * 100).rounded() / 100
+        let printedRight = c.collected + c.carried - c.wasteLoss - c.freeGuests
+        let right = (printedRight * 100).rounded() / 100
         XCTAssertEqual(c.mess, right, accuracy: 0.0001, "the sentence the card prints has to be true")
         XCTAssertTrue(c.balances)
     }
