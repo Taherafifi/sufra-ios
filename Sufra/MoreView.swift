@@ -51,27 +51,16 @@ struct MoreView: View {
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(Theme.label)
                     }
-                    HStack {
-                        Text("الحساب")
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.muted)
-                        Spacer()
-                        Text((model.member?.displayName ?? "—") + " · " + (model.member?.roleArabic ?? ""))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Theme.label)
-                    }
-                }
-                .listRowBackground(Theme.card)
 
-                Section {
-                    Button {
-                        model.signOut()
+                    NavigationLink {
+                        AccountView()
                     } label: {
-                        Text("خروج")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(Theme.red)
+                        row(icon: "person.crop.circle",
+                            title: "حسابي",
+                            subtitle: (model.member?.displayName ?? "—")
+                                + " · " + (model.member?.roleArabic ?? ""))
                     }
-                    .accessibilityIdentifier("more.signout")
+                    .accessibilityIdentifier("more.account")
                 }
                 .listRowBackground(Theme.card)
             }

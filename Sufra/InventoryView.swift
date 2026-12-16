@@ -8,13 +8,6 @@ struct InventoryView: View {
             Theme.bg.ignoresSafeArea()
             List {
                 summary
-                if model.member?.role == "officer" {
-                    Section {
-                        Text("حساب ضابط: كشفه ليه شاشة تانية، ولسه مش جزء من المرحلة الأولى.")
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.muted)
-                    }
-                }
                 items
                 if let err = model.error {
                     Section {
@@ -53,10 +46,13 @@ struct InventoryView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("خروج") { model.signOut() }
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Theme.terra)
-                    .accessibilityIdentifier("inventory.signout")
+                Button {
+                    Task { await model.loadInventory() }
+                } label: {
+                    Label("تحديث المخزون", systemImage: "arrow.clockwise")
+                        .font(.system(size: 14, weight: .semibold))
+                }
+                .accessibilityIdentifier("inventory.refresh")
             }
         }
     }

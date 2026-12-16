@@ -131,6 +131,14 @@ final class SufraShotsTests: XCTestCase {
             sleep(2)
         }
 
+        let accountRow = app.staticTexts["حسابي"]
+        if accountRow.waitForExistence(timeout: 20) {
+            accountRow.tap()
+            if waitFor(app.navigationBars["حسابي"], 30) { shot(app, "10c-account") }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            sleep(2)
+        }
+
         monitorRow.tap()
         let pushed = waitFor(app.navigationBars["المراقبة"], 30)
         XCTAssertTrue(pushed, "المراقبة did not open")

@@ -43,15 +43,16 @@ final class SufraUITests: XCTestCase {
         passwordField.typeText(password)
         app.buttons["signin.submit"].tap()
 
-        let total = app.staticTexts["inventory.total"]
-        let signedIn = total.waitForExistence(timeout: 120)
+        // the app opens on الرئيسية, the same screen the web app opens on
+        let cash = app.staticTexts["home.cash"]
+        let signedIn = cash.waitForExistence(timeout: 120)
         attach("02-after-signin", app.screenshot())
         if !signedIn {
-            print("SHOTS: sign-in did not reach inventory")
+            print("SHOTS: sign-in did not reach الرئيسية")
             print(app.debugDescription)
         }
-        XCTAssertTrue(signedIn, "sign-in did not reach the inventory screen")
-        print("SHOTS: signed in and inventory rendered")
+        XCTAssertTrue(signedIn, "sign-in did not reach الرئيسية")
+        print("SHOTS: signed in and الرئيسية rendered")
 
         let dayTab = app.tabBars.buttons.element(boundBy: 1)
         if dayTab.waitForExistence(timeout: 20) {
@@ -72,7 +73,21 @@ final class SufraUITests: XCTestCase {
             sleep(2)
         }
 
-        app.buttons["inventory.signout"].tap()
+        // sign out lives in حسابي, reached from المزيد
+        let moreTab = app.tabBars.buttons.element(boundBy: 4)
+        if moreTab.waitForExistence(timeout: 20) {
+            moreTab.tap()
+            let account = app.staticTexts["حسابي"]
+            if account.waitForExistence(timeout: 20) {
+                account.tap()
+                let signOut = app.buttons["account.signOut"]
+                if signOut.waitForExistence(timeout: 20) {
+                    signOut.tap()
+                    let confirm = app.buttons["خروج"]
+                    if confirm.waitForExistence(timeout: 10) { confirm.tap() }
+                }
+            }
+        }
         sleep(2)
         XCTAssertTrue(app.textFields["signin.email"].waitForExistence(timeout: 30))
     }
