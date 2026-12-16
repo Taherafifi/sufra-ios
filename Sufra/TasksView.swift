@@ -14,7 +14,7 @@ struct TasksView: View {
 
     private let states = ["سليم", "محتاج صيانة", "تالف", "مش موجود"]
 
-    private struct Task: Identifiable {
+    private struct Equipment: Identifiable {
         let id: String
         let item: String
         let count: Double
@@ -24,10 +24,10 @@ struct TasksView: View {
         var diff: Double { count - actual }
     }
 
-    private var tasks: [Task] {
+    private var tasks: [Equipment] {
         let raw = model.rows("eq")
         return raw.enumerated().map { index, row in
-            Task(id: (row["id"] as? String) ?? "eq\(index)",
+            Equipment(id: (row["id"] as? String) ?? "eq\(index)",
                  item: (row["item"] as? String) ?? "",
                  count: (row["count"] as? Double) ?? 0,
                  state: (row["state"] as? String) ?? "",
@@ -130,7 +130,7 @@ struct TasksView: View {
         if ok { item = ""; count = ""; note = "" }
     }
 
-    private func approve(_ task: Task) async {
+    private func approve(_ task: Equipment) async {
         let value = parseNumber(actual[task.id] ?? Theme.number(task.actual))
         let ok = await model.writeDoc("اعتماد جرد \(task.item): الفعلي \(Theme.number(value))") { doc in
             var rows = doc["eq"] as? [[String: Any]] ?? []
@@ -142,7 +142,7 @@ struct TasksView: View {
         if ok { actual[task.id] = nil }
     }
 
-    private func delete(_ task: Task) async {
+    private func delete(_ task: Equipment) async {
         _ = await model.removeRow("eq", where: { ($0["id"] as? String) == task.id },
                                   log: "حذف مهمة \(task.item)")
     }
