@@ -1,8 +1,8 @@
 import XCTest
 @testable import Sufra
 
-/// The three defects the parity audit found in the money sections: the carried balance, the
-/// drawer-versus-equation alarm, and a negative opening balance.
+/// The defects the parity audit found in the money sections: the carried balance, the
+/// drawer-versus-book alarm, a movement counted in two periods, and a negative opening balance.
 final class MoneyParityTests: XCTestCase {
 
     private func doc(_ json: String) throws -> BattalionData {

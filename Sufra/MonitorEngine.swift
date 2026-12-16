@@ -133,58 +133,23 @@ enum MonitorEngine {
                                place: "الضباط"))
         }
 
-        // 8. the drawer and the closing equation disagree
+        // 8. the drawer and the book disagree
         //
-        // Both work out the same drawer in two different ways: the book adds up every movement
-        // that was recorded, the equation starts from what came in and takes off what turned
-        // into stock, incidentals and custody. A difference means a movement was recorded on
-        // one side and not the other — it is not money that disappeared.
-        // Like for like: the drawer as the book adds it up, against the drawer the cash
-        // figure states. Both are built from the same movements, so a difference means a
-        // movement landed in one and not the other. Comparing the cash figure with the
-        // obligations equation would be comparing two different quantities — that equation
-        // takes off what officers still owe and what is sitting in stock, which is money
-        // that has not reached the drawer yet, so it disagrees on a perfectly clean book.
+        // The cash figure and the book add up the same drawer from the same movements, so on a
+        // sound book they are the same number. A difference means a movement landed in one and
+        // not the other — a hole in the record, not money that disappeared. This is not the
+        // closing equation: that one also takes off what officers still owe, what is sitting in
+        // stock and what is out in custody, which is money that has not reached the drawer yet,
+        // so it differs from the drawer on a perfectly clean book by design.
         let ledgerEnd = FinanceEngine.ledgerRows(doc, today: today).last?.bal ?? 0
         let drawerGap = rd(FinanceEngine.cash(doc) - ledgerEnd)
         if abs(drawerGap) > 0.5 {
-            // what the difference can be pinned on: a meal ingredient that was charged to the
-            // officers while its own purchase or issue was never written down
-            let bought = Set(doc.buys.filter { $0.per == doc.per }.map { $0.item })
-            let issued = Set(doc.issues.filter { $0.per == doc.per }.map { $0.item })
-            var missingBuy: Set<String> = []
-            var missingIssue: Set<String> = []
-            for meal in doc.meals {
-                for ing in meal.ings where !ing.n.isEmpty {
-                    if ing.s == "i" {
-                        if !issued.contains(ing.n) { missingIssue.insert(ing.n) }
-                    } else if ing.s == "b" {
-                        if !bought.contains(ing.n) { missingBuy.insert(ing.n) }
-                    }
-                }
-            }
-            let names = Array(missingIssue).sorted() + Array(missingBuy).sorted()
-            if let first = names.first {
-                let fromIssue = missingIssue.contains(first)
-                out.append(Finding(id: "gap",
-                                   severity: "bad",
-                                   title: "دفتر الخزنة ومعادلة التقفيل فرقهم " + NumberText.plain(abs(drawerGap)) + " جنيه",
-                                   why: "الفرق كله من وجبات فيها مكونات مسجلة في الوجبة ومش مسجلة في "
-                                       + (fromIssue ? "الصرف" : "المشتريات") + " (" + names.joined(separator: "، ")
-                                       + "): التكلفة اتحسبت على الضباط والفلوس ما خرجتش من الخزنة في الدفتر. مش فلوس ضايعة.",
-                                   fix: "سجّل " + (fromIssue ? "صرف" : "مشتريات") + " «" + first
-                                       + "» بالكمية والسعر، والفرق يتقفل.",
-                                   place: fromIssue ? "الصرف" : "المشتريات"))
-            } else {
-                out.append(Finding(id: "gap",
-                                   severity: "bad",
-                                   title: "دفتر الخزنة ومعادلة التقفيل فرقهم " + NumberText.plain(abs(drawerGap)) + " جنيه",
-                                   why: "الاتنين بيحسبوا نفس الخزنة بطريقتين: الدفتر بيجمع كل حركة اتسجلت، والمعادلة بتحسب اللي دخل ناقص اللي اتحوّل بضاعة ونثريات وعهد. الفرق معناه حركة مسجلة في طرف ومش في التاني — مش فلوس ضايعة.",
-                                   fix: drawerGap < 0
-                                       ? "هسجل الفرق عجز على الاسم اللي تختاره، فيبقى طرفي التقفيل متساويين. مفيش فلوس بتتحرك من الخزنة."
-                                       : "افتح دفتر الخزنة وطابق الحركات مع بنود المعادلة.",
-                                   place: "دفتر الخزنة"))
-            }
+            out.append(Finding(id: "gap",
+                               severity: "bad",
+                               title: "دفتر الخزنة والكاش فرقهم " + NumberText.plain(abs(drawerGap)) + " جنيه",
+                               why: "الاتنين بيحسبوا نفس الخزنة من نفس الحركات، فالمفروض يطلعوا نفس الرقم. الفرق معناه إن حركة مسجلة في واحد منهم ومش في التاني — مش فلوس ضايعة.",
+                               fix: "افتح دفتر الخزنة وطابق الحركات اليدوية والعهد والمشتريات مع الكاش.",
+                               place: "دفتر الخزنة"))
         }
 
         // 9. the audit itself disagrees about a line
