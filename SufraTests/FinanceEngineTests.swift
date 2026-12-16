@@ -1,8 +1,11 @@
 import XCTest
 @testable import Sufra
 
-/// Figures are cross-checked against the web app's own ledgerRows(), cash() and
-/// dayLines() over this exact fixture, so the native port is pinned to it.
+/// The figures are pinned to the web app's own ledgerRows(), cash() and dayLines() over this
+/// exact fixture, with two deliberate differences where the web contradicts itself: the book
+/// here shows a departed officer's deposit, which the web's cash figure counts and its book
+/// does not, and a manual movement counts only in its own month, which the web's book does and
+/// its cash figure does not. Both differences are named at the assertions that turn on them.
 final class FinanceEngineTests: XCTestCase {
 
     private let today = "2026-12-11"
@@ -46,28 +49,36 @@ final class FinanceEngineTests: XCTestCase {
 
     func testLedger() throws {
         let rows = FinanceEngine.ledgerRows(try doc(), today: today)
-        XCTAssertEqual(rows.count, 12)
+        XCTAssertEqual(rows.count, 13)
 
         XCTAssertEqual(rows[0].t, "رصيد افتتاحي (مرحّل)")
         XCTAssertEqual(rows[0].bal, 500, accuracy: 0.001)
 
-        XCTAssertEqual(rows[1].t, "أساسي الميس دخل الخزنة: محمود")
-        XCTAssertEqual(rows[1].i, 100, accuracy: 0.001)
-        XCTAssertEqual(rows[1].bal, 600, accuracy: 0.001)
+        // the 40 the officer who left had in the mess is money the drawer holds: the cash
+        // figure has always counted it, so the book shows it too, on the period's first day
+        XCTAssertEqual(rows[1].t, "أساسي الميس من ضابط مشي")
+        XCTAssertEqual(rows[1].i, 40, accuracy: 0.001)
+        XCTAssertEqual(rows[1].bal, 540, accuracy: 0.001)
 
-        XCTAssertEqual(rows[2].t, "دفعة من محمود")
-        XCTAssertEqual(rows[3].t, "مشتريات أرز")
-        XCTAssertEqual(rows[3].o, 320, accuracy: 0.001)
-        XCTAssertEqual(rows[3].bal, 380, accuracy: 0.001)
+        XCTAssertEqual(rows[2].t, "أساسي الميس دخل الخزنة: محمود")
+        XCTAssertEqual(rows[2].i, 100, accuracy: 0.001)
+        XCTAssertEqual(rows[2].bal, 640, accuracy: 0.001)
+
+        XCTAssertEqual(rows[3].t, "دفعة من محمود")
+        XCTAssertEqual(rows[3].bal, 740, accuracy: 0.001)
+
+        XCTAssertEqual(rows[4].t, "مشتريات أرز")
+        XCTAssertEqual(rows[4].o, 320, accuracy: 0.001)
+        XCTAssertEqual(rows[4].bal, 420, accuracy: 0.001)
 
         // guest cash: 2 guests x (600 / (3 eaters + 2 guests)) = 240
-        XCTAssertEqual(rows[4].t, "كاش ضيف: ضيوف — غدا")
-        XCTAssertEqual(rows[4].i, 240, accuracy: 0.001)
-        XCTAssertEqual(rows[4].bal, 620, accuracy: 0.001)
+        XCTAssertEqual(rows[5].t, "كاش ضيف: ضيوف — غدا")
+        XCTAssertEqual(rows[5].i, 240, accuracy: 0.001)
+        XCTAssertEqual(rows[5].bal, 660, accuracy: 0.001)
 
         // a shortage payment carries no date, so it sorts last and is not "today"
-        XCTAssertEqual(rows[11].t, "تحصيل عجز استلام من عسكري")
-        XCTAssertEqual(rows[11].bal, 320, accuracy: 0.001)
+        XCTAssertEqual(rows[12].t, "تحصيل عجز استلام من عسكري")
+        XCTAssertEqual(rows[12].bal, 360, accuracy: 0.001)
     }
 
     func testTodayLines() throws {
@@ -78,12 +89,14 @@ final class FinanceEngineTests: XCTestCase {
         XCTAssertEqual(d.net, -90, accuracy: 0.001)
     }
 
-    func testLedgerBalanceIsNotTheDrawerCash() throws {
-        // The drawer total also counts deposits of officers who left (40), which the
-        // ledger does not show. Both numbers are correct and different on purpose.
+    /// The book and the cash figure are two sums of the same drawer, so they end at the same
+    /// number. The web app's own two figures differ here by the departed officer's 40 — its
+    /// cash counts that deposit and its book leaves it out — and that is the difference the
+    /// drawer alarm used to report as a fault on a clean book.
+    func testTheBookEndsAtTheDrawerCash() throws {
         let d = try doc()
         let rows = FinanceEngine.ledgerRows(d, today: today)
-        XCTAssertEqual(rows.last!.bal, 320, accuracy: 0.001)
+        XCTAssertEqual(rows.last!.bal, 360, accuracy: 0.001)
         XCTAssertEqual(FinanceEngine.cash(d), 360, accuracy: 0.001)
     }
 }
