@@ -5,8 +5,8 @@ import XCTest
 /// and closingSides() over this exact fixture, with the rules this app settles
 /// differently applied to the same inputs (see GasSource and BalanceEngine.accounts):
 /// gas leaves the drawer once and stays out of the equal pool while a cylinder covers the
-/// period, the equal share is handed out in whole piastres, and the divisor is the men on
-/// the roll — the ones who have a row to charge.
+/// period, the divisor is the men on the roll, every equal share is handed out in whole
+/// piastres, and waste distributed over the meals follows the men who ate them.
 final class BalanceEngineTests: XCTestCase {
 
     private let fixture = """
@@ -89,22 +89,23 @@ final class BalanceEngineTests: XCTestCase {
         // three officers on the roll, and the man who left is not a fourth: he has no row to
         // charge, so counting him would charge his share to nobody
         XCTAssertEqual(a.count, 3, accuracy: 0.001)
-        XCTAssertEqual(a.rate, 85.33, accuracy: 0.01)   // 256 (incidentals + distributed waste, no gas: the cylinder covers it) over 3
+        XCTAssertEqual(a.rate, 80, accuracy: 0.01)   // 240 of incidentals over 3; gas is on the cylinder and waste follows the meals
         XCTAssertEqual(a.share, 133.33, accuracy: 0.01) // 400 of supported meals over the same 3
 
         XCTAssertEqual(a.rows.count, 3)
         let mahmoud = a.rows[0]
         XCTAssertEqual(mahmoud.own, 255, accuracy: 0.01)
-        XCTAssertEqual(mahmoud.nc, 89.83, accuracy: 0.01)   // 85.33 his share of gas/incidentals + 4.5 from the cylinder
-        XCTAssertEqual(mahmoud.share, 223.16, accuracy: 0.01)
-        XCTAssertEqual(mahmoud.balance, 403.16, accuracy: 0.01)
+        XCTAssertEqual(mahmoud.nc, 91.35, accuracy: 0.01)   // 80 his equal share + 6.85 of the waste he ate + 4.5 from the cylinder
+        XCTAssertEqual(mahmoud.share, 224.68, accuracy: 0.01)
+        XCTAssertEqual(mahmoud.balance, 404.68, accuracy: 0.01)
 
         let sayed = a.rows[1]
         XCTAssertEqual(sayed.own, 380, accuracy: 0.01)
         XCTAssertEqual(sayed.opening, 5, accuracy: 0.01)
-        XCTAssertEqual(sayed.balance, 563.66, accuracy: 0.01)
+        XCTAssertEqual(sayed.balance, 565.18, accuracy: 0.01)
 
-        XCTAssertEqual(a.rows[2].balance, 398.67, accuracy: 0.01)
+        // he ate one of the seven eater-meals, so only 2.30 of the 16 of waste is his
+        XCTAssertEqual(a.rows[2].balance, 395.64, accuracy: 0.01)
     }
 
     func testSupplierDebts() throws {
@@ -203,7 +204,7 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(s.gap, 0, accuracy: 0.01, "no gap the size of the departed man's share")
     }
 
-    /// An equal share is handed out in whole piastres, the odd one on the last officer, so the
+    /// The equal share is handed out in whole piastres, the odd one on the last officer, so the
     /// shares are the pool to the piastre and a printed statement cannot miss it.
     func testTheEqualShareIsHandedOutInWholePiastresWithTheOddOneLast() throws {
         let d = try doc("""
@@ -218,6 +219,67 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(shares[2], 33.34, accuracy: 0.001, "the odd piastre goes to the last officer")
         XCTAssertEqual(shares.reduce(0.0) { $0 + $1 }, 100, accuracy: 0.0001,
                        "and the three shares are the whole pool, to the piastre")
+    }
+
+    /// «موزّع على الوجبات» follows the meals that consumed it: 100 of waste over six
+    /// eater-meals, three each for two men and none for the third, is 50, 50 and 0. Splitting
+    /// it equally would charge the man who ate nothing.
+    func testDistributedWasteFollowsTheMealsThatAteIt() throws {
+        let d = try doc("""
+        {"per":3,"misc":0,
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"},{"id":"o3","name":"كريم"}],
+         "waste":[{"item":"أرز","qty":1,"src":"b","v":100,"mode":"d","p":3,"unit":"كيلو"}],
+         "meals":[{"date":"2026-12-01","name":"م1","total":60,"eaters":["o1"]},
+                  {"date":"2026-12-02","name":"م2","total":60,"eaters":["o1"]},
+                  {"date":"2026-12-03","name":"م3","total":60,"eaters":["o1"]},
+                  {"date":"2026-12-04","name":"م4","total":60,"eaters":["o2"]},
+                  {"date":"2026-12-05","name":"م5","total":60,"eaters":["o2"]},
+                  {"date":"2026-12-06","name":"م6","total":60,"eaters":["o2"]}]}
+        """)
+        let a = BalanceEngine.accounts(d)
+        let byID = Dictionary(uniqueKeysWithValues: a.rows.map { ($0.officerID, $0) })
+        XCTAssertEqual(byID["o1"]?.nc ?? -1, 50, accuracy: 0.01, "three of the six eater-meals")
+        XCTAssertEqual(byID["o2"]?.nc ?? -1, 50, accuracy: 0.01, "the other three")
+        XCTAssertEqual(byID["o3"]?.nc ?? -1, 0, accuracy: 0.01, "he ate nothing, so no waste lands on him")
+        XCTAssertEqual(a.rows.reduce(0.0) { $0 + $1.nc }, 100, accuracy: 0.0001,
+                       "and the shares are the waste itself, to the piastre")
+    }
+
+    /// The subsidy share is whole piastres too: 400 of supported meals over three officers is
+    /// 133.33, 133.33 and 133.34, and the three add up to the 400 that was spent.
+    func testTheSubsidyShareIsHandedOutInWholePiastres() throws {
+        let d = try doc("""
+        {"per":3,
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"},{"id":"o3","name":"كريم"}],
+         "meals":[{"date":"2026-12-15","name":"غدا مدعوم","total":400,"sub":true,"eaters":["o1","o2"]}]}
+        """)
+        let a = BalanceEngine.accounts(d)
+        let subs = a.rows.map { $0.share - $0.nc }
+        XCTAssertEqual(subs.count, 3)
+        XCTAssertEqual(subs[0], 133.33, accuracy: 0.001)
+        XCTAssertEqual(subs[1], 133.33, accuracy: 0.001)
+        XCTAssertEqual(subs[2], 133.34, accuracy: 0.001, "the odd piastre goes to the last officer")
+        XCTAssertEqual(subs.reduce(0.0) { $0 + $1 }, 400, accuracy: 0.0001,
+                       "and the three shares are the whole subsidy")
+    }
+
+    /// The day close and the closing screen must put the odd piastre on the same man. Both
+    /// hand a share out in whole piastres with the remainder on the last name in their list,
+    /// and the day close's list ends with the last officer on the roll.
+    func testTheOddPiastreLandsOnTheLastOfficerInTheDayCloseAndTheMonthClose() throws {
+        let d = try doc("""
+        {"per":3,"misc":100,
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"},{"id":"o3","name":"كريم"}]}
+        """)
+        let a = BalanceEngine.accounts(d)
+        let lastOfficer = try XCTUnwrap(a.rows.last)
+        XCTAssertEqual(lastOfficer.nc, 33.34, accuracy: 0.001, "the month close: the odd piastre on him")
+        // the day close splits over «الميس» first and then the officers, in the same order
+        let names = ["الميس"] + d.officers.map { $0.name }
+        let close = BooksEngine.piastreShares(100.50, count: names.count)
+        XCTAssertEqual(close.last ?? 0, 25.14, accuracy: 0.001, "the day close: the odd piastres on the last name")
+        XCTAssertEqual(names.last, lastOfficer.name, "and that last name is the same officer")
+        XCTAssertEqual(close.reduce(0.0) { $0 + $1 }, 100.50, accuracy: 0.0001)
     }
 
     /// The card he approved: ليّا minus عليّا is فلوس الميس, and that same figure is what the

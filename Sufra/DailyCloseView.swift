@@ -384,11 +384,14 @@ extension DailyCloseView {
     func allocateEvenly() {
         let names = model.allocationNames
         guard !names.isEmpty else { return }
-        // equal to the piastre, and the leftover piastre moves to a different officer
-        // each day instead of always landing on the last name in the list
-        let shares = DeficitSplit.even(abs(deficit), over: names, seed: DeficitSplit.seed(for: model.today))
+        // whole piastres, and whatever will not divide goes to the last name: «القرش ده عادي
+        // اخر واحد ياخده», the same rule every other share in the app follows, so the day
+        // close and the closing screen cannot put the same piastre on two different men
+        let shares = BooksEngine.piastreShares(abs(deficit), count: names.count)
         allocation = [:]
-        for share in shares { allocation[share.name] = Theme.number(share.amount) }
+        for (i, name) in names.enumerated() where i < shares.count {
+            allocation[name] = Theme.number(shares[i])
+        }
     }
 
     func allocateToMays() {

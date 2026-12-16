@@ -271,7 +271,8 @@ enum BooksEngine {
     /// An amount split into whole piastres, one share each, with whatever will not divide
     /// going to the last one: «القرش ده عادي اخر واحد ياخده». The shares add up to the amount
     /// exactly, so the entry still balances and no piastre is left without an owner.
-    /// The deficit on the closing screen is not split this way: it rotates (see DeficitSplit).
+    /// The day close splits its difference the same way (see DailyCloseView.allocateEvenly), so
+    /// the same man takes the odd piastre on both screens.
     static func piastreShares(_ amount: Double, count: Int) -> [Double] {
         guard count > 0 else { return [] }
         let cents = Int((abs(amount) * 100).rounded())

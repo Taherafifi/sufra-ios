@@ -270,6 +270,27 @@ enum BalanceEngine {
         cylinderCoversPeriod(doc) ? 0 : GasSource.resolve(doc).amount
     }
 
+    /// A cost that follows the meals hands each officer his share by how many of the
+    /// eater-meals he was in, in whole piastres, the odd ones on the last officer who ate.
+    /// The shares always add up to the cost itself, so nothing is left over.
+    static func weightedPiastres(_ total: Double, weights: [(id: String, w: Double)]) -> [String: Double] {
+        let cents = Int((abs(total) * 100).rounded())
+        let sum = weights.reduce(0.0) { $0 + $1.w }
+        guard cents != 0, sum > 0 else { return [:] }
+        var parts: [(String, Int)] = []
+        var used = 0
+        for (id, w) in weights where w > 0 {
+            let c = Int((Double(cents) * w / sum).rounded(.down))
+            parts.append((id, c))
+            used += c
+        }
+        guard !parts.isEmpty else { return [:] }
+        parts[parts.count - 1].1 += cents - used
+        var out: [String: Double] = [:]
+        for (id, c) in parts { out[id] = Double(c) / 100 * (total < 0 ? -1 : 1) }
+        return out
+    }
+
     static func accounts(_ doc: BattalionData) -> Accounts {
         // The divisor is the men on the roll. A man who left during the period has no row to
         // charge, so counting him would charge his share to nobody and show it on the closing
@@ -277,44 +298,57 @@ enum BalanceEngine {
         let roll = doc.officers.map { $0.id }
         let n = Double(roll.count)
         let subsTotal = doc.meals.filter { $0.sub }.reduce(0.0) { $0 + $1.total }
-        // Gas, incidentals and distributed waste are the Mays's running costs, so they
-        // are shared over every officer on the roll, not only over those who ate: a man
-        // who ate nothing all month still lived off the same kitchen gas and soap.
-        // A meal's own cost is the part that is split over the men who ate it.
-        let indirect = monthlyGasInPool(doc) + miscTotal(doc) + wasteDistributed(doc)
-        // an equal share is handed out in whole piastres, the odd piastre on the last officer,
-        // so the shares add up to the pool to the piastre and a printed statement cannot miss it
+        // Gas and incidentals are the Mays's running costs, so they are shared over every
+        // officer on the roll, not only over those who ate: a man who ate nothing all month
+        // still lived off the same kitchen soap. A meal's own cost, a meal's gas and the waste
+        // that was distributed over the meals follow the men who ate them.
+        let indirect = monthlyGasInPool(doc) + miscTotal(doc)
+        // every equal share is handed out in whole piastres, the odd ones on the last officer,
+        // so the shares add up to what was spent and a printed statement cannot miss a piastre
         let poolShares = BooksEngine.piastreShares(indirect, count: roll.count)
+        let subShares = BooksEngine.piastreShares(subsTotal, count: roll.count)
         var shareByOfficer: [String: Double] = [:]
-        for (i, id) in roll.enumerated() where i < poolShares.count { shareByOfficer[id] = poolShares[i] }
+        var subByOfficer: [String: Double] = [:]
+        for (i, id) in roll.enumerated() {
+            if i < poolShares.count { shareByOfficer[id] = poolShares[i] }
+            if i < subShares.count { subByOfficer[id] = subShares[i] }
+        }
+
+        var own: [String: Double] = [:]
+        var mealCount: [String: Double] = [:]
+        var gasByOfficer: [String: Double] = [:]
+        for m in doc.meals {
+            for id in m.eaters {
+                mealCount[id, default: 0] += 1
+                if !m.sub { own[id, default: 0] += FinanceEngine.perHead(m) }
+                gasByOfficer[id, default: 0] += gasShare(m, id)
+            }
+            if m.guest?.mode == "o", !m.sub, let host = m.guest?.host {
+                own[host, default: 0] += (m.guest?.n ?? 0) * FinanceEngine.perHead(m)
+            }
+        }
         let portions = doc.meals.reduce(0.0) { $0 + Double($1.eaters.count) }
+        // waste «موزّع على الوجبات» follows the meals that consumed it, not the roll: a man who
+        // ate half the eater-meals carries half of it, and a man who ate nothing carries none
+        let wasteByOfficer = weightedPiastres(wasteDistributed(doc),
+                                             weights: roll.map { ($0, mealCount[$0] ?? 0) })
         let divisor = n
         let rate = divisor != 0 ? indirect / divisor : 0
         let share = n != 0 ? subsTotal / n : 0
 
         var rows: [AccountRow] = []
         for o in doc.officers {
-            var own = 0.0
-            var count = 0.0
-            var gas = 0.0
-            for m in doc.meals {
-                if m.eaters.contains(o.id) {
-                    count += 1
-                    if !m.sub { own += FinanceEngine.perHead(m) }
-                    gas += gasShare(m, o.id)
-                }
-                if m.guest?.mode == "o" && m.guest?.host == o.id && !m.sub {
-                    own += (m.guest?.n ?? 0) * FinanceEngine.perHead(m)
-                }
-            }
-            // his share of gas, incidentals and waste: an equal share as an officer on the
-            // roll, plus whatever his own meals drew from the cylinder
-            let nc = (shareByOfficer[o.id] ?? 0) + gas
-            let officerShare = share + nc
+            let count = mealCount[o.id] ?? 0
+            let gas = gasByOfficer[o.id] ?? 0
+            // his share of gas and incidentals as an officer on the roll, his share of the
+            // distributed waste by the meals he ate, and whatever his own meals drew from the
+            // cylinder
+            let nc = (shareByOfficer[o.id] ?? 0) + (wasteByOfficer[o.id] ?? 0) + gas
+            let officerShare = (subByOfficer[o.id] ?? 0) + nc
             let opening = (doc.open[o.id] ?? 0) + officerDue(doc, o.id)
             let paid = doc.pays.filter { $0.officer == o.id }.reduce(0.0) { $0 + $1.amount }
-            let total = own + officerShare + opening
-            rows.append(AccountRow(officerID: o.id, name: o.name, own: own, meals: count, gas: gas,
+            let total = (own[o.id] ?? 0) + officerShare + opening
+            rows.append(AccountRow(officerID: o.id, name: o.name, own: own[o.id] ?? 0, meals: count, gas: gas,
                                    nc: nc, share: officerShare, opening: opening, paid: paid,
                                    total: total, balance: total - paid))
         }
