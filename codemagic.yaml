@@ -84,12 +84,41 @@ workflows:
             -destination "id=$SIM" \
             -only-testing:SufraUITests/SufraShotsTests \
             -resultBundlePath shots.xcresult \
+            -derivedDataPath simbuild \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             > shots.log 2>&1 || true
           grep -E "SHOT:|Test Case|error:" shots.log | tail -60 || true
           xcrun xcresulttool export attachments --path shots.xcresult --output-path shots/raw || true
           python3 scripts/export-shots.py shots/raw shots || true
           ls -l shots || true
+
+      - name: Package the simulator app for Revyl (non-blocking)
+        ignore_failure: true
+        script: |
+          APP=simbuild/Build/Products/Debug-iphonesimulator/Sufra.app
+          if [ ! -d "$APP" ]; then
+            echo "no simulator build from the screenshot pass, building one"
+            xcodebuild build \
+              -project "$PROJECT" \
+              -scheme "$SCHEME" \
+              -configuration Debug \
+              -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath simbuild \
+              ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              > simbuild.log 2>&1 || { echo "simulator build failed"; tail -40 simbuild.log; exit 1; }
+          fi
+          test -d "$APP" || { echo "no .app at $APP"; exit 1; }
+          echo "--- architectures (must include arm64 for Revyl) ---"
+          lipo -archs "$APP/Sufra" || true
+          echo "--- sdk slice ---"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" || true
+          rm -f Sufra-simulator.app.zip
+          ditto -c -k --sequesterRsrc --keepParent "$APP" Sufra-simulator.app.zip
+          echo "--- zip contents (Sufra.app must sit at the root) ---"
+          unzip -l Sufra-simulator.app.zip | head -12
+          ls -l Sufra-simulator.app.zip
 
       - name: Build the unsigned device app
         script: |
@@ -128,6 +157,8 @@ workflows:
           shasum -a 256 Sufra-unsigned.ipa
     artifacts:
       - Sufra-unsigned.ipa
+      - Sufra-simulator.app.zip
+      - simbuild.log
       - shots
       - shots.log
       - unit.xcresult
