@@ -64,7 +64,12 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(r.stockValue, 4018, accuracy: 0.01)
         XCTAssertEqual(r.miscRemaining, 40, accuracy: 0.01)
         XCTAssertEqual(r.gasRemaining, 240, accuracy: 0.01)
-        XCTAssertEqual(r.owed, 1460.5, accuracy: 0.01)
+        // what the officers owe is their own balances plus the deposit shortfalls, so it
+        // moves when the incidentals rule moves: the web's 1460.5 came from charging each
+        // officer incidentals per meal he ate, and sharing them equally over all four
+        // officers takes 214 off the total (110 + 110 from the two men who ate three meals,
+        // less 6 from the man who ate one). The other figures on this screen are untouched.
+        XCTAssertEqual(r.owed, 1246.5, accuracy: 0.01)
         XCTAssertEqual(r.supplierDebt, 800, accuracy: 0.01)
         XCTAssertEqual(r.depositsInDrawer, 140, accuracy: 0.01)
         XCTAssertEqual(r.wasteLoss, 430, accuracy: 0.01)
