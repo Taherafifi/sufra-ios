@@ -67,16 +67,27 @@ final class MoneyParityTests: XCTestCase {
                        1020, accuracy: 0.001)
     }
 
-    /// A departed officer's deposit is money the drawer received, so the book shows it as well
-    /// as the cash figure counting it. The two sides of the alarm stay equal.
-    func testADepartedOfficersDepositIsInTheBook() throws {
+    /// An officer who leaves takes his deposit out of the drawer figure with him, and the book
+    /// stops showing his deposit rows in the same breath. The web app lets the two part company
+    /// here — the book keeps his rows while the cash figure drops him — and the difference is
+    /// the phantom gap the closing screen reports until the next month close.
+    func testADepartedOfficersDepositLeavesTheDrawerAndTheBook() throws {
         let d = try doc("""
-        {"per":3,"cash0":1000,"offGone":[{"name":"سيد","a":0,"how":"settled","dep":200,"per":3}]}
+        {"per":3,"cash0":1000,
+         "officers":[{"id":"o2","name":"كريم","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":200,"cash":true,"folded":false,"d":"2026-12-02"},
+                 {"o":"o2","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "offGone":[{"name":"سيد","a":0,"how":"settled","dep":200,"per":3}]}
         """)
-        XCTAssertEqual(FinanceEngine.cash(d), 1200, accuracy: 0.001)
-        XCTAssertEqual(FinanceEngine.ledgerRows(d, today: "2026-12-15").last?.bal ?? -1,
-                       1200, accuracy: 0.001)
-        XCTAssertNil(MonitorEngine.findings(d, today: "2026-12-15").first { $0.id == "gap" })
+        XCTAssertEqual(FinanceEngine.cash(d), 1100, accuracy: 0.001,
+                       "1000 in the box plus the 100 the officer on the books paid")
+        let rows = FinanceEngine.ledgerRows(d, today: "2026-12-15")
+        XCTAssertEqual(rows.last?.bal ?? -1, 1100, accuracy: 0.001,
+                       "the book shows the same deposits the cash figure counts")
+        XCTAssertNil(rows.first { $0.t.contains("ضابط مشي") },
+                     "a man who has left gets no deposit line")
+        XCTAssertNil(MonitorEngine.findings(d, today: "2026-12-15").first { $0.id == "gap" },
+                     "and no phantom gap between the book and the drawer")
     }
 
     func testAnEmptyMonthHasNoDrawerAlarm() throws {

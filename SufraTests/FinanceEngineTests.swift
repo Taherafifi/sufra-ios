@@ -2,10 +2,9 @@ import XCTest
 @testable import Sufra
 
 /// The figures are pinned to the web app's own ledgerRows(), cash() and dayLines() over this
-/// exact fixture, with two deliberate differences where the web contradicts itself: the book
-/// here shows a departed officer's deposit, which the web's cash figure counts and its book
-/// does not, and a manual movement counts only in its own month, which the web's book does and
-/// its cash figure does not. Both differences are named at the assertions that turn on them.
+/// exact fixture, with two deliberate differences where the web contradicts itself: a manual
+/// movement counts only in its own month, and a departed officer's deposit rows leave the book
+/// when the cash figure lets them go. Both differences are named where they bite.
 final class FinanceEngineTests: XCTestCase {
 
     private let today = "2026-12-11"
@@ -44,41 +43,37 @@ final class FinanceEngineTests: XCTestCase {
     }
 
     func testCash() throws {
-        XCTAssertEqual(FinanceEngine.cash(try doc()), 360, accuracy: 0.001)
+        // 500 + 240 guest cash + 100 deposit + 100 payment + 75 − 25 movements − 470 paid
+        // purchases − 50 custody + 20 returned − 200 paid to a supplier + 30 shortage.
+        // The 40 on the record of the officer who left is not here: his deposit went out of the
+        // drawer with him, and his departure settlement is what records the money that moved.
+        XCTAssertEqual(FinanceEngine.cash(try doc()), 320, accuracy: 0.001)
     }
 
     func testLedger() throws {
         let rows = FinanceEngine.ledgerRows(try doc(), today: today)
-        XCTAssertEqual(rows.count, 13)
+        XCTAssertEqual(rows.count, 12)
 
         XCTAssertEqual(rows[0].t, "رصيد افتتاحي (مرحّل)")
         XCTAssertEqual(rows[0].bal, 500, accuracy: 0.001)
 
-        // the 40 the officer who left had in the mess is money the drawer holds: the cash
-        // figure has always counted it, so the book shows it too, on the period's first day
-        XCTAssertEqual(rows[1].t, "أساسي الميس من ضابط مشي")
-        XCTAssertEqual(rows[1].i, 40, accuracy: 0.001)
-        XCTAssertEqual(rows[1].bal, 540, accuracy: 0.001)
+        XCTAssertEqual(rows[1].t, "أساسي الميس دخل الخزنة: محمود")
+        XCTAssertEqual(rows[1].i, 100, accuracy: 0.001)
+        XCTAssertEqual(rows[1].bal, 600, accuracy: 0.001)
 
-        XCTAssertEqual(rows[2].t, "أساسي الميس دخل الخزنة: محمود")
-        XCTAssertEqual(rows[2].i, 100, accuracy: 0.001)
-        XCTAssertEqual(rows[2].bal, 640, accuracy: 0.001)
-
-        XCTAssertEqual(rows[3].t, "دفعة من محمود")
-        XCTAssertEqual(rows[3].bal, 740, accuracy: 0.001)
-
-        XCTAssertEqual(rows[4].t, "مشتريات أرز")
-        XCTAssertEqual(rows[4].o, 320, accuracy: 0.001)
-        XCTAssertEqual(rows[4].bal, 420, accuracy: 0.001)
+        XCTAssertEqual(rows[2].t, "دفعة من محمود")
+        XCTAssertEqual(rows[3].t, "مشتريات أرز")
+        XCTAssertEqual(rows[3].o, 320, accuracy: 0.001)
+        XCTAssertEqual(rows[3].bal, 380, accuracy: 0.001)
 
         // guest cash: 2 guests x (600 / (3 eaters + 2 guests)) = 240
-        XCTAssertEqual(rows[5].t, "كاش ضيف: ضيوف — غدا")
-        XCTAssertEqual(rows[5].i, 240, accuracy: 0.001)
-        XCTAssertEqual(rows[5].bal, 660, accuracy: 0.001)
+        XCTAssertEqual(rows[4].t, "كاش ضيف: ضيوف — غدا")
+        XCTAssertEqual(rows[4].i, 240, accuracy: 0.001)
+        XCTAssertEqual(rows[4].bal, 620, accuracy: 0.001)
 
         // a shortage payment carries no date, so it sorts last and is not "today"
-        XCTAssertEqual(rows[12].t, "تحصيل عجز استلام من عسكري")
-        XCTAssertEqual(rows[12].bal, 360, accuracy: 0.001)
+        XCTAssertEqual(rows[11].t, "تحصيل عجز استلام من عسكري")
+        XCTAssertEqual(rows[11].bal, 320, accuracy: 0.001)
     }
 
     func testTodayLines() throws {
@@ -91,12 +86,12 @@ final class FinanceEngineTests: XCTestCase {
 
     /// The book and the cash figure are two sums of the same drawer, so they end at the same
     /// number. The web app's own two figures differ here by the departed officer's 40 — its
-    /// cash counts that deposit and its book leaves it out — and that is the difference the
-    /// drawer alarm used to report as a fault on a clean book.
+    /// book goes on showing that deposit after its cash figure lets it go — and that is the
+    /// difference the drawer alarm used to report as a fault on a clean book.
     func testTheBookEndsAtTheDrawerCash() throws {
         let d = try doc()
         let rows = FinanceEngine.ledgerRows(d, today: today)
-        XCTAssertEqual(rows.last!.bal, 360, accuracy: 0.001)
-        XCTAssertEqual(FinanceEngine.cash(d), 360, accuracy: 0.001)
+        XCTAssertEqual(rows.last!.bal, 320, accuracy: 0.001)
+        XCTAssertEqual(FinanceEngine.cash(d), 320, accuracy: 0.001)
     }
 }

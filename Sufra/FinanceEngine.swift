@@ -55,8 +55,12 @@ enum FinanceEngine {
         min(depositOf(doc, o), depositSum(doc, o.id, cashOnly: true, unfolded: true))
     }
 
+    /// The drawer holds what the officers on the books have paid in. A man who has left takes
+    /// his deposit out of this figure with him: his departure settlement is what records the
+    /// money that actually moved, so counting a figure on his old record as well would put a
+    /// pound in the box that nobody handed over.
     static func depositsCash(_ doc: BattalionData) -> Double {
-        doc.officers.reduce(0.0) { $0 + depositFolded(doc, $1) } + doc.gone.reduce(0.0) { $0 + $1.dep }
+        doc.officers.reduce(0.0) { $0 + depositFolded(doc, $1) }
     }
 
     // MARK: meals
@@ -151,11 +155,23 @@ enum FinanceEngine {
             rows.append(LedgerRow(d: p.d, t: t, i: p.amount, o: 0, k: 1, at: p.at, sg: ""))
         }
 
-        for r in doc.deposits where r.cash && !r.folded && r.amount > 0 {
-            let label = r.kind == "top" ? "تكملة أساسي الميس: " : "أساسي الميس دخل الخزنة: "
-            rows.append(LedgerRow(d: r.d.isEmpty ? perFrom : r.d,
-                                  t: label + officerName(doc, r.officer),
-                                  i: max(0, r.amount), o: 0, k: 1, at: r.at, sg: ""))
+        // The book shows the deposits the drawer actually holds: only officers still on the
+        // books, and only up to what each man's own record says he paid — the same cap the cash
+        // figure applies. An officer who has left keeps his rows in the document, so without the
+        // membership check the book would go on showing his deposit after the cash figure let it
+        // go, and the drawer alarm would report the difference as a fault.
+        for o in doc.officers {
+            var left = depositFolded(doc, o)
+            if left <= 0 { continue }
+            for r in doc.deposits where r.officer == o.id && r.cash && !r.folded && r.amount > 0 {
+                if left <= 0 { break }
+                let amount = min(max(0, r.amount), left)
+                left -= amount
+                let label = r.kind == "top" ? "تكملة أساسي الميس: " : "أساسي الميس دخل الخزنة: "
+                rows.append(LedgerRow(d: r.d.isEmpty ? perFrom : r.d,
+                                      t: label + o.name,
+                                      i: amount, o: 0, k: 1, at: r.at, sg: ""))
+            }
         }
 
         for m in doc.meals where m.guest?.mode == "c" {
@@ -180,10 +196,6 @@ enum FinanceEngine {
 
         for s in doc.spends where s.per == per {
             rows.append(LedgerRow(d: s.d, t: "سداد لـ " + s.who, i: 0, o: s.amount, k: 2, at: s.at, sg: ""))
-        }
-
-        for g in doc.gone where g.dep > 0 {
-            rows.append(LedgerRow(d: perFrom, t: "أساسي الميس من ضابط مشي", i: g.dep, o: 0, k: 1, at: nil, sg: ""))
         }
 
         for c in shortagePayments(doc) where c.per == per {
