@@ -94,25 +94,6 @@ struct PurchasesView: View {
     @State private var pendingDelete: Buy?
     @State private var gallery: Buy?
 
-    @State private var sentence = ""
-
-    /// What the sentence reader filled in, shown so nothing lands in the form unseen.
-    @State private var sentenceNote = ""
-
-    /// Reads «اشتريت خمسة كيلو طماطم بخمسين جنيه» into the form. Only the fields it is sure
-    /// about are touched, and the note says what it took.
-    private func applySentence() {
-        guard let parsed = SentenceParser.parse(sentence) else {
-            sentenceNote = "مقدرتش أقرا الجملة. اكتب الصنف والكمية والسعر."
-            return
-        }
-        if !parsed.item.isEmpty { draft.item = parsed.item }
-        if parsed.qty > 0 { draft.qty = Theme.number(parsed.qty) }
-        if !parsed.unit.isEmpty { draft.unit = parsed.unit }
-        if parsed.total > 0 { draft.total = Theme.number(parsed.total) }
-        sentenceNote = "الصنف \(parsed.item) · \(Theme.number(parsed.qty)) \(parsed.unit) · \(Theme.number(parsed.total)) جنيه"
-    }
-
 
     var body: some View {
         ZStack {
@@ -353,6 +334,26 @@ struct BuyFormView: View {
     @State private var picked: [PhotosPickerItem] = []
     @State private var saving = false
     @State private var uploading = false
+
+    @State private var sentence = ""
+
+    /// What the sentence reader filled in, shown so nothing lands in the form unseen.
+    @State private var sentenceNote = ""
+
+    /// Reads «اشتريت خمسة كيلو طماطم بخمسين جنيه» into the form. Only the fields it is sure
+    /// about are touched, and the note says what it took.
+    private func applySentence() {
+        guard let parsed = SentenceParser.parse(sentence) else {
+            sentenceNote = "مقدرتش أقرا الجملة. اكتب الصنف والكمية والسعر."
+            return
+        }
+        if !parsed.item.isEmpty { draft.item = parsed.item }
+        if parsed.qty > 0 { draft.qty = Theme.number(parsed.qty) }
+        if !parsed.unit.isEmpty { draft.unit = parsed.unit }
+        if parsed.total > 0 { draft.total = Theme.number(parsed.total) }
+        sentenceNote = "الصنف \(parsed.item) · \(Theme.number(parsed.qty)) \(parsed.unit) · \(Theme.number(parsed.total)) جنيه"
+    }
+
 
     private struct Choice: Identifiable {
         let id: String
