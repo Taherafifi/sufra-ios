@@ -236,34 +236,11 @@ struct MonthCloseView: View {
     }
 
     private func lock() async {
-        let summary = MealEngine.summary(model.doc)
-        let cash = FinanceEngine.cash(model.doc)
-        let misc = BalanceEngine.miscUsed(model.doc)
         let label = "شهر \(Int(model.doc.per))"
-        let month: [String: Any] = [
-            "id": "m" + String(UUID().uuidString.prefix(8)),
-            "label": label,
-            "per": model.doc.per,
-            "meals": Double(summary.count),
-            "total": (summary.cost * 100).rounded() / 100,
-            "average": (summary.average * 100).rounded() / 100,
-            "miscPerMeal": summary.count > 0 ? ((misc / Double(summary.count)) * 100).rounded() / 100 : 0,
-            "approved": false,
-            "closedAt": Date().timeIntervalSince1970 * 1000
-        ]
-        let ok = await model.writeDoc("قفل \(label)") { doc in
-            var months = doc["months"] as? [[String: Any]] ?? []
-            months.append(month)
-            doc["months"] = months
-            // roll the balances into the next period
-            doc["ob"] = (cash * 100).rounded() / 100
-            doc["cash0"] = (cash * 100).rounded() / 100
-            let per = (doc["per"] as? Double) ?? 0
-            doc["per"] = per + 1
-            doc["perStart"] = DayText.today()
-            doc["locked"] = true
-            doc["wiz"] = [String: Any]()
-            doc["count"] = ""
+        let doc = model.doc
+        let today = DayText.today()
+        let ok = await model.writeDoc("قفل \(label)") { raw in
+            raw = MonthCloseEngine.fold(raw, doc: doc, today: today, label: label)
         }
         if ok { confirmForce = false }
     }

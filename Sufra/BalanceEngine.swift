@@ -208,8 +208,11 @@ enum BalanceEngine {
         doc.waste.filter { $0.mode == "d" && $0.per == doc.per }.reduce(0.0) { $0 + $1.value }
     }
 
+    /// Waste the mess bore. It follows the period, the way the distributed waste already does:
+    /// a loss booked last month was carried in the figure the last close handed over, and
+    /// counting it again would take it off the new month's card a second time.
     static func wasteLoss(_ doc: BattalionData) -> Double {
-        doc.waste.filter { $0.mode == "l" }.reduce(0.0) { $0 + $1.value }
+        doc.waste.filter { $0.mode == "l" && $0.per == doc.per }.reduce(0.0) { $0 + $1.value }
     }
 
     static func gasShare(_ m: Meal, _ id: String) -> Double {
@@ -373,12 +376,11 @@ enum BalanceEngine {
 
     static func recon(_ doc: BattalionData, stockValue: Double) -> Recon {
         let acc = accounts(doc)
-        // each officer's balance minus the opening figure and dues already counted there
+        // Every man's whole balance, including whatever he carried in. A balance folded into his
+        // opening at the last close is still his debt until he pays it, so it stays on
+        // «اللي على الضباط» and on ليّا instead of dropping off the card at the close.
         var owe = 0.0
-        for row in acc.rows {
-            let extra = (doc.open[row.officerID] ?? 0) + officerDue(doc, row.officerID)
-            owe += row.balance - extra
-        }
+        for row in acc.rows { owe += row.balance }
         owe += departedOwed(doc)
 
         let supplier = debts(doc).values.reduce(0.0) { $0 + max(0, $1) }
@@ -461,11 +463,11 @@ enum BalanceEngine {
             BalanceLine(label: "غاز متبقي في الأنبوبة", value: r.gasRemaining),
             BalanceLine(label: "عهد بره الخزنة", value: r.custodyHeld),
             BalanceLine(label: "عجز مستحق على العساكر", value: r.shortagesOwed),
-            BalanceLine(label: "اللي على الضباط (أكلهم ونثرياتهم)", value: r.owed)
+            BalanceLine(label: "اللي على الضباط (أكلهم ونثرياتهم والمرحّل)", value: r.owed)
         ]
         let sources = [
             BalanceLine(label: "أساسي الميس اللي دخل الخزنة", value: r.depositsInDrawer),
-            BalanceLine(label: "رصيد مرحّل من الشهر اللي فات", value: r.carried),
+            BalanceLine(label: "رصيد مرحّل من الشهر اللي فات (فلوس الميس)", value: r.carried),
             BalanceLine(label: "ديون الموردين (بضاعة اتدفعتش)", value: r.supplierDebt),
             BalanceLine(label: "− هالك وتالف", value: -r.wasteLoss),
             BalanceLine(label: "− ضيوف على الميس", value: -r.freeGuests)

@@ -75,7 +75,9 @@ final class BalanceEngineTests: XCTestCase {
         // It moved again when the divisor became the men on the roll: the man who left is no
         // longer counted while having no row to charge, so the three men on the roll carry his
         // quarter of the pool (256) and of the supported meals (400), which is 164 more.
-        XCTAssertEqual(r.owed, 1410.5, accuracy: 0.01)
+        // the men's whole balances, carried openings and dues included: 25 that o1 carried in,
+        // 5 that o2 carried (15 of dues less 10 he was owed), and the 1410.5 above
+        XCTAssertEqual(r.owed, 1440.5, accuracy: 0.01)
         XCTAssertEqual(r.supplierDebt, 800, accuracy: 0.01)
         // 100 paid by the officer on the books; the 40 on the record of the man who left went
         // out of the drawer with him, so it is on neither side
@@ -138,9 +140,9 @@ final class BalanceEngineTests: XCTestCase {
         let s = BalanceEngine.sides(d, stockValue: StockEngine.compute(d).totalValue, counted: nil)
         XCTAssertEqual(s.assets.count, 7)
         XCTAssertEqual(s.sources.count, 5)
-        XCTAssertEqual(s.assetsTotal, 12758.5, accuracy: 0.01)
+        XCTAssertEqual(s.assetsTotal, 12788.5, accuracy: 0.01)
         XCTAssertEqual(s.sourcesTotal, 245, accuracy: 0.01)
-        XCTAssertEqual(s.gap, 12513.5, accuracy: 0.01)
+        XCTAssertEqual(s.gap, 12543.5, accuracy: 0.01)
         XCTAssertFalse(s.counted)
     }
 
@@ -151,7 +153,7 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertTrue(s.counted)
         XCTAssertEqual(s.assets[0].label, "كاش في الخزنة (بعد العدّ)")
         XCTAssertEqual(s.assets[0].value, 6900, accuracy: 0.01)
-        XCTAssertEqual(s.gap, 12473.5, accuracy: 0.01)
+        XCTAssertEqual(s.gap, 12503.5, accuracy: 0.01)
     }
 
     /// expObl and sys, cross-checked against the web app's own recon().
@@ -159,8 +161,8 @@ final class BalanceEngineTests: XCTestCase {
         let d = try doc()
         let r = BalanceEngine.recon(d, stockValue: StockEngine.compute(d).totalValue)
         XCTAssertEqual(r.expectedCash, 6940, accuracy: 0.01)
-        XCTAssertEqual(r.expectedObligations, -5573.5, accuracy: 0.01)
-        XCTAssertEqual(r.systemDiff, -12513.5, accuracy: 0.01,
+        XCTAssertEqual(r.expectedObligations, -5603.5, accuracy: 0.01)
+        XCTAssertEqual(r.systemDiff, -12543.5, accuracy: 0.01,
                        "both sides lose the same 110, so the gap between them does not move")
     }
 
@@ -179,7 +181,7 @@ final class BalanceEngineTests: XCTestCase {
                                        by: "مسؤول الميس", note: "عجز عدّ الخزنة", sg: "2026-12-15"))
         let sides = BalanceEngine.sides(after, stockValue: stockValue, counted: counted)
         XCTAssertEqual(sides.assets[4].value, before.assets[4].value + 40, accuracy: 0.01)
-        XCTAssertEqual(sides.gap, 12513.5, accuracy: 0.01)
+        XCTAssertEqual(sides.gap, 12543.5, accuracy: 0.01)
         XCTAssertEqual(BalanceEngine.custodyBalance(after, "علي"), 40, accuracy: 0.01)
     }
 

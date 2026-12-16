@@ -1,0 +1,170 @@
+import XCTest
+@testable import Sufra
+
+/// قفل الشهر: the month folds into the next period, and after it the card still adds up.
+///
+/// The rule the owner set: after a close, ليّا minus عليّا is أساسي الميس plus المرحّل minus
+/// الهالك minus الضيوف, with the difference at zero, and المرحّل is the four carried things he
+/// named, the cash, the goods, the incidentals and what the men still owe.
+final class MonthCloseTests: XCTestCase {
+
+    private let today = "2026-12-17"
+
+    /// A month with everything a close has to carry: cash in the drawer, goods in the store,
+    /// incidentals on the shelf, gas left in the cylinder, custody out, a supplier owed, a fee
+    /// paid in, and a man who walked in already owing 40.
+    private let fixture = """
+    {"per":3, "perStart":"2026-12-01", "cash0":1000, "fee":100, "misc":0,
+     "officers":[{"id":"o1","name":"محمود","dep":100,"req":100},{"id":"o2","name":"سيد","req":100}],
+     "open":{"o1":40},
+     "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+     "buys":[{"item":"أرز","unit":"كيلو","qty":10,"total":400,"paid":400,"p":3,"d":"2026-12-02"}],
+     "meals":[{"date":"2026-12-14","name":"غدا","total":400,"eaters":["o1","o2"],
+               "ings":[{"n":"أرز","s":"b","use":4}]}],
+     "mst":{"b|صابون":{"src":"b","item":"صابون","unit":"قطعه","q":5,"v":100}},
+     "mrem":{"b|صابون":2},
+     "gasCylinders":[{"closed":false,"remainingCents":9000}],
+     "cl":[{"k":"adv","who":"محمود","a":120,"d":"2026-12-15","p":3}],
+     "odebt":[{"who":"مورد اللحوم","a":300}],
+     "used":{}, "adj":{}}
+    """
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    private func raw(_ json: String) throws -> [String: Any] {
+        let object = try JSONSerialization.jsonObject(with: Data(json.utf8))
+        return try XCTUnwrap(object as? [String: Any])
+    }
+
+    private func decode(_ raw: [String: Any]) throws -> BattalionData {
+        let data = try JSONSerialization.data(withJSONObject: raw)
+        return try JSONDecoder().decode(BattalionData.self, from: data)
+    }
+
+    private func closed(_ json: String) throws -> (before: BattalionData, after: BattalionData) {
+        let before = try doc(json)
+        let folded = MonthCloseEngine.fold(try raw(json), doc: before, today: today, label: "شهر 3")
+        return (before, try decode(folded))
+    }
+
+    private func card(_ d: BattalionData) -> ClosingCard {
+        BalanceEngine.closingCard(d, stockValue: StockEngine.compute(d).totalValue, counted: nil)
+    }
+
+    // MARK: - what the close carries
+
+    /// Each man's balance becomes his opening balance, to the piastre, so the money he still
+    /// owes survives the month it was charged in.
+    func testEveryMansBalanceBecomesHisOpeningBalance() throws {
+        let (before, after) = try closed(fixture)
+        let b = BalanceEngine.accounts(before)
+        let a = BalanceEngine.accounts(after)
+        XCTAssertEqual(b.rows.count, 2)
+        XCTAssertEqual(a.rows.count, 2)
+        for (was, now) in zip(b.rows, a.rows) {
+            XCTAssertEqual(now.opening, was.balance, accuracy: 0.001, "\(was.name): carried as he stands")
+            XCTAssertEqual(now.balance, was.balance, accuracy: 0.001, "\(was.name): and nothing else charged yet")
+            XCTAssertEqual(now.own, 0, accuracy: 0.001, "the month's meals are gone")
+            XCTAssertEqual(now.paid, 0, accuracy: 0.001, "and so are its payments")
+        }
+        XCTAssertEqual(b.rows[0].balance, 270, accuracy: 0.001, "200 for the meal, 30 of incidentals, and the 40 he walked in owing")
+        XCTAssertEqual(b.rows[1].balance, 230, accuracy: 0.001)
+    }
+
+    /// The month itself is cleared: meals, payments, the fee money and the incidentals figure.
+    func testTheMonthItselfIsCleared() throws {
+        let (_, after) = try closed(fixture)
+        XCTAssertTrue(after.meals.isEmpty)
+        XCTAssertTrue(after.pays.isEmpty)
+        XCTAssertEqual(after.misc, 0, accuracy: 0.001)
+        XCTAssertEqual(after.per, 4, accuracy: 0.001)
+        XCTAssertEqual(FinanceEngine.depositsCash(after), 0, accuracy: 0.001, "the fee money is in المرحّل now")
+    }
+
+    /// The goods and the incidentals come through untouched: the stock that is left is still
+    /// worth what it was, and the shelf still holds what it held.
+    func testTheStockAndTheIncidentalsSurviveTheClose() throws {
+        let (before, after) = try closed(fixture)
+        XCTAssertEqual(StockEngine.compute(after).totalValue,
+                       StockEngine.compute(before).totalValue, accuracy: 0.001,
+                       "the meals are gone but what they drew stays drawn")
+        XCTAssertEqual(BalanceEngine.recon(after, stockValue: 0).miscRemaining,
+                       BalanceEngine.recon(before, stockValue: 0).miscRemaining, accuracy: 0.001)
+        XCTAssertEqual(BalanceEngine.recon(after, stockValue: 0).gasRemaining, 90, accuracy: 0.001)
+        XCTAssertEqual(BalanceEngine.recon(after, stockValue: 0).custodyHeld, 120, accuracy: 0.001)
+        XCTAssertEqual(BalanceEngine.recon(after, stockValue: 0).supplierDebt, 300, accuracy: 0.001)
+    }
+
+    // MARK: - the rule he set
+
+    /// The rule: after a close, ليّا minus عليّا is أساسي الميس plus المرحّل minus الهالك minus
+    /// الضيوف, and the difference is zero. On this book that is 1,270 either way.
+    func testTheCardBalancesAtZeroAfterAClose() throws {
+        let (before, after) = try closed(fixture)
+        let was = card(before)
+        let now = card(after)
+        XCTAssertEqual(now.carried, was.mess, accuracy: 0.001, "المرحّل is فلوس الميس at the close")
+        XCTAssertEqual(now.carried, 1270, accuracy: 0.001)
+        XCTAssertEqual(now.liyyaTotal, 1570, accuracy: 0.001, "cash 580 + goods 240 + incidentals 40 + gas 90 + custody 120 + owed 500")
+        XCTAssertEqual(now.aleyyaTotal, 300, accuracy: 0.001)
+        XCTAssertEqual(now.mess, 1270, accuracy: 0.001, "ليّا − عليّا, less the 300 the suppliers are owed")
+        XCTAssertEqual(now.mineTotal, 1270, accuracy: 0.001, "أساسي الميس 0 + المرحّل 1270 − هالك 0 − ضيوف 0")
+        XCTAssertTrue(now.balances, "the card's own check line passes")
+    }
+
+    /// And the drawer audit agrees with it: what the books say should be in the box is what is
+    /// in the box, with nothing left over and nothing missing.
+    func testTheDrawerAuditReadsZeroAfterAClose() throws {
+        let (_, after) = try closed(fixture)
+        let r = BalanceEngine.recon(after, stockValue: StockEngine.compute(after).totalValue)
+        XCTAssertEqual(r.expectedCash, 580, accuracy: 0.001)
+        XCTAssertEqual(r.expectedObligations, r.expectedCash, accuracy: 0.001)
+        XCTAssertEqual(r.systemDiff, 0, accuracy: 0.001)
+    }
+
+    /// The fourth thing he named stays visible: what the men carried in is on «اللي على الضباط»,
+    /// not dropped off the card at the close.
+    func testWhatTheMenCarriedInStaysOnLiyya() throws {
+        let (before, after) = try closed(fixture)
+        let r = BalanceEngine.recon(after, stockValue: StockEngine.compute(after).totalValue)
+        XCTAssertEqual(r.owed, 500, accuracy: 0.001, "270 and 230, both carried")
+        XCTAssertEqual(r.owed, BalanceEngine.recon(before, stockValue: 0).owed, accuracy: 0.001,
+                       "the close moves no man's debt")
+        let line = try XCTUnwrap(card(after).liyya.first { $0.label.contains("اللي على الضباط") })
+        XCTAssertEqual(line.value, 500, accuracy: 0.001)
+        XCTAssertTrue(line.label.contains("المرحّل"), "and the label says it holds the carried balances")
+    }
+
+    /// A second close on a book nothing has moved in changes no figure: the carried balance is
+    /// already the mess's own money, so it does not grow or shrink by closing again.
+    func testClosingTwiceLeavesTheSameNumbers() throws {
+        let rawOnce = MonthCloseEngine.fold(try raw(fixture), doc: try doc(fixture), today: today, label: "شهر 3")
+        let once = try decode(rawOnce)
+        let rawTwice = MonthCloseEngine.fold(rawOnce, doc: once, today: today, label: "شهر 4")
+        let twice = try decode(rawTwice)
+        XCTAssertEqual(card(twice).carried, card(once).carried, accuracy: 0.001)
+        XCTAssertEqual(card(twice).mess, card(once).mess, accuracy: 0.001)
+        XCTAssertTrue(card(twice).balances)
+        XCTAssertEqual(BalanceEngine.recon(twice, stockValue: StockEngine.compute(twice).totalValue).systemDiff,
+                       0, accuracy: 0.001)
+    }
+
+    /// Why المرحّل is not the drawer cash: a figure that counts only the cash leaves the goods,
+    /// the incidentals, the gas and the custody with nothing on the sources side, and the card
+    /// comes up short by exactly their value.
+    func testACarriedFigureThatCountsOnlyTheCashLeavesTheCardShort() throws {
+        let d = try doc("""
+        {"per":3,"cash0":700,"ob":700,
+         "officers":[{"id":"o1","name":"محمود"}],
+         "buys":[{"item":"أرز","unit":"كيلو","qty":10,"total":300,"paid":300,"p":2,"d":"2026-11-02"}]}
+        """)
+        let c = card(d)
+        XCTAssertEqual(c.liyyaTotal, 1000, accuracy: 0.001, "700 in the drawer and 300 of rice")
+        XCTAssertEqual(c.carried, 700, accuracy: 0.001)
+        XCTAssertEqual(c.mineTotal, 700, accuracy: 0.001)
+        XCTAssertEqual(c.difference, 300, accuracy: 0.001, "the shortfall is the goods")
+        XCTAssertFalse(c.balances)
+    }
+}

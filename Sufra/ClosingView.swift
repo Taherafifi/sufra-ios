@@ -107,7 +107,7 @@ struct ClosingView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(Theme.label)
                     .listRowBackground(Theme.card)
-                MoneyLine(label: "المرحّل من الشهر اللي فات", value: card.carried)
+                MoneyLine(label: "المرحّل من الشهر اللي فات (فلوس الميس)", value: card.carried)
                     .listRowBackground(Theme.card)
                 MoneyLine(label: "− هالك على الميس", value: card.wasteLoss)
                     .listRowBackground(Theme.card)
@@ -127,7 +127,7 @@ struct ClosingView: View {
                     .foregroundColor(card.balances ? Theme.green : Theme.red)
                     .listRowBackground(Theme.card)
                 if card.balances {
-                    Text("ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي دخل الخزنة + الرصيد المرحّل − الهالك − الضيوف.")
+                    Text("ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط، بما فيهم اللي مرحّل عليهم من الشهر اللي فات. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي دخل الخزنة + الرصيد المرحّل − الهالك − الضيوف.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
