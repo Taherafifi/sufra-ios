@@ -36,7 +36,7 @@ final class OfficerEngineTests: XCTestCase {
         try JSONDecoder().decode(Member.self, from: Data(json.utf8))
     }
 
-    func testBalanceAndBreakdownMatchWebApp() throws {
+    func testBalanceAndBreakdown() throws {
         let page = try XCTUnwrap(OfficerEngine.page(try doc(), officerID: "o1"))
         XCTAssertEqual(page.name, "محمود")
         // acc() over this exact fixture, with incidentals shared over all four officers: bal 337.5, own 255, nc 57.5

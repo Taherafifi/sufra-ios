@@ -100,7 +100,7 @@ final class MonitorEngineTests: XCTestCase {
         XCTAssertTrue(dep.title.contains("ضابط واحد"))
     }
 
-    func testDepositShortIsTheWebAppFormula() throws {
+    func testDepositShortIsRequiredMinusPaid() throws {
         let d = try doc("""
         {"per":3,"officers":[{"id":"o1","name":"محمود","req":100,"dep":40},
                              {"id":"o2","name":"سيد","req":100,"dep":120}]}

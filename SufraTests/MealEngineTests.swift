@@ -1,7 +1,7 @@
 import XCTest
 @testable import Sufra
 
-/// Numbers come from the web app's own phOf(), portions() and kind() over the
+/// Figures are cross-checked against the web app's own phOf(), portions() and kind() over the
 /// same fixture the balance tests use.
 final class MealEngineTests: XCTestCase {
 
@@ -24,7 +24,7 @@ final class MealEngineTests: XCTestCase {
         try JSONDecoder().decode(BattalionData.self, from: Data(fixture.utf8))
     }
 
-    func testPerHeadAndPortionsMatchWebApp() throws {
+    func testPerHeadAndPortions() throws {
         let d = try doc()
         let rows = MealEngine.rows(d)
         XCTAssertEqual(rows.count, 4)
@@ -45,7 +45,7 @@ final class MealEngineTests: XCTestCase {
         XCTAssertEqual(host.perHead, 100, accuracy: 0.001)
     }
 
-    func testKindLabelsMatchWebApp() throws {
+    func testKindLabels() throws {
         let d = try doc()
         XCTAssertEqual(MealEngine.kind(try XCTUnwrap(d.meals.first { $0.id == "m1" })), "ميكس")
         XCTAssertEqual(MealEngine.kind(try XCTUnwrap(d.meals.first { $0.id == "m2" })), "تكلفة جاهزة")

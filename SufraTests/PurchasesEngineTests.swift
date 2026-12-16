@@ -1,7 +1,7 @@
 import XCTest
 @testable import Sufra
 
-/// Numbers come from the web app's own vp() over this fixture: prices are
+/// Figures are cross-checked against the web app's own vp() over this fixture: prices are
 /// converted to the item's first unit, then last / min / max / average and the
 /// cheapest supplier by that supplier's own average.
 final class PurchasesEngineTests: XCTestCase {
@@ -31,7 +31,7 @@ final class PurchasesEngineTests: XCTestCase {
         try XCTUnwrap(rows.first { $0.item == item }, "no price row for \(item)")
     }
 
-    func testPriceHistoryMatchesWebApp() throws {
+    func testPriceHistory() throws {
         let rows = PurchasesEngine.priceHistory(try doc())
         XCTAssertEqual(rows.count, 3)
 

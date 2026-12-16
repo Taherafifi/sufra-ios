@@ -33,7 +33,7 @@ final class StockEngineTests: XCTestCase {
         return StockEngine.compute(data)
     }
 
-    func testMatchesWebAppNumbers() throws {
+    func testStockNumbers() throws {
         let result = try computeStock()
         let byName = Dictionary(uniqueKeysWithValues: result.lines.map { ($0.name, $0) })
 
@@ -76,7 +76,7 @@ final class StockEngineTests: XCTestCase {
         XCTAssertEqual(rice.qty, 32, accuracy: 0.001)
     }
 
-    func testNumberFormattingMatchesWebApp() {
+    func testNumberFormatting() {
         XCTAssertEqual(Theme.number(1234.5), "1,234.5")
         XCTAssertEqual(Theme.number(0.125), "0.13")
         XCTAssertEqual(Theme.number(0), "0")

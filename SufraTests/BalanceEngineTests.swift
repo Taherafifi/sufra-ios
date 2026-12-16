@@ -1,7 +1,7 @@
 import XCTest
 @testable import Sufra
 
-/// Expected numbers come from running the web app's own acc(), debts(), recon()
+/// Figures are cross-checked against the web app's own acc(), debts(), recon()
 /// and closingSides() over this exact fixture, with the two rules this app settles
 /// differently applied to the same inputs (see GasSource and BalanceEngine.accounts):
 /// gas leaves the drawer once, and gas, incidentals and waste are shared over every
@@ -55,7 +55,7 @@ final class BalanceEngineTests: XCTestCase {
         try JSONDecoder().decode(BattalionData.self, from: Data(fixture.utf8))
     }
 
-    func testReconMatchesWebApp() throws {
+    func testReconFigures() throws {
         let d = try doc()
         let stockValue = StockEngine.compute(d).totalValue
         XCTAssertEqual(stockValue, 4018, accuracy: 0.01)
@@ -79,7 +79,7 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(r.expectedCash, 7090, accuracy: 0.01)
     }
 
-    func testAccountsMatchWebApp() throws {
+    func testAccountsSplitIncidentalsEqually() throws {
         let a = BalanceEngine.accounts(try doc())
         XCTAssertEqual(a.count, 4, accuracy: 0.001)
         XCTAssertEqual(a.rate, 64, accuracy: 0.01)   // (150 + 240 + 16) over 4 officers, no double-charged gas
@@ -100,14 +100,14 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(a.rows[2].balance, 344, accuracy: 0.01)
     }
 
-    func testDebtsMatchWebApp() throws {
+    func testSupplierDebts() throws {
         let d = BalanceEngine.debts(try doc())
         XCTAssertEqual(d["مورد اللحوم"] ?? 0, 600, accuracy: 0.01)
         XCTAssertEqual(d["مورد الأرز"] ?? 0, 200, accuracy: 0.01)
         XCTAssertEqual(d["مورد الخضار"] ?? 0, -250, accuracy: 0.01)
     }
 
-    func testBalanceSidesMatchWebApp() throws {
+    func testBalanceSides() throws {
         let d = try doc()
         let s = BalanceEngine.sides(d, stockValue: StockEngine.compute(d).totalValue, counted: nil)
         XCTAssertEqual(s.assets.count, 7)
@@ -128,8 +128,8 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(s.gap, 12269.5, accuracy: 0.01)
     }
 
-    /// recon().expObl and recon().sys from the web app's own recon().
-    func testObligationsAndSystemGapMatchWebApp() throws {
+    /// expObl and sys, cross-checked against the web app's own recon().
+    func testObligationsAndSystemGap() throws {
         let d = try doc()
         let r = BalanceEngine.recon(d, stockValue: StockEngine.compute(d).totalValue)
         XCTAssertEqual(r.expectedCash, 7090, accuracy: 0.01)

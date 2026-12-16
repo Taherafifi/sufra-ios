@@ -1,7 +1,7 @@
 import XCTest
 @testable import Sufra
 
-/// Expected numbers come from running the web app's own ledgerRows(), cash() and
+/// Figures are cross-checked against the web app's own ledgerRows(), cash() and
 /// dayLines() over this exact fixture, so the native port is pinned to it.
 final class FinanceEngineTests: XCTestCase {
 
@@ -40,11 +40,11 @@ final class FinanceEngineTests: XCTestCase {
         try JSONDecoder().decode(BattalionData.self, from: Data(fixture.utf8))
     }
 
-    func testCashMatchesWebApp() throws {
+    func testCash() throws {
         XCTAssertEqual(FinanceEngine.cash(try doc()), 360, accuracy: 0.001)
     }
 
-    func testLedgerMatchesWebApp() throws {
+    func testLedger() throws {
         let rows = FinanceEngine.ledgerRows(try doc(), today: today)
         XCTAssertEqual(rows.count, 12)
 
@@ -70,7 +70,7 @@ final class FinanceEngineTests: XCTestCase {
         XCTAssertEqual(rows[11].bal, 320, accuracy: 0.001)
     }
 
-    func testTodayLinesMatchWebApp() throws {
+    func testTodayLines() throws {
         let d = FinanceEngine.dayLines(try doc(), today: today, day: today)
         XCTAssertEqual(d.rows.count, 7)
         XCTAssertEqual(d.inn, 335, accuracy: 0.001)
