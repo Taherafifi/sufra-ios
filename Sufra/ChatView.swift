@@ -21,6 +21,7 @@ struct ChatView: View {
     @State private var complaintsOnly = false
     @State private var mentionTargets: [String] = []
     @State private var lastTypingSent = Date.distantPast
+    @State private var receiptsFor: Double?
 
     private var shown: [ChatMessage] {
         let all = ChatEngine.visible(messages)
@@ -143,6 +144,11 @@ struct ChatView: View {
                     }
                 }
             }
+            .sheet(item: Binding(get: { receiptsFor.map { ReceiptTarget(id: $0) } },
+                                 set: { receiptsFor = $0?.id })) { target in
+                ReceiptsSheet(messageID: target.id, receipts: receipts, me: me)
+                    .presentationDetents([.medium])
+            }
             .task {
                 await load()
                 members = await model.chatMembers()
@@ -192,9 +198,15 @@ struct ChatView: View {
             }
             HStack(alignment: .bottom, spacing: 4) {
                 if mine && !ChatEngine.tickText(tick).isEmpty {
-                    Text(ChatEngine.tickText(tick))
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(tick == .read ? Theme.green : Theme.muted)
+                    Button {
+                        receiptsFor = message.id
+                    } label: {
+                        Text(ChatEngine.tickText(tick))
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(tick == .read ? Theme.green : Theme.muted)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("chat.tick")
                 }
                 Text(message.body)
                     .font(.system(size: 14))
@@ -389,5 +401,56 @@ struct ComplaintsView: View {
             noteDraft[row.ref] = ""
             messages = await model.chatMessages()
         }
+    }
+}
+
+/// A message id that can drive a sheet.
+struct ReceiptTarget: Identifiable {
+    let id: Double
+}
+
+/// شوف مين شاف: who read the line, who only had it delivered, and who has not had it at all.
+struct ReceiptsSheet: View {
+    let messageID: Double
+    let receipts: [ChatReceipt]
+    let me: String
+
+    private var breakdown: (seen: [String], delivered: [String], notDelivered: [String]) {
+        ChatEngine.receiptBreakdown(messageID, receipts: receipts, me: me)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScreenList("chat.receipts") {
+                Section {
+                    if breakdown.seen.isEmpty && breakdown.delivered.isEmpty && breakdown.notDelivered.isEmpty {
+                        Text("مفيش حد تاني في الشات لسه.").font(.system(size: 12)).foregroundColor(Theme.muted)
+                            .listRowBackground(Theme.card)
+                    }
+                    group("شافها", breakdown.seen, Theme.green)
+                    group("وصلت وما اتشافتش", breakdown.delivered, Theme.gold)
+                    group("لسه ما وصلتش", breakdown.notDelivered, Theme.red)
+                } header: {
+                    Text("الرسالة دي")
+                }
+            }
+            .navigationTitle("شوف مين شاف")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    @ViewBuilder
+    private func group(_ title: String, _ names: [String], _ tint: Color) -> some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 12, weight: .semibold)).foregroundColor(tint)
+                Text(names.isEmpty ? "—" : names.joined(separator: "، "))
+                    .font(.system(size: 12)).foregroundColor(Theme.label)
+            }
+            Spacer()
+            Text("\(names.count)").font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.muted)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .listRowBackground(Theme.card)
     }
 }

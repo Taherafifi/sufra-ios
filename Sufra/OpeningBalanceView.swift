@@ -12,6 +12,7 @@ struct OpeningBalanceView: View {
 
     @State private var cash = ""
     @State private var gas = ""
+    @State private var gasCount = ""
     @State private var item = ""
     @State private var itemUnit = ""
     @State private var itemQty = ""
@@ -60,7 +61,9 @@ struct OpeningBalanceView: View {
                 FieldRow(label: "الكاش اللي في الخزنة دلوقتي", text: $cash,
                          keyboard: .decimalPad, latin: true, placeholder: Theme.number(model.doc.cash0))
                     .listRowBackground(Theme.card)
-                FieldRow(label: "غاز مرحّل (قيمته)", text: $gas, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "غاز مرحّل — عدد الأنابيب", text: $gasCount, keyboard: .decimalPad, latin: true)
+                    .listRowBackground(Theme.card)
+                FieldRow(label: "غاز مرحّل — قيمته", text: $gas, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
                 Button("حفظ الكاش والغاز") { Task { await saveCash() } }
                     .font(.system(size: 13, weight: .semibold))
@@ -240,16 +243,22 @@ struct OpeningBalanceView: View {
     private func load() {
         guard cash.isEmpty else { return }
         cash = Theme.number(model.doc.cash0)
-        gas = Theme.number(model.doc.oldGas.reduce(0.0) { $0 + $1.qty * $1.unitValue })
+        let carried = model.doc.oldGas
+        gasCount = Theme.number(carried.reduce(0.0) { $0 + $1.qty })
+        gas = Theme.number(carried.reduce(0.0) { $0 + $1.qty * $1.unitValue })
     }
 
     private func saveCash() async {
         let cashValue = parseNumber(cash)
         let gasValue = parseNumber(gas)
+        let gasCountValue = parseNumber(gasCount)
         _ = await model.writeDoc("رصيد البداية: كاش \(Theme.number(cashValue))") { doc in
             doc["cash0"] = (cashValue * 100).rounded() / 100
-            // the gas left in the cylinder before the app: quantity one, valued at the figure
-            let gasRows: [[String: Any]] = gasValue > 0 ? [["q": 1.0, "uv": gasValue]] : []
+            // the gas carried in: how many cylinders and what the unit is worth, so the total
+            // and the count both survive — a single row of quantity one lost the count
+            let count = gasCountValue > 0 ? gasCountValue : (gasValue > 0 ? 1 : 0)
+            let unitValue = count > 0 ? (gasValue / count * 100).rounded() / 100 : 0
+            let gasRows: [[String: Any]] = count > 0 ? [["q": count, "uv": unitValue]] : []
             doc["ogas"] = gasRows
         }
     }

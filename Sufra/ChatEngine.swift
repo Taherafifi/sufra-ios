@@ -174,6 +174,18 @@ enum ChatEngine {
         return .sent
     }
 
+    /// Who has seen one of his lines, by name: read it, had it delivered but not read it, or
+    /// not had it at all. This is the breakdown the web app shows when a tick is tapped, and on
+    /// a disputed charge it is the thing that settles the argument.
+    static func receiptBreakdown(_ id: Double, receipts: [ChatReceipt], me: String)
+        -> (seen: [String], delivered: [String], notDelivered: [String]) {
+        let others = receipts.filter { $0.userID != me }
+        func name(_ r: ChatReceipt) -> String { r.displayName.isEmpty ? r.userID : r.displayName }
+        return (others.filter { $0.rid >= id }.map(name),
+                others.filter { $0.rid < id && $0.did >= id }.map(name),
+                others.filter { $0.did < id }.map(name))
+    }
+
     static func tickText(_ tick: ChatTick) -> String {
         switch tick {
         case .none: return ""

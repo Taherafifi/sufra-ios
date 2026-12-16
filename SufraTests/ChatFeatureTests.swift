@@ -139,4 +139,16 @@ final class ChatFeatureTests: XCTestCase {
         XCTAssertEqual(ChatEngine.openCount([complaint, answer]), 0)
         XCTAssertEqual(ChatEngine.openCount([complaint]), 1)
     }
+    /// شوف مين شاف: the tick's breakdown names who read it, who only had it delivered, and who
+    /// has not had it.
+    func testTheSeenBreakdownNamesEveryone() throws {
+        let receipts = [try receipt("a", rid: 5, did: 6),
+                        try receipt("b", rid: 0, did: 6),
+                        try receipt("c", rid: 0, did: 0)]
+        let breakdown = ChatEngine.receiptBreakdown(5, receipts: receipts, me: "me")
+        XCTAssertEqual(breakdown.seen, ["a"])
+        XCTAssertEqual(breakdown.delivered, ["b"])
+        XCTAssertEqual(breakdown.notDelivered, ["c"])
+    }
+
 }
