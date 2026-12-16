@@ -10,7 +10,7 @@ extension AppModel {
         }
         do {
             let data = try await sendChat(
-                path: "/rest/v1/messages?select=id,user_id,sender_name,body,created_at,deleted_at,kind,reply_to&order=id.desc&limit=150",
+                path: "/rest/v1/messages?select=id,user_id,sender_name,body,created_at,deleted_at,kind,reply_to,mentions&order=id.desc&limit=150",
                 method: "GET",
                 body: nil,
                 token: s.access
@@ -23,7 +23,8 @@ extension AppModel {
 
     /// Sending is the web app's own RPC, so a message from the phone is the same message the
     /// web app would have written.
-    func chatSend(_ text: String, complaint: Bool = false) async -> Bool {
+    func chatSend(_ text: String, complaint: Bool = false,
+                  mentions: [String] = [], replyTo: Double? = nil) async -> Bool {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty, let s = session else { return false }
         error = nil
@@ -32,8 +33,9 @@ extension AppModel {
             error = Config.readOnlyNote
             return false
         }
-        var payload: [String: Any] = ["p_body": body]
+        var payload: [String: Any] = ["p_body": body, "p_mentions": mentions]
         if complaint { payload["p_kind"] = "complaint" }
+        if let replyTo { payload["p_reply_to"] = replyTo }
         do {
             _ = try await sendChat(path: "/rest/v1/rpc/send_message", method: "POST",
                                    body: payload, token: s.access)
@@ -84,4 +86,101 @@ extension AppModel {
      {"id":2,"user_id":"m1","sender_name":"مسؤول الميس","body":"شيكت، محسوب مرة واحدة. هبعتلك الكشف.","created_at":"2026-12-15T18:05:00Z","deleted_at":null,"kind":"","reply_to":1},
      {"id":3,"user_id":"o2","sender_name":"سيد","body":"الأنبوبة الجديدة وصلت؟","created_at":"2026-12-15T19:00:00Z","deleted_at":null,"kind":"","reply_to":null}]
     """
+
+    /// How far his own lines have got: one row per member with the newest line they read and
+    /// the newest that reached them.
+    func chatReceipts() async -> [ChatReceipt] {
+        guard let s = session, s.access != "demo" else { return [] }
+        guard let data = try? await sendChat(path: "/rest/v1/rpc/chat_receipts", method: "POST",
+                                             body: [:], token: s.access) else { return [] }
+        return (try? JSONDecoder().decode([ChatReceipt].self, from: data)) ?? []
+    }
+
+    /// The room's members, so the manager can see who is in it and mute an officer.
+    func chatMembers() async -> [ChatMember] {
+        guard let s = session, s.access != "demo" else { return [] }
+        guard let data = try? await sendChat(
+            path: "/rest/v1/members?select=user_id,display_name,role,muted",
+            method: "GET", body: nil, token: s.access) else { return [] }
+        return (try? JSONDecoder().decode([ChatMember].self, from: data)) ?? []
+    }
+
+    /// Who is writing right now. The server expires an entry a few seconds after it is set.
+    func chatTypingNow() async -> [String] {
+        guard let s = session, s.access != "demo" else { return [] }
+        guard let data = try? await sendChat(path: "/rest/v1/rpc/chat_typing_now", method: "POST",
+                                             body: [:], token: s.access) else { return [] }
+        struct Row: Decodable {
+            let name: String
+            private enum K: String, CodingKey { case name }
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: K.self)
+                name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+            }
+        }
+        let rows = (try? JSONDecoder().decode([Row].self, from: data)) ?? []
+        return rows.map { $0.name }.filter { !$0.isEmpty }
+    }
+
+    /// Says he is writing, at most as often as the server needs. Never allowed to fail loudly.
+    func chatSetTyping() async {
+        guard let s = session, s.access != "demo" else { return }
+        guard Config.mayWrite(battalionID: battalionID) else { return }
+        _ = try? await sendChat(path: "/rest/v1/rpc/chat_set_typing", method: "POST",
+                                body: [:], token: s.access)
+    }
+
+    /// Mutes an officer or lets him speak again. The manager's own action, so it needs the write
+    /// guard like every other change.
+    func chatSetMuted(_ userID: String, _ muted: Bool) async -> Bool {
+        guard let s = session, !userID.isEmpty else { return false }
+        error = nil
+        if s.access == "demo" { return true }
+        guard Config.mayWrite(battalionID: battalionID) else {
+            error = Config.readOnlyNote
+            return false
+        }
+        do {
+            _ = try await sendChat(path: "/rest/v1/rpc/set_muted", method: "POST",
+                                   body: ["p_user": userID, "p_muted": muted], token: s.access)
+            return true
+        } catch {
+            self.error = (error as? ApiError)?.message ?? "مش عارف أغيّر الكتم دلوقتي."
+            return false
+        }
+    }
+
+    /// How many lines name him since he last looked, for the @ badge.
+    func chatMentionsCount() async -> Int {
+        guard let s = session, s.access != "demo" else { return 0 }
+        guard let data = try? await sendChat(path: "/rest/v1/rpc/mentions_count", method: "POST",
+                                             body: [:], token: s.access) else { return 0 }
+        if let n = try? JSONDecoder().decode(Int.self, from: data) { return n }
+        return 0
+    }
+
+    /// The decisions recorded on the document, keyed by complaint reference.
+    var complaintDecisions: [String: ComplaintDecision] { ChatEngine.decisions(rawDoc) }
+
+    /// Records a decision and writes it into the chat as a reply to the complaint, so the
+    /// officer reads it where he filed it. Both halves are the web app's own behaviour.
+    func setComplaintState(ref: String, state: ComplaintState, note: String, replyTo: Double) async -> Bool {
+        guard !ref.isEmpty else { return false }
+        let now = Date().timeIntervalSince1970 * 1000
+        let ok = await writeDoc("شكوى \(ref): \(state.label)" + (note.isEmpty ? "" : " — \(note)")) { doc in
+            var cmp = doc["cmp"] as? [String: Any] ?? [:]
+            var row = cmp[ref] as? [String: Any] ?? [:]
+            row["st"] = state.rawValue
+            row["note"] = note
+            row["by"] = self.member?.displayName ?? ""
+            row["at"] = now
+            row["closedAt"] = state.isOpen ? 0 : now
+            cmp[ref] = row
+            doc["cmp"] = cmp
+        }
+        if ok {
+            _ = await chatSend(ChatEngine.decisionLine(state, note: note), replyTo: replyTo > 0 ? replyTo : nil)
+        }
+        return ok
+    }
 }
