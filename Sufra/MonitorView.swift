@@ -1,12 +1,21 @@
 import SwiftUI
 
-/// المراقبة: the app checks itself and says what needs attention, with a
-/// suggested fix. Nothing is applied without the manager's word.
+/// المراقبة: the app checks itself and says what needs attention. A fix is only
+/// carried out after the manager approves it, it is written to السجل, and it can
+/// be taken back.
 struct MonitorView: View {
     @EnvironmentObject var model: AppModel
 
+    @State private var plan: MonitorPlan?
+    @State private var undoAsk = false
+    @State private var running = false
+
     private var findings: [Finding] {
         MonitorEngine.findings(model.doc, today: model.today)
+    }
+
+    private var plans: [String: MonitorPlan] {
+        model.monitorPlans
     }
 
     var body: some View {
@@ -21,10 +30,39 @@ struct MonitorView: View {
                         Text("بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.")
                             .font(.system(size: 11))
                             .foregroundColor(Theme.muted)
+                        if model.canUndo {
+                            Button {
+                                undoAsk = true
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "arrow.uturn.backward")
+                                        .font(.system(size: 11))
+                                    Text("تراجع عن آخر عملية")
+                                        .font(.system(size: 12, weight: .semibold))
+                                }
+                                .foregroundColor(Theme.terra)
+                            }
+                            .disabled(running)
+                            .accessibilityIdentifier("monitor.undo")
+                            if !model.lastUndoLabel.isEmpty {
+                                Text(model.lastUndoLabel)
+                                    .font(.system(size: 10))
+                                    .foregroundColor(Theme.muted)
+                            }
+                        }
                     }
                     .padding(.vertical, 4)
                     .listRowBackground(Theme.card)
                     .accessibilityIdentifier("monitor.summary")
+                }
+
+                if let err = model.error {
+                    Section {
+                        Text(err)
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.red)
+                            .listRowBackground(Theme.card)
+                    }
                 }
 
                 if findings.isEmpty {
@@ -49,6 +87,24 @@ struct MonitorView: View {
         }
         .navigationTitle("المراقبة")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: Binding(
+            get: { plan.map { PlanBox(plan: $0) } },
+            set: { if $0 == nil { plan = nil } }
+        )) { box in
+            confirmSheet(box.plan)
+        }
+        .confirmationDialog("ترجع عن: \(model.lastUndoLabel)", isPresented: $undoAsk, titleVisibility: .visible) {
+            Button("تراجع", role: .destructive) {
+                Task {
+                    running = true
+                    await model.undoLast()
+                    running = false
+                }
+            }
+            Button("إلغاء", role: .cancel) {}
+        } message: {
+            Text("هيرجع المستند لحالته قبل آخر عملية، والرجوع نفسه بيتسجل في السجل.")
+        }
     }
 
     private func card(_ f: Finding) -> some View {
@@ -68,15 +124,111 @@ struct MonitorView: View {
             Text(f.fix)
                 .font(.system(size: 12))
                 .foregroundColor(Theme.terra.opacity(0.9))
-            HStack(spacing: 4) {
-                Text("المكان:")
+            HStack(spacing: 8) {
+                Text("المكان: \(f.place)")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
-                Text(f.place)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(Theme.muted)
+                Spacer()
+                if let p = plans[f.id] {
+                    Button {
+                        plan = p
+                    } label: {
+                        Text(p.action)
+                            .font(.system(size: 12, weight: .semibold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Theme.terra.opacity(0.12))
+                            .foregroundColor(Theme.terra)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(running)
+                    .accessibilityIdentifier("monitor.fix." + f.id)
+                }
             }
         }
         .padding(.vertical, 6)
     }
+
+    private func confirmSheet(_ p: MonitorPlan) -> some View {
+        NavigationStack {
+            ZStack {
+                Theme.bg.ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text(p.summary)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Theme.label)
+                        VStack(spacing: 0) {
+                            ForEach(Array(p.changes.enumerated()), id: \.offset) { _, row in
+                                HStack(alignment: .top) {
+                                    Text(row.0)
+                                        .font(.system(size: 13))
+                                        .foregroundColor(Theme.muted)
+                                    Spacer(minLength: 10)
+                                    Text(row.1)
+                                        .font(.system(size: 13, weight: .medium))
+                                        .foregroundColor(Theme.label)
+                                        .multilineTextAlignment(.trailing)
+                                }
+                                .padding(.vertical, 7)
+                                Divider()
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .background(Theme.card)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                        Text("مفيش حاجة هتتنفذ غير لما توافق. التنفيذ بيتسجل في السجل، وتقدر ترجع عنه.")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+
+                        Button {
+                            Task {
+                                running = true
+                                await model.applyPlan(p)
+                                running = false
+                                plan = nil
+                            }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if running { ProgressView().tint(.white) }
+                                Text("نفّذ")
+                                    .font(.system(size: 16, weight: .semibold))
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(Theme.terra)
+                            .foregroundColor(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .disabled(running)
+                        .accessibilityIdentifier("monitor.confirm")
+
+                        Button {
+                            plan = nil
+                        } label: {
+                            Text("إلغاء")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(Theme.muted)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background(Theme.card)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .accessibilityIdentifier("monitor.cancel")
+                    }
+                    .padding(16)
+                }
+            }
+            .navigationTitle(p.action)
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+/// Lets a plan drive `.sheet(item:)`.
+private struct PlanBox: Identifiable {
+    let plan: MonitorPlan
+    var id: String { plan.id }
 }
