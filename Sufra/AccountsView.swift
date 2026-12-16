@@ -1,5 +1,4 @@
 import SwiftUI
-import CoreTransferable
 import UniformTypeIdentifiers
 
 /// الحساب: every officer's account in one place — what he ate, his incidentals, his share
@@ -278,9 +277,21 @@ private struct StatementSheet: View {
         StatementEngine.meals(doc, officerID: row.officerID)
     }
 
-    private var pdf: Data {
-        StatementEngine.pdf(name: row.name, battalion: battalion,
-                            row: row, meals: meals, today: today)
+    /// The statement written to a real file on the device. Sharing a file URL is the plainest
+    /// thing ShareLink can take, and the file carries the officer's name.
+    @State private var pdfFile: URL?
+
+    private func writePDF() {
+        let data = StatementEngine.pdf(name: row.name, battalion: battalion,
+                                       row: row, meals: meals, today: today)
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("كشف-\(row.name).pdf")
+        do {
+            try data.write(to: url, options: .atomic)
+            pdfFile = url
+        } catch {
+            pdfFile = nil
+        }
     }
 
     var body: some View {
@@ -325,15 +336,22 @@ private struct StatementSheet: View {
                     Text("وجباته")
                 }
                 Section {
-                    ShareLink(item: StatementFile(data: pdf, name: row.name)) {
-                        Text("مشاركة الكشف PDF")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(Theme.terra)
+                    if let pdfFile {
+                        ShareLink(item: pdfFile) {
+                            Text("مشاركة الكشف PDF")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                        }
+                    } else {
+                        Text("مقدرتش أجهّز ملف الكشف. جرّب تفتحه تاني.")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.muted)
                     }
                 }
             }
             .navigationTitle("كشف \(row.name)")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear(perform: writePDF)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("تم") { dismiss() } }
             }
@@ -341,19 +359,4 @@ private struct StatementSheet: View {
     }
 }
 
-/// Wraps the statement PDF so ShareLink hands over a real file with a sensible name.
-/// The file is written to the temporary folder first, because a representation's file name
-/// is decided per item and only a file on disk carries it.
-private struct StatementFile: Transferable {
-    let data: Data
-    let name: String
 
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .pdf) { item in
-            let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("كشف-\(item.name).pdf")
-            try? item.data.write(to: url, options: .atomic)
-            return SentTransferredFile(url)
-        }
-    }
-}
