@@ -95,6 +95,11 @@ extension AppModel {
         buys.append(row)
         docJSON["buys"] = buys
 
+        var logLine = "تسجيل مشتريات " + item + " " + Theme.number(total)
+        if paid < total { logLine += " (آجل \(Theme.number(total - paid)) لـ \(who))" }
+        if !draft.custody.isEmpty && draft.mode != "d" { logLine += " من عهدة " + draft.custody }
+        appendLog(&docJSON, logLine)
+
         await push(docJSON, expectedVersion: version)
         return error == nil
     }
@@ -112,6 +117,7 @@ extension AppModel {
         var buys = docJSON["buys"] as? [[String: Any]] ?? []
         buys.removeAll { ($0["id"] as? String) == buy.id }
         docJSON["buys"] = buys
+        appendLog(&docJSON, "حذف مشتريات " + buy.item + " " + Theme.number(buy.total))
         await push(docJSON, expectedVersion: version)
         if error == nil {
             for id in buy.ph { PhotoStore.delete(id) }
@@ -137,4 +143,19 @@ extension AppModel {
     var priceHistory: [PriceRow] { PurchasesEngine.priceHistory(doc) }
     var suppliers: [String] { PurchasesEngine.suppliers(doc) }
     var custodyNames: [String] { PurchasesEngine.custodyNames(doc) }
+}
+
+/// Appends one line to the change log the same way the web app's logIt does,
+/// and keeps the log at 600 lines.
+extension AppModel {
+    func appendLog(_ docJSON: inout [String: Any], _ text: String) {
+        var log = docJSON["log"] as? [[String: Any]] ?? []
+        log.append([
+            "t": Date().timeIntervalSince1970 * 1000,
+            "u": member?.displayName ?? "",
+            "a": text
+        ])
+        if log.count > 600 { log.removeFirst(log.count - 600) }
+        docJSON["log"] = log
+    }
 }

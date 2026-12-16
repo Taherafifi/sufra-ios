@@ -37,6 +37,21 @@ struct Member: Decodable {
 
 // MARK: - The battalion document (battalion_data.data)
 
+/// One line in the change log: who did what, and when.
+struct LogItem: Decodable {
+    let t: Double
+    let u: String
+    let a: String
+
+    private enum K: String, CodingKey { case t, u, a }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        t = (try? c.decodeIfPresent(Double.self, forKey: .t)) ?? 0
+        u = (try? c.decodeIfPresent(String.self, forKey: .u)) ?? ""
+        a = (try? c.decodeIfPresent(String.self, forKey: .a)) ?? ""
+    }
+}
+
 struct BattalionData: Decodable {
     var opening: [OpeningItem] = []
     var buys: [Buy] = []
@@ -69,12 +84,13 @@ struct BattalionData: Decodable {
     var miscStock: [String: MiscStock] = [:]
     var miscRemaining: [String: Double] = [:]
     var issues: [Issue] = []
+    var log: [LogItem] = []
 
     private enum K: String, CodingKey {
         case ost, buys, used, waste, adj, meals
         case per, perStart, cash0, fee, gas, misc
         case pays, sp, mv, cl, officers, deps, offGone, short, days
-        case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss
+        case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, log
     }
 
     init() {}
@@ -110,6 +126,7 @@ struct BattalionData: Decodable {
         miscStock = (try? c.decodeIfPresent([String: MiscStock].self, forKey: .mst)) ?? [:]
         miscRemaining = (try? c.decodeIfPresent([String: Double].self, forKey: .mrem)) ?? [:]
         issues = (try? c.decodeIfPresent([Issue].self, forKey: .iss)) ?? []
+        log = (try? c.decodeIfPresent([LogItem].self, forKey: .log)) ?? []
     }
 }
 

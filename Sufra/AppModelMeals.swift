@@ -71,6 +71,13 @@ extension AppModel {
         meals.append(row)
         docJSON["meals"] = meals
 
+        var logLine = "تسجيل وجبة " + (name.isEmpty ? "وجبة" : name) + " "
+            + (draft.date.isEmpty ? today : draft.date)
+            + " (\(Theme.number(total)) جنيه، \(eaters.count) ضابط"
+        if guests > 0 { logLine += " + \(Int(guests)) ضيف" }
+        logLine += ")"
+        appendLog(&docJSON, logLine)
+
         await push(docJSON, expectedVersion: version)
         return error == nil
     }
@@ -88,6 +95,7 @@ extension AppModel {
         var meals = docJSON["meals"] as? [[String: Any]] ?? []
         meals.removeAll { ($0["id"] as? String) == meal.id }
         docJSON["meals"] = meals
+        appendLog(&docJSON, "حذف وجبة " + meal.name + " " + meal.date)
         await push(docJSON, expectedVersion: version)
     }
 }

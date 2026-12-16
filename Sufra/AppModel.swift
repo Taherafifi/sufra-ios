@@ -352,6 +352,11 @@ final class AppModel: ObservableObject {
         docJSON["days"] = days
         docJSON["cl"] = custodies
         if let c = count { docJSON["count"] = rd(c) }
+        if let dg, !rows.isEmpty {
+            let what = dg < 0 ? "عجز" : "زيادة"
+            let spread = rows.map { $0.who + " " + Theme.number($0.a) }.joined(separator: " · ")
+            appendLog(&docJSON, what + " عدّ الخزنة " + Theme.number(abs(dg)) + " جنيه — اتوزّع: " + spread)
+        }
 
         await push(docJSON, expectedVersion: version)
     }

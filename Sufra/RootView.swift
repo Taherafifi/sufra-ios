@@ -24,6 +24,8 @@ struct RootView: View {
                         .tabItem { Label("الوجبات", systemImage: "fork.knife") }
                     NavigationStack { MonitorView() }
                         .tabItem { Label("المراقبة", systemImage: "checkmark.shield") }
+                    NavigationStack { LogView() }
+                        .tabItem { Label("السجل", systemImage: "clock.arrow.circlepath") }
                 }
             } else {
                 SignInView()
