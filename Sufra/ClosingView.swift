@@ -1,46 +1,32 @@
 import SwiftUI
 
-/// التقفيل: every pound that entered the Mays went to one of three places — still here, in
-/// someone's hands, or spent and gone — and the other side of the book has to equal it.
-/// A counted drawer that disagrees is written down as a shortage entry, not explained away.
+/// التقفيل: the balance sheet, in one place. One side is where the money went — still in the
+/// drawer, on the shelf, in a cylinder, in someone's hands, owed by a soldier, owed by an
+/// officer. The other side is where it came from: the deposits into the Mays, what last month
+/// carried in, and what the suppliers are still owed. The two sides are the same list the rest
+/// of the app is checked against, BalanceEngine.sides, so this screen cannot disagree with the
+/// figures it is judged by.
+///
+/// It used to add a bucket of its own, «اتصرف وضاع», holding the officers' food as money spent
+/// and gone. That food is already inside what each officer owes, so it was counted twice, and
+/// the suppliers' debt sat on the wrong side of the sheet as well. On his own document the
+/// three buckets showed a gap of 611.87 on a book that balances to zero.
 struct ClosingView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var counted = ""
 
     private var stockValue: Double { StockEngine.compute(model.doc).totalValue }
-    private var recon: Recon { BalanceEngine.recon(model.doc, stockValue: stockValue) }
-    private var sides: BalanceSides { BalanceEngine.sides(model.doc, stockValue: stockValue, counted: countValue) }
-    private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
+    private var sides: BalanceSides {
+        BalanceEngine.sides(model.doc, stockValue: stockValue, counted: countValue)
+    }
+    /// What the drawer should hold by the book, before any count replaces it.
+    private var expectedCash: Double { FinanceEngine.cash(model.doc) }
 
     private var countValue: Double? {
         let text = counted.trimmingCharacters(in: .whitespaces)
         return text.isEmpty ? nil : parseNumber(text)
     }
-
-    private var here: [(String, Double)] {
-        [("كاش في الخزنة", sides.assets.first?.value ?? 0),
-         ("عهد بره الخزنة", recon.custodyHeld),
-         ("بضاعة في المخزن", stockValue),
-         ("غاز في الأنبوبة", recon.gasRemaining)]
-    }
-    private var onSomeone: [(String, Double)] {
-        [("على الضباط", accounts.rows.reduce(0.0) { $0 + max(0, $1.balance) }),
-         ("على العساكر", recon.shortagesOwed),
-         ("على الموردين", recon.supplierDebt)]
-    }
-    private var spent: [(String, Double)] {
-        [("أكل وضيوف", accounts.rows.reduce(0.0) { $0 + $1.own }),
-         ("هالك وتالف", recon.wasteLoss),
-         ("ضيوف على الميس", recon.freeGuests)]
-    }
-    private var counterpart: [(String, Double)] {
-        [("أساسي الميس (أمانة)", recon.depositsInDrawer),
-         ("اللي للضباط", accounts.rows.reduce(0.0) { $0 + max(0, -$1.balance) }),
-         ("حق الميس", recon.systemDiff)]
-    }
-
-    private func total(_ pairs: [(String, Double)]) -> Double { pairs.reduce(0.0) { $0 + $1.1 } }
 
     var body: some View {
         ScreenList("closing.root") {
@@ -49,8 +35,8 @@ struct ClosingView: View {
                     FieldRow(label: "الفلوس الفعلية في الخزنة (بعد العدّ)", text: $counted,
                              keyboard: .decimalPad, latin: true)
                     if let countValue {
-                        MoneyLine(label: "المتوقع", value: sides.assets.first?.value ?? 0)
-                        let diff = countValue - (sides.assets.first?.value ?? 0)
+                        MoneyLine(label: "المتوقع من الدفتر", value: expectedCash)
+                        let diff = countValue - expectedCash
                         MoneyLine(label: diff >= 0 ? "زيادة" : "عجز", value: abs(diff),
                                   tint: diff >= 0 ? Theme.green : Theme.red, bold: true)
                     }
@@ -58,24 +44,30 @@ struct ClosingView: View {
                 .listRowBackground(Theme.card)
             }
 
-            bucket("١ لسه موجود", here)
-            bucket("٢ على حد", onSomeone)
-            bucket("٣ اتصرف وضاع", spent)
-
             Section {
-                ForEach(counterpart, id: \.0) { pair in
-                    MoneyLine(label: pair.0, value: pair.1)
+                ForEach(sides.assets, id: \.label) { line in
+                    MoneyLine(label: line.label, value: line.value)
                         .listRowBackground(Theme.card)
                 }
-                MoneyLine(label: "الطرف التاني", value: total(counterpart), bold: true)
-                    .listRowBackground(Theme.card)
-                let gap = total(here) + total(onSomeone) + total(spent) - total(counterpart)
-                MoneyLine(label: abs(gap) < 0.5 ? "الطرفين متساويين" : "فرق",
-                          value: abs(gap),
-                          tint: abs(gap) < 0.5 ? Theme.green : Theme.red, bold: true)
+                MoneyLine(label: "إجمالي اللي موجود واللي على الناس", value: sides.assetsTotal, bold: true)
                     .listRowBackground(Theme.card)
             } header: {
-                Text("الطرف التاني")
+                Text("فين الفلوس")
+            }
+
+            Section {
+                ForEach(sides.sources, id: \.label) { line in
+                    MoneyLine(label: line.label, value: line.value)
+                        .listRowBackground(Theme.card)
+                }
+                MoneyLine(label: "إجمالي المصادر", value: sides.sourcesTotal, bold: true)
+                    .listRowBackground(Theme.card)
+                MoneyLine(label: abs(sides.gap) < 0.5 ? "الطرفين متساويين" : "فرق",
+                          value: abs(sides.gap),
+                          tint: abs(sides.gap) < 0.5 ? Theme.green : Theme.red, bold: true)
+                    .listRowBackground(Theme.card)
+            } header: {
+                Text("من فين جت")
             }
 
             Section {
@@ -103,26 +95,15 @@ struct ClosingView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func bucket(_ title: String, _ pairs: [(String, Double)]) -> some View {
-        Section {
-            ForEach(pairs, id: \.0) { pair in
-                MoneyLine(label: pair.0, value: pair.1)
-                    .listRowBackground(Theme.card)
-            }
-            MoneyLine(label: "المجموع", value: total(pairs), bold: true)
-                .listRowBackground(Theme.card)
-        } header: {
-            Text(title)
-        }
-    }
-
+    /// The count against the book, written down as a custody line: a shortfall is owed by the
+    /// Mays, an overage comes back to it. The figure compared is the ledger's own drawer, never
+    /// the counted one, or the difference would always be zero.
     private func recordShortage() async {
         guard let countValue else { return }
-        let expected = sides.assets.first?.value ?? 0
-        let diff = countValue - expected
+        let diff = countValue - expectedCash
         guard abs(diff) > 0.005 else { return }
         let today = model.today
-        _ = await model.writeDoc("عجز جرد \(Theme.number(abs(diff))) جنيه — العدّ \(Theme.number(countValue)) والمتوقع \(Theme.number(expected))") { doc in
+        _ = await model.writeDoc("عجز جرد \(Theme.number(abs(diff))) جنيه — العدّ \(Theme.number(countValue)) والمتوقع \(Theme.number(expectedCash))") { doc in
             var cl = doc["cl"] as? [[String: Any]] ?? []
             if diff < 0 {
                 cl.append(["k": "adv", "who": "الميس", "a": ((-diff) * 100).rounded() / 100,
