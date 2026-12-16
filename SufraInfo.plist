@@ -22,6 +22,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>بتصوّر فاتورة المشتريات وتحفظها مع الحركة.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>بتحفظ صورة الفاتورة في صورك قبل ما تتمسح من السيرفر.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>بتختار صورة الفاتورة من صورك وتحفظها مع حركة المشتريات.</string>
 	<key>LSRequiresIPhoneOS</key>

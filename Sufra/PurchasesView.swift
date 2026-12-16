@@ -18,23 +18,48 @@ enum PhotoStore {
         dir.appendingPathComponent(id).appendingPathExtension("jpg")
     }
 
-    static func save(_ data: Data) -> String? {
-        ensure()
-        guard let image = UIImage(data: data),
-              let small = shrink(image, max: 1600),
-              let jpg = small.jpegData(compressionQuality: 0.8)
-        else { return nil }
-        let id = "ph" + String(UUID().uuidString.prefix(8))
-        do {
-            try jpg.write(to: path(id), options: .atomic)
-            return id
-        } catch {
-            return nil
+    /// Squeezes a receipt photo down to roughly 150 KB while keeping the text
+    /// readable: shrink to 1440 px, then lower the quality until it fits, and
+    /// only then shrink further.
+    static func compress(_ data: Data) -> Data? {
+        guard let image = UIImage(data: data) else { return nil }
+        var quality: CGFloat = 0.72
+        var out = encode(image, maxSide: 1440, quality: quality)
+        while let d = out, d.count > ReceiptStorage.targetBytes, quality > 0.45 {
+            quality -= 0.12
+            out = encode(image, maxSide: 1440, quality: quality)
         }
+        if let d = out, d.count > ReceiptStorage.targetBytes {
+            out = encode(image, maxSide: 1200, quality: 0.6)
+        }
+        return out
+    }
+
+    private static func encode(_ image: UIImage, maxSide: CGFloat, quality: CGFloat) -> Data? {
+        guard let small = shrink(image, max: maxSide) else { return nil }
+        return small.jpegData(compressionQuality: quality)
+    }
+
+    /// Keeps a local copy so the receipt still shows with no connection.
+    static func cache(_ jpeg: Data, id: String) {
+        ensure()
+        try? jpeg.write(to: path(id), options: .atomic)
+    }
+
+    static func save(_ data: Data) -> String? {
+        guard let jpg = compress(data) else { return nil }
+        let id = "ph" + String(UUID().uuidString.prefix(8))
+        cache(jpg, id: id)
+        return PhotoStore.image(id) == nil ? nil : id
     }
 
     static func image(_ id: String) -> UIImage? {
         UIImage(contentsOfFile: path(id).path)
+    }
+
+    /// Puts the receipt in the phone's photo library, so it survives the 30-day cleanup.
+    static func saveToPhotos(_ image: UIImage) {
+        UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
     }
 
     static func delete(_ id: String) {
@@ -68,6 +93,7 @@ struct PurchasesView: View {
             Theme.bg.ignoresSafeArea()
             List {
                 summarySection
+                expiringSection
                 if let err = model.error {
                     Section {
                         Text(err)
@@ -93,7 +119,12 @@ struct PurchasesView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
-            .refreshable { await model.loadInventory() }
+            .refreshable {
+                await model.loadInventory()
+                await model.refreshExpiringReceipts()
+                await model.pruneReceipts()
+            }
+            .task { await model.refreshExpiringReceipts() }
             .accessibilityIdentifier("buy.root")
         }
         .navigationTitle("المشتريات")
@@ -162,6 +193,56 @@ struct PurchasesView: View {
             .padding(.vertical, 6)
             .listRowBackground(Theme.card)
         }
+    }
+
+    /// Names the photos that go within a day and the purchase each belongs to,
+    /// with a way to keep a copy on the phone first.
+    @ViewBuilder
+    private var expiringSection: some View {
+        if !model.expiringReceipts.isEmpty {
+            Section {
+                ForEach(model.expiringReceipts, id: \.id) { photo in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("صورة فاتورة \(buyName(photo.id)) هتتمسح خلال ٢٤ ساعة")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.red)
+                        Text("عدّت ٣٠ يوم على رفعها. نزّلها على تليفونك لو محتاجها.")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                        Button {
+                            Task {
+                                if let data = await model.downloadReceipt(photo.id),
+                                   let image = UIImage(data: data) {
+                                    PhotoStore.saveToPhotos(image)
+                                    model.error = "الصورة اتحفظت في صورك."
+                                } else {
+                                    model.error = "مقدرتش أنزّل الصورة."
+                                }
+                            }
+                        } label: {
+                            Label("نزّلها على التليفون", systemImage: "arrow.down.circle")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("buy.download." + photo.id)
+                    }
+                    .padding(.vertical, 4)
+                    .listRowBackground(Theme.card)
+                }
+            } header: {
+                Text("صور على وشك المسح")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.muted)
+            }
+        }
+    }
+
+    private func buyName(_ photoID: String) -> String {
+        for b in model.doc.buys where b.ph.contains(photoID) {
+            return b.item + " · " + b.d
+        }
+        return "فاتورة"
     }
 
     private func daySection(_ day: BuyDay) -> some View {
@@ -243,6 +324,7 @@ struct BuyFormView: View {
     @State private var draft = BuyDraft()
     @State private var picked: [PhotosPickerItem] = []
     @State private var saving = false
+    @State private var uploading = false
 
     private struct Choice: Identifiable {
         let id: String
@@ -389,11 +471,18 @@ struct BuyFormView: View {
 
     private func loadPhotos(_ items: [PhotosPickerItem]) async {
         guard !items.isEmpty else { return }
+        uploading = true
+        defer { uploading = false }
         for item in items {
             guard draft.photos.count < 3 else { break }
-            if let data = try? await item.loadTransferable(type: Data.self),
-               let id = PhotoStore.save(data) {
+            guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
+            // the photo goes to the battalion's folder so the deputies see it too
+            if let id = await model.uploadReceipt(data) {
                 draft.photos.append(id)
+            } else if let id = PhotoStore.save(data) {
+                // no connection: keep it on the phone and say so
+                draft.photos.append(id)
+                model.error = "الصورة اتحفظت على الموبايل بس — مفيش نت يرفعها للكتيبة."
             }
         }
         picked = []
@@ -438,6 +527,16 @@ struct ReceiptGallery: View {
             .navigationTitle(buy.item)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        for id in buy.ph {
+                            if let img = PhotoStore.image(id) { PhotoStore.saveToPhotos(img) }
+                        }
+                    } label: {
+                        Image(systemName: "square.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("buy.savePhotos")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("تم") { dismiss() }
                 }

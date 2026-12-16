@@ -30,6 +30,7 @@ final class AppModel: ObservableObject {
     @Published var today = ""
     @Published var battalionID = ""
     @Published var closing = false
+    @Published var expiringReceipts: [StoredReceipt] = []
     /// the document exactly as it came from the server, so a write keeps every
     /// field even the ones this app does not read yet
     var rawDoc: [String: Any] = [:]
