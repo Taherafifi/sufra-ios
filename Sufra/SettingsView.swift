@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var misc = ""
     @State private var cash0 = ""
     @State private var backupDays = ""
+    @State private var gasDate = ""
+    @State private var miscDate = ""
 
     private var gasSource: GasSource.Resolved { GasSource.resolve(model.doc) }
 
@@ -40,7 +42,14 @@ struct SettingsView: View {
                         .foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
                 }
+                FieldRow(label: "تاريخ الغاز في دفتر الخزنة", text: $gasDate, latin: true, placeholder: model.today)
+                    .listRowBackground(Theme.card)
                 FieldRow(label: "نثريات إضافية يدوي", text: $misc, keyboard: .decimalPad, latin: true)
+                    .listRowBackground(Theme.card)
+                FieldRow(label: "تاريخ النثريات في دفتر الخزنة", text: $miscDate, latin: true, placeholder: model.today)
+                    .listRowBackground(Theme.card)
+                Text("لو سيبت تاريخ الغاز أو النثريات فاضي، دفتر الخزنة بيحسب الحركة على أول يوم في الفترة.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
             } header: {
                 Text("الغاز والنثريات")
@@ -69,6 +78,10 @@ struct SettingsView: View {
                 .listRowBackground(Theme.card)
                 NavigationLink { LogView() } label: {
                     Text("افتح سجل التعديلات").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
+                }
+                .listRowBackground(Theme.card)
+                NavigationLink { GuideView() } label: {
+                    Text("دليل الاستخدام").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
                 }
                 .listRowBackground(Theme.card)
             } header: {
@@ -102,6 +115,8 @@ struct SettingsView: View {
         misc = Theme.number(model.doc.misc)
         cash0 = Theme.number(model.doc.cash0)
         backupDays = Theme.number((model.rawDoc["backupDays"] as? Double) ?? 7)
+        gasDate = (model.rawDoc["gasD"] as? String) ?? ""
+        miscDate = (model.rawDoc["miscD"] as? String) ?? ""
     }
 
     private func save() async {
@@ -117,6 +132,9 @@ struct SettingsView: View {
             doc["misc"] = (miscValue * 100).rounded() / 100
             doc["cash0"] = (cashValue * 100).rounded() / 100
             doc["backupDays"] = parseNumber(backupDays)
+            // where the gas and incidental lines sit in the drawer's book
+            doc["gasD"] = gasDate
+            doc["miscD"] = miscDate
         }
     }
 }

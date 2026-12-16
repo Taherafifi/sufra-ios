@@ -212,10 +212,10 @@ enum FinanceEngine {
 
         let gas = GasSource.resolve(doc)
         if gas.amount != 0 {
-            rows.append(LedgerRow(d: perFrom, t: "غاز (يدوي)", i: 0, o: gas.amount, k: 3, at: nil, sg: ""))
+            rows.append(LedgerRow(d: doc.gasD.isEmpty ? perFrom : doc.gasD, t: "غاز (يدوي)", i: 0, o: gas.amount, k: 3, at: nil, sg: ""))
         }
         if doc.misc != 0 {
-            rows.append(LedgerRow(d: perFrom, t: "نثريات يدوية", i: 0, o: doc.misc, k: 3, at: nil, sg: ""))
+            rows.append(LedgerRow(d: doc.miscD.isEmpty ? perFrom : doc.miscD, t: "نثريات يدوية", i: 0, o: doc.misc, k: 3, at: nil, sg: ""))
         }
 
         let first = rows.removeFirst()
