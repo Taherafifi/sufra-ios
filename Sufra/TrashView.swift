@@ -21,8 +21,19 @@ struct TrashView: View {
         }
     }
 
+    /// The bin's own rule, the web app's: a deleted line lives thirty days and no more, and the
+    /// bin keeps the newest two hundred. The web drops the old ones as it writes; the app reads
+    /// the same bin, so it applies the same window on the way out rather than showing a line
+    /// that says «باقي ٠ يوم» and can never come back.
+    static func kept(_ at: Double, now: Double = Date().timeIntervalSince1970 * 1000) -> Bool {
+        guard at > 0 else { return false }
+        return now - at < 30 * 24 * 3600 * 1000
+    }
+
     private var items: [Item] {
-        model.rows("trash").enumerated().compactMap { index, row in
+        let live = model.rows("trash").filter { TrashView.kept(($0["at"] as? Double) ?? 0) }
+        let newestFirst = Array(live.suffix(200).reversed())
+        return newestFirst.enumerated().compactMap { index, row in
             guard let payload = row["row"] as? [String: Any] else { return nil }
             let kind = (row["kind"] as? String) ?? ""
             let label = (payload["name"] as? String)

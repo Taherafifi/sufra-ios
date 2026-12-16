@@ -55,6 +55,7 @@ struct ReferencesView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var filter = "all"
+    @State private var grouped = false
 
     private var all: [Finding] {
         (AuditEngine.findings(model.doc, today: model.today)
@@ -83,6 +84,31 @@ struct ReferencesView: View {
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Theme.card)
+
+                Toggle("جمّعها بالقسم", isOn: $grouped)
+                    .font(.system(size: 13))
+                    .listRowBackground(Theme.card)
+
+                // the summary line the web app puts above the list
+                Text("\(all.filter { $0.severity == "bad" }.count) خطأ · \(all.filter { $0.severity != "bad" }.count) ملاحظة")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(all.contains { $0.severity == "bad" } ? Theme.red : Theme.green)
+                    .listRowBackground(Theme.card)
+            }
+
+            if grouped {
+                ForEach(Array(byPlace.enumerated()), id: \.offset) { _, group in
+                    Section {
+                        ForEach(group.findings, id: \.id) { finding in
+                            findingRow(finding)
+                                .listRowBackground(Theme.card)
+                        }
+                    } header: {
+                        Text(group.place + " (\(group.findings.count))")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.muted)
+                    }
+                }
             }
 
             Section {
@@ -90,22 +116,10 @@ struct ReferencesView: View {
                     Text("كل حاجة متطابقة. مفيش ملاحظات على البيانات.")
                         .font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
-                } else {
+                } else if !grouped {
                     ForEach(shown, id: \.id) { finding in
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack {
-                                Text(finding.severity == "bad" ? "خطأ" : "ملاحظة")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundColor(finding.severity == "bad" ? Theme.red : Theme.gold)
-                                Spacer()
-                                Text(finding.place).font(.system(size: 10)).foregroundColor(Theme.muted)
-                            }
-                            Text(finding.title).font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(Theme.label)
-                            Text(finding.why).font(.system(size: 11)).foregroundColor(Theme.muted)
-                            Text(finding.fix).font(.system(size: 11)).foregroundColor(Theme.terra)
-                        }
-                        .listRowBackground(Theme.card)
+                        findingRow(finding)
+                            .listRowBackground(Theme.card)
                     }
                 }
             } header: {
@@ -114,5 +128,42 @@ struct ReferencesView: View {
         }
         .navigationTitle("المراجع")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The findings grouped by the place that fixes them, worst group first — the web app's
+    /// «بالقسم». Its other two groupings, by day and by person, need a date and a name on every
+    /// finding, which the app's findings do not carry yet, so they are not offered rather than
+    /// shown empty.
+    private var byPlace: [(place: String, findings: [Finding])] {
+        var order: [String] = []
+        var groups: [String: [Finding]] = [:]
+        for finding in shown {
+            let place = finding.place.isEmpty ? "عام" : finding.place
+            if groups[place] == nil { order.append(place) }
+            groups[place, default: []].append(finding)
+        }
+        return order.map { ($0, groups[$0] ?? []) }
+            .sorted { a, b in
+                let ab = a.findings.filter { $0.severity == "bad" }.count
+                let bb = b.findings.filter { $0.severity == "bad" }.count
+                if ab != bb { return ab > bb }
+                return a.findings.count > b.findings.count
+            }
+    }
+
+    private func findingRow(_ finding: Finding) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(finding.severity == "bad" ? "خطأ" : "ملاحظة")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(finding.severity == "bad" ? Theme.red : Theme.gold)
+                Spacer()
+                Text(finding.place).font(.system(size: 10)).foregroundColor(Theme.muted)
+            }
+            Text(finding.title).font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Theme.label)
+            Text(finding.why).font(.system(size: 11)).foregroundColor(Theme.muted)
+            Text(finding.fix).font(.system(size: 11)).foregroundColor(Theme.terra)
+        }
     }
 }
