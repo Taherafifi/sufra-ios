@@ -87,6 +87,8 @@ struct BattalionData: Decodable {
     var miscRemaining: [String: Double] = [:]
     var issues: [Issue] = []
     var leaves: [Leave] = []
+    /// «الحضور المتوقع» records, keyed «date|meal»: written only when the list was changed
+    var attendance: [String: Attendance] = [:]
     var handovers: [Handover] = []
     var log: [LogItem] = []
     /// where the manual gas and incidental lines sit in the drawer's book
@@ -98,7 +100,7 @@ struct BattalionData: Decodable {
         case per, perStart, cash0, ob, fee, gas, misc
         case pays, sp, cl, officers, deps, offGone, short, days
         case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, hand, log
-        case gasD, miscD
+        case gasD, miscD, att
     }
 
     init() {}
@@ -139,6 +141,22 @@ struct BattalionData: Decodable {
         log = (try? c.decodeIfPresent([LogItem].self, forKey: .log)) ?? []
         gasD = (try? c.decodeIfPresent(String.self, forKey: .gasD)) ?? ""
         miscD = (try? c.decodeIfPresent(String.self, forKey: .miscD)) ?? ""
+        attendance = (try? c.decodeIfPresent([String: Attendance].self, forKey: .att)) ?? [:]
+    }
+}
+
+/// «الحضور المتوقع» as the web keeps it: one record per date and meal, the men expected and
+/// the guests. A record exists only when somebody changed the list by hand; otherwise the
+/// expectation is worked out from the leave records and each officer's meal pattern.
+struct Attendance: Decodable {
+    let eaters: [String]
+    let guests: Double
+
+    private enum K: String, CodingKey { case e, g }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        eaters = (try? c.decodeIfPresent([String].self, forKey: .e)) ?? []
+        guests = (try? c.decodeIfPresent(Double.self, forKey: .g)) ?? 0
     }
 }
 
@@ -438,8 +456,10 @@ struct Officer: Decodable {
     let req: Double?
     /// his phone number, used for his statement and complaints
     let ph: String
+    /// which meals he eats by default: a meal set to false is one he does not sit for
+    let pat: [String: Bool]
 
-    private enum K: String, CodingKey { case id, name, dep, req, ph }
+    private enum K: String, CodingKey { case id, name, dep, req, ph, pat }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
@@ -447,6 +467,7 @@ struct Officer: Decodable {
         dep = try? c.decodeIfPresent(Double.self, forKey: .dep)
         req = try? c.decodeIfPresent(Double.self, forKey: .req)
         ph = (try? c.decodeIfPresent(String.self, forKey: .ph)) ?? ""
+        pat = (try? c.decodeIfPresent([String: Bool].self, forKey: .pat)) ?? [:]
     }
 }
 

@@ -7,11 +7,17 @@ struct HomeView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var mealType = "l"
+
     @State private var showMealForm = false
     @State private var showBuyForm = false
     @State private var undoAsk = false
     @State private var showChat = false
     @State private var unread = 0
+
+    /// Who is on leave today, and who is expected at the meal on screen.
+    private var awayOfficers: [Officer] { AttendanceEngine.away(model.doc, model.today) }
+    private var expectedIDs: [String] { AttendanceEngine.expected(model.doc, model.today, mealType) }
+    private var expectedGuests: Double { AttendanceEngine.guests(model.doc, model.today, mealType) }
 
     private var snap: HomeSnapshot {
         HomeEngine.snapshot(model.doc, today: model.today, raw: model.rawDoc)
@@ -178,7 +184,8 @@ struct HomeView: View {
             HStack {
                 Text("الموجودين").font(.system(size: 13)).foregroundColor(Theme.label)
                 Spacer()
-                Text("\(s.officerCount) من \(s.officerCount)")
+                Text("\(s.officerCount - awayOfficers.count) من \(s.officerCount)"
+                     + (awayOfficers.isEmpty ? "" : " · \(awayOfficers.count) في إجازة"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(Theme.label)
                     .environment(\.layoutDirection, .leftToRight)
@@ -189,7 +196,18 @@ struct HomeView: View {
                 Text("الحضور المتوقع")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.muted)
-                Text("مش متنقل للنسخة النيتف لسه — محتاج بيانات الإجازات")
+                HStack {
+                    Text("\(MealEngine.typeLabel(mealType)) · \(HomeEngine.dayLabel(model.today))")
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.label)
+                        .environment(\.layoutDirection, .leftToRight)
+                    Spacer()
+                    Text("\(expectedIDs.count) من \(s.officerCount)")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                Text(expectedGuests > 0 ? "+\(Theme.number(expectedGuests)) ضيف متوقع" : "مفيش ضيوف")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
             }

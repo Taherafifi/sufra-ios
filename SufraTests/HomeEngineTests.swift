@@ -7,6 +7,63 @@ final class HomeEngineTests: XCTestCase {
 
     private let today = "2026-12-15"
 
+    // MARK: - الحضور المتوقع
+
+    /// Leave takes a man out of the expected list for the days it covers, and only those days.
+    func testLeaveRemovesAnOfficerFromTheExpectedList() throws {
+        let d = try doc("""
+        {"per":3,
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"},{"id":"o3","name":"كريم"}],
+         "leaves":[{"o":"o3","from":"2026-12-14","to":"2026-12-16"}]}
+        """)
+        XCTAssertEqual(AttendanceEngine.away(d, "2026-12-15").map { $0.id }, ["o3"])
+        XCTAssertEqual(AttendanceEngine.expected(d, "2026-12-15", "l"), ["o1", "o2"])
+        XCTAssertTrue(AttendanceEngine.away(d, "2026-12-13").isEmpty, "the leave has not started")
+        XCTAssertTrue(AttendanceEngine.away(d, "2026-12-17").isEmpty, "the leave has ended")
+        XCTAssertEqual(AttendanceEngine.expected(d, "2026-12-17", "l"), ["o1", "o2", "o3"])
+        // «الموجودين» on the home card: the battalion less the men on leave, out of the battalion
+        XCTAssertEqual(d.officers.count - AttendanceEngine.away(d, "2026-12-15").count, 2)
+    }
+
+    /// A meal the officer's pattern turns off is not his meal; a meal the pattern does not
+    /// mention is. Only `false` excludes.
+    func testMealPatternExcludesOnlyTheMealItTurnsOff() throws {
+        let d = try doc("""
+        {"per":3,
+         "officers":[{"id":"o1","name":"محمود"},
+                     {"id":"o2","name":"سيد","pat":{"l":false}},
+                     {"id":"o3","name":"كريم","pat":{"l":true}}]}
+        """)
+        XCTAssertEqual(AttendanceEngine.expected(d, "2026-12-15", "l"), ["o1", "o3"])
+        XCTAssertEqual(AttendanceEngine.expected(d, "2026-12-15", "d"), ["o1", "o2", "o3"])
+        XCTAssertEqual(AttendanceEngine.expected(d, "2026-12-15", "b"), ["o1", "o2", "o3"])
+    }
+
+    /// A list written for that date and meal wins over the leave and the pattern, and carries
+    /// the guest count; a meal with no written list still comes from the rule.
+    func testAWrittenAttendanceListWinsOverTheRule() throws {
+        let d = try doc("""
+        {"per":3,
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"}],
+         "leaves":[{"o":"o2","from":"2026-12-15","to":"2026-12-15"}],
+         "att":{"2026-12-15|l":{"e":["o1","o2"],"g":2}}}
+        """)
+        XCTAssertEqual(AttendanceEngine.expected(d, "2026-12-15", "l"), ["o1", "o2"])
+        XCTAssertEqual(AttendanceEngine.guests(d, "2026-12-15", "l"), 2, accuracy: 0.001)
+        XCTAssertEqual(AttendanceEngine.expected(d, "2026-12-15", "d"), ["o1"], "no list written for dinner")
+        XCTAssertEqual(AttendanceEngine.guests(d, "2026-12-15", "d"), 0, accuracy: 0.001)
+    }
+
+    /// A document with no attendance and no leave expects the whole battalion, and no guests.
+    func testAnEmptyDocumentExpectsEveryOfficer() throws {
+        let d = try doc("""
+        {"per":3,"officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"}]}
+        """)
+        XCTAssertEqual(AttendanceEngine.expected(d, "2026-12-15", "l"), ["o1", "o2"])
+        XCTAssertEqual(AttendanceEngine.guests(d, "2026-12-15", "l"), 0, accuracy: 0.001)
+        XCTAssertEqual(AttendanceEngine.key("2026-12-15", "l"), "2026-12-15|l")
+    }
+
     private func doc(_ json: String) throws -> BattalionData {
         try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
     }

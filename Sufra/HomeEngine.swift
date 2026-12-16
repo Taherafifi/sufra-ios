@@ -93,22 +93,26 @@ enum HomeEngine {
 
     /// «النهارده · الأحد ١٥ ديسمبر»
     static func dayHeading(_ today: String, calendar: Calendar = .current) -> String {
+        "النهارده · " + dayLabel(today, calendar: calendar)
+    }
+
+    /// «الأحد ١٥ ديسمبر», the day on its own, as the web's fmtDay writes it.
+    static func dayLabel(_ today: String, calendar: Calendar = .current) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ar_EG")
         f.calendar = calendar
         f.dateFormat = "yyyy-MM-dd"
-        guard let date = f.date(from: today) else { return "النهارده" }
+        guard let date = f.date(from: today) else { return today }
         let show = DateFormatter()
         show.locale = Locale(identifier: "ar_EG")
         show.calendar = calendar
         show.dateFormat = "EEEE d MMMM"
-        return "النهارده · " + show.string(from: date)
+        return show.string(from: date)
     }
 
     /// Everything the web app's الرئيسية has that this app cannot fill in yet.
     /// Listed on the screen instead of showing a made-up number.
     static let notPorted = [
-        "الإجازات والحضور المتوقع",
         "النسخة الاحتياطية",
         "سلة المحذوفات",
         "المراجع",
@@ -116,4 +120,42 @@ enum HomeEngine {
         "دفتر الخزنة",
         "قفل الشهر"
     ]
+}
+
+/// «الحضور المتوقع»: who is expected at a meal on a day, and how many guests.
+///
+/// Two rules, in this order, the same order the web uses:
+/// 1. a list written for that date and meal by hand wins over everything;
+/// 2. otherwise it is every officer who is not on leave that day and whose meal pattern
+///    does not exclude this meal (`pat[meal] == false` excludes it; a missing entry does not).
+enum AttendanceEngine {
+
+    /// The key a saved list is filed under: the date and the meal, joined with a bar.
+    static func key(_ date: String, _ type: String) -> String { date + "|" + type }
+
+    /// On leave that day. Dates are ISO strings, so the day-to-day comparison is a string one.
+    static func onLeave(_ doc: BattalionData, _ officerID: String, _ date: String) -> Bool {
+        doc.leaves.contains {
+            $0.officer == officerID && !$0.from.isEmpty && !$0.to.isEmpty
+                && $0.from <= date && date <= $0.to
+        }
+    }
+
+    /// The men whose leave covers that day.
+    static func away(_ doc: BattalionData, _ date: String) -> [Officer] {
+        doc.officers.filter { onLeave(doc, $0.id, date) }
+    }
+
+    /// The officers expected at a meal.
+    static func expected(_ doc: BattalionData, _ date: String, _ type: String) -> [String] {
+        if let saved = doc.attendance[key(date, type)] { return saved.eaters }
+        return doc.officers
+            .filter { !onLeave(doc, $0.id, date) && $0.pat[type] != false }
+            .map { $0.id }
+    }
+
+    /// The guests expected at a meal. Only a written list carries a guest count.
+    static func guests(_ doc: BattalionData, _ date: String, _ type: String) -> Double {
+        doc.attendance[key(date, type)]?.guests ?? 0
+    }
 }
