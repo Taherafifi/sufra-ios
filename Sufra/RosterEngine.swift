@@ -1,0 +1,123 @@
+import Foundation
+
+/// One line on الضباط: what the Mays asks of him, what he paid, and where his account
+/// stands. The two figures are separate on purpose:
+///
+///   نقص أساسي الميس = المطلوب منه − اللي دفعه   (a negative result is an overpayment)
+///   اللي على الضابط = صافي حسابه + نقص أساسي الميس
+///
+/// Under half a pound is settled, a positive figure is what he owes, and a negative one
+/// is what the Mays owes him.
+enum RosterEngine {
+
+    enum Status: Equatable {
+        case settled
+        case due(Double)
+        case credit(Double)
+    }
+
+    struct Row: Identifiable {
+        let id: String
+        let name: String
+        let phone: String
+        /// المطلوب منه: his own figure, or the battalion default
+        let required: Double
+        /// اللي دفعه
+        let paid: Double
+        /// المطلوب − المدفوع, floored at zero
+        let shortfall: Double
+        /// المدفوع − المطلوب when he paid more than asked
+        let overpaid: Double
+        /// صافي حسابه before the deposit shortfall
+        let balance: Double
+        /// اللي على الضابط: his balance plus the deposit shortfall
+        let owed: Double
+        /// he ate this period and still owes his mais
+        let eatsNotPaid: Bool
+        /// away today: still on the list, marked, and kept out of "who ate" by default
+        let onLeaveToday: Bool
+        let leaveNote: String
+
+        var status: Status {
+            if abs(owed) < 0.5 { return .settled }
+            return owed > 0 ? .due(owed) : .credit(-owed)
+        }
+
+        var statusText: String {
+            switch status {
+            case .settled: return "مسدّد ✓"
+            case .due(let v): return "عليه " + Theme.number(v)
+            case .credit(let v): return "له " + Theme.number(v)
+            }
+        }
+    }
+
+    static func required(_ doc: BattalionData, _ o: Officer) -> Double {
+        // the officer's own figure if he has one, otherwise the battalion's default
+        o.req ?? doc.fee
+    }
+
+    static func shortfall(_ doc: BattalionData, _ o: Officer) -> Double {
+        max(0, required(doc, o) - (o.dep ?? 0))
+    }
+
+    static func overpaid(_ doc: BattalionData, _ o: Officer) -> Double {
+        max(0, (o.dep ?? 0) - required(doc, o))
+    }
+
+    /// Anyone's deposit shortfall, added up: the screen shows it, and a negative figure
+    /// means the officers paid more than the Mays asked of them.
+    static func totalShortfall(_ doc: BattalionData) -> Double {
+        doc.officers.reduce(0.0) { $0 + shortfall(doc, $1) }
+    }
+
+    static func totalOverpaid(_ doc: BattalionData) -> Double {
+        doc.officers.reduce(0.0) { $0 + overpaid(doc, $1) }
+    }
+
+    static func onLeave(_ doc: BattalionData, officerID: String, date: String) -> Leave? {
+        doc.leaves.first { leave in
+            leave.officer == officerID && !date.isEmpty && leave.from <= date && date <= leave.to
+        }
+    }
+
+    static func rows(_ doc: BattalionData, today: String) -> [Row] {
+        let accounts = BalanceEngine.accounts(doc)
+        return doc.officers.map { o in
+            let balance = accounts.rows.first { $0.officerID == o.id }?.balance ?? 0
+            let short = shortfall(doc, o)
+            let ate = doc.meals.contains { $0.eaters.contains(o.id) }
+            let leave = onLeave(doc, officerID: o.id, date: today)
+            return Row(id: o.id,
+                       name: o.name,
+                       phone: o.ph,
+                       required: required(doc, o),
+                       paid: o.dep ?? 0,
+                       shortfall: short,
+                       overpaid: overpaid(doc, o),
+                       balance: balance,
+                       owed: balance + short,
+                       eatsNotPaid: ate && short > 0.005,
+                       onLeaveToday: leave != nil,
+                       leaveNote: leave?.note ?? "")
+        }
+    }
+
+    /// What the bulk box turns into: one name per line, and a phone number after a comma
+    /// when there is one. Empty lines are dropped.
+    static func parseBulk(_ text: String) -> [(name: String, phone: String)] {
+        text.split(whereSeparator: \.isNewline).compactMap { raw in
+            let line = String(raw).trimmingCharacters(in: .whitespaces)
+            if line.isEmpty { return nil }
+            let parts = line.split(separator: ",", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            let name = parts.first ?? line
+            let phone = parts.count > 1 ? parts[1] : ""
+            return name.isEmpty ? nil : (name, phone)
+        }
+    }
+
+    /// The row the sheet opens on, so the caller never has to reach into the doc again.
+    static func officer(_ doc: BattalionData, id: String) -> Officer? {
+        doc.officers.first { $0.id == id }
+    }
+}

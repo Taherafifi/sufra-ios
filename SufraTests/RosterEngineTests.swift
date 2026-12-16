@@ -1,0 +1,97 @@
+import XCTest
+@testable import Sufra
+
+/// الضباط: what the Mays asks, what he paid, and what that means for his account.
+final class RosterEngineTests: XCTestCase {
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    private let fixture = """
+    {"per":3,"fee":100,"cash0":0,
+     "officers":[{"id":"o1","name":"محمود","dep":40,"req":100,"ph":"01000000001"},
+                 {"id":"o2","name":"سيد","dep":150,"req":100},
+                 {"id":"o3","name":"كريم"}],
+     "meals":[{"date":"2026-12-15","name":"غدا","total":300,"eaters":["o1"]}],
+     "leaves":[{"o":"o1","from":"2026-12-14","to":"2026-12-16","note":"إجازة سنوية"}]}
+    """
+
+    func testRequiredFallsBackToTheBattalionDefault() throws {
+        let d = try doc(fixture)
+        let rows = RosterEngine.rows(d, today: "2026-12-20")
+        XCTAssertEqual(rows[0].required, 100, accuracy: 0.001)
+        XCTAssertEqual(rows[2].required, 100, accuracy: 0.001, "no figure of his own, so the default applies")
+    }
+
+    func testShortfallIsWhatIsMissingFromTheMais() throws {
+        let d = try doc(fixture)
+        let rows = RosterEngine.rows(d, today: "2026-12-20")
+        XCTAssertEqual(rows[0].shortfall, 60, accuracy: 0.001)
+        XCTAssertEqual(rows[0].overpaid, 0, accuracy: 0.001)
+        XCTAssertEqual(rows[1].shortfall, 0, accuracy: 0.001)
+        XCTAssertEqual(rows[1].overpaid, 50, accuracy: 0.001, "paid more than asked")
+        XCTAssertEqual(rows[2].shortfall, 100, accuracy: 0.001, "paid nothing")
+        XCTAssertEqual(RosterEngine.totalShortfall(d), 160, accuracy: 0.001)
+        XCTAssertEqual(RosterEngine.totalOverpaid(d), 50, accuracy: 0.001)
+    }
+
+    func testOwedIsTheBalancePlusTheShortfall() throws {
+        let d = try doc(fixture)
+        let rows = RosterEngine.rows(d, today: "2026-12-20")
+        let mahmoud = rows[0]
+        // he ate 300 over 2 (him and one guest-free share is 300/1 — a single eater), and
+        // owes 60 of his mais on top
+        XCTAssertEqual(mahmoud.owed, mahmoud.balance + 60, accuracy: 0.001)
+        XCTAssertEqual(mahmoud.shortfall, 60, accuracy: 0.001)
+    }
+
+    func testUnderHalfAPoundIsSettled() throws {
+        let d = try doc("""
+        {"per":3,"fee":100,"officers":[{"id":"o1","name":"محمود","dep":100,"req":100}]}
+        """)
+        let row = try XCTUnwrap(RosterEngine.rows(d, today: "").first)
+        XCTAssertEqual(row.status, .settled)
+        XCTAssertEqual(row.statusText, "مسدّد ✓")
+    }
+
+    func testEatingWithoutPayingIsMarked() throws {
+        let d = try doc(fixture)
+        let rows = RosterEngine.rows(d, today: "2026-12-20")
+        XCTAssertTrue(rows[0].eatsNotPaid, "he ate and still owes 60 of his mais")
+        XCTAssertFalse(rows[2].eatsNotPaid, "he owes too, but he did not eat")
+    }
+
+    func testLeaveCoversItsOwnDaysOnly() throws {
+        let d = try doc(fixture)
+        XCTAssertNotNil(RosterEngine.onLeave(d, officerID: "o1", date: "2026-12-15"))
+        XCTAssertNil(RosterEngine.onLeave(d, officerID: "o1", date: "2026-12-17"))
+        XCTAssertNil(RosterEngine.onLeave(d, officerID: "o2", date: "2026-12-15"))
+        let rows = RosterEngine.rows(d, today: "2026-12-15")
+        XCTAssertTrue(rows[0].onLeaveToday)
+        XCTAssertEqual(rows[0].leaveNote, "إجازة سنوية")
+        // he stays on the list: an officer away is marked, never hidden
+        XCTAssertEqual(rows.count, 3)
+    }
+
+    func testBulkTextTurnsIntoOfficers() throws {
+        let parsed = RosterEngine.parseBulk("""
+        محمود علي, 01000000001
+
+        سيد حسن
+          كريم فتحي , 01100000003
+        """)
+        XCTAssertEqual(parsed.count, 3)
+        XCTAssertEqual(parsed[0].name, "محمود علي")
+        XCTAssertEqual(parsed[0].phone, "01000000001")
+        XCTAssertEqual(parsed[1].name, "سيد حسن")
+        XCTAssertEqual(parsed[1].phone, "")
+        XCTAssertEqual(parsed[2].name, "كريم فتحي")
+        XCTAssertEqual(parsed[2].phone, "01100000003")
+    }
+
+    func testAnEmptyBoxAddsNobody() throws {
+        XCTAssertTrue(RosterEngine.parseBulk("").isEmpty)
+        XCTAssertTrue(RosterEngine.parseBulk("\n\n   \n").isEmpty)
+    }
+}

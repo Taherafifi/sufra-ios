@@ -84,13 +84,14 @@ struct BattalionData: Decodable {
     var miscStock: [String: MiscStock] = [:]
     var miscRemaining: [String: Double] = [:]
     var issues: [Issue] = []
+    var leaves: [Leave] = []
     var log: [LogItem] = []
 
     private enum K: String, CodingKey {
         case ost, buys, used, waste, adj, meals
         case per, perStart, cash0, fee, gas, misc
         case pays, sp, mv, cl, officers, deps, offGone, short, days
-        case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, log
+        case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, log
     }
 
     init() {}
@@ -126,6 +127,7 @@ struct BattalionData: Decodable {
         miscStock = (try? c.decodeIfPresent([String: MiscStock].self, forKey: .mst)) ?? [:]
         miscRemaining = (try? c.decodeIfPresent([String: Double].self, forKey: .mrem)) ?? [:]
         issues = (try? c.decodeIfPresent([Issue].self, forKey: .iss)) ?? []
+        leaves = (try? c.decodeIfPresent([Leave].self, forKey: .leaves)) ?? []
         log = (try? c.decodeIfPresent([LogItem].self, forKey: .log)) ?? []
     }
 }
@@ -631,18 +633,44 @@ struct MiscStock: Decodable {
 }
 
 struct Issue: Decodable {
+    let id: String
     let kind: String
     let item: String
     let unit: String
     let qty: Double
+    let cnt: Double?
+    let note: String
+    let d: String
     let per: Double
-    private enum K: String, CodingKey { case k, item, unit, qty, p }
+    private enum K: String, CodingKey { case id, k, item, unit, qty, cnt, note, d, p }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         kind = (try? c.decodeIfPresent(String.self, forKey: .k)) ?? ""
         item = (try? c.decodeIfPresent(String.self, forKey: .item)) ?? ""
         unit = (try? c.decodeIfPresent(String.self, forKey: .unit)) ?? ""
         qty = (try? c.decodeIfPresent(Double.self, forKey: .qty)) ?? 0
+        cnt = try? c.decodeIfPresent(Double.self, forKey: .cnt)
+        note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
+        d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
+    }
+}
+
+/// A stretch an officer was away. He stays on the roster, marked, and is kept out of
+/// "who ate" by default for those days.
+struct Leave: Decodable {
+    let officer: String
+    let from: String
+    let to: String
+    let note: String
+
+    private enum K: String, CodingKey { case o, from, to, note }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        officer = (try? c.decodeIfPresent(String.self, forKey: .o)) ?? ""
+        from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? ""
+        to = (try? c.decodeIfPresent(String.self, forKey: .to)) ?? ""
+        note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
     }
 }

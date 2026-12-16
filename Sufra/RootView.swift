@@ -13,15 +13,18 @@ struct RootView: View {
             } else if model.session != nil && model.member?.role == "officer" {
                 NavigationStack { OfficerView() }
             } else if model.session != nil {
+                // Five tabs, and iOS only gives five before it turns the sixth into its own
+                // More list. الرئيسية carries اليومية's day close as a pushed screen, and
+                // everything else lives in المزيد.
                 TabView {
                     NavigationStack { HomeView() }
                         .tabItem { Label("الرئيسية", systemImage: "house") }
-                    NavigationStack { DailyCloseView() }
-                        .tabItem { Label("اليومية", systemImage: "banknote") }
                     NavigationStack { PurchasesView() }
                         .tabItem { Label("المشتريات", systemImage: "cart") }
                     NavigationStack { MealsView() }
                         .tabItem { Label("الوجبات", systemImage: "fork.knife") }
+                    NavigationStack { InventoryView() }
+                        .tabItem { Label("المخزون", systemImage: "shippingbox") }
                     NavigationStack { MoreView() }
                         .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
                 }

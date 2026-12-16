@@ -273,6 +273,8 @@ struct MealFormView: View {
 
                 Section {
                     ForEach(model.doc.officers, id: \.id) { o in
+                        let away = RosterEngine.onLeave(model.doc, officerID: o.id,
+                                                        date: draft.date.isEmpty ? model.today : draft.date) != nil
                         Button {
                             if draft.eaters.contains(o.id) {
                                 draft.eaters.remove(o.id)
@@ -282,6 +284,11 @@ struct MealFormView: View {
                         } label: {
                             HStack {
                                 Text(o.name).foregroundColor(Theme.label)
+                                if away {
+                                    Text("(إجازة)")
+                                        .font(.system(size: 11))
+                                        .foregroundColor(Theme.terra)
+                                }
                                 Spacer()
                                 Image(systemName: draft.eaters.contains(o.id) ? "checkmark.circle.fill" : "circle")
                                     .foregroundColor(draft.eaters.contains(o.id) ? Theme.green : Theme.muted)

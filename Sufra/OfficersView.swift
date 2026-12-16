@@ -1,0 +1,388 @@
+import SwiftUI
+
+/// الضباط: who is on the books, what the Mays asks of each man, what he paid, and where
+/// his account stands. An officer on leave stays on the list and is marked, and a man who
+/// eats but has not paid his mais is marked in red.
+struct OfficersView: View {
+    @EnvironmentObject var model: AppModel
+
+    @State private var showAdd = false
+    @State private var showLeave = false
+    @State private var editing: RosterEngine.Row?
+
+    private var rows: [RosterEngine.Row] {
+        RosterEngine.rows(model.doc, today: model.today)
+    }
+
+    var body: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            List {
+                summary
+                if rows.isEmpty {
+                    Section {
+                        Text("مفيش ضباط لسه. ضيف الأسماء من + فوق، وبعدها الشاشات التانية هتشتغل.")
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.muted)
+                            .listRowBackground(Color.clear)
+                    }
+                } else {
+                    Section("الضباط (\(rows.count))") {
+                        ForEach(rows) { row in
+                            Button { editing = row } label: { officerRow(row) }
+                                .buttonStyle(.plain)
+                                .listRowBackground(Theme.card)
+                        }
+                    }
+                    leaves
+                }
+                if let err = model.error {
+                    Section {
+                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                            .listRowBackground(Color.clear)
+                    }
+                }
+                Section {
+                    Text("اللي على الضابط = صافي حسابه + اللي ناقص من أساسي الميس. أقل من 0.5 جنيه مسدّد.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Color.clear)
+                }
+            }
+            .listStyle(.plain)
+            .scrollIndicators(.hidden)
+            .tabBarClearance()
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .accessibilityIdentifier("officers.root")
+        }
+        .navigationTitle("الضباط")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showAdd = true } label: { Image(systemName: "plus") }
+                    .accessibilityIdentifier("officers.add")
+            }
+        }
+        .sheet(isPresented: $showAdd) {
+            AddOfficersSheet { pairs in
+                Task { await model.addOfficers(pairs) }
+            }
+        }
+        .sheet(isPresented: $showLeave) {
+            AddLeaveSheet(officers: model.doc.officers) { id, from, to, note in
+                Task { await model.addLeave(officerID: id, from: from, to: to, note: note) }
+            }
+        }
+        .sheet(item: $editing) { row in
+            OfficerSheet(row: row, fee: model.doc.fee) { name, required, paid, phone in
+                Task { await model.updateOfficer(id: row.id, name: name, required: required,
+                                                 paid: paid, phone: phone) }
+            } onDelete: {
+                Task { await model.deleteOfficer(id: row.id) }
+            }
+        }
+    }
+
+    private var summary: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(rows.count) ضابط")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(Theme.terra)
+                    Spacer()
+                    if !model.doc.leaves.isEmpty {
+                        Text("\(model.doc.leaves.count) إجازة")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(Theme.gold.opacity(0.18))
+                            .clipShape(Capsule())
+                    }
+                }
+                Rectangle().fill(Theme.hairline).frame(height: 1)
+                HStack(spacing: 16) {
+                    figure("ناقص من أساسي الميس", RosterEngine.totalShortfall(model.doc), tint: Theme.red)
+                    figure("دفعوا زيادة", RosterEngine.totalOverpaid(model.doc), tint: Theme.green)
+                }
+            }
+            .padding(.vertical, 4)
+            .listRowBackground(Theme.card)
+        }
+    }
+
+    private func figure(_ label: String, _ value: Double, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.system(size: 11)).foregroundColor(Theme.muted)
+            Text(Theme.number(value))
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(tint)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+
+    private func officerRow(_ row: RosterEngine.Row) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(row.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                if row.onLeaveToday {
+                    Text("إجازة")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Theme.gold.opacity(0.22))
+                        .clipShape(Capsule())
+                }
+                Spacer()
+                Text(row.statusText)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(statusColor(row))
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            HStack(spacing: 10) {
+                Text("المطلوب \(Theme.number(row.required))")
+                Text("دفع \(Theme.number(row.paid))")
+                if row.shortfall > 0.005 { Text("ناقص \(Theme.number(row.shortfall))").foregroundColor(Theme.red) }
+            }
+            .font(.system(size: 11))
+            .foregroundColor(Theme.muted)
+            if row.eatsNotPaid {
+                Text("بياكل ومش دافع أساسي الميس")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Theme.red)
+            }
+            if !row.phone.isEmpty {
+                Text(row.phone)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+    }
+
+    private func statusColor(_ row: RosterEngine.Row) -> Color {
+        switch row.status {
+        case .settled: return Theme.green
+        case .due: return Theme.red
+        case .credit: return Theme.terra
+        }
+    }
+
+    private var leaves: some View {
+        Section {
+            if model.doc.leaves.isEmpty {
+                Text("مفيش إجازات مسجلة.")
+                    .font(.system(size: 12)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            } else {
+                ForEach(Array(model.doc.leaves.enumerated()), id: \.offset) { _, leave in
+                    let name = model.doc.officers.first { $0.id == leave.officer }?.name ?? leave.officer
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(name).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                            Text("\(leave.from) ← \(leave.to)")
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                .environment(\.layoutDirection, .leftToRight)
+                            if !leave.note.isEmpty {
+                                Text(leave.note).font(.system(size: 11)).foregroundColor(Theme.muted)
+                            }
+                        }
+                        Spacer()
+                    }
+                    .listRowBackground(Theme.card)
+                }
+            }
+            Button { showLeave = true } label: {
+                Text("تسجيل الإجازة").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+            }
+            .listRowBackground(Theme.card)
+        } header: {
+            Text("الإجازات")
+        }
+    }
+}
+
+// MARK: - sheets
+
+private struct AddOfficersSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    let onAdd: ([(name: String, phone: String)]) -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextEditor(text: $text)
+                        .frame(minHeight: 160)
+                        .environment(\.layoutDirection, .rightToLeft)
+                        .accessibilityIdentifier("officers.add.text")
+                } header: {
+                    Text("اكتب الأسماء، كل اسم في سطر (ولو عايز رقم التليفون اكتبه بعد الاسم بفاصلة)")
+                }
+                Section {
+                    let parsed = RosterEngine.parseBulk(text)
+                    Text("\(parsed.count) اسم جاهز للإضافة")
+                        .font(.system(size: 12)).foregroundColor(Theme.muted)
+                }
+            }
+            .navigationTitle("إضافة ضباط")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("إلغاء") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("إضافة") {
+                        onAdd(RosterEngine.parseBulk(text))
+                        dismiss()
+                    }
+                    .disabled(RosterEngine.parseBulk(text).isEmpty)
+                    .accessibilityIdentifier("officers.add.confirm")
+                }
+            }
+        }
+    }
+}
+
+private struct AddLeaveSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let officers: [Officer]
+    let onSave: (String, String, String, String) -> Void
+
+    @State private var officerID = ""
+    @State private var from = ""
+    @State private var to = ""
+    @State private var note = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("الضابط", selection: $officerID) {
+                        Text("اختار").tag("")
+                        ForEach(officers, id: \.id) { o in
+                            Text(o.name).tag(o.id)
+                        }
+                    }
+                    TextField("من (2026-12-15)", text: $from)
+                        .environment(\.layoutDirection, .leftToRight)
+                    TextField("إلى (2026-12-20)", text: $to)
+                        .environment(\.layoutDirection, .leftToRight)
+                    TextField("ملاحظة (اختياري)", text: $note)
+                }
+            }
+            .navigationTitle("تسجيل إجازة")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("حفظ") {
+                        onSave(officerID, from, to, note)
+                        dismiss()
+                    }
+                    .disabled(officerID.isEmpty || from.isEmpty || to.isEmpty)
+                }
+            }
+        }
+    }
+}
+
+private struct OfficerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let row: RosterEngine.Row
+    let fee: Double
+    let onSave: (String, Double, Double, String) -> Void
+    let onDelete: () -> Void
+
+    @State private var name = ""
+    @State private var required = ""
+    @State private var paid = ""
+    @State private var phone = ""
+    @State private var confirmDelete = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("بياناته") {
+                    TextField("الاسم", text: $name)
+                    TextField("التليفون (01...)", text: $phone)
+                        .keyboardType(.phonePad)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                Section("أساسي الميس") {
+                    TextField("المطلوب منه", text: $required)
+                        .keyboardType(.decimalPad)
+                        .environment(\.layoutDirection, .leftToRight)
+                    TextField("اللي دفعه", text: $paid)
+                        .keyboardType(.decimalPad)
+                        .environment(\.layoutDirection, .leftToRight)
+                    if row.shortfall > 0.005 {
+                        Text("ناقص \(Theme.number(row.shortfall)) جنيه")
+                            .font(.system(size: 12)).foregroundColor(Theme.red)
+                    } else if row.overpaid > 0.005 {
+                        Text("دفع زيادة \(Theme.number(row.overpaid)) جنيه")
+                            .font(.system(size: 12)).foregroundColor(Theme.green)
+                    }
+                }
+                Section("حسابه") {
+                    line("أكله ونثرياته", row.balance)
+                    line("ناقص أساسي الميس", row.shortfall)
+                    line("اللي عليه", row.owed)
+                }
+                Section {
+                    Button(role: .destructive) {
+                        confirmDelete = true
+                    } label: {
+                        Text("حذف الضابط")
+                    }
+                    .confirmationDialog("ينفع ترجّعه من السلة في خلال 30 يوم",
+                                        isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button("حذفه", role: .destructive) {
+                            onDelete()
+                            dismiss()
+                        }
+                        Button("إلغاء", role: .cancel) { }
+                    }
+                }
+            }
+            .navigationTitle(row.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("حفظ") {
+                        onSave(name, Double(required.replacingOccurrences(of: ",", with: "")) ?? 0,
+                               Double(paid.replacingOccurrences(of: ",", with: "")) ?? 0,
+                               phone)
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear {
+                if name.isEmpty {
+                    name = row.name
+                    required = Theme.number(row.required)
+                    paid = Theme.number(row.paid)
+                    phone = row.phone
+                }
+            }
+        }
+    }
+
+    private func line(_ label: String, _ value: Double) -> some View {
+        HStack {
+            Text(label).font(.system(size: 13)).foregroundColor(Theme.muted)
+            Spacer()
+            Text(Theme.number(value))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Theme.label)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+}

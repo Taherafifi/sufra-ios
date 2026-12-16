@@ -1,0 +1,263 @@
+import SwiftUI
+
+/// الصرف: goods leaving the store with no money moving. The kitchen records it while
+/// standing at the shelf, so the item box offers what was issued lately and the quantity
+/// pad is big.
+struct IssuesView: View {
+    @EnvironmentObject var model: AppModel
+
+    @State private var date = ""
+    @State private var item = ""
+    @State private var unit = "كيلو"
+    @State private var qty = ""
+    @State private var count = ""
+    @State private var note = ""
+    @State private var kind = "f"
+    @State private var editingID: String?
+
+    private let units = ["كيلو", "جرام", "لتر", "قطعة", "علبة", "كرتونة", "كيس", "دستة"]
+    private let kinds: [(value: String, label: String)] = [
+        ("f", "أكل"),
+        ("m", "نثريات بالمتوسط الشهري"),
+        ("mm", "نثريات على الوجبة"),
+        ("gas", "أنبوبة غاز من الصرف")
+    ]
+
+    private var rows: [IssueEngine.Row] { IssueEngine.rows(model.doc) }
+    private var recent: [String] { IssueEngine.recentItems(model.doc) }
+
+    private var issues: [Issue] {
+        Array(model.doc.issues.filter { $0.per == model.doc.per }.reversed())
+    }
+
+    var body: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            List {
+                form
+                balance
+                log
+                if let err = model.error {
+                    Section {
+                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                            .listRowBackground(Color.clear)
+                    }
+                }
+                Section {
+                    Text("الصرف مبيتحسبش عليه فلوس ومبيدخلش في تكلفة الوجبة. الرصيد = اللي اتصرف − اللي استُخدم في وجبات مصدرها صرف.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Color.clear)
+                }
+            }
+            .listStyle(.plain)
+            .scrollIndicators(.hidden)
+            .tabBarClearance()
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .accessibilityIdentifier("issues.root")
+        }
+        .navigationTitle("الصرف")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var form: some View {
+        Section {
+            HStack {
+                Text("التاريخ").font(.system(size: 12)).foregroundColor(Theme.muted)
+                TextField(model.today, text: $date)
+                    .multilineTextAlignment(.trailing)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            HStack {
+                Text("الصنف").font(.system(size: 12)).foregroundColor(Theme.muted)
+                TextField("مثال: أرز", text: $item)
+                    .multilineTextAlignment(.trailing)
+            }
+            if !recent.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(recent, id: \.self) { name in
+                            Button {
+                                item = name
+                            } label: {
+                                Text(name)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(Theme.terra)
+                                    .padding(.horizontal, 10).padding(.vertical, 6)
+                                    .background(Theme.gold.opacity(0.16))
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            Picker("الوحدة", selection: $unit) {
+                ForEach(units, id: \.self) { Text($0).tag($0) }
+            }
+            .pickerStyle(.menu)
+            HStack {
+                Text("كام وحدة اتصرفت؟").font(.system(size: 12)).foregroundColor(Theme.muted)
+                TextField("0", text: $qty)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityIdentifier("issues.qty")
+            }
+            HStack {
+                Text("عدد القطع (اختياري)").font(.system(size: 12)).foregroundColor(Theme.muted)
+                TextField("", text: $count)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            Picker("النوع", selection: $kind) {
+                ForEach(kinds, id: \.value) { Text($0.label).tag($0.value) }
+            }
+            .pickerStyle(.menu)
+            HStack {
+                Text("ملاحظة").font(.system(size: 12)).foregroundColor(Theme.muted)
+                TextField("اختياري", text: $note)
+                    .multilineTextAlignment(.trailing)
+            }
+            Button {
+                submit()
+            } label: {
+                Text(editingID == nil ? "تسجيل الصرف" : "حفظ التعديل")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(Theme.terra)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("issues.save")
+            if editingID != nil {
+                Button("إلغاء التعديل") { reset() }
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.muted)
+            }
+        } header: {
+            Text("تسجيل صرف")
+        }
+    }
+
+    private var balance: some View {
+        Section {
+            if rows.isEmpty {
+                Text("لسه مفيش صرف.").font(.system(size: 12)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            } else {
+                ForEach(rows) { row in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(row.item).font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.label)
+                            Spacer()
+                            Text(row.isEmpty ? "فاضي" : Theme.number(row.balance) + " " + row.unit)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(row.isEmpty ? Theme.muted : Theme.terra)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
+                        HStack(spacing: 10) {
+                            Text("اتصرف \(Theme.number(row.issued))")
+                            Text("استُخدم \(Theme.number(row.usedInMeals))")
+                            if row.counted != 0 { Text("جرد \(Theme.number(row.counted))") }
+                            Text("الفعلي \(Theme.number(row.actual))")
+                        }
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                    }
+                    .listRowBackground(Theme.card)
+                }
+            }
+        } header: {
+            Text("رصيد الصرف الحالي")
+        }
+    }
+
+    private var log: some View {
+        Section {
+            if issues.isEmpty {
+                Text("لسه مفيش صرف.").font(.system(size: 12)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            } else {
+                ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
+                    Button {
+                        load(issue)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(issue.item)
+                                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                                Text("\(issue.d) · \(IssueEngine.kindLabel(issue.kind))")
+                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                    .environment(\.layoutDirection, .leftToRight)
+                                if !issue.note.isEmpty {
+                                    Text(issue.note).font(.system(size: 11)).foregroundColor(Theme.muted)
+                                }
+                            }
+                            Spacer()
+                            Text("\(Theme.number(issue.qty)) \(issue.unit)")
+                                .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Theme.card)
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            Task { await model.deleteIssue(id: issue.id) }
+                        } label: { Label("حذف", systemImage: "trash") }
+                    }
+                }
+            }
+        } header: {
+            Text("سجل الصرف (\(issues.count))")
+        }
+    }
+
+    private func submit() {
+        let amount = Double(qty.replacingOccurrences(of: ",", with: "")) ?? 0
+        let pieces = Double(count.replacingOccurrences(of: ",", with: ""))
+        if let id = editingID {
+            Task {
+                await model.updateIssue(id: id, date: date.isEmpty ? model.today : date,
+                                        item: item, unit: unit, qty: amount, count: pieces,
+                                        note: note, kind: kind)
+                if model.error == nil { reset() }
+            }
+        } else {
+            Task {
+                let ok = await model.saveIssue(date: date.isEmpty ? model.today : date,
+                                               item: item, unit: unit, qty: amount,
+                                               count: pieces, note: note, kind: kind)
+                if ok { reset() }
+            }
+        }
+    }
+
+    private func load(_ issue: Issue) {
+        editingID = issue.id
+        date = issue.d
+        item = issue.item
+        unit = issue.unit.isEmpty ? "كيلو" : issue.unit
+        qty = Theme.number(issue.qty)
+        count = issue.cnt.map { Theme.number($0) } ?? ""
+        note = issue.note
+        kind = issue.kind.isEmpty ? "f" : issue.kind
+    }
+
+    private func reset() {
+        editingID = nil
+        date = ""
+        item = ""
+        unit = "كيلو"
+        qty = ""
+        count = ""
+        note = ""
+        kind = "f"
+    }
+}

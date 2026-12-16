@@ -1,0 +1,115 @@
+import Foundation
+
+extension AppModel {
+
+    /// The roster: adding officers in bulk, editing one, removing one to the trash, and
+    /// recording leave. Everything writes the battalion document the same way the other
+    /// screens do, and every change leaves a line in the log.
+    func addOfficers(_ pairs: [(name: String, phone: String)]) async -> Int {
+        guard session != nil, !battalionID.isEmpty else { return 0 }
+        error = nil
+        let clean = pairs.filter { !$0.name.isEmpty }
+        guard !clean.isEmpty else {
+            error = "اكتب اسم واحد على الأقل"
+            return 0
+        }
+        var docJSON = rawDoc
+        var officers = docJSON["officers"] as? [[String: Any]] ?? []
+        var added = 0
+        for pair in clean {
+            // the same name twice is the same officer, not a second one
+            if officers.contains(where: { (($0["name"] as? String) ?? "") == pair.name }) { continue }
+            var row: [String: Any] = [
+                "id": "o" + String(UUID().uuidString.prefix(8)),
+                "name": pair.name,
+                "req": doc.fee
+            ]
+            if !pair.phone.isEmpty { row["ph"] = pair.phone }
+            officers.append(row)
+            added += 1
+        }
+        guard added > 0 else {
+            error = "الأسماء دي متسجلة قبل كده"
+            return 0
+        }
+        docJSON["officers"] = officers
+        appendLog(&docJSON, "إضافة \(added) ضابط: " + clean.map { $0.name }.joined(separator: "، "))
+        await push(docJSON, expectedVersion: version)
+        return error == nil ? added : 0
+    }
+
+    func updateOfficer(id: String, name: String, required: Double, paid: Double, phone: String) async {
+        guard session != nil, !battalionID.isEmpty else { return }
+        error = nil
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else {
+            error = "اسم الضابط مطلوب"
+            return
+        }
+        var docJSON = rawDoc
+        var officers = docJSON["officers"] as? [[String: Any]] ?? []
+        guard let index = officers.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
+        let before = (officers[index]["name"] as? String) ?? ""
+        officers[index]["name"] = trimmed
+        officers[index]["req"] = (required * 100).rounded() / 100
+        officers[index]["dep"] = (paid * 100).rounded() / 100
+        officers[index]["ph"] = phone
+        docJSON["officers"] = officers
+        var line = "تعديل بيانات " + trimmed
+        if before != trimmed { line += " (كان " + before + ")" }
+        line += " — المطلوب \(Theme.number(required))، المدفوع \(Theme.number(paid))"
+        appendLog(&docJSON, line)
+        await push(docJSON, expectedVersion: version)
+    }
+
+    /// Deleting keeps the row in the trash for 30 days, the same rule السلة applies to
+    /// everything else, so a mistaken delete can be undone.
+    func deleteOfficer(id: String) async {
+        guard session != nil, !battalionID.isEmpty else { return }
+        error = nil
+        var docJSON = rawDoc
+        var officers = docJSON["officers"] as? [[String: Any]] ?? []
+        guard let index = officers.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
+        let name = (officers[index]["name"] as? String) ?? ""
+        let eaten = doc.meals.contains { $0.eaters.contains(id) }
+        if eaten {
+            error = "\(name) مسجل في وجبات. امسحه من الوجبات الأول أو سجّل إنه مشي."
+            return
+        }
+        var trash = docJSON["trash"] as? [[String: Any]] ?? []
+        trash.append([
+            "kind": "officer",
+            "at": Date().timeIntervalSince1970 * 1000,
+            "row": officers[index]
+        ])
+        docJSON["trash"] = trash
+        officers.remove(at: index)
+        docJSON["officers"] = officers
+        appendLog(&docJSON, "حذف ضابط " + name + " (في السلة 30 يوم)")
+        await push(docJSON, expectedVersion: version)
+    }
+
+    func addLeave(officerID: String, from: String, to: String, note: String) async {
+        guard session != nil, !battalionID.isEmpty else { return }
+        error = nil
+        guard !officerID.isEmpty else {
+            error = "اختار الضابط"
+            return
+        }
+        guard !from.isEmpty, !to.isEmpty else {
+            error = "اكتب من وإلى"
+            return
+        }
+        guard from <= to else {
+            error = "تاريخ البداية بعد النهاية"
+            return
+        }
+        var docJSON = rawDoc
+        var leaves = docJSON["leaves"] as? [[String: Any]] ?? []
+        leaves.append(["o": officerID, "from": from, "to": to, "note": note])
+        docJSON["leaves"] = leaves
+        let name = doc.officers.first { $0.id == officerID }?.name ?? officerID
+        appendLog(&docJSON, "تسجيل إجازة \(name) من \(from) إلى \(to)")
+        await push(docJSON, expectedVersion: version)
+    }
+}

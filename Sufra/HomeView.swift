@@ -220,6 +220,18 @@ struct HomeView: View {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                 shortcut("تسجيل وجبة") { showMealForm = true }
                 shortcut("تسجيل مشتريات") { showBuyForm = true }
+                NavigationLink {
+                    DailyCloseView()
+                } label: {
+                    shortcutLabel("تقفيل اليوم", icon: "checkmark.seal")
+                }
+                .accessibilityIdentifier("home.dayclose")
+                NavigationLink {
+                    OfficersView()
+                } label: {
+                    shortcutLabel("الضباط", icon: "person.2")
+                }
+                .accessibilityIdentifier("home.officers")
             }
             .listRowBackground(Theme.card)
             .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
@@ -231,6 +243,20 @@ struct HomeView: View {
         } header: {
             header("اختصارات")
         }
+    }
+
+    private func shortcutLabel(_ title: String, icon: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon).font(.system(size: 13))
+            Text(title).font(.system(size: 13, weight: .semibold))
+            Spacer(minLength: 0)
+        }
+        .foregroundColor(Theme.terra)
+        .padding(.vertical, 10)
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity)
+        .background(Theme.card2)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
     private func shortcut(_ title: String, _ action: @escaping () -> Void) -> some View {
