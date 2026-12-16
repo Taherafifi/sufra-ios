@@ -3,6 +3,9 @@ import SwiftUI
 /// صفحة الضابط: the officer's own page. He sees his balance, what it is made of,
 /// the meals he ate and what he paid — his own account only.
 struct OfficerView: View {
+    @State private var showChat = false
+    @State private var unread = 0
+
     @EnvironmentObject var model: AppModel
 
     @State private var tab = 0
@@ -64,6 +67,29 @@ struct OfficerView: View {
                 }
             }
         }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showChat = true } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: "bubble.left.and.bubble.right")
+                            .font(.system(size: 16))
+                            .foregroundColor(Theme.terra)
+                        if unread > 0 {
+                            Text("\(min(unread, 99))")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 4).padding(.vertical, 1)
+                                .background(Theme.red)
+                                .clipShape(Capsule())
+                                .offset(x: 8, y: -8)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("officer.chat")
+            }
+        }
+        .sheet(isPresented: $showChat) { ChatView() }
+        .task { unread = await model.chatUnreadCount() }
         .navigationTitle("حسابي")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("officer.root")

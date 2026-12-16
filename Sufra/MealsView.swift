@@ -223,9 +223,19 @@ struct MealFormView: View {
     private let types = [Choice(id: "b", label: "فطار"),
                          Choice(id: "l", label: "غداء"),
                          Choice(id: "d", label: "عشاء")]
-    private let guestModes = [Choice(id: "f", label: "على الميس"),
-                              Choice(id: "c", label: "بيدفعوا كاش"),
-                              Choice(id: "o", label: "على الضابط المضيف")]
+    private let guestModes = [Choice(id: "f", label: "ضيوف مش تابعين لحد"),
+                              Choice(id: "c", label: "الضيف بيدفع كاش"),
+                              Choice(id: "o", label: "على ضابط (المضيف)")]
+
+    /// Whose money the guests land on, said under the picker — this is the only place he
+    /// decides who pays for them.
+    private func guestConsequence(_ mode: String) -> String {
+        switch mode {
+        case "c": return "بيدفعوا كاش: نصيبهم بيدخل الخزنة، ومش بيتحمّل على حد."
+        case "o": return "على المضيف: نصيب ضيوفه بيتحسب على الضابط اللي مختاره."
+        default: return "مش تابعين لحد: نصيبهم على الميس، بيتحسب مصروف عليه."
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -239,7 +249,12 @@ struct MealFormView: View {
                     TextField("التاريخ", text: $draft.date)
                         .environment(\.layoutDirection, .leftToRight)
                         .accessibilityIdentifier("meal.date")
-                    Toggle("مدعومة (مش على الضباط)", isOn: $draft.sub)
+                    Toggle("وجبة مدعومة", isOn: $draft.sub)
+                    if draft.sub {
+                        Text("مجانية للي أكلها، وتكلفتها بتتقسم بالتساوي على كل الضباط — فاللي ماكلش بيدفع نصيب اللي أكل.")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                    }
                 } header: {
                     Text("الوجبة").font(.system(size: 12, weight: .semibold))
                 }
@@ -321,6 +336,9 @@ struct MealFormView: View {
                         Picker("الضيوف", selection: $draft.guestMode) {
                             ForEach(guestModes) { Text($0.label).tag($0.id) }
                         }
+                        Text(guestConsequence(draft.guestMode))
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
                         if draft.guestMode == "o" {
                             Picker("المضيف", selection: $draft.host) {
                                 Text("اختار الضابط").tag("")

@@ -70,6 +70,8 @@ struct MoreView: View {
                      subtitle: "شرح الشاشات والقواعد", id: "more.guide")
                 link(DeviceCheckView(), icon: "iphone.gen2", title: "فحص الجهاز",
                      subtitle: "التخزين والصور والمشاركة", id: "more.devicecheck")
+                link(ComplaintsView(), icon: "exclamationmark.bubble", title: "سجل الشكاوى",
+                     subtitle: "الشكاوى والاعتراضات وردودها", id: "more.complaints")
             } header: {
                 header("المراقبة والصحة")
             }

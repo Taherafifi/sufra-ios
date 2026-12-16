@@ -97,6 +97,17 @@ struct MonitorView: View {
         }
         .navigationTitle("المراقبة")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Task { await model.loadInventory() }
+                } label: {
+                    Label("راجع تاني", systemImage: "arrow.clockwise")
+                        .font(.system(size: 14, weight: .semibold))
+                }
+                .accessibilityIdentifier("monitor.refresh")
+            }
+        }
         .sheet(item: Binding(
             get: { plan.map { PlanBox(plan: $0) } },
             set: { if $0 == nil { plan = nil } }

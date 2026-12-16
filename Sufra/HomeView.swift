@@ -10,6 +10,8 @@ struct HomeView: View {
     @State private var showMealForm = false
     @State private var showBuyForm = false
     @State private var undoAsk = false
+    @State private var showChat = false
+    @State private var unread = 0
 
     private var snap: HomeSnapshot {
         HomeEngine.snapshot(model.doc, today: model.today, raw: model.rawDoc)
@@ -36,6 +38,31 @@ struct HomeView: View {
             .accessibilityIdentifier("home.root")
         }
         .navigationTitle("الرئيسية")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showChat = true } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: "bubble.left.and.bubble.right")
+                            .font(.system(size: 16))
+                            .foregroundColor(Theme.terra)
+                        if unread > 0 {
+                            Text("\(min(unread, 99))")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 4).padding(.vertical, 1)
+                                .background(Theme.red)
+                                .clipShape(Capsule())
+                                .offset(x: 8, y: -8)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("home.chat")
+            }
+        }
+        .sheet(isPresented: $showChat) {
+            ChatView()
+        }
+        .task { unread = await model.chatUnreadCount() }
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { mealType = HomeEngine.nextMealType(model.doc, today: model.today) }
         .sheet(isPresented: $showMealForm) {
