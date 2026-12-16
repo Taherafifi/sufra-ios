@@ -41,6 +41,11 @@ struct SettingsView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
+                } else if BalanceEngine.cylinderCoversPeriod(model.doc) && abs(gasSource.manualEntry) > 0.005 {
+                    Text("فيه أنبوبة شغالة في الفترة دي، فالغاز بيتحسب على الوجبات اللي استخدمته، والخانة اليدوية مش بتتحسب على الضباط.")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Theme.red)
+                        .listRowBackground(Theme.card)
                 }
                 FieldRow(label: "تاريخ الغاز في دفتر الخزنة", text: $gasDate, latin: true, placeholder: model.today)
                     .listRowBackground(Theme.card)

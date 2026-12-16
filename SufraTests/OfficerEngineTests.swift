@@ -39,15 +39,16 @@ final class OfficerEngineTests: XCTestCase {
     func testBalanceAndBreakdown() throws {
         let page = try XCTUnwrap(OfficerEngine.page(try doc(), officerID: "o1"))
         XCTAssertEqual(page.name, "محمود")
-        // acc() over this exact fixture, with incidentals shared over all four officers: bal 337.5, own 255, nc 57.5
-        XCTAssertEqual(page.balance, 337.5, accuracy: 0.01)
+        // acc() over this exact fixture, with the equal share split over the three officers on
+        // the roll and handed out in whole piastres: bal 389.99, own 255, nc 76.66
+        XCTAssertEqual(page.balance, 389.99, accuracy: 0.01)
         XCTAssertEqual(page.own, 255, accuracy: 0.01)
-        XCTAssertEqual(page.indirect, 57.5, accuracy: 0.01)   // 230 over 4 officers, however many meals he ate
-        XCTAssertEqual(page.subsidy, 100, accuracy: 0.01)
+        XCTAssertEqual(page.indirect, 76.66, accuracy: 0.01)   // 230 over the three officers on the roll, however many meals he ate
+        XCTAssertEqual(page.subsidy, 133.33, accuracy: 0.01)   // 400 of supported meals over the same three
         XCTAssertEqual(page.opening, 25, accuracy: 0.01)
         XCTAssertEqual(page.paid, 100, accuracy: 0.01)
         // the web app's own breakdown line: أكلك + نثرياتك + مرحّل − اللي دفعته
-        XCTAssertEqual(OfficerEngine.breakdownTotal(page), 237.5, accuracy: 0.01)
+        XCTAssertEqual(OfficerEngine.breakdownTotal(page), 256.66, accuracy: 0.01)
         XCTAssertEqual(OfficerEngine.balanceLabel(page.balance), "المتبقي عليك")
     }
 

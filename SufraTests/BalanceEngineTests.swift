@@ -2,10 +2,11 @@ import XCTest
 @testable import Sufra
 
 /// Figures are cross-checked against the web app's own acc(), debts(), recon()
-/// and closingSides() over this exact fixture, with the two rules this app settles
+/// and closingSides() over this exact fixture, with the rules this app settles
 /// differently applied to the same inputs (see GasSource and BalanceEngine.accounts):
-/// gas leaves the drawer once, and gas, incidentals and waste are shared over every
-/// officer rather than over the men who ate.
+/// gas leaves the drawer once and stays out of the equal pool while a cylinder covers the
+/// period, the equal share is handed out in whole piastres, and the divisor is the men on
+/// the roll — the ones who have a row to charge.
 final class BalanceEngineTests: XCTestCase {
 
     private let fixture = """
@@ -64,12 +65,12 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertEqual(r.stockValue, 4018, accuracy: 0.01)
         XCTAssertEqual(r.miscRemaining, 40, accuracy: 0.01)
         XCTAssertEqual(r.gasRemaining, 240, accuracy: 0.01)
-        // what the officers owe is their own balances plus the deposit shortfalls, so it
-        // moves when the incidentals rule moves: the web's 1460.5 came from charging each
-        // officer incidentals per meal he ate, and sharing them equally over all four
-        // officers takes 214 off the total (110 + 110 from the two men who ate three meals,
-        // less 6 from the man who ate one). The other figures on this screen are untouched.
-        XCTAssertEqual(r.owed, 1246.5, accuracy: 0.01)
+        // what the officers owe is their own balances, so it moves when the incidentals rule
+        // moves: the web's 1460.5 came from charging each officer incidentals per meal he ate.
+        // It moved again when the divisor became the men on the roll: the man who left is no
+        // longer counted while having no row to charge, so the three men on the roll carry his
+        // quarter of the pool (256) and of the supported meals (400), which is 164 more.
+        XCTAssertEqual(r.owed, 1410.5, accuracy: 0.01)
         XCTAssertEqual(r.supplierDebt, 800, accuracy: 0.01)
         // 100 paid by the officer on the books; the 40 on the record of the man who left went
         // out of the drawer with him, so it is on neither side
@@ -85,23 +86,25 @@ final class BalanceEngineTests: XCTestCase {
 
     func testAccountsSplitIncidentalsEqually() throws {
         let a = BalanceEngine.accounts(try doc())
-        XCTAssertEqual(a.count, 4, accuracy: 0.001)
-        XCTAssertEqual(a.rate, 64, accuracy: 0.01)   // (150 + 240 + 16) over 4 officers, no double-charged gas
-        XCTAssertEqual(a.share, 100, accuracy: 0.01)
+        // three officers on the roll, and the man who left is not a fourth: he has no row to
+        // charge, so counting him would charge his share to nobody
+        XCTAssertEqual(a.count, 3, accuracy: 0.001)
+        XCTAssertEqual(a.rate, 85.33, accuracy: 0.01)   // 256 (incidentals + distributed waste, no gas: the cylinder covers it) over 3
+        XCTAssertEqual(a.share, 133.33, accuracy: 0.01) // 400 of supported meals over the same 3
 
         XCTAssertEqual(a.rows.count, 3)
         let mahmoud = a.rows[0]
         XCTAssertEqual(mahmoud.own, 255, accuracy: 0.01)
-        XCTAssertEqual(mahmoud.nc, 68.5, accuracy: 0.01)   // 64 his share of gas/incidentals + 4.5 from the cylinder
-        XCTAssertEqual(mahmoud.share, 168.5, accuracy: 0.01)
-        XCTAssertEqual(mahmoud.balance, 348.5, accuracy: 0.01)
+        XCTAssertEqual(mahmoud.nc, 89.83, accuracy: 0.01)   // 85.33 his share of gas/incidentals + 4.5 from the cylinder
+        XCTAssertEqual(mahmoud.share, 223.16, accuracy: 0.01)
+        XCTAssertEqual(mahmoud.balance, 403.16, accuracy: 0.01)
 
         let sayed = a.rows[1]
         XCTAssertEqual(sayed.own, 380, accuracy: 0.01)
         XCTAssertEqual(sayed.opening, 5, accuracy: 0.01)
-        XCTAssertEqual(sayed.balance, 509, accuracy: 0.01)
+        XCTAssertEqual(sayed.balance, 563.66, accuracy: 0.01)
 
-        XCTAssertEqual(a.rows[2].balance, 344, accuracy: 0.01)
+        XCTAssertEqual(a.rows[2].balance, 398.67, accuracy: 0.01)
     }
 
     func testSupplierDebts() throws {
@@ -116,9 +119,9 @@ final class BalanceEngineTests: XCTestCase {
         let s = BalanceEngine.sides(d, stockValue: StockEngine.compute(d).totalValue, counted: nil)
         XCTAssertEqual(s.assets.count, 7)
         XCTAssertEqual(s.sources.count, 5)
-        XCTAssertEqual(s.assetsTotal, 12594.5, accuracy: 0.01)
+        XCTAssertEqual(s.assetsTotal, 12758.5, accuracy: 0.01)
         XCTAssertEqual(s.sourcesTotal, 245, accuracy: 0.01)
-        XCTAssertEqual(s.gap, 12349.5, accuracy: 0.01)
+        XCTAssertEqual(s.gap, 12513.5, accuracy: 0.01)
         XCTAssertFalse(s.counted)
     }
 
@@ -129,7 +132,7 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertTrue(s.counted)
         XCTAssertEqual(s.assets[0].label, "كاش في الخزنة (بعد العدّ)")
         XCTAssertEqual(s.assets[0].value, 6900, accuracy: 0.01)
-        XCTAssertEqual(s.gap, 12309.5, accuracy: 0.01)
+        XCTAssertEqual(s.gap, 12473.5, accuracy: 0.01)
     }
 
     /// expObl and sys, cross-checked against the web app's own recon().
@@ -137,8 +140,8 @@ final class BalanceEngineTests: XCTestCase {
         let d = try doc()
         let r = BalanceEngine.recon(d, stockValue: StockEngine.compute(d).totalValue)
         XCTAssertEqual(r.expectedCash, 6940, accuracy: 0.01)
-        XCTAssertEqual(r.expectedObligations, -5409.5, accuracy: 0.01)
-        XCTAssertEqual(r.systemDiff, -12349.5, accuracy: 0.01,
+        XCTAssertEqual(r.expectedObligations, -5573.5, accuracy: 0.01)
+        XCTAssertEqual(r.systemDiff, -12513.5, accuracy: 0.01,
                        "both sides lose the same 110, so the gap between them does not move")
     }
 
@@ -157,7 +160,83 @@ final class BalanceEngineTests: XCTestCase {
                                        by: "مسؤول الميس", note: "عجز عدّ الخزنة", sg: "2026-12-15"))
         let sides = BalanceEngine.sides(after, stockValue: stockValue, counted: counted)
         XCTAssertEqual(sides.assets[4].value, before.assets[4].value + 40, accuracy: 0.01)
-        XCTAssertEqual(sides.gap, 12349.5, accuracy: 0.01)
+        XCTAssertEqual(sides.gap, 12513.5, accuracy: 0.01)
         XCTAssertEqual(BalanceEngine.custodyBalance(after, "علي"), 40, accuracy: 0.01)
+    }
+
+    // MARK: the rules the card depends on
+
+    /// A cylinder covers the period, so the gas is already on the meals that used it. The
+    /// typed monthly figure must stay out of the equal pool: otherwise the same gas is charged
+    /// twice, and the second time to a man who ate nothing.
+    func testAGasCylinderKeepsTheTypedMonthlyFigureOutOfThePool() throws {
+        let d = try doc("""
+        {"per":3,"gas":150,
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"}],
+         "gasCylinders":[{"id":"c1","closed":false,"remainingCents":30000}],
+         "meals":[{"date":"2026-12-15","name":"غدا","total":300,"eaters":["o1"]}]}
+        """)
+        XCTAssertTrue(BalanceEngine.cylinderCoversPeriod(d))
+        XCTAssertEqual(BalanceEngine.monthlyGasInPool(d), 0, accuracy: 0.001,
+                       "the gas comes out of the cylinder, not out of the typed figure")
+        let a = BalanceEngine.accounts(d)
+        XCTAssertEqual(a.rate, 0, accuracy: 0.001, "nothing equal to share: the pool is empty")
+        let sayed = try XCTUnwrap(a.rows.first { $0.officerID == "o2" })
+        XCTAssertEqual(sayed.nc, 0, accuracy: 0.001, "he ate nothing, so no gas lands on him")
+    }
+
+    /// A man who left during the period has no row, so he is not in the divisor. Counting him
+    /// would charge his share to nobody and the closing would show a gap the size of it.
+    func testAManWhoLeftIsNotInTheDivisorAndLeavesNoGap() throws {
+        let d = try doc("""
+        {"per":3,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "offGone":[{"name":"سيد","how":"settled","a":0,"dep":0,"per":3}],
+         "buys":[{"item":"صابون","unit":"قطعه","qty":1,"total":100,"paid":100,"k":"m","p":3,"d":"2026-12-02"}]}
+        """)
+        let a = BalanceEngine.accounts(d)
+        XCTAssertEqual(a.count, 1, accuracy: 0.001, "the man on the roll is the divisor")
+        XCTAssertEqual(a.rows.count, 1)
+        XCTAssertEqual(a.rows[0].nc, 100, accuracy: 0.01, "he carries the whole pool")
+        let s = BalanceEngine.sides(d, stockValue: 0, counted: nil)
+        XCTAssertEqual(s.gap, 0, accuracy: 0.01, "no gap the size of the departed man's share")
+    }
+
+    /// An equal share is handed out in whole piastres, the odd one on the last officer, so the
+    /// shares are the pool to the piastre and a printed statement cannot miss it.
+    func testTheEqualShareIsHandedOutInWholePiastresWithTheOddOneLast() throws {
+        let d = try doc("""
+        {"per":3,"misc":100,
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"},{"id":"o3","name":"كريم"}]}
+        """)
+        let a = BalanceEngine.accounts(d)
+        let shares = a.rows.map { $0.nc }
+        XCTAssertEqual(shares.count, 3)
+        XCTAssertEqual(shares[0], 33.33, accuracy: 0.001)
+        XCTAssertEqual(shares[1], 33.33, accuracy: 0.001)
+        XCTAssertEqual(shares[2], 33.34, accuracy: 0.001, "the odd piastre goes to the last officer")
+        XCTAssertEqual(shares.reduce(0.0) { $0 + $1 }, 100, accuracy: 0.0001,
+                       "and the three shares are the whole pool, to the piastre")
+    }
+
+    /// The card he approved: ليّا minus عليّا is فلوس الميس, and that same figure is what the
+    /// officers paid into the drawer plus what last month carried.
+    func testTheClosingCardIsLiyyaMinusAleyyaAndItEqualsWhatCameInPlusTheCarried() throws {
+        let d = try doc("""
+        {"per":3,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "buys":[{"item":"صابون","unit":"قطعه","qty":1,"total":100,"paid":100,"k":"m","p":3,"d":"2026-12-02"}]}
+        """)
+        let c = BalanceEngine.closingCard(d, stockValue: 0, counted: nil)
+        XCTAssertEqual(c.collected, 100, accuracy: 0.01)
+        XCTAssertEqual(c.liyya.count, 7, "the seven lines ليّا is made of")
+        XCTAssertEqual(c.liyyaTotal, 100, accuracy: 0.01)
+        XCTAssertEqual(c.aleyyaTotal, 0, accuracy: 0.01)
+        XCTAssertEqual(c.mess, 100, accuracy: 0.01, "ليّا − عليّا")
+        XCTAssertEqual(c.mineTotal, 100, accuracy: 0.01, "أساسي الميس + المرحّل")
+        XCTAssertTrue(c.balances, "the check line passes on a book that adds up")
+        XCTAssertEqual(c.aleyya.first?.label, "مين له فلوس عندنا (بضاعة ما اتدفعتش)")
     }
 }

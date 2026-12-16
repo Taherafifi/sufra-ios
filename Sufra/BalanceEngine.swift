@@ -44,6 +44,27 @@ struct BalanceSides {
     let counted: Bool
 }
 
+/// التقفيل as one card, in the order his own screen reads it: what was collected into the
+/// drawer, then what the mess holds (ليّا), then what it owes (عليّا), then the difference
+/// between the two, which is the mess's own money, and finally whether that difference is
+/// the same as what came in plus what last month carried.
+struct ClosingCard {
+    /// أساسي الميس المدفوع فعلاً: the deposits that actually reached the drawer
+    let collected: Double
+    let liyya: [BalanceLine]
+    let liyyaTotal: Double
+    let aleyya: [BalanceLine]
+    let aleyyaTotal: Double
+    /// فلوس الميس = ليّا − عليّا
+    let mess: Double
+    /// أساسي الميس + المرحّل − الهالك − الضيوف, the other way of saying فلوس الميس
+    let mineTotal: Double
+
+    var difference: Double { ((mess - mineTotal) * 100).rounded() / 100 }
+    /// the check line passes when the two reckonings agree to the pound
+    var balances: Bool { abs(difference) < 0.5 }
+}
+
 struct Recon {
     let stockValue: Double
     let miscRemaining: Double
@@ -225,14 +246,39 @@ enum BalanceEngine {
         doc.officerDues.filter { $0.officer == id }.reduce(0.0) { $0 + $1.amount }
     }
 
+    /// A cylinder covers the period when one was bought in it, or when the mess is still
+    /// drawing from one that holds money. Either way the gas already reaches the men through
+    /// the meals it was distributed over, so the typed monthly figure must stay out of the
+    /// equal pool: counting it there charges the same gas twice, and charges it to every
+    /// officer whether he ate or not.
+    static func cylinderCoversPeriod(_ doc: BattalionData) -> Bool {
+        if doc.buys.contains(where: { $0.k == "gas" && $0.per == doc.per }) { return true }
+        return doc.gasCylinders.contains { !$0.closed && $0.remainingCents > 0 }
+    }
+
+    /// The typed monthly gas figure as the accounts use it: nothing in a period a cylinder
+    /// covers, the figure itself in a period nothing does.
+    static func monthlyGasInPool(_ doc: BattalionData) -> Double {
+        cylinderCoversPeriod(doc) ? 0 : GasSource.resolve(doc).amount
+    }
+
     static func accounts(_ doc: BattalionData) -> Accounts {
-        let n = Double(doc.officers.count) + Double(doc.gone.filter { $0.per == doc.per }.count)
+        // The divisor is the men on the roll. A man who left during the period has no row to
+        // charge, so counting him would charge his share to nobody and show it on the closing
+        // as a gap the size of that share; the men still on the roll carry the whole pool.
+        let roll = doc.officers.map { $0.id }
+        let n = Double(roll.count)
         let subsTotal = doc.meals.filter { $0.sub }.reduce(0.0) { $0 + $1.total }
         // Gas, incidentals and distributed waste are the Mays's running costs, so they
-        // are shared over every officer on the books, not only over those who ate: a man
+        // are shared over every officer on the roll, not only over those who ate: a man
         // who ate nothing all month still lived off the same kitchen gas and soap.
         // A meal's own cost is the part that is split over the men who ate it.
-        let indirect = GasSource.resolve(doc).amount + miscTotal(doc) + wasteDistributed(doc)
+        let indirect = monthlyGasInPool(doc) + miscTotal(doc) + wasteDistributed(doc)
+        // an equal share is handed out in whole piastres, the odd piastre on the last officer,
+        // so the shares add up to the pool to the piastre and a printed statement cannot miss it
+        let poolShares = BooksEngine.piastreShares(indirect, count: roll.count)
+        var shareByOfficer: [String: Double] = [:]
+        for (i, id) in roll.enumerated() where i < poolShares.count { shareByOfficer[id] = poolShares[i] }
         let portions = doc.meals.reduce(0.0) { $0 + Double($1.eaters.count) }
         let divisor = n
         let rate = divisor != 0 ? indirect / divisor : 0
@@ -254,8 +300,8 @@ enum BalanceEngine {
                 }
             }
             // his share of gas, incidentals and waste: an equal share as an officer on the
-            // books, plus whatever his own meals drew from the cylinder
-            let nc = rate + gas
+            // roll, plus whatever his own meals drew from the cylinder
+            let nc = (shareByOfficer[o.id] ?? 0) + gas
             let officerShare = share + nc
             let opening = (doc.open[o.id] ?? 0) + officerDue(doc, o.id)
             let paid = doc.pays.filter { $0.officer == o.id }.reduce(0.0) { $0 + $1.amount }
@@ -319,6 +365,25 @@ enum BalanceEngine {
                      expectedCash: cashNow,
                      expectedObligations: obligations,
                      systemDiff: rd(obligations - cashNow))
+    }
+
+    /// التقفيل as the card he reads it on: ليّا is everything the mess holds and is owed,
+    /// عليّا is what it owes the suppliers, and the difference is the mess's own money. It
+    /// has to come to the same figure as what the officers actually paid in plus what last
+    /// month carried, less what was lost as waste or eaten by guests the mess paid for.
+    static func closingCard(_ doc: BattalionData, stockValue: Double, counted: Double?) -> ClosingCard {
+        let s = sides(doc, stockValue: stockValue, counted: counted)
+        let r = recon(doc, stockValue: stockValue)
+        let aleyya = [BalanceLine(label: "مين له فلوس عندنا (بضاعة ما اتدفعتش)", value: r.supplierDebt)]
+        let liyyaTotal = s.assetsTotal
+        let aleyyaTotal = rd(aleyya.reduce(0.0) { $0 + $1.value })
+        return ClosingCard(collected: r.depositsInDrawer,
+                           liyya: s.assets,
+                           liyyaTotal: liyyaTotal,
+                           aleyya: aleyya,
+                           aleyyaTotal: aleyyaTotal,
+                           mess: rd(liyyaTotal - aleyyaTotal),
+                           mineTotal: rd(r.depositsInDrawer + r.carried - r.wasteLoss - r.freeGuests))
     }
 
     static func sides(_ doc: BattalionData, stockValue: Double, counted: Double?) -> BalanceSides {

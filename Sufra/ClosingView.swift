@@ -1,24 +1,24 @@
 import SwiftUI
 
-/// التقفيل: the balance sheet, in one place. One side is where the money went — still in the
-/// drawer, on the shelf, in a cylinder, in someone's hands, owed by a soldier, owed by an
-/// officer. The other side is where it came from: the deposits into the Mays, what last month
-/// carried in, and what the suppliers are still owed. The two sides are the same list the rest
-/// of the app is checked against, BalanceEngine.sides, so this screen cannot disagree with the
-/// figures it is judged by.
+/// التقفيل: the balance sheet, in one place, in the shape he approved and the web app draws.
+/// It reads top to bottom as one card: what was actually collected into the drawer, then
+/// ليّا, everything the mess holds and is owed, then عليّا, what it owes the suppliers,
+/// then فلوس الميس, ليّا minus عليّا, and the line that says that same figure is what the
+/// officers paid in plus what last month carried. The card is BalanceEngine.closingCard, so
+/// this screen cannot disagree with the figures it is judged by.
 ///
-/// It used to add a bucket of its own, «اتصرف وضاع», holding the officers' food as money spent
-/// and gone. That food is already inside what each officer owes, so it was counted twice, and
-/// the suppliers' debt sat on the wrong side of the sheet as well. On his own document the
-/// three buckets showed a gap of 611.87 on a book that balances to zero.
+/// It used to add a bucket of its own, «اتصرف وضاع», holding the officers' food as money
+/// spent and gone. That food is already inside what each officer owes, so it was counted
+/// twice, and the suppliers' debt sat on the wrong side of the sheet as well. On his own
+/// document the three buckets showed a gap of 611.87 on a book that balances to zero.
 struct ClosingView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var counted = ""
 
     private var stockValue: Double { StockEngine.compute(model.doc).totalValue }
-    private var sides: BalanceSides {
-        BalanceEngine.sides(model.doc, stockValue: stockValue, counted: countValue)
+    private var card: ClosingCard {
+        BalanceEngine.closingCard(model.doc, stockValue: stockValue, counted: countValue)
     }
     /// What the drawer should hold by the book, before any count replaces it.
     private var expectedCash: Double { FinanceEngine.cash(model.doc) }
@@ -45,29 +45,55 @@ struct ClosingView: View {
             }
 
             Section {
-                ForEach(sides.assets, id: \.label) { line in
-                    MoneyLine(label: line.label, value: line.value)
-                        .listRowBackground(Theme.card)
-                }
-                MoneyLine(label: "إجمالي اللي موجود واللي على الناس", value: sides.assetsTotal, bold: true)
+                MoneyLine(label: "اللي اتحصّل من الضباط ودخل الخزنة", value: card.collected, bold: true)
                     .listRowBackground(Theme.card)
             } header: {
-                Text("فين الفلوس")
+                Text("أساسي الميس المدفوع فعلاً")
             }
 
             Section {
-                ForEach(sides.sources, id: \.label) { line in
+                ForEach(card.liyya, id: \.label) { line in
                     MoneyLine(label: line.label, value: line.value)
                         .listRowBackground(Theme.card)
                 }
-                MoneyLine(label: "إجمالي المصادر", value: sides.sourcesTotal, bold: true)
-                    .listRowBackground(Theme.card)
-                MoneyLine(label: abs(sides.gap) < 0.5 ? "الطرفين متساويين" : "فرق",
-                          value: abs(sides.gap),
-                          tint: abs(sides.gap) < 0.5 ? Theme.green : Theme.red, bold: true)
+                MoneyLine(label: "الإجمالي", value: card.liyyaTotal, bold: true)
                     .listRowBackground(Theme.card)
             } header: {
-                Text("من فين جت")
+                Text("ليّا")
+            }
+
+            Section {
+                ForEach(card.aleyya, id: \.label) { line in
+                    MoneyLine(label: line.label, value: line.value)
+                        .listRowBackground(Theme.card)
+                }
+                MoneyLine(label: "الإجمالي", value: card.aleyyaTotal, bold: true)
+                    .listRowBackground(Theme.card)
+                MoneyLine(label: "فلوس الميس (ليّا − عليّا)", value: card.mess, bold: true)
+                    .listRowBackground(Theme.card)
+            } header: {
+                Text("عليّا")
+            }
+
+            Section {
+                Text("فلوس الميس = \(Theme.number(card.liyyaTotal)) − \(Theme.number(card.aleyyaTotal)) = \(Theme.number(card.mess))")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                    .listRowBackground(Theme.card)
+                Text(checkLine)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(card.balances ? Theme.green : Theme.red)
+                    .listRowBackground(Theme.card)
+                Text(mineLine)
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+                if card.balances {
+                    Text("ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي دخل الخزنة + الرصيد المرحّل.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
             }
 
             Section {
@@ -93,6 +119,28 @@ struct ClosingView: View {
         }
         .navigationTitle("التقفيل")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The line that says the two reckonings agree, in his words, or says by how much they
+    /// do not and that nothing is being explained away.
+    private var checkLine: String {
+        let liyya = Theme.number(card.liyyaTotal)
+        let aleyya = Theme.number(card.aleyyaTotal)
+        let mess = Theme.number(card.mess)
+        if card.balances {
+            return "✓ ليّا ناقص عليّا = فلوس الميس: \(liyya) − \(aleyya) = \(mess)"
+        }
+        return "✗ مش متساوي: ليّا ناقص عليّا = \(mess)، وأساسي الميس + المرحّل = \(Theme.number(card.mineTotal))، والفرق \(Theme.number(abs(card.difference))) جنيه"
+    }
+
+    /// «وهي نفس أساسي الميس + المرحّل»: the same figure reached the other way, with the
+    /// difference spelled out when the two are a piastre or two apart but still agree.
+    private var mineLine: String {
+        var line = "وهي نفس أساسي الميس + المرحّل: \(Theme.number(card.mineTotal))"
+        if card.balances && abs(card.difference) >= 0.005 {
+            line += " (فرق \(Theme.number(card.difference)))"
+        }
+        return line
     }
 
     /// The count against the book, written down as a custody line: a shortfall is owed by the

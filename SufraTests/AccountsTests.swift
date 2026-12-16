@@ -78,12 +78,19 @@ final class AccountsTests: XCTestCase {
     }
 
     /// The equal-share rule reaches the statement: the incidentals line is the same figure
-    /// for every officer, however many meals he ate.
+    /// for every officer, however many meals he ate — and the three lines are the pool itself,
+    /// handed out in whole piastres, so no piastre goes missing between the pool and the men.
     func testIncidentalsAreOneEqualShareEach() throws {
         let accounts = BalanceEngine.accounts(try doc(fixture))
-        let shares = Set(accounts.rows.map { ($0.nc * 100).rounded() })
-        XCTAssertEqual(shares.count, 1, "same incidentals share for all three, no cylinder gas here")
-        XCTAssertEqual(accounts.rows[0].nc, accounts.rate, accuracy: 0.001)
+        let shares = accounts.rows.map { $0.nc }
+        XCTAssertEqual(shares.count, 3)
+        // 200 (50 typed + 150 gas, no cylinder here) over three officers: 66.66 each, and the
+        // two piastres that will not divide land on the last officer
+        XCTAssertEqual(shares[0], 66.66, accuracy: 0.001)
+        XCTAssertEqual(shares[1], 66.66, accuracy: 0.001)
+        XCTAssertEqual(shares[2], 66.68, accuracy: 0.001, "the odd piastres go to the last officer")
+        XCTAssertEqual(shares.reduce(0.0) { $0 + $1 }, 200, accuracy: 0.0001,
+                       "the three shares add up to the pool to the piastre")
     }
 
     func testTheStatementPdfIsARealPdf() throws {
