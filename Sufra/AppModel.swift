@@ -43,6 +43,16 @@ final class AppModel: ObservableObject {
     // MARK: boot
 
     func restore() async {
+        #if DEBUG
+        // screenshots and anyone opening the app in demo mode: sample battalion,
+        // no session, no network. See DemoData.
+        let demoEnv = ProcessInfo.processInfo.environment
+        if demoEnv["SUFRA_DEMO"] == "1" {
+            enterDemo(role: demoEnv["SUFRA_DEMO_ROLE"] ?? "owner")
+            booted = true
+            return
+        }
+        #endif
         loadLockout()
         #if DEBUG
         let env = ProcessInfo.processInfo.environment
@@ -68,6 +78,30 @@ final class AppModel: ObservableObject {
         #endif
         booted = true
     }
+
+    #if DEBUG
+    /// Puts the app in a self-contained state so every screen can be opened and
+    /// photographed without an account, a network or a real battalion.
+    func enterDemo(role: String) {
+        Keychain.clear()
+        session = Session(access: "demo", refresh: "demo", uid: "demo-user",
+                          email: "demo@sufra.app",
+                          exp: Date().addingTimeInterval(86_400))
+        member = DemoData.member(role: role)
+        battalionID = DemoData.battalionID
+        doc = DemoData.doc()
+        rawDoc = DemoData.raw()
+        stock = StockEngine.compute(doc)
+        today = DemoData.today
+        version = 1
+        error = nil
+        lastLoaded = Date()
+        DemoData.seedReceipt(id: "phdemo1")
+        expiringReceipts = [StoredReceipt(id: "phdemo1",
+                                          createdAt: Date().addingTimeInterval(-29.4 * 86_400),
+                                          bytes: 148_000)]
+    }
+    #endif
 
     // MARK: auth
 
@@ -183,6 +217,7 @@ final class AppModel: ObservableObject {
 
     func loadInventory() async {
         guard var s = session else { return }
+        if s.access == "demo" { return }
         loading = true
         error = nil
         defer { loading = false }
@@ -364,6 +399,7 @@ final class AppModel: ObservableObject {
 
     func push(_ docJSON: [String: Any], expectedVersion: Int) async {
         guard let s = session else { return }
+        if s.access == "demo" { return }
         let body: [String: Any] = [
             "data": docJSON,
             "version": expectedVersion + 1,

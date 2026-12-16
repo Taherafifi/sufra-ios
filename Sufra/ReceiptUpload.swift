@@ -29,6 +29,7 @@ extension AppModel {
     /// The photo id is what the purchase record keeps, exactly as before.
     func uploadReceipt(_ imageData: Data) async -> String? {
         guard let s = session, !battalionID.isEmpty else { return nil }
+        if s.access == "demo" { return nil }
         guard let jpeg = PhotoStore.compress(imageData) else {
             error = "الصورة مش مقروءة."
             return nil
@@ -56,6 +57,7 @@ extension AppModel {
 
     /// The photos in this battalion's folder, with the server's own upload time.
     func listReceipts() async -> (photos: [StoredReceipt], serverNow: Date?)? {
+        if session?.access == "demo" { return ([], Date()) }
         guard let s = session, !battalionID.isEmpty,
               let url = storageURL("object/list/\(ReceiptStorage.bucket)") else { return nil }
         var req = storageRequest(url, method: "POST", token: s.access, contentType: "application/json")
@@ -142,6 +144,7 @@ extension AppModel {
     /// Downloads one photo's bytes (from the bucket, or the local copy when offline).
     func downloadReceipt(_ id: String) async -> Data? {
         if let cached = PhotoStore.image(id)?.jpegData(compressionQuality: 0.9) { return cached }
+        if session?.access == "demo" { return nil }
         guard let s = session, !battalionID.isEmpty else { return nil }
         let path = ReceiptStorage.objectPath(battalionID: battalionID, photoID: id)
         guard let url = storageURL("object/authenticated/\(ReceiptStorage.bucket)/\(path)") else { return nil }

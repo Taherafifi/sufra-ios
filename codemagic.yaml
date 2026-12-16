@@ -73,6 +73,24 @@ workflows:
             2>&1 | tee ui-test.log || true
           grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)" ui-test.log | tail -40 || true
 
+      - name: Screenshots of every screen (non-blocking)
+        ignore_failure: true
+        script: |
+          set -o pipefail
+          rm -rf shots.xcresult shots
+          xcodebuild test \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -destination "id=$SIM" \
+            -only-testing:SufraUITests/SufraShotsTests \
+            -resultBundlePath shots.xcresult \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            > shots.log 2>&1 || true
+          grep -E "SHOT:|Test Case|error:" shots.log | tail -60 || true
+          xcrun xcresulttool export attachments --path shots.xcresult --output-path shots/raw || true
+          python3 scripts/export-shots.py shots/raw shots || true
+          ls -l shots || true
+
       - name: Build the unsigned device app
         script: |
           xcodebuild \
@@ -110,6 +128,8 @@ workflows:
           shasum -a 256 Sufra-unsigned.ipa
     artifacts:
       - Sufra-unsigned.ipa
+      - shots
+      - shots.log
       - unit.xcresult
       - test.log
       - ui-test.log
