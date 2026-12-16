@@ -65,10 +65,9 @@ enum FinanceEngine {
         Double(m.eaters.count) + (m.guest?.n ?? 0)
     }
 
-    static func perHead(_ m: Meal) -> Double {
-        if m.sub { return 0 }
-        return m.total / max(1, portions(m))
-    }
+    /// Delegates to the one rule in MealEngine.perPortion: food cost ÷ everyone
+    /// who ate, zero for a supported meal.
+    static func perHead(_ m: Meal) -> Double { MealEngine.perPortion(m) }
 
     static func guestCash(_ doc: BattalionData) -> Double {
         doc.meals

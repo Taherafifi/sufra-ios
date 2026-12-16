@@ -251,7 +251,8 @@ struct HomeView: View {
     private func periodSection(_ s: HomeSnapshot) -> some View {
         Section {
             line("قيمة المخزون", NumberText.plain(s.stockValue))
-            line("وجبات الفترة", "\(s.mealsCount)، \(NumberText.plain(s.mealsCost)) جنيه")
+            line("وجبات الفترة", "\(s.mealsCount)، أكل \(NumberText.plain(s.mealsCost)) جنيه"
+                 + (s.mealsGas > 0.005 ? " · غاز \(NumberText.plain(s.mealsGas))" : ""))
             line("سعر الوجبة من النثريات", NumberText.plain(s.rate))
         } header: {
             header("أرقام الفترة")

@@ -122,11 +122,19 @@ struct MealsView: View {
                         .foregroundColor(Theme.gold)
                 }
                 Spacer(minLength: 6)
-                Text(Theme.number(row.total))
-                    .font(.system(size: 15, weight: .semibold))
-                    .environment(\.layoutDirection, .leftToRight)
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(Theme.number(row.food))
+                        .font(.system(size: 15, weight: .semibold))
+                        .environment(\.layoutDirection, .leftToRight)
+                    if row.gas > 0.005 {
+                        Text("+ غاز \(Theme.number(row.gas))")
+                            .font(.system(size: 10))
+                            .foregroundColor(Theme.muted)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                }
             }
-            Text("\(row.meal.date) · \(MealEngine.typeLabel(row.meal.t)) · \(Theme.number(row.portions)) آكل · للفرد \(Theme.number(row.perHead))")
+            Text("\(row.meal.date) · \(MealEngine.typeLabel(row.meal.t)) · \(Theme.number(row.portions)) نصيب · للفرد \(Theme.number(row.perHead))")
                 .font(.system(size: 11))
                 .foregroundColor(Theme.muted)
             Text("\(MealEngine.ingredientsLine(row.meal)) · \(row.kind)")

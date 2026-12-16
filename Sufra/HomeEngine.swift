@@ -9,7 +9,10 @@ struct HomeSnapshot {
     let supplierDebt: Double
     let stockValue: Double
     let mealsCount: Int
+    /// food cost only, the money split between people
     let mealsCost: Double
+    /// gas charged to meals, kept apart from the per-portion figure
+    let mealsGas: Double
     /// price of one portion from the indirect costs (acc().rate)
     let rate: Double
     let officerCount: Int
@@ -42,6 +45,7 @@ enum HomeEngine {
             stockValue: rd(stock.totalValue),
             mealsCount: meals.count,
             mealsCost: rd(meals.cost),
+            mealsGas: rd(meals.gas),
             rate: rd(accounts.rate),
             officerCount: doc.officers.count,
             today: today,
