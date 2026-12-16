@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// اليومية والتقفيل: today's cash movement, the drawer total and the closed days.
+/// تقفيل اليوم: today's cash movement, the drawer total, the balance and the closed
+/// days. Pushed from الرئيسية, which carries the day close as its own screen.
 /// Same numbers as the web app's vday()/ledgerRows()/cash().
 struct DailyCloseView: View {
     @EnvironmentObject var model: AppModel
@@ -37,7 +38,7 @@ struct DailyCloseView: View {
             .refreshable { await model.loadInventory() }
             .accessibilityIdentifier("day.root")
         }
-        .navigationTitle("اليومية")
+        .navigationTitle("تقفيل اليوم")
         .navigationBarTitleDisplayMode(.inline)
     }
 

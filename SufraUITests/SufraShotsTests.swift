@@ -63,10 +63,15 @@ final class SufraShotsTests: XCTestCase {
         let tabs = app.tabBars.buttons
         XCTAssertTrue(waitFor(tabs.element(boundBy: 1), 30), "tab bar missing")
 
-        // اليومية: the day, then the closing block with a counted figure typed in,
-        // then the balance under it.
-        tabs.element(boundBy: 1).tap()
+        // اليومية is no longer a tab by decision: الرئيسية pushes it.
+        let dayClose = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
+        if reveal(dayClose, in: app) {
+            dayClose.tap()
+        } else {
+            print("SHOT-MISS: home.dayclose shortcut never became tappable")
+        }
         if waitFor(app.staticTexts["day.net"]) { shot(app, "03-today") }
+        else { print("SHOT-MISS: day.net did not render behind home.dayclose") }
 
         let countField = app.textFields["day.count"]
         if reveal(countField, in: app) {
@@ -86,8 +91,16 @@ final class SufraShotsTests: XCTestCase {
         for _ in 1...2 { app.swipeUp(); sleep(1) }
         shot(app, "05-balance")
 
+        // back to الرئيسية, then the tabs in their new order
+        if app.navigationBars.buttons.element(boundBy: 0).exists {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            sleep(2)
+        } else {
+            print("SHOT-MISS: no back button out of تقفيل اليوم")
+        }
+
         // المشتريات: the list, one receipt photo, and the price history sheet.
-        tabs.element(boundBy: 2).tap()
+        tabs.element(boundBy: 1).tap()
         if waitFor(app.staticTexts["buy.total"]) {
             shot(app, "06-purchases")
             let thumb = app.images.element(boundBy: 0)
@@ -111,8 +124,14 @@ final class SufraShotsTests: XCTestCase {
         }
 
         // الوجبات
-        tabs.element(boundBy: 3).tap()
+        tabs.element(boundBy: 2).tap()
         if waitFor(app.staticTexts["meal.cost"]) { shot(app, "09-meals") }
+        else { print("SHOT-MISS: meal.cost did not render on the meals tab") }
+
+        // المخزون is its own tab now
+        tabs.element(boundBy: 3).tap()
+        if waitFor(app.staticTexts["inventory.total"], 30) { shot(app, "09b-inventory") }
+        else { print("SHOT-MISS: inventory.total did not render on the stock tab") }
 
         // المزيد → المراقبة (a pushed screen), then back with the edge swipe
         tabs.element(boundBy: 4).tap()
@@ -123,12 +142,28 @@ final class SufraShotsTests: XCTestCase {
         }
         shot(app, "10-more")
 
-        let inventoryRow = app.staticTexts["المخزون"]
-        if inventoryRow.waitForExistence(timeout: 20) {
-            inventoryRow.tap()
-            if waitFor(app.staticTexts["inventory.total"], 30) { shot(app, "10b-inventory") }
+        // الضباط: the roster, pushed from المزيد's first group
+        let officersRow = app.staticTexts["الضباط"]
+        if officersRow.waitForExistence(timeout: 20) {
+            officersRow.tap()
+            if waitFor(app.navigationBars["الضباط"], 30) { shot(app, "10d-officers") }
+            else { print("SHOT-MISS: الضباط did not open") }
             app.navigationBars.buttons.element(boundBy: 0).tap()
             sleep(2)
+        } else {
+            print("SHOT-MISS: الضباط row not found on المزيد")
+        }
+
+        // الصرف: the issue screen and its balance
+        let issuesRow = app.staticTexts["الصرف"]
+        if issuesRow.waitForExistence(timeout: 20) {
+            issuesRow.tap()
+            if waitFor(app.navigationBars["الصرف"], 30) { shot(app, "10e-issues") }
+            else { print("SHOT-MISS: الصرف did not open") }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            sleep(2)
+        } else {
+            print("SHOT-MISS: الصرف row not found on المزيد")
         }
 
         let accountRow = app.staticTexts["حسابي"]

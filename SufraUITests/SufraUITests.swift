@@ -54,9 +54,10 @@ final class SufraUITests: XCTestCase {
         XCTAssertTrue(signedIn, "sign-in did not reach الرئيسية")
         print("SHOTS: signed in and الرئيسية rendered")
 
-        let dayTab = app.tabBars.buttons.element(boundBy: 1)
-        if dayTab.waitForExistence(timeout: 20) {
-            dayTab.tap()
+        // اليومية is no longer a tab by decision: the day close is pushed from الرئيسية
+        let dayClose = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
+        if dayClose.waitForExistence(timeout: 20) {
+            dayClose.tap()
             if app.staticTexts["day.net"].waitForExistence(timeout: 40) {
                 attach("03-day", app.screenshot())
                 print("SHOTS: day screen rendered")
@@ -69,8 +70,12 @@ final class SufraUITests: XCTestCase {
             } else {
                 print("SHOTS: day screen did not render")
             }
-            app.tabBars.buttons.element(boundBy: 0).tap()
+            if app.navigationBars.buttons.element(boundBy: 0).exists {
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            }
             sleep(2)
+        } else {
+            print("SHOTS: home.dayclose shortcut not found on الرئيسية")
         }
 
         // sign out lives in حسابي, reached from المزيد
