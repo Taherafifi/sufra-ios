@@ -15,6 +15,11 @@ struct AccountRow {
     let balance: Double
 }
 
+/// A sheet presents one officer's row, so the row carries its own identity.
+extension AccountRow: Identifiable {
+    var id: String { officerID }
+}
+
 struct Accounts {
     let count: Double
     let subsTotal: Double

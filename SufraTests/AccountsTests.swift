@@ -1,0 +1,84 @@
+import XCTest
+@testable import Sufra
+
+/// الحساب: the figures on an officer's row, the two totals at the top, and the statement
+/// he takes away. Nothing here re-derives a number: it checks that the screen shows the
+/// settled figures in the right places and adds them up the way the rule says.
+final class AccountsTests: XCTestCase {
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    private let fixture = """
+    {"per":3,"fee":100,"cash0":1000,"gas":150,"misc":50,
+     "officers":[{"id":"o1","name":"محمود","dep":100,"req":100},
+                 {"id":"o2","name":"سيد","dep":40,"req":100},
+                 {"id":"o3","name":"كريم","dep":100,"req":100}],
+     "pays":[{"o":"o1","a":20,"d":"2026-12-10","r":"الخزنة"}],
+     "meals":[{"date":"2026-12-15","name":"غدا الضباط","total":300,"eaters":["o1","o2","o3"]},
+              {"date":"2026-12-14","name":"عشا","total":200,"sub":true,"eaters":["o1","o2"]}]}
+    """
+
+    func testTotalsOnlyCountWhatIsActuallyOwed() throws {
+        let accounts = BalanceEngine.accounts(try doc(fixture))
+        let totals = StatementEngine.totals(accounts)
+        let due = accounts.rows.reduce(0.0) { $0 + max(0, $1.balance) }
+        let credit = accounts.rows.reduce(0.0) { $0 + max(0, -$1.balance) }
+        XCTAssertEqual(totals.due, due, accuracy: 0.001)
+        XCTAssertEqual(totals.credit, credit, accuracy: 0.001)
+        XCTAssertGreaterThan(totals.due, 0, "someone owes something in this fixture")
+    }
+
+    /// The statement's parts add up to the total it prints, so a man can check it by hand.
+    func testTheStatementLinesAddUp() throws {
+        let accounts = BalanceEngine.accounts(try doc(fixture))
+        for row in accounts.rows {
+            let lines = StatementEngine.lines(row)
+            let parts = lines.filter { !$0.isTotal }.reduce(0.0) { $0 + $1.value }
+            let total = try XCTUnwrap(lines.first { $0.label == "الإجمالي" })
+            let paid = try XCTUnwrap(lines.first { $0.label == "المدفوع" })
+            XCTAssertEqual(parts, total.value, accuracy: 0.01, "the parts must equal الإجمالي")
+            XCTAssertEqual(total.value - paid.value, row.balance, accuracy: 0.01,
+                           "الإجمالي − المدفوع is the balance on the row")
+        }
+    }
+
+    func testTheLastLineSaysWhichWayTheMoneyGoes() throws {
+        let accounts = BalanceEngine.accounts(try doc(fixture))
+        let row = try XCTUnwrap(accounts.rows.first { $0.officerID == "o1" })
+        let last = try XCTUnwrap(StatementEngine.lines(row).last)
+        XCTAssertEqual(last.label, row.balance >= 0 ? "المتبقي عليه" : "المتبقي له")
+        XCTAssertEqual(last.value, abs(row.balance), accuracy: 0.01)
+    }
+
+    func testHisMealsCarryHisOwnShareOldestFirst() throws {
+        let d = try doc(fixture)
+        let meals = StatementEngine.meals(d, officerID: "o1")
+        XCTAssertEqual(meals.map { $0.date }, ["2026-12-14", "2026-12-15"])
+        XCTAssertEqual(meals[0].amount, 0, accuracy: 0.001, "a supported meal costs him nothing")
+        XCTAssertEqual(meals[1].amount, 100, accuracy: 0.001, "300 over three eaters")
+        // a man who ate nothing has nothing on his statement
+        XCTAssertTrue(StatementEngine.meals(d, officerID: "nobody").isEmpty)
+    }
+
+    /// The equal-share rule reaches the statement: the incidentals line is the same figure
+    /// for every officer, however many meals he ate.
+    func testIncidentalsAreOneEqualShareEach() throws {
+        let accounts = BalanceEngine.accounts(try doc(fixture))
+        let shares = Set(accounts.rows.map { ($0.nc * 100).rounded() })
+        XCTAssertEqual(shares.count, 1, "same incidentals share for all three, no cylinder gas here")
+        XCTAssertEqual(accounts.rows[0].nc, accounts.rate, accuracy: 0.001)
+    }
+
+    func testTheStatementPdfIsARealPdf() throws {
+        let accounts = BalanceEngine.accounts(try doc(fixture))
+        let row = try XCTUnwrap(accounts.rows.first)
+        let data = StatementEngine.pdf(name: row.name, battalion: "الكتيبة",
+                                       row: row,
+                                       meals: StatementEngine.meals(try doc(fixture), officerID: row.officerID),
+                                       today: "2026-12-16")
+        XCTAssertGreaterThan(data.count, 400, "an empty PDF would be a few hundred bytes at most")
+        XCTAssertEqual(String(data: data.prefix(5), encoding: .ascii), "%PDF-")
+    }
+}

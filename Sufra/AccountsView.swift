@@ -1,0 +1,353 @@
+import SwiftUI
+import CoreTransferable
+import UniformTypeIdentifiers
+
+/// الحساب: every officer's account in one place — what he ate, his incidentals, his share
+/// of the supported meals, what he carried over, what he paid, and what is left.
+///
+/// Gas, incidentals and waste are shared equally over every officer on the books, and a
+/// meal's cost is split over the men who ate it. That is the settled rule, and the header
+/// says it in one line so nobody compares these figures with the old ones and wonders.
+struct AccountsView: View {
+    @EnvironmentObject var model: AppModel
+
+    @State private var paying: AccountRow?
+    @State private var statement: AccountRow?
+    @State private var showTable = false
+
+    private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
+    private var totals: (due: Double, credit: Double) { StatementEngine.totals(accounts) }
+
+    var body: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            List {
+                summary
+                if accounts.rows.isEmpty {
+                    Section {
+                        Text("ضيف الضباط الأول من «الضباط».")
+                            .font(.system(size: 13)).foregroundColor(Theme.muted)
+                            .listRowBackground(Color.clear)
+                    }
+                } else {
+                    Section {
+                        if showTable { table } else { cards }
+                    } header: {
+                        HStack {
+                            Text("حساب الضباط")
+                            Spacer()
+                            Button(showTable ? "كروت" : "جدول") { showTable.toggle() }
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                        }
+                    }
+                    payments
+                }
+                if let err = model.error {
+                    Section {
+                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                            .listRowBackground(Color.clear)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .scrollIndicators(.hidden)
+            .tabBarClearance()
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .accessibilityIdentifier("accounts.root")
+        }
+        .navigationTitle("الحساب")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $paying) { row in
+            PaySheet(row: row) { amount, date in
+                Task { await model.payOfficer(officerID: row.officerID, amount: amount,
+                                              date: date, receivedBy: "الخزنة") }
+            }
+        }
+        .sheet(item: $statement) { row in
+            StatementSheet(row: row,
+                           doc: model.doc,
+                           battalion: model.member?.battalionName ?? "سفرة",
+                           today: model.today)
+        }
+    }
+
+    private var summary: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 16) {
+                    figure("المتبقي على الضباط", totals.due, tint: Theme.red)
+                    figure("المستحق للضباط", totals.credit, tint: Theme.green)
+                }
+                Rectangle().fill(Theme.hairline).frame(height: 1)
+                Text("الغاز والنثريات والهالك بيتقسموا بالتساوي على كل الضباط، وأكل الوجبة بيتقسم على اللي أكلها.")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                HStack(spacing: 14) {
+                    Text("سعر الفرد: \(Theme.number(accounts.rate))")
+                    Text("وجبات مسجلة: \(Theme.number(accounts.portions)) نصيب")
+                    Text("مدعوم: \(Theme.number(accounts.subsTotal))")
+                }
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+                .environment(\.layoutDirection, .leftToRight)
+            }
+            .padding(.vertical, 4)
+            .listRowBackground(Theme.card)
+        }
+    }
+
+    private func figure(_ label: String, _ value: Double, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.system(size: 11)).foregroundColor(Theme.muted)
+            Text(Theme.number(value))
+                .font(.system(size: 20, weight: .bold))
+                .foregroundColor(tint)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+
+    private var cards: some View {
+        ForEach(accounts.rows, id: \.officerID) { row in
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(row.name).font(.system(size: 15, weight: .semibold)).foregroundColor(Theme.label)
+                    Spacer()
+                    Text(balanceText(row))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(row.balance > 0.005 ? Theme.red : (row.balance < -0.005 ? Theme.green : Theme.muted))
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                HStack(spacing: 10) {
+                    Text("أكل \(Theme.number(row.own))")
+                    Text("نثريات \(Theme.number(row.nc))")
+                    Text("مدعوم \(Theme.number(row.share - row.nc))")
+                    if abs(row.opening) > 0.005 { Text("مرحّل \(Theme.number(row.opening))") }
+                }
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+                HStack(spacing: 8) {
+                    Text("الإجمالي \(Theme.number(row.total)) · دفع \(Theme.number(row.paid))")
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    Spacer()
+                    Button("كشف") { statement = row }
+                        .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                    Button(row.balance > 0.005 ? "دفع" : "تصفية") { paying = row }
+                        .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                }
+            }
+            .padding(.vertical, 3)
+            .listRowBackground(Theme.card)
+        }
+    }
+
+    private var table: some View {
+        VStack(spacing: 4) {
+            HStack {
+                Text("الضابط").frame(maxWidth: .infinity, alignment: .leading)
+                Text("أكل").frame(width: 56, alignment: .trailing)
+                Text("نثريات").frame(width: 56, alignment: .trailing)
+                Text("مدفوع").frame(width: 56, alignment: .trailing)
+                Text("الصافي").frame(width: 60, alignment: .trailing)
+            }
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundColor(Theme.muted)
+            ForEach(accounts.rows, id: \.officerID) { row in
+                HStack {
+                    Text(row.name).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(Theme.number(row.own)).frame(width: 56, alignment: .trailing)
+                    Text(Theme.number(row.nc)).frame(width: 56, alignment: .trailing)
+                    Text(Theme.number(row.paid)).frame(width: 56, alignment: .trailing)
+                    Text(Theme.number(row.balance)).frame(width: 60, alignment: .trailing)
+                }
+                .font(.system(size: 12))
+                .foregroundColor(Theme.label)
+                .environment(\.layoutDirection, .leftToRight)
+                .contentShape(Rectangle())
+                .onTapGesture { paying = row }
+            }
+        }
+        .listRowBackground(Theme.card)
+    }
+
+    private func balanceText(_ row: AccountRow) -> String {
+        if abs(row.balance) < 0.5 { return "خالص" }
+        return row.balance > 0 ? "يدفع \(Theme.number(row.balance))" : "ياخد \(Theme.number(-row.balance))"
+    }
+
+    private var payments: some View {
+        Section {
+            let list = Array(model.doc.pays.enumerated()).reversed()
+            if list.isEmpty {
+                Text("مفيش دفعات.").font(.system(size: 12)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            } else {
+                ForEach(Array(list), id: \.offset) { pair in
+                    let pay = pair.element
+                    let name = model.doc.officers.first { $0.id == pay.officer }?.name ?? pay.officer
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(name).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                            Text(pay.d + (pay.receivedBy.isEmpty ? "" : " · استلمها \(pay.receivedBy)"))
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
+                        Spacer()
+                        Text(Theme.number(pay.amount))
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.green)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                    .listRowBackground(Theme.card)
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            Task { await model.deletePayment(at: pair.offset) }
+                        } label: { Label("حذف", systemImage: "trash") }
+                    }
+                }
+            }
+        } header: {
+            Text("آخر الدفعات")
+        }
+    }
+}
+
+// MARK: - sheets
+
+private struct PaySheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let row: AccountRow
+    let onSave: (Double, String) -> Void
+
+    @State private var amount = ""
+    @State private var date = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("دفعة على \(row.name)") {
+                    HStack {
+                        Text("المبلغ").font(.system(size: 13)).foregroundColor(Theme.muted)
+                        TextField("0", text: $amount)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .environment(\.layoutDirection, .leftToRight)
+                            .accessibilityIdentifier("accounts.pay.amount")
+                    }
+                    HStack {
+                        Text("التاريخ").font(.system(size: 13)).foregroundColor(Theme.muted)
+                        TextField("", text: $date)
+                            .multilineTextAlignment(.trailing)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                    Button("تصفية الكل (\(Theme.number(row.balance)))") {
+                        amount = Theme.number(max(0, row.balance))
+                    }
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.terra)
+                }
+                Section {
+                    Text("الصافي عليه دلوقتي \(Theme.number(row.balance)) جنيه. الدفعة بتتخصم من حسابه في سطره.")
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
+                }
+            }
+            .navigationTitle("دفع / تصفية")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("حفظ") {
+                        onSave(Double(amount.replacingOccurrences(of: ",", with: "")) ?? 0, date)
+                        dismiss()
+                    }
+                    .disabled((Double(amount.replacingOccurrences(of: ",", with: "")) ?? 0) <= 0)
+                }
+            }
+        }
+    }
+}
+
+private struct StatementSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let row: AccountRow
+    let doc: BattalionData
+    let battalion: String
+    let today: String
+
+    private var meals: [StatementEngine.MealLine] {
+        StatementEngine.meals(doc, officerID: row.officerID)
+    }
+
+    private var pdf: Data {
+        StatementEngine.pdf(name: row.name, battalion: battalion,
+                            row: row, meals: meals, today: today)
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(Array(StatementEngine.lines(row).enumerated()), id: \.offset) { _, line in
+                        HStack {
+                            Text(line.label)
+                                .font(.system(size: line.isTotal ? 14 : 13,
+                                              weight: line.isTotal ? .semibold : .regular))
+                                .foregroundColor(line.isTotal ? Theme.label : Theme.muted)
+                            Spacer()
+                            Text(Theme.number(line.value))
+                                .font(.system(size: line.isTotal ? 14 : 13,
+                                              weight: line.isTotal ? .semibold : .regular))
+                                .foregroundColor(Theme.label)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                }
+                Section {
+                    if meals.isEmpty {
+                        Text("مفيش وجبات على حسابه.").font(.system(size: 12)).foregroundColor(Theme.muted)
+                            .listRowBackground(Theme.card)
+                    } else {
+                        ForEach(Array(meals.enumerated()), id: \.offset) { _, meal in
+                            HStack {
+                                Text("\(meal.date) · \(meal.name)")
+                                    .font(.system(size: 12)).foregroundColor(Theme.label)
+                                    .environment(\.layoutDirection, .leftToRight)
+                                Spacer()
+                                Text(Theme.number(meal.amount))
+                                    .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                            .listRowBackground(Theme.card)
+                        }
+                    }
+                } header: {
+                    Text("وجباته")
+                }
+                Section {
+                    ShareLink(item: StatementFile(data: pdf, name: row.name)) {
+                        Text("مشاركة الكشف PDF")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                    }
+                }
+            }
+            .navigationTitle("كشف \(row.name)")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("تم") { dismiss() } }
+            }
+        }
+    }
+}
+
+/// Wraps the statement PDF so ShareLink hands over a real file with a sensible name.
+private struct StatementFile: Transferable {
+    let data: Data
+    let name: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .pdf) { $0.data }
+            .suggestedFileName("كشف-\(name).pdf")
+    }
+}

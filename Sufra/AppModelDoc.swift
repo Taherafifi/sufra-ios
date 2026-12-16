@@ -1,0 +1,40 @@
+import Foundation
+
+extension AppModel {
+
+    /// One way to change the battalion document: mutate the raw JSON, leave a line in the
+    /// log, push it with the version we hold. Every screen that writes goes through here so
+    /// no write can quietly skip the log or the version check.
+    func writeDoc(_ log: String, _ mutate: (inout [String: Any]) -> Void) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        var docJSON = rawDoc
+        mutate(&docJSON)
+        if !log.isEmpty { appendLog(&docJSON, log) }
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// Reads and writes a named array inside the document, which is how most of the small
+    /// screens keep their rows.
+    func appendRow(_ key: String, row: [String: Any], log: String) async -> Bool {
+        await writeDoc(log) { doc in
+            var rows = doc[key] as? [[String: Any]] ?? []
+            rows.append(row)
+            doc[key] = rows
+        }
+    }
+
+    func removeRow(_ key: String, where match: (([String: Any]) -> Bool), log: String) async -> Bool {
+        await writeDoc(log) { doc in
+            var rows = doc[key] as? [[String: Any]] ?? []
+            rows.removeAll(where: match)
+            doc[key] = rows
+        }
+    }
+
+    /// The rows of a named array, newest last.
+    func rows(_ key: String) -> [[String: Any]] {
+        rawDoc[key] as? [[String: Any]] ?? []
+    }
+}

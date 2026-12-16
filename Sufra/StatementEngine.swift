@@ -1,0 +1,104 @@
+import Foundation
+import UIKit
+
+/// كشف الحساب: what one officer owes, line by line, in the order the screen shows it.
+/// The figures are the ones BalanceEngine already settles; this only names them and adds
+/// them up for the paper he takes away.
+enum StatementEngine {
+
+    struct Line {
+        let label: String
+        let value: Double
+        /// a running total rather than one of the parts
+        let isTotal: Bool
+    }
+
+    struct MealLine {
+        let date: String
+        let name: String
+        let amount: Double
+    }
+
+    /// المتبقي على الضباط and المستحق للضباط: only the positive balances are owed to the
+    /// Mays, and only the negative ones are owed by it.
+    static func totals(_ accounts: Accounts) -> (due: Double, credit: Double) {
+        var due = 0.0
+        var credit = 0.0
+        for row in accounts.rows {
+            if row.balance > 0 { due += row.balance }
+            if row.balance < 0 { credit += -row.balance }
+        }
+        return (due, credit)
+    }
+
+    static func lines(_ row: AccountRow) -> [Line] {
+        [
+            Line(label: "أكله", value: row.own, isTotal: false),
+            Line(label: "نثرياته وغازُه", value: row.nc, isTotal: false),
+            Line(label: "نصيب المدعوم", value: row.share - row.nc, isTotal: false),
+            Line(label: "رصيد مرحّل ومبالغ افتتاحية", value: row.opening, isTotal: false),
+            Line(label: "الإجمالي", value: row.total, isTotal: true),
+            Line(label: "المدفوع", value: row.paid, isTotal: false),
+            Line(label: row.balance >= 0 ? "المتبقي عليه" : "المتبقي له", value: abs(row.balance), isTotal: true)
+        ]
+    }
+
+    /// Every meal he carries a share of, oldest first, with his own amount on it.
+    static func meals(_ doc: BattalionData, officerID: String) -> [MealLine] {
+        doc.meals
+            .filter { $0.eaters.contains(officerID) }
+            .sorted { $0.date < $1.date }
+            .map { meal in
+                let share = meal.sub ? 0 : FinanceEngine.perHead(meal)
+                return MealLine(date: meal.date, name: meal.name, amount: share)
+            }
+    }
+
+    /// A one-page statement as PDF, ready to hand over or send on WhatsApp.
+    static func pdf(name: String, battalion: String, row: AccountRow,
+                    meals: [MealLine], today: String) -> Data {
+        let page = CGRect(x: 0, y: 0, width: 595, height: 842)   // A4 at 72 dpi
+        let renderer = UIGraphicsPDFRenderer(bounds: page)
+        let margin: CGFloat = 40
+        var y: CGFloat = margin
+
+        func draw(_ text: String, size: CGFloat, bold: Bool, x: CGFloat, width: CGFloat) {
+            let font = bold ? UIFont.boldSystemFont(ofSize: size) : UIFont.systemFont(ofSize: size)
+            let style = NSMutableParagraphStyle()
+            style.alignment = .right
+            style.baseWritingDirection = .rightToLeft
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: font,
+                .paragraphStyle: style,
+                .foregroundColor: UIColor.black
+            ]
+            let string = NSAttributedString(string: text, attributes: attributes)
+            let height = string.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
+                                             options: .usesLineFragmentOrigin, context: nil).height
+            string.draw(with: CGRect(x: x, y: y, width: width, height: height),
+                        options: .usesLineFragmentOrigin, context: nil)
+            y += height + 6
+        }
+
+        return renderer.pdfData { context in
+            context.beginPage()
+            let width = page.width - margin * 2
+            draw(battalion, size: 16, bold: true, x: margin, width: width)
+            draw("كشف حساب: \(name)", size: 20, bold: true, x: margin, width: width)
+            draw("التاريخ: \(today)", size: 11, bold: false, x: margin, width: width)
+            y += 10
+            for line in lines(row) {
+                draw("\(line.label): \(Theme.number(line.value)) جنيه",
+                     size: line.isTotal ? 13 : 12, bold: line.isTotal, x: margin, width: width)
+            }
+            if !meals.isEmpty {
+                y += 12
+                draw("وجباته", size: 13, bold: true, x: margin, width: width)
+                for meal in meals {
+                    draw("\(meal.date) · \(meal.name): \(Theme.number(meal.amount)) جنيه",
+                         size: 11, bold: false, x: margin, width: width)
+                }
+            }
+        }
+    }
+}
