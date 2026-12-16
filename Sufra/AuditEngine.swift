@@ -52,7 +52,7 @@ enum AuditEngine {
         for line in stock.lines where line.qty < -1e-6 {
             out.append(Finding(id: "audit:neg:" + line.name,
                                severity: "bad",
-                               title: "رصيد \(line.name) سالب (\(Theme.number(line.qty)) \(line.unit)): اتصرف أكتر من اللي اتسجل",
+                               title: "رصيد \(line.name) سالب (\(NumberText.plain(line.qty)) \(line.unit)): اتصرف أكتر من اللي اتسجل",
                                why: "اتصرف من الصنف أكتر من اللي اتسجل، فالرصيد بالسالب وقيمة المخزون غلط.",
                                fix: "راجع المشتريات والصرف للصنف.",
                                place: "المخزون"))
@@ -84,7 +84,7 @@ enum AuditEngine {
         for (who, amount) in debts where amount < -0.005 {
             out.append(Finding(id: "audit:over:" + who,
                                severity: "warn",
-                               title: "سداد زيادة لـ \(who) بمقدار \(Theme.number(-amount))",
+                               title: "سداد زيادة لـ \(who) بمقدار \(NumberText.plain(-amount))",
                                why: "دفعت أكتر من المستحق، والزيادة مش محسوبة في مكانها.",
                                fix: "راجع السداد.",
                                place: "الموردين"))
@@ -98,7 +98,7 @@ enum AuditEngine {
             if balance < -0.005 {
                 out.append(Finding(id: "audit:custody:" + who,
                                    severity: "warn",
-                                   title: "العهدة: الميس مديون لـ \(who) بمبلغ \(Theme.number(-balance))",
+                                   title: "العهدة: الميس مديون لـ \(who) بمبلغ \(NumberText.plain(-balance))",
                                    why: "الميس مديون للمسؤول، والفرق ده لازم يتقفل.",
                                    fix: "راجع العهدة.",
                                    place: "الموردين"))
@@ -109,7 +109,7 @@ enum AuditEngine {
         if accounts.indirectTotal > 0.005 && accounts.portions == 0 {
             out.append(Finding(id: "audit:indirect",
                                severity: "bad",
-                               title: "فيه نثريات \(Theme.number(accounts.indirectTotal)) لسه ما اتوزعتش لأن مفيش وجبات مسجلة",
+                               title: "فيه نثريات \(NumberText.plain(accounts.indirectTotal)) لسه ما اتوزعتش لأن مفيش وجبات مسجلة",
                                why: "فيه نثريات مش متوزعة لأن مفيش وجبات، فمش محسوبة على حد.",
                                fix: "سجّل وجبة عشان تتوزع.",
                                place: "الوجبات"))
@@ -122,7 +122,7 @@ enum AuditEngine {
             if abs(diff) >= 0.5 {
                 out.append(Finding(id: "audit:count",
                                    severity: "bad",
-                                   title: (diff < 0 ? "عجز " : "زيادة ") + Theme.number(abs(diff)) + " في تقفيل الميس",
+                                   title: (diff < 0 ? "عجز " : "زيادة ") + NumberText.plain(abs(diff)) + " في تقفيل الميس",
                                    why: "العدّ الفعلي للخزنة مختلف عن المسجل.",
                                    fix: "راجع الجرد واكتب العدّ الصح.",
                                    place: "اليومية"))

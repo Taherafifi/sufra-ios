@@ -127,7 +127,7 @@ enum MonitorEngine {
             out.append(Finding(id: "depshort",
                                severity: "warn",
                                title: "أساسي الميس ناقص على " + officersWord(short.count)
-                                   + " (\(Theme.number(total)) جنيه)",
+                                   + " (\(NumberText.plain(total)) جنيه)",
                                why: "الضباط دول لسه ما دفعوش أساسي الميس كامل، والفرق ده مستحق عليهم.",
                                fix: "سجّل اللي دفعه كل واحد.",
                                place: "الضباط"))

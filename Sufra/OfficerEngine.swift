@@ -83,7 +83,7 @@ enum OfficerEngine {
                 if extra > 0 {
                     meals.append(OfficerMealRow(d: m.date,
                                                 typeLabel: "ضيوف",
-                                                name: "ضيوف على حسابك (\(Theme.number(g.n)))",
+                                                name: "ضيوف على حسابك (\(NumberText.plain(g.n)))",
                                                 amount: extra,
                                                 at: m.at,
                                                 isGuest: true))

@@ -44,9 +44,9 @@ enum MealEngine {
         guard let g = m.guest, g.n > 0 else { return "" }
         let amount = g.n * FinanceEngine.perHead(m)
         switch g.mode {
-        case "f": return "ضيوف مش تابعين لحد: \(Theme.number(amount)) جنيه على الميس"
-        case "c": return "ضيوف بيدفعوا كاش: \(Theme.number(amount)) جنيه بتدخل الخزنة"
-        default: return "ضيوف على المضيف: \(Theme.number(amount)) جنيه على حسابه"
+        case "f": return "ضيوف مش تابعين لحد: \(NumberText.plain(amount)) جنيه على الميس"
+        case "c": return "ضيوف بيدفعوا كاش: \(NumberText.plain(amount)) جنيه بتدخل الخزنة"
+        default: return "ضيوف على المضيف: \(NumberText.plain(amount)) جنيه على حسابه"
         }
     }
 
@@ -74,7 +74,7 @@ enum MealEngine {
         if m.ings.isEmpty { return "تكلفة جاهزة" }
         return m.ings.map { i in
             let qty = i.use ?? i.q ?? 0
-            return i.n + " " + Theme.number(qty) + (i.b == "c" ? " قطعة" : "")
+            return i.n + " " + NumberText.plain(qty) + (i.b == "c" ? " قطعة" : "")
         }.joined(separator: "، ")
     }
 
