@@ -13,6 +13,15 @@ struct MoreView: View {
             List {
                 Section {
                     NavigationLink {
+                        InventoryView()
+                    } label: {
+                        row(icon: "shippingbox",
+                            title: "المخزون",
+                            subtitle: "الرصيد وقيمة البضاعة")
+                    }
+                    .accessibilityIdentifier("more.inventory")
+
+                    NavigationLink {
                         MonitorView()
                     } label: {
                         row(icon: "checkmark.shield",

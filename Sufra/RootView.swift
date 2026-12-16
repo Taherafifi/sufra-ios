@@ -14,8 +14,8 @@ struct RootView: View {
                 NavigationStack { OfficerView() }
             } else if model.session != nil {
                 TabView {
-                    NavigationStack { InventoryView() }
-                        .tabItem { Label("المخزون", systemImage: "shippingbox") }
+                    NavigationStack { HomeView() }
+                        .tabItem { Label("الرئيسية", systemImage: "house") }
                     NavigationStack { DailyCloseView() }
                         .tabItem { Label("اليومية", systemImage: "banknote") }
                     NavigationStack { PurchasesView() }

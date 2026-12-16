@@ -548,13 +548,13 @@ struct ReceiptGallery: View {
     }
 }
 
-struct PriceHistoryView: View {
+/// The price list itself, so it can be pushed from الرئيسية as well as shown
+/// in a sheet (a sheet needs its own navigation stack, a push must not add one).
+struct PriceHistoryList: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            ZStack {
+        ZStack {
                 Theme.bg.ignoresSafeArea()
                 List {
                     if model.priceHistory.isEmpty {
@@ -593,13 +593,24 @@ struct PriceHistoryView: View {
             .tabBarClearance()
                 .scrollContentBackground(.hidden)
             }
-            .navigationTitle("تاريخ الأسعار")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("تم") { dismiss() }
+        .navigationTitle("تاريخ الأسعار")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct PriceHistoryView: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            PriceHistoryList()
+                .environmentObject(model)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("تم") { dismiss() }
+                    }
                 }
-            }
         }
     }
 }

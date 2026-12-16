@@ -57,8 +57,8 @@ final class SufraShotsTests: XCTestCase {
         let app = app(demo: true)
         app.launch()
 
-        XCTAssertTrue(waitFor(app.staticTexts["inventory.total"]), "inventory did not render")
-        shot(app, "02-inventory")
+        XCTAssertTrue(waitFor(app.staticTexts["home.cash"]), "الرئيسية did not render")
+        shot(app, "02-home")
 
         let tabs = app.tabBars.buttons
         XCTAssertTrue(waitFor(tabs.element(boundBy: 1), 30), "tab bar missing")
@@ -122,6 +122,14 @@ final class SufraShotsTests: XCTestCase {
             return
         }
         shot(app, "10-more")
+
+        let inventoryRow = app.staticTexts["المخزون"]
+        if inventoryRow.waitForExistence(timeout: 20) {
+            inventoryRow.tap()
+            if waitFor(app.staticTexts["inventory.total"], 30) { shot(app, "10b-inventory") }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            sleep(2)
+        }
 
         monitorRow.tap()
         let pushed = waitFor(app.navigationBars["المراقبة"], 30)

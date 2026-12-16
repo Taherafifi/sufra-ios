@@ -1,0 +1,125 @@
+import XCTest
+@testable import Sufra
+
+/// الرئيسية: the figures it shows must be the ones the other screens already
+/// compute, so every number here is checked against the engine that owns it.
+final class HomeEngineTests: XCTestCase {
+
+    private let today = "2026-12-15"
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    private func raw(_ json: String) throws -> [String: Any] {
+        (try JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
+    }
+
+    private let fixture = """
+    {"per":3,"perStart":"2026-12-01","cash0":12000,"fee":100,"gas":150,"misc":80,
+     "open":{"o1":25,"o2":-10},
+     "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100},
+                 {"id":"o2","name":"سيد","req":100,"dep":100},
+                 {"id":"o3","name":"كريم","req":100,"dep":100}],
+     "odebt":[{"who":"مورد اللحوم","a":600}],
+     "offGone":[{"dep":40,"how":"debt","a":75,"per":3}],
+     "pays":[{"o":"o1","a":100,"d":"2026-12-10"},{"o":"o2","a":40,"d":"2026-12-15"}],
+     "buys":[{"id":"b1","item":"أرز","unit":"كيلو","qty":25,"total":800,"paid":600,"who":"مورد الأرز","p":3,"d":"2026-12-05"},
+             {"id":"b2","item":"لحمة","unit":"كيلو","qty":10,"total":4300,"paid":4300,"who":"مورد اللحوم","p":3,"d":"2026-12-06"}],
+     "sp":[{"who":"مورد الخضار","a":250,"d":"2026-12-15","p":3}],
+     "mv":[{"dir":"in","a":150,"why":"فكة","d":"2026-12-15","p":3},{"dir":"out","a":40,"why":"تاكسي","d":"2026-12-15","p":3}],
+     "cl":[{"k":"adv","who":"محمود","a":120,"d":"2026-12-15","p":3}],
+     "short":[{"from":"عسكري الصالة","total":100,"pays":[{"a":30,"p":3}],"got":[{"v":20}]}],
+     "ogas":[{"q":1,"uv":150}],
+     "gasCylinders":[{"id":"c1","closed":false,"remainingCents":9000}],
+     "mst":{},"mrem":{},"iss":[],
+     "waste":[],
+     "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا الضباط","total":900,"eaters":["o1","o2","o3"],
+               "g":{"n":2,"mode":"c"},"gasShares":[{"id":"o1","cents":450}]}],
+     "days":[],"ost":[],"used":{},"adj":{},
+     "log":[{"t":1766000000000,"u":"طاهر","a":"تسجيل مشتريات أرز 800"}],
+     "undo":[{"a":"حذف وجبة","t":1766000000000,"st":"{}"}]}
+    """
+
+    func testFiguresComeFromTheOtherEngines() throws {
+        let d = try doc(fixture)
+        let s = HomeEngine.snapshot(d, today: today, raw: try raw(fixture))
+
+        // cash: FinanceEngine, the same figure اليومية shows
+        XCTAssertEqual(s.cash, FinanceEngine.cash(d), accuracy: 0.01)
+        // owed: only positive balances, the way the web adds them up
+        let accounts = BalanceEngine.accounts(d)
+        XCTAssertEqual(s.owedByOfficers,
+                       (accounts.rows.reduce(0.0) { $0 + max(0, $1.balance) } * 100).rounded() / 100,
+                       accuracy: 0.01)
+        // suppliers: only positive debts
+        let debts = BalanceEngine.debts(d)
+        XCTAssertEqual(s.supplierDebt,
+                       (debts.values.reduce(0.0) { $0 + max(0, $1) } * 100).rounded() / 100,
+                       accuracy: 0.01)
+        XCTAssertEqual(s.stockValue, StockEngine.compute(d).totalValue, accuracy: 0.01)
+        XCTAssertEqual(s.rate, (accounts.rate * 100).rounded() / 100, accuracy: 0.01)
+        XCTAssertEqual(s.mealsCount, 1)
+        XCTAssertEqual(s.mealsCost, 900, accuracy: 0.01)
+        XCTAssertEqual(s.officerCount, 3)
+    }
+
+    func testTodayMealsAndTheNextUnrecordedOne() throws {
+        let d = try doc(fixture)
+        let s = HomeEngine.snapshot(d, today: today, raw: try raw(fixture))
+        XCTAssertEqual(s.todayMeals.count, 1)
+        XCTAssertEqual(s.todayMeals.first?.name, "غدا الضباط")
+        // lunch is recorded, so the next one to register is breakfast
+        XCTAssertEqual(HomeEngine.nextMealType(d, today: today), "b")
+        XCTAssertNotNil(HomeEngine.mealOfType(d, today: today, type: "l"))
+        XCTAssertNil(HomeEngine.mealOfType(d, today: today, type: "d"))
+    }
+
+    func testUndoComesFromTheStack() throws {
+        let s = HomeEngine.snapshot(try doc(fixture), today: today, raw: try raw(fixture))
+        XCTAssertTrue(s.canUndo)
+        XCTAssertEqual(s.undoLabel, "حذف وجبة")
+
+        let empty = try doc("""
+        {"per":3,"officers":[{"id":"o1","name":"محمود","ph":"0100"}]}
+        """)
+        let s2 = HomeEngine.snapshot(empty, today: today, raw: [:])
+        XCTAssertFalse(s2.canUndo)
+        XCTAssertEqual(s2.undoLabel, "")
+    }
+
+    func testAlertsCoverNegativeStockAndAPriceJump() throws {
+        let d = try doc("""
+        {"per":3,
+         "buys":[{"id":"b1","item":"أرز","unit":"كيلو","qty":10,"total":320,"paid":320,"who":"أ","p":3,"d":"2026-12-01"},
+                 {"id":"b2","item":"أرز","unit":"كيلو","qty":10,"total":450,"paid":450,"who":"ب","p":3,"d":"2026-12-05"}],
+         "meals":[{"id":"m1","date":"2026-12-06","t":"l","name":"غدا","total":0,"eaters":["o1"],
+                   "ings":[{"n":"أرز","s":"b","use":30,"q":30,"p":0}]}]}
+        """)
+        let alerts = HomeEngine.alerts(d)
+        XCTAssertTrue(alerts.contains { $0.contains("سعر أرز زاد") }, "price jump missing: \(alerts)")
+        XCTAssertTrue(alerts.contains { $0.contains("سالب") }, "negative stock missing: \(alerts)")
+    }
+
+    func testAuditCountsAreSplitBySeverity() throws {
+        // a meal with no date is a bad finding, a repeated meal is a warning
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-14",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100"}],
+         "meals":[{"id":"m1","date":"","t":"l","name":"وجبة","total":300,"eaters":["o1"]},
+                  {"id":"m2","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]},
+                  {"id":"m3","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}]}
+        """)
+        let s = HomeEngine.snapshot(d, today: today, raw: [:])
+        XCTAssertGreaterThan(s.badCount, 0, "expected at least one bad finding")
+        XCTAssertGreaterThan(s.noteCount, 0, "expected at least one warning")
+    }
+
+    func testDayHeadingIsArabic() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Africa/Cairo") ?? .current
+        let heading = HomeEngine.dayHeading(today, calendar: cal)
+        XCTAssertTrue(heading.hasPrefix("النهارده ·"), heading)
+        XCTAssertTrue(heading.contains("ديسمبر"), heading)
+    }
+}
