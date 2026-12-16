@@ -139,9 +139,14 @@ enum MonitorEngine {
         // that was recorded, the equation starts from what came in and takes off what turned
         // into stock, incidentals and custody. A difference means a movement was recorded on
         // one side and not the other — it is not money that disappeared.
-        let stockValue = StockEngine.compute(doc).totalValue
-        let recon = BalanceEngine.recon(doc, stockValue: stockValue)
-        let drawerGap = rd(recon.expectedObligations - recon.expectedCash)
+        // Like for like: the drawer as the book adds it up, against the drawer the cash
+        // figure states. Both are built from the same movements, so a difference means a
+        // movement landed in one and not the other. Comparing the cash figure with the
+        // obligations equation would be comparing two different quantities — that equation
+        // takes off what officers still owe and what is sitting in stock, which is money
+        // that has not reached the drawer yet, so it disagrees on a perfectly clean book.
+        let ledgerEnd = FinanceEngine.ledgerRows(doc, today: today).last?.bal ?? 0
+        let drawerGap = rd(FinanceEngine.cash(doc) - ledgerEnd)
         if abs(drawerGap) > 0.5 {
             // what the difference can be pinned on: a meal ingredient that was charged to the
             // officers while its own purchase or issue was never written down

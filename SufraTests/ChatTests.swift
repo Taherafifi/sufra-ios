@@ -20,7 +20,8 @@ final class ChatTests: XCTestCase {
         // he has seen up to 1, and his own lines never count against him
         XCTAssertEqual(ChatEngine.unreadCount(all, lastSeen: 1, me: "m1"), 1)
         XCTAssertEqual(ChatEngine.unreadCount(all, lastSeen: 3, me: "m1"), 0)
-        XCTAssertEqual(ChatEngine.unreadCount(all, lastSeen: 0, me: "m1"), 3)
+        // four lines in the fixture: one of his own, one deleted, so two can be unread
+        XCTAssertEqual(ChatEngine.unreadCount(all, lastSeen: 0, me: "m1"), 2)
         // a deleted line never shows up as unread
         XCTAssertEqual(ChatEngine.unreadCount(all, lastSeen: 3, me: "o2"), 0)
     }

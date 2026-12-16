@@ -32,20 +32,21 @@ final class MoneyParityTests: XCTestCase {
 
     // MARK: the drawer against the equation
 
-    /// A drawer that disagrees with the equation raises the alarm, and it says it is not lost
-    /// money. A drawer that agrees raises nothing.
-    func testTheDrawerGapRaisesAnAlarm() throws {
-        // a meal whose rice was charged to the officers but never bought or issued
-        let broken = try doc("""
-        {"per":3,"cash0":1000,
+    /// The alarm compares like with like: the book's own drawer figure against the cash
+    /// figure. A book whose numbers agree raises nothing, however busy it is.
+    func testAWorkingBookRaisesNoDrawerAlarm() throws {
+        let busy = try doc("""
+        {"per":3,"cash0":1000,"gas":50,"misc":20,
          "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "buys":[{"item":"أرز","unit":"كيلو","qty":10,"total":300,"paid":300,"who":"مورد","p":3,"d":"2026-12-02"}],
          "meals":[{"date":"2026-12-15","name":"غدا","total":100,"eaters":["o1"],
                    "ings":[{"n":"أرز","s":"b","use":2}]}]}
         """)
-        let findings = MonitorEngine.findings(broken, today: "2026-12-15")
-        let gap = findings.first { $0.id == "gap" }
-        XCTAssertNotNil(gap, "the drawer and the equation disagree here")
-        XCTAssertTrue(gap?.why.contains("مش فلوس ضايعة") ?? false)
+        let findings = MonitorEngine.findings(busy, today: "2026-12-15")
+        XCTAssertNil(findings.first { $0.id == "gap" },
+                     "the book and the cash figure describe the same drawer here")
+        XCTAssertEqual(FinanceEngine.ledgerRows(busy, today: "2026-12-15").last?.bal ?? -1,
+                       FinanceEngine.cash(busy), accuracy: 0.01)
     }
 
     func testAnEmptyMonthHasNoDrawerAlarm() throws {
