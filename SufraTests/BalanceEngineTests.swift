@@ -334,7 +334,9 @@ final class BalanceEngineTests: XCTestCase {
         """)
         let c = BalanceEngine.closingCard(d, stockValue: 0, counted: nil)
         XCTAssertEqual(c.collected, 100, accuracy: 0.01)
-        XCTAssertEqual(c.liyya.count, 7, "the seven lines ليّا is made of")
+        // seven asset lines plus the credit side of the officer column: «اللي على الضباط» reads
+        // gross, and the men in credit are their own line under it
+        XCTAssertEqual(c.liyya.count, 8, "the eight lines ليّا is made of")
         XCTAssertEqual(c.liyyaTotal, 100, accuracy: 0.01)
         XCTAssertEqual(c.aleyyaTotal, 0, accuracy: 0.01)
         XCTAssertEqual(c.mess, 100, accuracy: 0.01, "ليّا − عليّا")

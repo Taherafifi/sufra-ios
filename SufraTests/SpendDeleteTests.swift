@@ -62,8 +62,10 @@ final class SpendDeleteTests: XCTestCase {
         let json = try JSONSerialization.data(withJSONObject: withPay)
         let decoded = try JSONDecoder().decode(BattalionData.self, from: json)
 
-        XCTAssertEqual(SpendEngine.supplierNames(decoded), ["مورد الأرز", "مورد اللحوم"],
-                       "a name with nothing owed on it is not offered as a supplier")
+        // he has paid both of them in full and paid the plumber, so nothing is owed on any of the
+        // three: a name with nothing owed on it is not offered as a supplier
+        XCTAssertTrue(SpendEngine.supplierNames(decoded).isEmpty,
+                      "names already paid owe nothing, so none is offered as a supplier")
         XCTAssertLessThan(BalanceEngine.debts(decoded)["سباك"] ?? 0, 0,
                           "the money is recorded out of the drawer, not as a debt the mess owes")
     }

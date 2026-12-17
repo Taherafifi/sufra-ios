@@ -192,8 +192,10 @@ final class SettleTests: XCTestCase {
         XCTAssertEqual(pay.officerName, "محمود")
         XCTAssertEqual(pay.why, "تصفية محمود — سدّد حسابه وساب الميس")
 
+        // the opening row is the drawer he started with, not a movement: k == -1 marks it, and the
+        // settle's own row is the first real inflow after it
         let line = try XCTUnwrap(FinanceEngine.ledgerRows(after, today: "2026-12-31")
-            .first { $0.i > 0.005 })
+            .first { $0.k > 0 && $0.i > 0.005 })
         XCTAssertEqual(line.i, 350, accuracy: 0.001)
         XCTAssertEqual(line.t, "تصفية محمود — سدّد حسابه وساب الميس")
     }
