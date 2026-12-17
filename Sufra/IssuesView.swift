@@ -7,6 +7,9 @@ struct IssuesView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var date = ""
+    /// The date row opens a picker under itself, the way التحصيل and التسليم do: the ISO string
+    /// is what the document stores and it never reaches the screen.
+    @State private var pickingDate = false
     @State private var item = ""
     @State private var unit = "كيلو"
     @State private var qty = ""
@@ -25,6 +28,15 @@ struct IssuesView: View {
 
     private var rows: [IssueEngine.Row] { IssueEngine.rows(model.doc) }
     private var recent: [String] { IssueEngine.recentItems(model.doc) }
+
+    /// The stored day, or today when nothing was picked yet.
+    private var dayString: String { date.isEmpty ? model.today : date }
+
+    /// The picker's own binding: a date in, the document's own string out.
+    private var dayPick: Binding<Date> {
+        Binding(get: { DayText.date(dayString) ?? Date() },
+                set: { date = DayText.day($0) })
+    }
 
     private var issues: [Issue] {
         Array(model.doc.issues.filter { $0.per == model.doc.per }.reversed())
@@ -66,10 +78,27 @@ struct IssuesView: View {
 
     private var form: some View {
         KitSection("تسجيل صرف") {
-            HStack {
-                Text("التاريخ").font(.system(size: 12)).foregroundColor(Theme.muted)
-                TextField(model.today, text: $date)
-                    .multilineTextAlignment(.trailing)
+            Button {
+                pickingDate.toggle()
+            } label: {
+                HStack {
+                    Text("التاريخ").font(.system(size: 12)).foregroundColor(Theme.muted)
+                    Spacer()
+                    Text(HomeEngine.dayLabel(dayString))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                        .environment(\.layoutDirection, .leftToRight)
+                    Image(systemName: "calendar")
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.muted)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("issues.date")
+            if pickingDate {
+                DatePicker("التاريخ", selection: dayPick, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .environment(\.locale, Locale(identifier: "ar_EG"))
             }
             HStack {
                 Text("الصنف").font(.system(size: 12)).foregroundColor(Theme.muted)
