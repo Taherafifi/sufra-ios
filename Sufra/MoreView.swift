@@ -38,6 +38,8 @@ struct MoreView: View {
                      subtitle: "فلوس خارجة من الخزنة", id: "more.spend")
                 link(PaymentRequestsView(), icon: "checkmark.seal", title: "طلبات السداد",
                      subtitle: "سداد الضباط بإيصال تحويل", id: "more.payrequests")
+                link(MembersView(), icon: "person.badge.key", title: "الدعوات والأعضاء",
+                     subtitle: "دعوة الضباط والنواب وفصلهم", id: "more.members")
                 link(IssuesView(), icon: "arrow.up.bin", title: "الصرف",
                      subtitle: issueSubtitle, id: "more.issues")
                 link(SuppliersView(), icon: "shippingbox.and.arrow.backward", title: "الموردين والعهد",

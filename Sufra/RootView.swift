@@ -13,6 +13,8 @@ struct RootView: View {
                 }
             } else if model.session != nil && model.member?.role == "officer" {
                 NavigationStack { OfficerView() }
+            } else if model.session != nil && model.member == nil {
+                JoinBattalionView()
             } else if model.session != nil {
                 // Five tabs, and iOS only gives five before it turns the sixth into its own
                 // More list. الرئيسية carries اليومية's day close as a pushed screen, and
