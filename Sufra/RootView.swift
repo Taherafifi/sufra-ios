@@ -4,6 +4,10 @@ struct RootView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
 
+    /// طريقة العرض. المخزون is the tab the simple layout gives up; the six destinations it keeps
+    /// are الرئيسية والوجبات والمشتريات والمزيد، وجوّه المزيد الحساب والتحصيل.
+    @AppStorage(AppMode.storeKey) private var simple = false
+
     /// The gate itself is a pure function so it can be tested: see RootGate.
     private var gate: RootGate.Screen {
         RootGate.screen(hasSession: model.session != nil,
@@ -50,6 +54,8 @@ struct RootView: View {
 
     /// Five tabs, and iOS only gives five before it turns the sixth into its own More list.
     /// الرئيسية carries اليومية's day close as a pushed screen, and everything else lives in المزيد.
+    /// In the simple layout المخزون drops out and المزيد keeps three rows, which is the web's short
+    /// nav order.
     private var managerTabs: some View {
         TabView {
             NavigationStack { HomeView() }
@@ -58,8 +64,10 @@ struct RootView: View {
                 .tabItem { Label("المشتريات", systemImage: "cart") }
             NavigationStack { MealsView() }
                 .tabItem { Label("الوجبات", systemImage: "fork.knife") }
-            NavigationStack { InventoryView() }
-                .tabItem { Label("المخزون", systemImage: "shippingbox") }
+            if !simple {
+                NavigationStack { InventoryView() }
+                    .tabItem { Label("المخزون", systemImage: "shippingbox") }
+            }
             NavigationStack { MoreView() }
                 .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
         }

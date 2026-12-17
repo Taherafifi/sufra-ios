@@ -23,6 +23,10 @@ struct GuideView: View {
               body: "بتعدّ الخزنة، والفرق بين العدّ والمتوقع لازم يتوزع قبل ما تقفل. الفرق الصغير بيتوزع بالتساوي وبيتدوّر على الضباط."),
         Entry(id: "month", title: "قفل الشهر",
               body: "جرد ونثريات وغاز وعدّ ومراجعة وكشوف ونسخة، وبعدها القفل بيرحّل الأرصدة للشهر الجديد."),
+        Entry(id: "simple", title: "الوضع المبسّط",
+              body: "من الإعدادات ← طريقة العرض. بيخلي الأساسي بس ظاهر: الرئيسية والوجبات والمشتريات والمزيد، وجوّه المزيد الحساب والتحصيل والإعدادات. الاختيار بيتخزن على الموبايل ده ومش بيوصل للكتيبة."),
+        Entry(id: "tour", title: "الجولة السريعة",
+              body: "خمس خطوات لأول أسبوع: ضيف الضباط، سجّل المشتريات، سجّل وجبة، حصّل الفلوس، اقفل الشهر. بتظهر مرة واحدة في الرئيسية، وتقدر ترجعها من الدليل."),
         Entry(id: "remind", title: "التنبيهات",
               body: "تنبيهات الموبايل: قفل الشهر، جرد المخزن، وتنبيه من عندك. بترن من الموبايل نفسه حتى لو التطبيق مقفول، ومفيش حاجة بتيجي من السيرفر."),
         Entry(id: "gas", title: "الغاز",
@@ -43,6 +47,21 @@ struct GuideView: View {
 
     var body: some View {
         ScreenList("guide.root") {
+            Section {
+                NavigationLink {
+                    TourView()
+                } label: {
+                    Text("جولة سريعة").font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                }
+                .listRowBackground(Theme.card)
+                Text("خمس خطوات لأول أسبوع، وكل خطوة بتفتح الشاشة اللي بتتكلم عنها. تقدر تمشيها تاني من هنا في أي وقت.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            } header: {
+                Text("جولة سريعة")
+            }
+
             Section {
                 FieldRow(label: "بحث", text: $search, placeholder: "اكتب كلمة: آجل، عهدة، قفل...")
                     .listRowBackground(Theme.card)

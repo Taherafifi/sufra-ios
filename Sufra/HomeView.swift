@@ -13,6 +13,8 @@ struct HomeView: View {
     @State private var undoAsk = false
     @State private var showChat = false
     @State private var unread = 0
+    /// the tour is offered on الرئيسية until he finishes it or skips it
+    @AppStorage(TourEngine.storeKey) private var tourDone = false
 
     /// Who is on leave today, and who is expected at the meal on screen.
     private var awayOfficers: [Officer] { AttendanceEngine.away(model.doc, model.today) }
@@ -23,12 +25,42 @@ struct HomeView: View {
         HomeEngine.snapshot(model.doc, today: model.today, raw: model.rawDoc)
     }
 
+    /// جولة سريعة: five steps for the first week, standing at the top of الرئيسية until he has
+    /// walked it or skipped it. الدليل opens it again whenever he wants.
+    @ViewBuilder
+    private var tourSection: some View {
+        if !tourDone {
+            Section {
+                NavigationLink {
+                    TourView()
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 15))
+                            .foregroundColor(Theme.terra)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("جولة سريعة").font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(Theme.label)
+                            Text("خمس خطوات لأول أسبوع: الضباط، المشتريات، الوجبة، التحصيل، قفل الشهر.")
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.muted)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .listRowBackground(Theme.card)
+                .accessibilityIdentifier("home.tour")
+            }
+        }
+    }
+
     var body: some View {
         let s = snap
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
                 heroSection(s)
+                tourSection
                 todaySection(s)
                 reviewSection(s)
                 shortcutsSection

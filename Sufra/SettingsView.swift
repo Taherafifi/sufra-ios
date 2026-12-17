@@ -11,6 +11,9 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
 
+    /// طريقة العرض: kept on this phone, not in the battalion document.
+    @AppStorage(AppMode.storeKey) private var simple = false
+
     @State private var maisName = ""
     @State private var whatsapp = ""
     @State private var fee = ""
@@ -21,6 +24,20 @@ struct SettingsView: View {
 
     var body: some View {
         ScreenList("settings.root") {
+            Section {
+                Toggle(isOn: $simple) {
+                    Text("الوضع المبسّط").font(.system(size: 13))
+                }
+                .tint(Theme.terra)
+                .accessibilityIdentifier("settings.simpleMode")
+                .listRowBackground(Theme.card)
+                Text(AppMode.summary(simple: simple))
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            } header: {
+                Text("طريقة العرض")
+            }
+
             Section {
                 FieldRow(label: "اسم اللي ماسك الميس", text: $maisName)
                     .listRowBackground(Theme.card)
