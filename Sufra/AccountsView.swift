@@ -12,6 +12,8 @@ struct AccountsView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var paying: AccountRow?
+    /// the officer being settled: the sheet that reads his balance against the fee he paid
+    @State private var settling: AccountRow?
     @State private var statement: AccountRow?
     @State private var showTable = false
 
@@ -65,6 +67,9 @@ struct AccountsView: View {
                                               date: date, receivedBy: "الخزنة") }
             }
         }
+        .sheet(item: $settling) { row in
+            SettleSheet(row: row)
+        }
         .sheet(item: $statement) { row in
             StatementSheet(row: row,
                            doc: model.doc,
@@ -81,7 +86,7 @@ struct AccountsView: View {
                     figure("المستحق للضباط", totals.credit, tint: Theme.green)
                 }
                 Rectangle().fill(Theme.hairline).frame(height: 1)
-                Text("النثريات المستهلكة بتتقسم بالتساوي على كل الضباط. الغاز والهالك الموزّع بيتحسبوا على الوجبات، يعني على اللي أكل. وأكل الوجبة على اللي أكلها.")
+                Text("النثريات المستهلكة بتتقسم بالتساوي على كل الضباط. الغاز والهالك الموزّع بيتحسبوا على الوجبات، يعني على اللي أكل. وأكل الوجبة على اللي أكلها. وأساسي الميس اللي الضابط دفعه بيتحسب دفعة مقدّمة على اللي أكله: الصافي في التصفية = حسابه − اللي دفعه.")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
                 HStack(spacing: 14) {
@@ -144,7 +149,9 @@ struct AccountsView: View {
                     Spacer()
                     Button("كشف") { statement = row }
                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
-                    Button(row.balance > 0.005 ? "دفع" : "تصفية") { paying = row }
+                    Button("دفع") { paying = row }
+                        .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                    Button("تصفية") { settling = row }
                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
                 }
             }
@@ -187,6 +194,13 @@ struct AccountsView: View {
         return row.balance > 0 ? "يدفع \(Theme.number(row.balance))" : "ياخد \(Theme.number(-row.balance))"
     }
 
+    /// Who paid: the name written on the payment first, so the line still reads properly after
+    /// the officer is taken off the roll, and never a bare id.
+    private func paymentName(_ pay: Payment) -> String {
+        if !pay.officerName.isEmpty { return pay.officerName }
+        return model.doc.officers.first { $0.id == pay.officer }?.name ?? ""
+    }
+
     private var payments: some View {
         Section {
             let list = Array(model.doc.pays.enumerated()).reversed()
@@ -196,19 +210,8 @@ struct AccountsView: View {
             } else {
                 ForEach(Array(list), id: \.offset) { pair in
                     let pay = pair.element
-                    let name = model.doc.officers.first { $0.id == pay.officer }?.name ?? pay.officer
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(name).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
-                            Text(pay.d + (pay.receivedBy.isEmpty ? "" : " · استلمها \(pay.receivedBy)"))
-                                .font(.system(size: 11)).foregroundColor(Theme.muted)
-                                .environment(\.layoutDirection, .leftToRight)
-                        }
-                        Spacer()
-                        Text(Theme.number(pay.amount))
-                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.green)
-                            .environment(\.layoutDirection, .leftToRight)
-                    }
+                    PaymentRowView(name: paymentName(pay), date: pay.d,
+                                   receivedBy: pay.receivedBy, amount: pay.amount)
                     .listRowBackground(Theme.card)
                     .swipeActions {
                         Button(role: .destructive) {
@@ -251,18 +254,13 @@ private struct PaySheet: View {
                             .multilineTextAlignment(.trailing)
                             .environment(\.layoutDirection, .leftToRight)
                     }
-                    Button("تصفية الكل (\(Theme.number(row.balance)))") {
-                        amount = Theme.number(max(0, row.balance))
-                    }
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.terra)
                 }
                 Section {
-                    Text("الصافي عليه دلوقتي \(Theme.number(row.balance)) جنيه. الدفعة بتتخصم من حسابه في سطره.")
+                    Text("الصافي عليه دلوقتي \(Theme.number(row.balance)) جنيه. الدفعة بتتخصم من حسابه في سطره. وتصفية حسابه مع أساسي الميس ليها شاشتها: «تصفية» جنب اسمه.")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
             }
-            .navigationTitle("دفع / تصفية")
+            .navigationTitle("دفع")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
@@ -379,6 +377,35 @@ struct StatementLineRow: View {
             Text(Theme.number(value))
                 .font(.system(size: size, weight: weight))
                 .foregroundColor(Theme.label)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+}
+
+/// One payment line in آخر الدفعات: who paid, when, how much, and who received it. The name is
+/// settled before the body runs, so a payment keeps a name after its officer leaves the roll.
+struct PaymentRowView: View {
+    let name: String
+    let date: String
+    let receivedBy: String
+    let amount: Double
+
+    private var shownName: String { name.isEmpty ? "ضابط مش في القايمة" : name }
+    private var detail: String {
+        receivedBy.isEmpty ? date : date + " · استلمها " + receivedBy
+    }
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(shownName).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                Text(detail)
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            Spacer()
+            Text(Theme.number(amount))
+                .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.green)
                 .environment(\.layoutDirection, .leftToRight)
         }
     }

@@ -15,28 +15,34 @@ extension AppModel {
             error = "اكتب مبلغ أكبر من صفر"
             return false
         }
-        var row: [String: Any] = [
-            "o": officerID,
-            "a": (amount * 100).rounded() / 100,
-            "d": date.isEmpty ? today : date,
-            "r": receivedBy
-        ]
-        if receivedBy.isEmpty { row["r"] = "الخزنة" }
+        let name = doc.officers.first { $0.id == officerID }?.name ?? officerID
+        let row = SettleEngine.paymentRow(officerID: officerID, name: name, amount: amount,
+                                          date: date.isEmpty ? today : date,
+                                          receivedBy: receivedBy)
 
         var docJSON = rawDoc
         var pays = docJSON["pays"] as? [[String: Any]] ?? []
         pays.append(row)
         docJSON["pays"] = pays
-        let name = doc.officers.first { $0.id == officerID }?.name ?? officerID
         appendLog(&docJSON, "دفعة من \(name) \(Theme.number(amount)) جنيه"
                   + (receivedBy.isEmpty || receivedBy == "الخزنة" ? "" : " — استلمها \(receivedBy)"))
         await push(docJSON, expectedVersion: version)
         return error == nil
     }
 
-    /// Settling him completely: the amount is his own balance, so nothing is left open.
-    func settleOfficer(_ row: AccountRow, date: String) async -> Bool {
-        await payOfficer(officerID: row.officerID, amount: row.balance, date: date, receivedBy: "الخزنة")
+    /// Settling him on the sheet's own number. The fee he paid is a credit against what he
+    /// consumed, so what changes hands is his balance minus that fee — `balance − feePaid` — and the
+    /// row written is that figure, not a recomputed one. When the fee is more than he consumed there
+    /// is no payment to record: the mess pays him, and that money leaves from «مصروف».
+    func settleOfficer(_ line: SettleLine, date: String) async -> Bool {
+        guard line.hePays > 0.005 else {
+            error = line.messPays > 0.005
+                ? "الميس بيدفع له " + Theme.number(line.messPays) + " جنيه. سجّلها من «مصروف»."
+                : "حسابه خالص، مفيش دفعة تتسجل."
+            return false
+        }
+        return await payOfficer(officerID: line.officerID, amount: line.hePays,
+                                date: date, receivedBy: "الخزنة")
     }
 
     func deletePayment(at index: Int) async {

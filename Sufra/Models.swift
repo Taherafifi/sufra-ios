@@ -396,15 +396,20 @@ struct BattalionPayload: Decodable {
 
 struct Payment: Decodable {
     let officer: String
+    /// The officer's name as it was written on the payment. A payment outlives the officer's row:
+    /// once he is taken off الضباط the id no longer finds a name, and the line in آخر الدفعات was
+    /// left reading «، 1100 جنيه» with nothing in front of the figure.
+    let officerName: String
     let amount: Double
     let d: String
     let receivedBy: String
     let at: Double?
 
-    private enum K: String, CodingKey { case o, a, d, r, at }
+    private enum K: String, CodingKey { case o, n, a, d, r, at }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         officer = (try? c.decodeIfPresent(String.self, forKey: .o)) ?? ""
+        officerName = (try? c.decodeIfPresent(String.self, forKey: .n)) ?? ""
         amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         receivedBy = (try? c.decodeIfPresent(String.self, forKey: .r)) ?? ""
