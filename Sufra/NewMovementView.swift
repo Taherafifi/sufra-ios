@@ -45,16 +45,32 @@ struct NewMovementView: View {
     var body: some View {
         ScreenList("movement.root") {
             if !opened {
+                // اللوحة: الحالة المقفولة ليها تصميمها — أيقونة وجملة واضحة، وزرار حقيقي.
                 KitSection {
-                    CardBox {
+                    VStack(spacing: 12) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 14).fill(Theme.card2)
+                                .frame(width: 64, height: 64)
+                            Image(systemName: "book.closed")
+                                .font(.system(size: 26))
+                                .foregroundColor(Theme.terra)
+                        }
                         Text("الكتب لسه مفتحتش.")
-                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                            .font(.system(size: 15, weight: .bold)).foregroundColor(Theme.label)
                         Text("افتح الحساب الأول بأرصدة أول المدة، وبعدها سجّل الحركات.")
-                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(3)
                         Button("بداية الحساب") { showOpen = true }
-                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.onAction)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(Capsule().fill(Theme.action))
                     }
-                    .listRowBackground(Theme.card)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+                    .listRowBackground(Color.clear)
                 }
 
             } else {
