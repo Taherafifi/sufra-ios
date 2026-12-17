@@ -24,6 +24,11 @@ struct MoreView: View {
     @AppStorage(AppMode.storeKey) private var simple = false
     @AppStorage(ThemeChoice.storeKey) private var theme = ThemeChoice.system.rawValue
 
+    /// The one row waiting to be pushed. Every row in a section shares one List row, and links
+    /// sharing a row arm together, so a row is a button that writes this value and nothing else:
+    /// one tap, one value, one push, one Back.
+    @State private var picked: MoreRoute?
+
     var body: some View {
         ScreenList("more.root") {
             if simple {
@@ -33,8 +38,9 @@ struct MoreView: View {
             }
             appearance
         }
-        .navigationDestination(for: MoreRoute.self) { route in
-            destination(route)
+        .navigationDestination(isPresented: Binding(get: { picked != nil },
+                                                    set: { if !$0 { picked = nil } })) {
+            if let picked { destination(picked) }
         }
         .navigationTitle("المزيد")
         .navigationBarTitleDisplayMode(.inline)
@@ -232,9 +238,14 @@ Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغ�
 
     private func link(_ route: MoreRoute, icon: String,
                       title: String, subtitle: String, id: String) -> some View {
-        NavigationLink(value: route) {
+        Button {
+            picked = route
+        } label: {
             row(icon: icon, title: title, subtitle: subtitle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityIdentifier(id)
     }
 

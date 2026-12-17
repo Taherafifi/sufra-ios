@@ -16,7 +16,13 @@ import UIKit
 
 // MARK: - Hero card
 
-/// The maroon card at the top of a screen: an optional title with a gold rule, then figures.
+/// The maroon card at the top of a screen: the gold ornament, an optional title with a gold rule,
+/// then figures.
+///
+/// The ornament is the design's own and it was missing from the whole build: every maroon card was
+/// a flat block with a gold hairline, which is what made even the screens that had been rebuilt read
+/// as unchanged. It is drawn once, here, so every screen that shows a maroon card carries it and no
+/// screen draws its own copy.
 struct HeroCard<Content: View>: View {
     private let title: String?
     private let content: Content
@@ -41,11 +47,60 @@ struct HeroCard<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 20).fill(Theme.panel))
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(Theme.panel)
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(
+                        LinearGradient(colors: [Color.white.opacity(0.07), Color.black.opacity(0.10)],
+                                       startPoint: .topTrailing, endPoint: .bottomLeading)
+                    )
+                HeroOrnament()
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
+            }
+        }
         .overlay(
             RoundedRectangle(cornerRadius: 20)
                 .stroke(Theme.gold.opacity(0.22), lineWidth: 1)
         )
+    }
+}
+
+/// The design's gold ornament: one large circle whose edge sweeps across the card's corner, its
+/// inside washed faintly with gold, that edge drawn as a thin gold line and a soft band just outside
+/// it. The geometry is measured off the design panel: the circle's top touches the card's top edge
+/// at 0.38 of the width, and the same circle crosses the side edge at 0.68 of the height. Those two
+/// facts give the radius from the card's own size, so a wide card and a short one both draw the arc
+/// the panel draws.
+struct HeroOrnament: View {
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            let height = max(geo.size.height, 1)
+            let radius = max((0.1444 * width * width + 0.4624 * height * height) / (1.36 * height), 60)
+            let centre = CGPoint(x: width * 0.38, y: radius)
+            ZStack {
+                Circle()
+                    .fill(Theme.gold.opacity(0.07))
+                    .frame(width: radius * 2, height: radius * 2)
+                    .position(centre)
+                Circle()
+                    .stroke(Theme.gold.opacity(0.05), lineWidth: 12)
+                    .frame(width: radius * 2, height: radius * 2)
+                    .position(centre)
+                Circle()
+                    .stroke(Theme.gold.opacity(0.34), lineWidth: 1)
+                    .frame(width: radius * 2, height: radius * 2)
+                    .position(centre)
+                // the panel draws a second, fainter line just outside the first
+                Circle()
+                    .stroke(Theme.gold.opacity(0.13), lineWidth: 1)
+                    .frame(width: radius * 2.09, height: radius * 2.09)
+                    .position(centre)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
