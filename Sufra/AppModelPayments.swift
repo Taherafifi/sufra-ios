@@ -147,7 +147,7 @@ extension AppModel {
             var pays = doc["pays"] as? [[String: Any]] ?? []
             pays.append(PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
                                               amount: amount, day: day,
-                                              id: UUID().uuidString))
+                                              id: UUID().uuidString, name: name))
             doc["pays"] = pays
         }
     }

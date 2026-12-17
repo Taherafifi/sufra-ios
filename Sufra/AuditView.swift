@@ -57,9 +57,13 @@ struct ReferencesView: View {
     @State private var filter = "all"
     @State private var grouped = false
 
+    /// Each finding once. المراقبة folds مراجعة الأرقام into its own list, so adding the two lists
+    /// as they come put every audit finding on this screen twice.
     private var all: [Finding] {
-        (AuditEngine.findings(model.doc, today: model.today)
-         + MonitorEngine.findings(model.doc, today: model.today))
+        var seen = Set<String>()
+        return (AuditEngine.findings(model.doc, today: model.today)
+                + MonitorEngine.findings(model.doc, today: model.today))
+            .filter { seen.insert($0.id).inserted }
             .sorted { a, b in
                 if a.severity != b.severity { return a.severity == "bad" }
                 return a.title < b.title

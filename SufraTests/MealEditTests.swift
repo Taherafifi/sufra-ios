@@ -21,6 +21,37 @@ final class MealEditTests: XCTestCase {
     }
     """
 
+    /// A meal's gas can be given back to its cylinder: the charge comes off the meal and the
+    /// cylinder is made whole, which is the way out of a wrong allocation.
+    func testGasCanBeGivenBackToItsCylinder() throws {
+        let before = try doc(gassy)
+        let meal = try XCTUnwrap(before.meals.first { $0.id == "m1" })
+        XCTAssertTrue(MealEdit.hasGas(meal))
+
+        let raw = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(gassy.utf8)) as? [String: Any])
+        let after = try doc(try XCTUnwrap(MealEdit.gasReversed(raw, mealID: "m1")))
+
+        let cylinderBefore = try XCTUnwrap(before.gasCylinders.first { $0.id == "g1" })
+        let cylinderAfter = try XCTUnwrap(after.gasCylinders.first { $0.id == "g1" })
+        XCTAssertEqual(cylinderAfter.remainingCents - cylinderBefore.remainingCents, 1000,
+                       accuracy: 0.001, "the 1000 piastres the meal held go back")
+        let reversed = try XCTUnwrap(after.meals.first { $0.id == "m1" })
+        XCTAssertNil(reversed.gasCents, "no gas left on the meal")
+        XCTAssertTrue(reversed.gasCylinder.isEmpty)
+        XCTAssertFalse(MealEdit.hasGas(reversed))
+        XCTAssertNil(MealEdit.problem(existing: reversed, gasCents: 0, eaters: reversed.eaters),
+                     "and the edit that was refused is now allowed")
+    }
+
+    /// Giving gas back never reopens a finished cylinder while another one is in use: two live
+    /// cylinders would both be drawn from.
+    func testAFinishedCylinderStaysClosedWhileAnotherIsLive() throws {
+        let live: [[String: Any]] = [["id": "g1", "closed": true],
+                                     ["id": "g2", "closed": false, "waiting": false]]
+        XCTAssertTrue(MealEdit.anotherActive(live, besides: "g1"))
+        XCTAssertFalse(MealEdit.anotherActive([["id": "g1", "closed": true]], besides: "g1"))
+    }
+
     private let gassy = """
     {
       "per": 3,

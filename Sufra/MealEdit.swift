@@ -40,6 +40,50 @@ enum MealEdit {
             + "). رجّع الفترة الأول لو لازم تتعدل."
     }
 
+    /// Whether any cylinder other than this one is still in use.
+    static func anotherActive(_ cylinders: [[String: Any]], besides id: String) -> Bool {
+        cylinders.contains { c in
+            let cid = (c["id"] as? String) ?? ""
+            return cid != id && (c["closed"] as? Bool) != true && (c["waiting"] as? Bool) != true
+        }
+    }
+
+    /// Whether the meal carries gas that can be given back to its cylinder.
+    static func hasGas(_ meal: Meal) -> Bool {
+        (meal.gasCents ?? 0) > 0 || !meal.gasCylinder.isEmpty
+    }
+
+    /// The document with the meal's gas given back: the cylinder is made whole again, the meal
+    /// holds none, and the edit that was refused becomes possible. This is the way out of a wrong
+    /// charge — without it the gas on a meal could never be taken off at all.
+    static func gasReversed(_ raw: [String: Any], mealID: String) -> [String: Any]? {
+        var out = raw
+        var meals = out["meals"] as? [[String: Any]] ?? []
+        guard let i = meals.firstIndex(where: { (($0["id"] as? String) ?? "") == mealID })
+        else { return nil }
+        let cents = (meals[i]["gasCents"] as? NSNumber)?.doubleValue ?? 0
+        let cylinderID = (meals[i]["gasCylinder"] as? String) ?? ""
+        meals[i].removeValue(forKey: "gasCents")
+        meals[i].removeValue(forKey: "gasCylinder")
+        meals[i].removeValue(forKey: "gas")
+        out["meals"] = meals
+        guard cents > 0, !cylinderID.isEmpty else { return out }
+
+        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        guard let c = cylinders.firstIndex(where: { (($0["id"] as? String) ?? "") == cylinderID })
+        else { return out }
+        let held = (cylinders[c]["remainingCents"] as? NSNumber)?.doubleValue ?? 0
+        let cost = (cylinders[c]["costCents"] as? NSNumber)?.doubleValue ?? 0
+        let back = min(cost > 0 ? cost : held + cents, held + cents)
+        cylinders[c]["remainingCents"] = back
+        if cost > 0 { cylinders[c]["percent"] = ((back / cost) * 100).rounded() }
+        if back > 0.5 && !anotherActive(cylinders, besides: cylinderID) {
+            cylinders[c].removeValue(forKey: "closed")
+        }
+        out["gasCylinders"] = cylinders
+        return out
+    }
+
     /// How much more the cylinder gives up for this edit: positive when the meal now takes more,
     /// negative when it gives some back.
     static func gasDelta(existing: Meal, gasCents: Int) -> Int {
@@ -73,7 +117,9 @@ enum MealEdit {
         }
         if left <= 0.5 {
             cylinders[i]["closed"] = true
-        } else {
+        } else if !anotherActive(cylinders, besides: cylinderID) {
+            // only the cylinder that is actually in use reopens: giving gas back to a finished
+            // cylinder while another one is live would leave two of them drawing at once
             cylinders[i].removeValue(forKey: "closed")
         }
         out["gasCylinders"] = cylinders

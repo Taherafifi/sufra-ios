@@ -171,6 +171,25 @@ extension AppModel {
         return error == nil
     }
 
+    /// Gives a meal's gas back to its cylinder, so a wrong charge can be undone and the meal can
+    /// be edited or deleted afterwards.
+    func reverseMealGas(_ meal: Meal) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        guard MealEdit.hasGas(meal) else {
+            error = "الوجبة دي مفيهاش غاز يتشال."
+            return false
+        }
+        guard let next = MealEdit.gasReversed(rawDoc, mealID: meal.id) else {
+            error = "مش لاقي الوجبة."
+            return false
+        }
+        var docJSON = next
+        appendLog(&docJSON, "رجّع توزيع غاز وجبة " + meal.name + " " + meal.date)
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
     /// Removes a meal. One whose gas was already distributed is held back, the
     /// same way the web app blocks it.
     func deleteMeal(_ meal: Meal) async {

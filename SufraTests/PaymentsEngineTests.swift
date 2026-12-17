@@ -95,6 +95,17 @@ final class PaymentsEngineTests: XCTestCase {
                        "written to the piastre")
     }
 
+    /// And the same shape a settle and a collection write: his name on it, and the instant the
+    /// money was taken — a row with neither reads as an anonymous figure in آخر الدفعات.
+    func testThePayRowCarriesTheNameAndTheTime() {
+        let row = PaymentsEngine.payRow(requestID: 7, officer: "o1", amount: 250, day: "2026-12-16",
+                                        id: "p1", name: "محمود", at: 1_800_000_000_000)
+        XCTAssertEqual(row["n"] as? String, "محمود")
+        XCTAssertEqual((row["at"] as? NSNumber)?.doubleValue ?? 0, 1_800_000_000_000,
+                       accuracy: 0.5)
+        XCTAssertEqual(row["r"] as? String, "الخزنة")
+    }
+
     /// The ids already in the document are read from its own rows, whether the id was written as a
     /// number or a string.
     func testWrittenRequestIDsAreReadFromTheDocument() {

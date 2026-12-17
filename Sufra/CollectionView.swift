@@ -128,11 +128,16 @@ struct CollectionView: View {
             lines.append("\(name) \(Theme.number(pair.1))")
         }
         let total = pairs.reduce(0.0) { $0 + $1.1 }
+        // the same row a settle writes: with his name on it and the instant it was taken
+        let named = pairs.map { pair in
+            (id: pair.0, name: model.doc.officers.first { $0.id == pair.0 }?.name ?? "", amount: pair.1)
+        }
         let ok = await model.writeDoc("تحصيل \(Theme.number(total)) جنيه من \(pairs.count) ضابط — استلمها \(receiver)") { doc in
             var pays = doc["pays"] as? [[String: Any]] ?? []
-            for pair in pairs {
-                pays.append(["o": pair.0, "a": (pair.1 * 100).rounded() / 100,
-                             "d": day, "r": receiver])
+            for row in named {
+                pays.append(SettleEngine.paymentRow(officerID: row.id, name: row.name,
+                                                    amount: row.amount, date: day,
+                                                    receivedBy: receiver))
             }
             doc["pays"] = pays
         }

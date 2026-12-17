@@ -111,12 +111,14 @@ enum PaymentsEngine {
     /// The `pays` row a confirmed request writes, the web's addReqPay. `req` is the server id, so
     /// the same request can never be written twice.
     static func payRow(requestID: Int, officer: String, amount: Double, day: String,
-                       id: String) -> [String: Any] {
-        ["id": id,
-         "o": officer,
-         "a": (amount * 100).rounded() / 100,
-         "d": day,
-         "req": requestID]
+                       id: String, name: String = "", at millis: Double? = nil) -> [String: Any] {
+        // the same row a settle and a collection write: a name on it and the instant it was taken,
+        // so the receipt reads as a man's payment and orders against the rest of the day
+        var row = SettleEngine.paymentRow(officerID: officer, name: name, amount: amount, date: day,
+                                          receivedBy: "الخزنة", id: id,
+                                          at: millis ?? (Date().timeIntervalSince1970 * 1000).rounded())
+        row["req"] = requestID
+        return row
     }
 
     /// Which confirmed requests still owe the document a `pays` row: confirmed, decided by this

@@ -64,7 +64,6 @@ struct HandoversView: View {
     @State private var note = ""
     @State private var given = ""
     @State private var reason = ""
-    @State private var lockPeriod = false
 
     private var expected: Double { HandoverEngine.cashInHand(model.doc, from) }
     private var diff: Double { parseNumber(given) - expected }
@@ -117,10 +116,6 @@ struct HandoversView: View {
                     HandoverDiffRow(diff: diff, from: from)
                         .listRowBackground(Theme.card)
                 }
-                Toggle("قفل الفترة وترحيل الأرصدة بعد التسليم", isOn: $lockPeriod)
-                    .font(.system(size: 13))
-                    .listRowBackground(Theme.card)
-
                 PrimaryButton(title: "تسجيل التسليم وحفظ التقرير",
                               enabled: !from.isEmpty && !to.isEmpty && from != to
                                 && (abs(diff) < 0.005 || !reason.trimmingCharacters(in: .whitespaces).isEmpty)) {
@@ -196,10 +191,32 @@ struct HandoversView: View {
                            "d": day, "p": doc["per"] ?? 0, "sg": day, "note": "عجز تسليم — " + reasonText])
                 doc["cl"] = cl
             }
-            if lockPeriod { doc["locked"] = true }
+            // the money changes hands in the book, not only in the report: a transfer between two
+            // people moves the custody, and a hand-back to the drawer puts it back in the till
+            let moved = (value * 100).rounded() / 100
+            if moved > 0.005 {
+                var cl = doc["cl"] as? [[String: Any]] ?? []
+                var row: [String: Any] = ["id": UUID().uuidString, "a": moved, "d": day,
+                                          "at": Date().timeIntervalSince1970 * 1000,
+                                          "p": doc["per"] ?? 0, "sg": day,
+                                          "note": "تسليم من " + from + " إلى " + to]
+                if from == "الخزنة" {
+                    row["k"] = "adv"
+                    row["who"] = to
+                } else if to == "الخزنة" {
+                    row["k"] = "ret"
+                    row["who"] = from
+                } else {
+                    row["k"] = "tr"
+                    row["who"] = from
+                    row["to"] = to
+                }
+                cl.append(row)
+                doc["cl"] = cl
+            }
         }
         if ok {
-            from = ""; to = ""; note = ""; given = ""; reason = ""; date = ""; lockPeriod = false
+            from = ""; to = ""; note = ""; given = ""; reason = ""; date = ""
         }
     }
 }

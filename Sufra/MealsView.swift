@@ -93,6 +93,14 @@ struct MealsView: View {
                                         Label("كقالب", systemImage: "square.on.square")
                                     }
                                     .tint(Theme.gold)
+                                    if MealEdit.hasGas(row.meal) {
+                                        Button {
+                                            Task { await model.reverseMealGas(row.meal) }
+                                        } label: {
+                                            Label("رجّع توزيع الغاز", systemImage: "arrow.uturn.backward")
+                                        }
+                                        .tint(Theme.red)
+                                    }
                                 }
                         }
                     } header: {

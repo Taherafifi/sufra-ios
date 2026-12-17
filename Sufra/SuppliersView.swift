@@ -16,8 +16,10 @@ struct SuppliersView: View {
     private var total: Double { owed.reduce(0.0) { $0 + $1.value } }
 
     private var custody: [(name: String, value: Double)] {
-        var names = Set(model.doc.custodies.map { $0.who })
-        for c in model.doc.custodies where c.kind == "tr" && !c.to.isEmpty { names.insert(c.to) }
+        // every name a custody balance can land on, including the man who paid for a purchase out
+        // of his own pocket: he has no custody row, so building the list from `cl` alone dropped
+        // him off the card
+        let names = BalanceEngine.custodyNames(model.doc)
         return names
             .map { ($0, BalanceEngine.custodyBalance(model.doc, $0)) }
             .filter { abs($0.1) > 0.005 }

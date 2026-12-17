@@ -90,10 +90,18 @@ struct StocktakeView: View {
         let delta = value - line.qty
         guard abs(delta) > 0.0001 else { counted[line.name] = nil; return }
         let key = line.name
-        _ = await model.writeDoc("جرد \(line.name): الفعلي \(Theme.number(value)) بدل \(Theme.number(line.qty))") { doc in
+        // the count moves money as well as quantity: the shelf is worth less by what is missing,
+        // and that loss is named on the men who carry it — the same way هالك is. Without it the
+        // close showed a gap nobody had written down.
+        let loss = ((delta * line.unitCost) * 100).rounded() / 100
+        _ = await model.writeDoc("جرد \(line.name): الفعلي \(Theme.number(value)) بدل \(Theme.number(line.qty)) — \(Theme.number(abs(loss))) جنيه") { doc in
             var adj = doc["adj"] as? [String: Double] ?? [:]
             adj[key] = ((adj[key] ?? 0) + delta)
             doc["adj"] = adj
+            var waste = doc["waste"] as? [[String: Any]] ?? []
+            waste.append(["item": line.name, "qty": delta, "src": "i", "v": -loss,
+                          "mode": "d", "p": doc["per"] ?? 0])
+            doc["waste"] = waste
         }
         counted[line.name] = nil
     }
