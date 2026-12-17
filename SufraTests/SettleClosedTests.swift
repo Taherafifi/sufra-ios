@@ -2,8 +2,8 @@ import XCTest
 @testable import Sufra
 
 /// A settle that has been paid closes the account: the payout is money out of the drawer on his
-/// account, nothing new can be charged or collected against it, and a figure frozen on the record is
-/// not paid when the account has moved since.
+/// account, nothing new can be charged or collected against it, and the figure that moves is the one
+/// the account stands at when the money moves, not the one frozen when it was recorded.
 final class SettleClosedTests: XCTestCase {
 
     /// محمود paid his 750 fee and ate 350: his settle pays him back 400 and closes his account.
@@ -81,27 +81,39 @@ final class SettleClosedTests: XCTestCase {
         }
     }
 
-    /// The record froze its figure when it was written. When the account has moved since, the sheet
-    /// says so instead of paying an amount nothing on the account supports.
-    func testASettleIsNotPaidOnAStaleFigure() throws {
+    /// The record froze its figure when it was written. He pays what he owes at the moment of
+    /// payment, so the movement carries the live net and the record is brought to it — and once it is
+    /// paid it never moves again.
+    func testAPaidSettleCarriesTheLiveFigureThenStaysFrozen() throws {
         let open = try doc(noSettle)
         let live = try XCTUnwrap(SettleEngine.liveNet(open, officerID: "o1"))
-        let matching = SettleEngine.recorded(try rawJSON(noSettle), row: [
-            "id": "s1", "o": "o1", "n": "محمود", "net": live, "feePaid": 750,
-            "feeProrated": 750, "paid": false, "d": "2026-12-31", "why": "تصفية"
-        ])
-        let current = try settleJSON(matching)
-        XCTAssertNil(SettleEngine.staleReason(try docJSON(matching), current),
-                     "a record that still matches the account is paid as written")
+        let standing = try XCTUnwrap(BalanceEngine.accounts(open).rows.first).standing
+        XCTAssertEqual(live, standing, accuracy: 0.001,
+                       "the live net is the standing the sheet prints, not the standing less the fee again")
 
-        let moved = SettleEngine.recorded(try rawJSON(noSettle), row: [
+        let recorded = SettleEngine.recorded(try rawJSON(noSettle), row: [
             "id": "s1", "o": "o1", "n": "محمود", "net": live - 100, "feePaid": 750,
             "feeProrated": 750, "paid": false, "d": "2026-12-31", "why": "تصفية"
         ])
-        let stale = try settleJSON(moved)
-        let why = try XCTUnwrap(SettleEngine.staleReason(try docJSON(moved), stale),
-                                "an account that moved must not be paid on the old figure")
-        XCTAssertTrue(why.contains("اتغيّر"), "the sentence says the account changed: \(why)")
+        let stale = try settleJSON(recorded)
+        let note = try XCTUnwrap(SettleEngine.movedNote(try docJSON(recorded), stale),
+                                 "the sheet says the numbers moved before the press")
+        XCTAssertTrue(note.contains("الفرق"), "the sentence names the difference: \(note)")
+
+        let paidRaw = try XCTUnwrap(SettleEngine.markedPaid(recorded, settleID: "s1", net: live))
+        let paid = try settleJSON(paidRaw)
+        XCTAssertEqual(paid.net, live, accuracy: 0.001, "the record carries the figure that was paid")
+        let pays = try XCTUnwrap(paidRaw["pays"] as? [[String: Any]])
+        XCTAssertEqual(pays.count, 1, "one movement, not two")
+        XCTAssertEqual((pays[0]["a"] as? NSNumber)?.doubleValue ?? 0, live, accuracy: 0.001,
+                       "the movement moves the figure that was paid")
+        XCTAssertNil(SettleEngine.movedNote(try docJSON(paidRaw), paid),
+                     "a paid settle is frozen: nothing more is said about moving")
+
+        let again = try XCTUnwrap(SettleEngine.markedPaid(paidRaw, settleID: "s1", net: live + 500))
+        XCTAssertEqual(try settleJSON(again).net, live, accuracy: 0.001,
+                       "a paid settle does not move again")
+        XCTAssertEqual((again["pays"] as? [[String: Any]])?.count, 1, "and still one movement")
     }
 
     /// Once his settle is paid his account is closed, so food and payments are refused with a way out.

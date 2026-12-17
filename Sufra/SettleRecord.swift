@@ -83,13 +83,14 @@ extension SettleEngine {
     /// The prefix every settle movement carries, so any list can tell one from a payment a man handed
     /// over without knowing which settle wrote it.
     static let movementPrefix = "settle:"
-    /// What the sheet would say today: his row's standing less the fee he has paid, the same two
-    /// figures `SettleLine.net` is made of. Nil once he is off the roll, because there is no account
-    /// left to compare against.
+    /// What the sheet would say today: his standing, which is what he consumed less what he paid,
+    /// less the أساسي he paid — the same figure `SettleLine.net` is made of, worked out once in the
+    /// accounts engine. Nil once he is off the roll, because there is no account left to compare
+    /// against.
     static func liveNet(_ doc: BattalionData, officerID: String) -> Double? {
         guard let row = BalanceEngine.accounts(doc).rows.first(where: { $0.officerID == officerID })
         else { return nil }
-        return rd(row.standing - row.feePaid)
+        return rd(row.standing)
     }
 
     /// Why a paid settle cannot be undone, or nil when it can. The money moved and he left the roll,
@@ -190,15 +191,15 @@ extension SettleEngine {
         return head + "، ومفيش فلوس كانت اتحركت"
     }
 
-    /// The sentence shown when the account moved after the settle was recorded. The record froze a
-    /// figure; paying it now pays a net the books no longer agree with, so the money leaves the
-    /// drawer for an amount nothing on the account supports any more.
-    static func staleReason(_ doc: BattalionData, _ s: SettleRecord) -> String? {
+    /// The sentence the sheet shows when the account moved after the settle was recorded. He pays
+    /// what he owes at the moment of payment, so the difference is said before the press. The recorded
+    /// figure is already printed above it, so this names only what changed and which figure moves.
+    static func movedNote(_ doc: BattalionData, _ s: SettleRecord) -> String? {
         guard !s.paid, let live = liveNet(doc, officerID: s.officer) else { return nil }
-        guard abs(live - s.net) > 0.005 else { return nil }
-        return "الحساب اتغيّر بعد ما التصفية اتسجلت: الصافي دلوقتي " + NumberText.plain(live)
-            + " جنيه، والمسجّل " + NumberText.plain(s.net)
-            + ". الغِ التصفية وسجّلها تاني قبل ما تدفع."
+        let delta = rd(live - s.net)
+        guard abs(delta) > 0.005 else { return nil }
+        return "الأرقام اتغيّرت بعد ما اتسجلت — الفرق " + NumberText.plain(abs(delta))
+            + (delta > 0 ? " عليه" : " ليه") + "، والدفع بالرقم اللي فوق."
     }
 
     /// Why a write about his account is refused once his settle is paid. The settle took his account
@@ -275,10 +276,19 @@ extension SettleEngine {
     /// The document with the settle marked paid and its movement written — once. A settle whose
     /// movement is already in the document only gets its flag set, so the same id can never move
     /// money twice. Nil when there is no such settle.
-    static func markedPaid(_ raw: [String: Any], settleID: String) -> [String: Any]? {
+    static func markedPaid(_ raw: [String: Any], settleID: String,
+                           net override: Double? = nil) -> [String: Any]? {
         var out = raw
         var rows = out[storeKey] as? [[String: Any]] ?? []
         guard let index = rows.firstIndex(where: { text($0, "id") == settleID }) else { return nil }
+        // an unpaid settle follows the numbers: the caller recomputes the net at the moment of
+        // payment and hands it in here, so the movement and the record both carry the live figure.
+        // A settle that is already paid never reaches this line, so a paid one stays frozen.
+        let alreadyPaid = flag(rows[index])
+        if !alreadyPaid, let override, abs(rd(override) - number(rows[index], "net")) > 0.005 {
+            rows[index]["net"] = rd(override)
+            out[storeKey] = rows
+        }
         let row = rows[index]
         let movement = movementID(settleID)
         let net = number(row, "net")

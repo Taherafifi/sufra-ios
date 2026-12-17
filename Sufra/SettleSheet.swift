@@ -89,9 +89,9 @@ enum SettleEngine {
         }
     }
 
-    /// The payment row written when the money actually moved: the settle's own figure, not a
-    /// recomputed one, the officer's name on the row so the line keeps a name after he leaves the
-    /// roll, and `why` so the money record prints the reason.
+    /// The payment row written when the money actually moved: the figure the settle carries at the
+    /// moment of payment (brought up to the account by `markedPaid`), the officer's name on the row so
+    /// the line keeps a name after he leaves the roll, and `why` so the money record prints the reason.
     static func paymentRow(officerID: String, name: String, amount: Double, date: String,
                            receivedBy: String, why: String = "",
                            id: String = UUID().uuidString,
@@ -196,6 +196,14 @@ struct SettleSheet: View {
                 Section {
                     if let record {
                         SettleStateRows(record: record)
+                        // an unpaid settle follows the numbers: if they moved after it was recorded,
+                        // the difference is said here, before the press, and the payment takes the
+                        // figure the sheet is showing
+                        if let moved = SettleEngine.movedNote(model.doc, record) {
+                            Text(moved)
+                                .font(.system(size: 11)).foregroundColor(Theme.terra)
+                                .accessibilityIdentifier("settle.moved")
+                        }
                         // the honest way out of a settle recorded on the wrong man: take the row
                         // back. «المبلغ اتحرك» stays the answer only for money that moved.
                         if !record.paid {

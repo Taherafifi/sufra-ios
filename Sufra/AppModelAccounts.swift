@@ -78,13 +78,21 @@ extension AppModel {
             return false
         }
         if settle.paid { return true }
-        guard let next = SettleEngine.markedPaid(rawDoc, settleID: settleID) else {
+        // he pays what he owes at the actual moment of payment: the net is recomputed from the
+        // document now and the movement carries that figure, not the one frozen when it was
+        // recorded. After this press the settle is paid and never moves again.
+        let paid = SettleEngine.liveNet(doc, officerID: settle.officer) ?? settle.net
+        guard let next = SettleEngine.markedPaid(rawDoc, settleID: settleID, net: paid) else {
             error = "مفيش تصفية بالرقم ده."
             return false
         }
         var docJSON = next
+        if abs(paid - settle.net) > 0.005 {
+            appendLog(&docJSON, "تصفية " + settle.name + " اتحدّثت على الأرقام الحالية قبل الدفع: كانت "
+                      + Theme.number(abs(settle.net)) + " وبقت " + Theme.number(abs(paid)))
+        }
         appendLog(&docJSON, "تصفية " + settle.name + " اتدفعت: "
-                  + Theme.number(abs(settle.net)) + " جنيه — خرج من الضباط")
+                  + Theme.number(abs(paid)) + " جنيه — خرج من الضباط")
         await push(docJSON, expectedVersion: version)
         return error == nil
     }
