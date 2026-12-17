@@ -14,6 +14,12 @@ extension AppModel {
                 return false
             }
         }
+        // an ingredient the store does not hold is caught here, where the word is still on his screen:
+        // at the save it is only «permission denied» or a phantom line, and neither names the item
+        if let problem = ItemNames.missingIngredient(doc, draft) {
+            error = problem
+            return false
+        }
 
         let name = draft.name.trimmingCharacters(in: .whitespaces)
         let total = draft.total
@@ -116,6 +122,12 @@ extension AppModel {
                 error = why
                 return false
             }
+        }
+        // an ingredient the store does not hold is caught here, where the word is still on his screen:
+        // at the save it is only «permission denied» or a phantom line, and neither names the item
+        if let problem = ItemNames.missingIngredient(doc, draft) {
+            error = problem
+            return false
         }
 
         // the same order the row is written in, so the gas shares and the food shares hand their

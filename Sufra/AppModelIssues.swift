@@ -16,6 +16,12 @@ extension AppModel {
             error = "اكتب الكمية اللي اتصرفت"
             return false
         }
+        // صرف of a name the store does not hold is the same fault as a meal's ingredient: the stock
+        // goes negative for a thing that was never bought, and nothing names it
+        if let problem = ItemNames.missing(doc, names: [(name: name, source: kind == "m" ? "i" : "b")]) {
+            error = problem
+            return false
+        }
         var row: [String: Any] = [
             "id": "i" + String(UUID().uuidString.prefix(8)),
             "k": kind,
@@ -42,6 +48,11 @@ extension AppModel {
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
         var docJSON = rawDoc
+        // the same rule as recording one: a name the store does not hold is refused here, not written
+        if let problem = ItemNames.missing(doc, names: [(name: item, source: kind == "m" ? "i" : "b")]) {
+            error = problem
+            return
+        }
         var issues = docJSON["iss"] as? [[String: Any]] ?? []
         guard let index = issues.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
         issues[index]["k"] = kind
