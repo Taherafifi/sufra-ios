@@ -225,17 +225,22 @@ struct HomeView: View {
         let meal = HomeEngine.mealOfType(model.doc, today: model.today, type: mealType)
         let present = s.officerCount - awayOfficers.count
         return WhiteCard {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("\(MealEngine.typeLabel(mealType)) النهاردة")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Theme.label)
-                Text(mealLine(meal))
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // The meal's own band only when there is a meal. A meal nobody has written down is
+            // already named on the amber card above, with the button that writes it; repeating
+            // «لسه ما اتسجلش» here made the screen say the same sentence twice, one under the other.
+            if meal != nil {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(MealEngine.typeLabel(mealType)) النهاردة")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                    Text(mealLine(meal))
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            Hairline()
+                Hairline()
+            }
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("الموجودين")

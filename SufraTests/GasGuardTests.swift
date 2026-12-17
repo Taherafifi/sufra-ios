@@ -67,13 +67,17 @@ final class GasGuardTests: XCTestCase {
                          {"id":"b","closed":false,"remainingCents":30000,"costCents":30000}]}
         """)
         let parked = GasGuard.parked(r)
-        XCTAssertEqual(parked.ids, ["a"], "the last one in the document stays the one in use")
+        // The one in use is the one that was open first, not the last row in the document: the
+        // extra cylinders are the later buys, and parking the first one would take the gas away
+        // from the meals drawing on it and start a cylinder nobody has touched. So b is the one
+        // that waits and a stays live — the same rule the item-27 fix put in `dropFirst`.
+        XCTAssertEqual(parked.ids, ["b"], "the cylinder bought later is the one that waits")
         let before = try doc(r)
         let after = try doc(parked.doc)
         XCTAssertEqual(BalanceEngine.gasBalance(after), BalanceEngine.gasBalance(before),
                        accuracy: 0.001, "no pound moves: the parked cylinder still counts")
         XCTAssertEqual(BalanceEngine.gasBalance(after), 420, accuracy: 0.001)
-        XCTAssertEqual(GasSource.active(after)?.id, "b")
+        XCTAssertEqual(GasSource.active(after)?.id, "a")
     }
 
     /// The third refusal the database can send: a parked cylinder with meals still waiting on it, or

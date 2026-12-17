@@ -678,8 +678,20 @@ final class Items44Batch2Tests: XCTestCase {
         let withoutBuy = try doc(stripped)
         XCTAssertEqual(BalanceEngine.debts(withoutBuy)["اللحوم"] ?? 0, -400, accuracy: 0.001,
                        "the supplier would drop off every list with 400 in his favour")
-        XCTAssertEqual(card(withoutBuy).gap, -400, accuracy: 0.001,
-                       "and the card would open by it — which is why the delete is refused")
+        // The strand itself: the 1000 of debt disappears while the 400 paid against it stays, so
+        // the mess is left holding a 400 claim on a man it has no purchase with any more. That
+        // claim now has its own line on the card (BalanceEngine.swift:598-604), which is why the
+        // card's gap no longer opens by it: the two sides still agree at 0, and the money is with
+        // the supplier instead of in the drawer. The delete is refused by the screen; this is what
+        // it is refusing.
+        let sidesWithout = BalanceEngine.sides(withoutBuy,
+                                               stockValue: StockEngine.compute(withoutBuy).totalValue,
+                                               counted: nil)
+        let credit = sidesWithout.sources.first { $0.label.contains("أرصدة لنا عند الموردين") }
+        XCTAssertEqual(credit?.value ?? 0, -400, accuracy: 0.001,
+                       "the payment the purchase was paying for is left standing on its own")
+        XCTAssertEqual(sidesWithout.gap, 0, accuracy: 0.001,
+                       "and the two sides still agree, so the card is not the alarm here: the screen is")
     }
 
     // MARK: - 44
