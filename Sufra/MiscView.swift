@@ -7,6 +7,9 @@ struct MiscView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var remaining: [String: String] = [:]
+    /// What the last «حفظ» did. Every other write in the app says what it did, so this one does too
+    /// rather than leaving a button that reads as dead after it worked.
+    @State private var note: (text: String, ok: Bool)?
 
     private var rows: [BalanceEngine.MiscItem] { BalanceEngine.miscRows(model.doc) }
     private var used: Double { BalanceEngine.miscUsed(model.doc) }
@@ -82,6 +85,9 @@ struct MiscView: View {
                     PrimaryButton(title: "حفظ") { Task { await save() } }
                         .listRowBackground(Theme.card)
                         .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                    if let shown = note {
+                        MiscNoteLine(text: shown.text, ok: shown.ok)
+                    }
                 }
             } header: {
                 Text("أصناف النثريات")
@@ -133,6 +139,7 @@ struct MiscView: View {
         }
         guard !update.isEmpty else {
             remaining = [:]
+            note = ("مفيش حاجة اتغيرت — عدّل «المتبقي» في صنف الأول.", false)
             return
         }
         let ok = await model.writeDoc("تحديث متبقي النثريات (\(update.count) صنف)") { doc in
@@ -140,6 +147,24 @@ struct MiscView: View {
             for (key, value) in update { mrem[key] = value }
             doc["mrem"] = mrem
         }
-        if ok { remaining = [:] }
+        guard ok else { return }
+        remaining = [:]
+        let nowLeft = rows.reduce(0.0) { $0 + $1.remainingValue }
+        note = ("اتحفظ ✓ — المتبقي بقى " + Theme.number(nowLeft) + " جنيه، والمستهلك "
+            + Theme.number(BalanceEngine.miscUsed(model.doc)) + " جنيه.", true)
+    }
+}
+
+/// The line under «حفظ» in النثريات: green when the write landed, muted when there was nothing to
+/// write. A named sub-view so the screen's body stays one lookup and one ternary.
+private struct MiscNoteLine: View {
+    let text: String
+    let ok: Bool
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(ok ? Theme.green : Theme.muted)
+            .listRowBackground(Theme.card)
     }
 }
