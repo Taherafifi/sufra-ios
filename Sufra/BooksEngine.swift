@@ -346,8 +346,14 @@ enum BooksEngine {
             let guests = max(0, input.guests)
             guard !eaters.isEmpty || guests > 0 else { return failed("اختار مين أكل") }
             let people = eaters.count + Int(guests.rounded())
-            let parts = piastreShares(v, count: people)
-            let shares = Array(parts.prefix(eaters.count))
+            // the same split the accounts use: every officer the per-head figure in whole
+            // piastres and the last officer taking the remainder, so the officers' shares plus
+            // the guests' part are the meal exactly and not a piastre more
+            let units = Double(max(1, people))
+            let cents = (v * 100).rounded()
+            let base = (cents / units).rounded()
+            var shares = Array(repeating: base / 100, count: eaters.count)
+            if !eaters.isEmpty { shares[eaters.count - 1] = (cents - base * (units - 1)) / 100 }
             let charged = rd(shares.reduce(0.0) { $0 + $1 })
             var dr = eaters.enumerated().map { Line(account: officerPrefix + $1, amount: shares[$0]) }
             // What is left of the cost after the officers' shares is the guests' part: the odd

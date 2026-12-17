@@ -69,14 +69,14 @@ enum FinanceEngine {
         Double(m.eaters.count) + (m.guest?.n ?? 0)
     }
 
-    /// Delegates to the one rule in MealEngine.perPortion: food cost ÷ everyone
-    /// who ate, zero for a supported meal.
+    /// Delegates to the one rule in MealEngine: the food cost split over everyone who ate in
+    /// whole piastres, with the odd piastres on the last one (MealEngine.split).
     static func perHead(_ m: Meal) -> Double { MealEngine.perPortion(m) }
 
     static func guestCash(_ doc: BattalionData) -> Double {
         doc.meals
             .filter { $0.guest?.mode == "c" }
-            .reduce(0.0) { $0 + (($1.guest?.n ?? 0) * perHead($1)) }
+            .reduce(0.0) { $0 + MealEngine.guestCost($1) }
     }
 
     // MARK: shortages
@@ -164,7 +164,7 @@ enum FinanceEngine {
             let g = m.guest
             let who = (g?.who ?? "").isEmpty ? " (\(FinanceEngine.rd(g?.n ?? 0)))" : ": " + (g?.who ?? "")
             rows.append(LedgerRow(d: m.date, t: "كاش ضيف" + who + " — " + m.name,
-                                  i: (g?.n ?? 0) * perHead(m), o: 0, k: 1, at: m.at, sg: ""))
+                                  i: MealEngine.guestCost(m), o: 0, k: 1, at: m.at, sg: ""))
         }
 
         for x in doc.custodies where x.per == per && (x.kind == "adv" || x.kind == "ret") {

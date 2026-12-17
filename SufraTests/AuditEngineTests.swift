@@ -51,6 +51,86 @@ final class AuditEngineTests: XCTestCase {
         XCTAssertTrue(ids(d).contains("audit:dup:m2"))
     }
 
+    /// A payment bigger than what the man owes at that moment is a fault the screen has to name:
+    /// 500 paid against 300 of charges.
+    func testAPaymentBiggerThanWhatHeOwesIsFlagged() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-01",
+         "officers":[{"id":"o1","name":"محمود"}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}],
+         "pays":[{"o":"o1","a":500,"d":"2026-12-10"}]}
+        """)
+        let findings = AuditEngine.findings(d, today: today)
+        let hit = try XCTUnwrap(findings.first { $0.id == "audit:payover:o1" })
+        XCTAssertTrue(hit.title.contains("500"), hit.title)
+        XCTAssertTrue(hit.why.contains("200"), "the excess is named: \(hit.why)")
+
+        // paying part of what he owes is not a fault
+        let fine = try doc("""
+        {"per":3,"perStart":"2026-12-01",
+         "officers":[{"id":"o1","name":"محمود"}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}],
+         "pays":[{"o":"o1","a":200,"d":"2026-12-10"}]}
+        """)
+        XCTAssertFalse(ids(fine).contains("audit:payover:o1"))
+    }
+
+    /// A purchase dated outside the open period, before it started or after today.
+    func testAPurchaseDatedOutsideThePeriodIsFlagged() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-01",
+         "buys":[{"id":"b1","item":"أرز","unit":"كيلو","qty":1,"total":10,"paid":10,"p":3,"d":"2026-11-20"},
+                 {"id":"b2","item":"سكر","unit":"كيلو","qty":1,"total":10,"paid":10,"p":3,"d":"2027-01-05"},
+                 {"id":"b3","item":"عدس","unit":"كيلو","qty":1,"total":10,"paid":10,"p":3,"d":"2026-12-10"}]}
+        """)
+        let got = ids(d)
+        XCTAssertTrue(got.contains("audit:outperiod:b1"), "dated before the period started")
+        XCTAssertTrue(got.contains("audit:future:b2"), "dated after today")
+        XCTAssertFalse(got.contains("audit:outperiod:b3"), "inside the period, not a fault")
+    }
+
+    /// The same officer twice on one meal is charged for it twice.
+    func testTheSameOfficerTwiceOnOneMealIsFlagged() throws {
+        let d = try doc("""
+        {"per":3,
+         "officers":[{"id":"o1","name":"محمود"}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1","o1"]}]}
+        """)
+        let findings = AuditEngine.findings(d, today: today)
+        let hit = try XCTUnwrap(findings.first { $0.id == "audit:eaterdup:m1:o1" })
+        XCTAssertTrue(hit.title.contains("محمود"), hit.title)
+        XCTAssertTrue(hit.title.contains("مرتين"), hit.title)
+    }
+
+    /// Two cylinders in one month is either a duplicate entry or gas spread over two.
+    func testMoreThanOneCylinderInAMonthIsFlagged() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-01",
+         "buys":[{"id":"g1","item":"غاز","unit":"أنبوبة","qty":1,"total":300,"paid":300,"k":"gas","p":3,"d":"2026-12-02"},
+                 {"id":"g2","item":"غاز","unit":"أنبوبة","qty":1,"total":300,"paid":300,"k":"gas","p":3,"d":"2026-12-12"}]}
+        """)
+        let findings = AuditEngine.findings(d, today: today)
+        let hit = try XCTUnwrap(findings.first { $0.id == "audit:cylinders" })
+        XCTAssertTrue(hit.title.contains("2"), hit.title)
+
+        let one = try doc("""
+        {"per":3,"perStart":"2026-12-01",
+         "buys":[{"id":"g1","item":"غاز","unit":"أنبوبة","qty":1,"total":300,"paid":300,"k":"gas","p":3,"d":"2026-12-02"}]}
+        """)
+        XCTAssertFalse(ids(one).contains("audit:cylinders"))
+    }
+
+    /// A row with no name says so in words: a blank after «لـ» reads as a fault in the screen.
+    func testAnUnnamedExpenseIsNamedInWords() throws {
+        let d = try doc("""
+        {"per":3,"sp":[{"who":"","a":100,"d":"2026-12-10","p":3}]}
+        """)
+        let findings = AuditEngine.findings(d, today: today)
+        let hit = try XCTUnwrap(findings.first { $0.id == "audit:over:من غير اسم" })
+        XCTAssertTrue(hit.title.contains("من غير اسم"), hit.title)
+        XCTAssertFalse(hit.title.contains("لـ  "), "no blank where the name goes: \(hit.title)")
+    }
+
     func testIncompatibleUnitsAreFlagged() throws {
         let d = try doc("""
         {"per":3,

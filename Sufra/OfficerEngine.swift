@@ -76,12 +76,12 @@ enum OfficerEngine {
             meals.append(OfficerMealRow(d: m.date,
                                         typeLabel: MealEngine.typeLabel(m.t),
                                         name: m.name,
-                                        amount: rd(FinanceEngine.perHead(m)),
+                                        amount: rd(MealEngine.share(m, for: officerID)),
                                         at: m.at,
                                         isGuest: false))
             // guests he hosted are his own line, like the web app adds
             if let g = m.guest, g.mode == "o", g.host == officerID, !m.sub {
-                let extra = rd(g.n * FinanceEngine.perHead(m))
+                let extra = rd(MealEngine.guestCost(m))
                 if extra > 0 {
                     meals.append(OfficerMealRow(d: m.date,
                                                 typeLabel: "ضيوف",

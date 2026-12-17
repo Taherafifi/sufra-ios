@@ -40,9 +40,55 @@ enum MealEngine {
     ///    figure is zero, while its food cost still counts as spent money.
     ///
     /// So: perPortion × portions == food cost, for every meal, always.
-    static func perPortion(_ m: Meal) -> Double {
-        if m.sub { return 0 }
-        return m.total / max(1, portions(m))
+    static func perPortion(_ m: Meal) -> Double { split(m).guestPerHead }
+
+    /// One meal's money split over the people who ate it, in whole piastres, with the last eater
+    /// taking the remainder. The parts add up to the meal exactly, so the mess never collects a
+    /// piastre it did not spend: 320 over three eaters is 106.67, 106.67 and 106.66 — rounding
+    /// all three to 106.67 would collect 320.01.
+    struct Split {
+        /// what each eater pays, in the order the eaters are listed
+        let heads: [Double]
+        /// what one guest pays
+        let guestPerHead: Double
+    }
+
+    /// The per-head figure in whole piastres: what every portion pays but the last, which takes
+    /// the remainder.
+    static func perHead(total: Double, units: Double) -> Double {
+        guard units > 0 else { return 0 }
+        let cents = (total * 100).rounded()
+        return (cents / units).rounded() / 100
+    }
+
+    static func split(_ m: Meal) -> Split {
+        let eaters = m.eaters.count
+        let guests = max(0, m.guest?.n ?? 0)
+        if m.sub { return Split(heads: Array(repeating: 0, count: eaters), guestPerHead: 0) }
+        let units = Double(eaters) + guests
+        guard units > 0 else { return Split(heads: [], guestPerHead: 0) }
+        let cents = (m.total * 100).rounded()
+        let base = (cents / units).rounded()
+        var heads = Array(repeating: base / 100, count: eaters)
+        // the last eater takes what is left after every other portion, so the parts are the meal
+        if eaters > 0 { heads[eaters - 1] = (cents - base * (units - 1)) / 100 }
+        // a meal with no officer on it has nobody to hand the odd piastres to, so the guests pay
+        // the meal in full
+        let guestPerHead = eaters > 0 ? base / 100 : m.total / guests
+        return Split(heads: heads, guestPerHead: guestPerHead)
+    }
+
+    /// What one officer pays for a meal, the odd piastres included when he is the last eater.
+    static func share(_ m: Meal, for officerID: String) -> Double {
+        guard let i = m.eaters.firstIndex(of: officerID) else { return 0 }
+        let parts = split(m)
+        return i < parts.heads.count ? parts.heads[i] : 0
+    }
+
+    /// What the meal's guests cost in all, to the piastre.
+    static func guestCost(_ m: Meal) -> Double {
+        guard let g = m.guest, g.n > 0, !m.sub else { return 0 }
+        return (g.n * split(m).guestPerHead * 100).rounded() / 100
     }
 
     static func portions(_ m: Meal) -> Double { FinanceEngine.portions(m) }
@@ -55,7 +101,7 @@ enum MealEngine {
     /// What the guests cost, split by who bears it.
     static func guestSplit(_ m: Meal) -> (cash: Double, free: Double, hosted: Double) {
         guard let g = m.guest, g.n > 0, !m.sub else { return (0, 0, 0) }
-        let amount = g.n * perPortion(m)
+        let amount = guestCost(m)
         switch g.mode {
         case "c": return (amount, 0, 0)
         case "f": return (0, amount, 0)
@@ -80,7 +126,7 @@ enum MealEngine {
     /// The line the web app prints under a meal for its guests.
     static func guestLine(_ m: Meal) -> String {
         guard let g = m.guest, g.n > 0 else { return "" }
-        let amount = g.n * FinanceEngine.perHead(m)
+        let amount = guestCost(m)
         switch g.mode {
         case "f": return "ضيوف مش تابعين لحد: \(NumberText.plain(amount)) جنيه على الميس"
         case "c": return "ضيوف بيدفعوا كاش: \(NumberText.plain(amount)) جنيه بتدخل الخزنة"

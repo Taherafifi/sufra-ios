@@ -265,7 +265,7 @@ enum BalanceEngine {
 
     static func freeGuests(_ doc: BattalionData) -> Double {
         doc.meals.filter { $0.guest?.mode == "f" }
-            .reduce(0.0) { $0 + (($1.guest?.n ?? 0) * FinanceEngine.perHead($1)) }
+            .reduce(0.0) { $0 + MealEngine.guestCost($1) }
     }
 
     // MARK: accounts
@@ -331,13 +331,16 @@ enum BalanceEngine {
         var mealCount: [String: Double] = [:]
         var gasByOfficer: [String: Double] = [:]
         for m in doc.meals {
-            for id in m.eaters {
+            // his own share of the meal, in whole piastres, with the odd piastres on the last
+            // eater, so the shares add up to the meal exactly (MealEngine.split)
+            let parts = MealEngine.split(m)
+            for (i, id) in m.eaters.enumerated() {
                 mealCount[id, default: 0] += 1
-                if !m.sub { own[id, default: 0] += FinanceEngine.perHead(m) }
+                if !m.sub, i < parts.heads.count { own[id, default: 0] += parts.heads[i] }
                 gasByOfficer[id, default: 0] += gasShare(m, id)
             }
             if m.guest?.mode == "o", !m.sub, let host = m.guest?.host {
-                own[host, default: 0] += (m.guest?.n ?? 0) * FinanceEngine.perHead(m)
+                own[host, default: 0] += MealEngine.guestCost(m)
             }
         }
         let portions = doc.meals.reduce(0.0) { $0 + Double($1.eaters.count) }

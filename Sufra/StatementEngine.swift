@@ -55,7 +55,7 @@ enum StatementEngine {
             .filter { $0.eaters.contains(officerID) }
             .sorted { $0.date < $1.date }
             .map { meal in
-                let share = meal.sub ? 0 : FinanceEngine.perHead(meal)
+                let share = meal.sub ? 0 : MealEngine.share(meal, for: officerID)
                 return MealLine(date: meal.date, name: meal.name, amount: share)
             }
     }

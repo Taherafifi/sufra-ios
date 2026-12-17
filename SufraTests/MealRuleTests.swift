@@ -20,18 +20,48 @@ final class MealRuleTests: XCTestCase {
         #"{"id":"e","date":"2026-12-15","t":"l","name":"مدعومة","total":17.5,"sub":true,"eaters":["o1","o2","o3","o4","o5","o6"],"g":{"n":1,"mode":"f"}}"#
     ]
 
-    func testPerPortionTimesPortionsIsTheFoodCost() throws {
+    /// The shares add up to the meal to the piastre: every eater pays the per-head figure but the
+    /// last, who takes the odd piastres, so the mess never collects a piastre it did not spend.
+    func testTheSharesAddUpToTheMealToThePiastre() throws {
         for json in cases {
             let m = try meal(json)
-            let perPortion = MealEngine.perPortion(m)
-            let portions = MealEngine.portions(m)
+            let parts = MealEngine.split(m)
+            let eaters = parts.heads.reduce(0.0) { $0 + $1 }
+            let guests = MealEngine.guestCost(m)
             if m.sub {
-                XCTAssertEqual(perPortion, 0, "a supported meal costs the officers nothing")
+                XCTAssertEqual(eaters, 0, accuracy: 0.0001, "a supported meal costs the officers nothing")
+                XCTAssertEqual(guests, 0, accuracy: 0.0001, "and its guests cost the officers nothing")
             } else {
-                XCTAssertEqual(perPortion * portions, MealEngine.foodCost(m), accuracy: 0.001,
-                               "meal \(m.id): \(perPortion) × \(portions) must equal \(MealEngine.foodCost(m))")
+                XCTAssertEqual((eaters + guests) * 100, (MealEngine.foodCost(m) * 100).rounded(), accuracy: 0.001,
+                               "meal \(m.id): the shares plus the guests are the meal to the piastre")
             }
         }
+    }
+
+    /// 320 over three eaters is 106.67, 106.67 and 106.66: rounding all three to 106.67 would
+    /// collect 320.01, so the last eater takes the remainder.
+    func testTheOddPiastreLandsOnTheLastEater() throws {
+        let m = try meal(#"{"id":"a","date":"2026-12-15","t":"l","name":"غدا","total":320,"eaters":["o1","o2","o3"]}"#)
+        let parts = MealEngine.split(m)
+        XCTAssertEqual(parts.heads.count, 3)
+        XCTAssertEqual(parts.heads[0], 106.67, accuracy: 0.0001)
+        XCTAssertEqual(parts.heads[1], 106.67, accuracy: 0.0001)
+        XCTAssertEqual(parts.heads[2], 106.66, accuracy: 0.0001, "the last eater takes the remainder")
+        XCTAssertEqual(parts.heads.reduce(0.0) { $0 + $1 }, 320, accuracy: 0.0001, "and the shares are the meal, not 320.01")
+        XCTAssertEqual(MealEngine.share(m, for: "o1"), 106.67, accuracy: 0.0001)
+        XCTAssertEqual(MealEngine.share(m, for: "o3"), 106.66, accuracy: 0.0001)
+        XCTAssertEqual(MealEngine.share(m, for: "nobody"), 0, accuracy: 0.0001)
+        XCTAssertEqual(MealEngine.perPortion(m), 106.67, accuracy: 0.0001, "the printed per-head figure")
+    }
+
+    /// A guest pays the same per-head figure, and a meal with guests still adds up exactly.
+    func testGuestsPayThePerHeadFigureAndTheMealStillAddsUp() throws {
+        let m = try meal(#"{"id":"b","date":"2026-12-15","t":"l","name":"غدا","total":320,"eaters":["o1","o2","o3"],"g":{"n":2,"mode":"c"}}"#)
+        let parts = MealEngine.split(m)
+        // 32,000 piastres over 5 portions is 64.00 each, nothing left over
+        XCTAssertEqual(parts.heads, [64, 64, 64])
+        XCTAssertEqual(MealEngine.guestCost(m), 128, accuracy: 0.0001)
+        XCTAssertEqual(parts.heads.reduce(0.0) { $0 + $1 } + MealEngine.guestCost(m), 320, accuracy: 0.0001)
     }
 
     func testPortionsCountEveryMouthIncludingEveryGuestKind() throws {

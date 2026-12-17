@@ -213,7 +213,7 @@ struct MealDraft {
 
     var perHead: Double {
         if sub { return 0 }
-        return total / max(1, portions)
+        return MealEngine.perHead(total: total, units: portions)
     }
 
     /// What a supported meal costs each officer: the Mays carries the cost and every officer on

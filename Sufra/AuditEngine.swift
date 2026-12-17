@@ -7,6 +7,14 @@ enum AuditEngine {
 
     private static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
 
+    /// A name a person can read. An empty one used to leave a blank where the name goes, so a
+    /// finding about a row with no name said «سداد زيادة لـ  بمقدار …» and read as a fault in the
+    /// screen rather than in the row.
+    private static func named(_ s: String) -> String {
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? "من غير اسم" : t
+    }
+
     static func findings(_ doc: BattalionData, today: String) -> [Finding] {
         var out: [Finding] = []
         let stock = StockEngine.compute(doc)
@@ -82,9 +90,9 @@ enum AuditEngine {
 
         // a supplier paid more than he is owed
         for (who, amount) in debts where amount < -0.005 {
-            out.append(Finding(id: "audit:over:" + who,
+            out.append(Finding(id: "audit:over:" + named(who),
                                severity: "warn",
-                               title: "سداد زيادة لـ \(who) بمقدار \(NumberText.plain(-amount))",
+                               title: "سداد زيادة لـ \(named(who)) بمقدار \(NumberText.plain(-amount))",
                                why: "دفعت أكتر من المستحق، والزيادة مش محسوبة في مكانها.",
                                fix: "راجع السداد.",
                                place: "الموردين"))
@@ -98,7 +106,7 @@ enum AuditEngine {
             if balance < -0.005 {
                 out.append(Finding(id: "audit:custody:" + who,
                                    severity: "warn",
-                                   title: "العهدة: الميس مديون لـ \(who) بمبلغ \(NumberText.plain(-balance))",
+                                   title: "العهدة: الميس مديون لـ \(named(who)) بمبلغ \(NumberText.plain(-balance))",
                                    why: "الميس مديون للمسؤول، والفرق ده لازم يتقفل.",
                                    fix: "راجع العهدة.",
                                    place: "الموردين"))
@@ -113,6 +121,74 @@ enum AuditEngine {
                                why: "فيه نثريات مش متوزعة لأن مفيش وجبات، فمش محسوبة على حد.",
                                fix: "سجّل وجبة عشان تتوزع.",
                                place: "الوجبات"))
+        }
+
+        // a payment bigger than what the man owed at that moment: the one that took him past
+        // his whole charge for the period, with how much it took him past by
+        for row in accounts.rows {
+            let payments = doc.pays.enumerated()
+                .filter { $0.element.officer == row.officerID }
+                .sorted { a, b in
+                    if a.element.d == b.element.d { return a.offset < b.offset }
+                    return a.element.d < b.element.d
+                }
+            var paid = 0.0
+            for (_, p) in payments {
+                paid += p.amount
+                let over = paid - row.total
+                if over > 0.005 {
+                    out.append(Finding(id: "audit:payover:" + row.officerID,
+                                       severity: "warn",
+                                       title: "دفعة \(NumberText.plain(p.amount)) لـ \(named(row.name)) في \(p.d.isEmpty ? "بدون تاريخ" : p.d) تخرجه عن حسابه: دفع \(NumberText.plain(paid)) وهو عليه \(NumberText.plain(row.total))",
+                                       why: "المدفوع منه أكتر من اللي عليه في الفترة، والزيادة \(NumberText.plain(over)) مش محسوبة في مكانها.",
+                                       fix: "راجع الدفعات في التحصيل.",
+                                       place: "التحصيل"))
+                    break
+                }
+            }
+        }
+
+        // a purchase dated outside the open period: before it started, or after today
+        for b in doc.buys where b.per == doc.per && !b.d.isEmpty {
+            if !doc.perStart.isEmpty && b.d < doc.perStart {
+                out.append(Finding(id: "audit:outperiod:" + b.id,
+                                   severity: "warn",
+                                   title: "مشتريات \(b.item) بتاريخ \(b.d) قبل بداية الفترة (\(doc.perStart))",
+                                   why: "المشتريات دي محسوبة على الفترة دي وتاريخها في فترة تانية، فمصروف الشهر غلط.",
+                                   fix: "راجع تاريخ المشتريات.",
+                                   place: "المشتريات"))
+            } else if b.d > today {
+                out.append(Finding(id: "audit:future:" + b.id,
+                                   severity: "warn",
+                                   title: "مشتريات \(b.item) بتاريخ \(b.d) بعد النهارده (\(today))",
+                                   why: "تاريخ في المستقبل، فالمصروف بيتحسب قبل ما يحصل.",
+                                   fix: "راجع تاريخ المشتريات.",
+                                   place: "المشتريات"))
+            }
+        }
+
+        // the same officer on the same meal twice: he is charged for it twice
+        for m in doc.meals {
+            var seenEaters = Set<String>()
+            for id in m.eaters where !seenEaters.insert(id).inserted {
+                out.append(Finding(id: "audit:eaterdup:" + m.id + ":" + id,
+                                   severity: "warn",
+                                   title: "\(named(FinanceEngine.officerName(doc, id))) متسجل مرتين في وجبة \(m.name) (\(m.date.isEmpty ? "بدون تاريخ" : m.date)): بيتحاسب على الوجبة مرتين",
+                                   why: "الاسم مكرر في الآكلين، فنصيبه من الوجبة بيتحسب مرتين.",
+                                   fix: "افتح الوجبة وشيل التكرار.",
+                                   place: "الوجبات"))
+            }
+        }
+
+        // more than one cylinder in the same month
+        let cylinders = doc.buys.filter { $0.k == "gas" && $0.per == doc.per }
+        if cylinders.count > 1 {
+            out.append(Finding(id: "audit:cylinders",
+                               severity: "warn",
+                               title: "\(cylinders.count) أنابيب غاز في الشهر الواحد",
+                               why: "الغاز بيتوزع على الوجبات من أنبوبة واحدة، وأكتر من أنبوبة في شهر واحد معناه إما أنبوبة اتسجلت مرتين أو الغاز اتوزع على وجبتين.",
+                               fix: "راجع مشتريات الغاز والتوزيع.",
+                               place: "المشتريات"))
         }
 
         // the counted drawer against what the books expect
