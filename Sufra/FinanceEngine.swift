@@ -261,9 +261,9 @@ enum FinanceEngine {
         }
 
         for c in shortagePayments(doc) where c.per == per {
-            rows.append(LedgerRow(d: c.d.isEmpty ? perFrom : c.d,
-                                  t: "تحصيل عجز استلام من " + c.who,
-                                  i: c.amount, o: 0, k: 1, at: c.at, sg: ""))
+            // the source is a shortage's own payments and carries no day and no instant, so the row
+            // has neither: DailyCloseView prints no time line for it rather than a placeholder
+            rows.append(LedgerRow(d: "", t: "تحصيل عجز استلام من " + c.who, i: c.amount, o: 0, k: 1, at: nil, sg: ""))
         }
 
         let first = rows.removeFirst()

@@ -872,7 +872,14 @@ struct MealNudge: View {
 /// question instead of a name on the right and a control on the left.
 struct BoxedField<Content: View>: View {
     let label: String
-    @ViewBuilder var content: Content
+    let content: Content
+
+    /// Explicit, so the builder applies to the call site without relying on how the memberwise
+    /// initialiser treats an attributed stored property.
+    init(label: String, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.content = content()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
