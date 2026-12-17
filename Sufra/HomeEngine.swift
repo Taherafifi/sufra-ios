@@ -76,13 +76,19 @@ enum HomeEngine {
         "النهارده · " + dayLabel(today, calendar: calendar)
     }
 
-    /// «الأحد ١٥ ديسمبر», the day on its own, as the web's fmtDay writes it.
+    /// A day as the app prints it: «الأحد ١٥ ديسمبر», the way the web's fmtDay writes it. A day it
+    /// cannot read comes back as the text it was given when that text says something, so a legacy
+    /// typed date stays visible instead of disappearing — and as «من غير تاريخ» when there is
+    /// nothing to show at all, so a date row never renders blank.
     static func dayLabel(_ today: String, calendar: Calendar = .current) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ar_EG")
         f.calendar = calendar
         f.dateFormat = "yyyy-MM-dd"
-        guard let date = f.date(from: today) else { return today }
+        guard let date = f.date(from: today) else {
+            let text = today.trimmingCharacters(in: .whitespaces)
+            return text.isEmpty ? "من غير تاريخ" : text
+        }
         let show = DateFormatter()
         show.locale = Locale(identifier: "ar_EG")
         show.calendar = calendar

@@ -139,7 +139,7 @@ struct SuggestView: View {
                 let grouped = Dictionary(grouping: slots, by: { $0.date })
                 ForEach(grouped.keys.sorted(), id: \.self) { date in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(date)
+                        Text(HomeEngine.dayLabel(date))
                             .font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.muted)
                             .environment(\.layoutDirection, .leftToRight)
                         ForEach(Array((grouped[date] ?? []).enumerated()), id: \.offset) { _, slot in
