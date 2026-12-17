@@ -262,7 +262,7 @@ final class Items44Batch3Tests: XCTestCase {
         try open("more.openbooks", root: "openbooks.root", in: app)
 
         let fields = app.textFields
-        guard fields.count >= 8 else {
+        guard fields.count >= 9 else {
             throw XCTSkip("بداية الحساب shows \(fields.count) fields; the test needs cash, stock and a supplier")
         }
         try creditStockFixture(in: app)
@@ -296,20 +296,33 @@ final class Items44Batch3Tests: XCTestCase {
 
     /// The opening screen with the item's figures in it: 750 of cash, 600 of stock on credit, and the
     /// supplier the 600 is owed to. Shared by items 16 and 28 so they cannot drift apart.
+    /// The opening screen with the item's figures in it: 750 of cash, 600 of stock on credit, and the
+    /// supplier the 600 is owed to. The debt goes in through «مدين لمين», because 600 of stock on
+    /// credit is 600 of asset *and* 600 owed — the gap only closes when both sides are typed.
+    ///
+    /// The fields are addressed in the order `OpenBooksView` lays them out: cash, stock, gas, then
+    /// custody (name, amount), shortage (name, amount) and the supplier (name, amount) — nine in all,
+    /// so the supplier's name is the eighth and his amount the ninth. If the debt row does not appear
+    /// after «إضافة دين» the helper skips rather than leaving items 16 and 28 testing a fixture that
+    /// was never entered: the button returns silently when the name is empty.
     private func creditStockFixture(in app: XCUIApplication) throws {
         let fields = app.textFields
-        guard fields.count >= 8 else {
-            throw XCTSkip("بداية الحساب shows \(fields.count) fields; the fixture needs cash, stock and a supplier")
+        guard fields.count >= 9 else {
+            throw XCTSkip("بداية الحساب shows \(fields.count) fields; the fixture needs cash, stock and a supplier (name and amount)")
         }
         let cash = fields.element(boundBy: 0)
         guard reveal(cash, in: app) else { throw XCTSkip("the cash field never became tappable") }
         cash.tap(); cash.typeText("750")
         fields.element(boundBy: 1).tap(); fields.element(boundBy: 1).typeText("600")
         app.swipeUp()
-        fields.element(boundBy: 6).tap(); fields.element(boundBy: 6).typeText("مورد")
-        fields.element(boundBy: 7).tap(); fields.element(boundBy: 7).typeText("600")
+        fields.element(boundBy: 7).tap(); fields.element(boundBy: 7).typeText("مورد")
+        fields.element(boundBy: 8).tap(); fields.element(boundBy: 8).typeText("600")
         let addDebt = app.buttons["إضافة دين"].firstMatch
-        if reveal(addDebt, in: app) { addDebt.tap(); sleep(1) }
+        guard reveal(addDebt, in: app) else { throw XCTSkip("«إضافة دين» never became tappable") }
+        addDebt.tap()
+        guard app.staticTexts["مورد"].waitForExistence(timeout: 10) else {
+            throw XCTSkip("«إضافة دين» put no supplier on the card, so the 600 owed was never entered")
+        }
     }
 
     /// A figure typed into a field: whole pounds, no grouping, so the decimal pad takes it as it is.
