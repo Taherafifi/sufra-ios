@@ -1,13 +1,15 @@
 import Foundation
 
-/// One line on الضباط: what the Mays asks of him, what he paid, and where his account
-/// stands. The two figures are separate on purpose:
+/// One line on الضباط: what the Mays asks of him, what he paid, and where his account stands.
 ///
-///   نقص أساسي الميس = المطلوب منه − اللي دفعه   (a negative result is an overpayment)
-///   اللي على الضابط = صافي حسابه + نقص أساسي الميس
+///   أساسي الميس is a prepayment, not a debt: what he paid is a credit against what he consumed.
+///   اللي على الضابط = صافي حسابه − أساسي الميس اللي دفعه
 ///
-/// Under half a pound is settled, a positive figure is what he owes, and a negative one
-/// is what the Mays owes him.
+/// So the figure here is the same one the settle sheet acts on: a man who paid his 750 and ate 350
+/// reads «له 400». `shortfall` and `overpaid` only say whether he has paid his own أساسي; neither is
+/// added to his balance, and there is no «difference» owed to him beyond the credit itself.
+/// Under half a pound is settled, a positive figure is what he owes, and a negative one is what the
+/// Mays owes him.
 enum RosterEngine {
 
     enum Status: Equatable {
@@ -96,7 +98,7 @@ enum RosterEngine {
                        shortfall: short,
                        overpaid: overpaid(doc, o),
                        balance: balance,
-                       owed: balance + short,
+                       owed: balance - (o.dep ?? 0),
                        eatsNotPaid: ate && short > 0.005,
                        onLeaveToday: leave != nil,
                        leaveNote: leave?.note ?? "")

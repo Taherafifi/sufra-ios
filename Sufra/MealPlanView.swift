@@ -131,8 +131,11 @@ struct MealDetailsSheet: View {
     /// «تعديل الوجبة»
     @State private var editing = false
 
+    /// His name, or a plain label: an eater who has left the roll still has to read as a man,
+    /// never as a raw id.
     private func officer(_ id: String) -> String {
-        model.doc.officers.first { $0.id == id }?.name ?? id
+        let name = model.doc.officers.first { $0.id == id }?.name ?? ""
+        return name.isEmpty ? "ضابط مش في القايمة" : name
     }
 
     private var eaters: [String] { meal.eaters.map(officer) }

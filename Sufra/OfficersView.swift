@@ -323,17 +323,14 @@ private struct OfficerSheet: View {
                         .keyboardType(.decimalPad)
                         .environment(\.layoutDirection, .leftToRight)
                     if row.shortfall > 0.005 {
-                        Text("ناقص \(Theme.number(row.shortfall)) جنيه")
+                        Text("ناقص \(Theme.number(row.shortfall)) جنيه من أساسي الميس")
                             .font(.system(size: 12)).foregroundColor(Theme.red)
-                    } else if row.overpaid > 0.005 {
-                        Text("دفع زيادة \(Theme.number(row.overpaid)) جنيه")
-                            .font(.system(size: 12)).foregroundColor(Theme.green)
                     }
                 }
                 Section("حسابه") {
                     line("أكله ونثرياته", row.balance)
-                    line("ناقص أساسي الميس", row.shortfall)
-                    line("اللي عليه", row.owed)
+                    line("أساسي الميس المدفوع (دفعة مقدّمة)", row.paid)
+                    line(owedLabel, owedFigure)
                 }
                 Section {
                     Button(role: .destructive) {
@@ -373,6 +370,15 @@ private struct OfficerSheet: View {
                 }
             }
         }
+    }
+
+    /// «اللي عليه» or «له»: the direction lives in the label, so the figure never reads as a minus.
+    private var owedLabel: String {
+        row.owed > 0.005 ? "اللي عليه" : "له"
+    }
+
+    private var owedFigure: Double {
+        abs(row.owed)
     }
 
     private func line(_ label: String, _ value: Double) -> some View {

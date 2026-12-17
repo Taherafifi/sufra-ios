@@ -236,8 +236,10 @@ struct OpeningBalanceView: View {
         OpeningRules.canFix(cash: parseNumber(cash), gap: gap, locked: openingLocked)
     }
 
+    /// His name, or a plain label: never the raw id, and never an empty space where a name goes.
     private func officerName(_ id: String) -> String {
-        model.doc.officers.first { $0.id == id }?.name ?? id
+        let name = model.doc.officers.first { $0.id == id }?.name ?? ""
+        return name.isEmpty ? "ضابط مش في القايمة" : name
     }
 
     private func load() {

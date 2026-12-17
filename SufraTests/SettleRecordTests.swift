@@ -161,6 +161,51 @@ final class SettleRecordTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(paid.pays.first).why, "تصفية محمود — سدّد حسابه وساب الميس")
     }
 
+    /// No pound appears or disappears when a man leaves: the drawer moves by the net he takes, and
+    /// the new month starts from exactly that drawer.
+    func testTheDrawerAndTheLedgerAgreeAfterASettleAndAClose() throws {
+        let (raw, id) = try recorded(owed)
+        let before = try doc(raw)
+        let paid = try XCTUnwrap(SettleEngine.markedPaid(raw, settleID: id))
+        let after = try doc(paid)
+        XCTAssertEqual(FinanceEngine.cash(before) - FinanceEngine.cash(after), 400, accuracy: 0.001,
+                       "the settle moves the drawer by the net, once")
+
+        // he is taken off the roll, and the month closes
+        var withoutHim = paid
+        withoutHim["officers"] = [[String: Any]]()
+        let closed = try XCTUnwrap(MonthCloseEngine.fold(withoutHim, doc: after, today: "2027-01-01",
+                                                         label: "ديسمبر"))
+        let next = try doc(closed)
+        XCTAssertEqual(next.cash0, FinanceEngine.cash(after), accuracy: 0.001,
+                       "the new month opens on the drawer the ledger left")
+        XCTAssertEqual(FinanceEngine.cash(next), next.cash0, accuracy: 0.001,
+                       "and nothing else is counted into it: no departed fee, no old receipt")
+        XCTAssertTrue(next.settles.isEmpty)
+    }
+
+    /// Both equal pools split over the same men, so what is left is split in full on each: one
+    /// divisor, one set of collectors.
+    func testBothPoolsSplitOverTheSameMen() throws {
+        let d = try doc("""
+        {"per":3,"fee":0,"cash0":0,"misc":100,
+         "officers":[{"id":"o1","name":"أ"},{"id":"o2","name":"ب"}],
+         "meals":[{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":90,"sub":true,
+                   "eaters":["o1"],"ings":[]}]}
+        """)
+        let rows = BalanceEngine.accounts(d).rows
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows.map(\.nc).reduce(0, +), 100, accuracy: 0.001,
+                       "the incidentals pool is split in full")
+        XCTAssertEqual(rows.map { $0.share - $0.nc }.reduce(0, +), 90, accuracy: 0.001,
+                       "and so is the subsidy")
+        for row in rows {
+            XCTAssertEqual(row.nc, 50, accuracy: 0.001, "\(row.name) carries half the incidentals")
+            XCTAssertEqual(row.share - row.nc, 45, accuracy: 0.001,
+                           "\(row.name) carries half the subsidy")
+        }
+    }
+
     /// The settle rows belong to the month that closed: the new period starts with none, so «لسه»
     /// cannot leak into a book it was not recorded in.
     func testTheCloseClearsTheSettlesFromTheNewPeriod() throws {

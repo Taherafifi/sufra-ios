@@ -31,6 +31,15 @@ enum FinanceEngine {
 
     // MARK: officer deposits
 
+    /// Who a payment names, in order: the name written on the row, the roll, then a plain label.
+    /// A payment outlives the officer's row, so the row's own name is what keeps a line readable
+    /// after he leaves — never an empty space before the figure.
+    static func payName(_ doc: BattalionData, _ payment: Payment) -> String {
+        if !payment.officerName.isEmpty { return payment.officerName }
+        let name = officerName(doc, payment.officer)
+        return name.isEmpty ? "ضابط مش في القايمة" : name
+    }
+
     static func required(_ doc: BattalionData, _ o: Officer) -> Double {
         let raw: Double
         if let req = o.req { raw = max(0, req) } else { raw = max(0, doc.fee) }
@@ -136,7 +145,7 @@ enum FinanceEngine {
         for p in doc.pays {
             // a settlement carries its own reason, which already names him; an ordinary receipt
             // says who paid and who took the money
-            var t = p.why.isEmpty ? "دفعة من " + officerName(doc, p.officer) : p.why
+            var t = p.why.isEmpty ? "دفعة من " + payName(doc, p) : p.why
             if p.why.isEmpty && !p.receivedBy.isEmpty && p.receivedBy != "الخزنة" {
                 t += " — استلمها " + p.receivedBy
             }

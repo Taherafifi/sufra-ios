@@ -158,7 +158,7 @@ enum AuditEngine {
             if times == 2 {
                 out.append(Finding(id: "audit:paydup:" + key,
                                    severity: "warn",
-                                   title: "دفعة مكررة: \(named(FinanceEngine.officerName(doc, p.officer))) دفع \(NumberText.plain(p.amount)) مرتين في \(p.d.isEmpty ? "نفس اليوم" : p.d)",
+                                   title: "دفعة مكررة: \(named(FinanceEngine.payName(doc, p))) دفع \(NumberText.plain(p.amount)) مرتين في \(p.d.isEmpty ? "نفس اليوم" : p.d)",
                                    why: "نفس الضابط ونفس المبلغ ونفس اليوم — أغلب الظن الدفعة اتسجلت مرتين، والاتنين محسوبين في حسابه.",
                                    fix: "راجع الدفعات في التحصيل.",
                                    place: "التحصيل"))
@@ -188,9 +188,11 @@ enum AuditEngine {
         for m in doc.meals {
             var seenEaters = Set<String>()
             for id in m.eaters where !seenEaters.insert(id).inserted {
+                let onRoll = FinanceEngine.officerName(doc, id)
+                let name = onRoll.isEmpty ? "ضابط مش في القايمة" : onRoll
                 out.append(Finding(id: "audit:eaterdup:" + m.id + ":" + id,
                                    severity: "warn",
-                                   title: "\(named(FinanceEngine.officerName(doc, id))) متسجل مرتين في وجبة \(m.name) (\(m.date.isEmpty ? "بدون تاريخ" : m.date)): بيتحاسب على الوجبة مرتين",
+                                   title: "\(named(name)) متسجل مرتين في وجبة \(m.name) (\(m.date.isEmpty ? "بدون تاريخ" : m.date)): بيتحاسب على الوجبة مرتين",
                                    why: "الاسم مكرر في الآكلين، فنصيبه من الوجبة بيتحسب مرتين.",
                                    fix: "افتح الوجبة وشيل التكرار.",
                                    place: "الوجبات"))

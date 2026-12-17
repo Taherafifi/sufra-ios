@@ -36,23 +36,44 @@ final class RosterEngineTests: XCTestCase {
         XCTAssertEqual(RosterEngine.totalOverpaid(d), 50, accuracy: 0.001)
     }
 
-    func testOwedIsTheBalancePlusTheShortfall() throws {
+    /// أساسي الميس is a prepayment, not a debt: what he paid is a credit against what he consumed,
+    /// so what is left is his balance minus the fee he paid — the same figure the settle sheet acts on.
+    func testOwedIsTheBalanceMinusTheFeeHePaid() throws {
         let d = try doc(fixture)
         let rows = RosterEngine.rows(d, today: "2026-12-20")
         let mahmoud = rows[0]
-        // he ate 300 over 2 (him and one guest-free share is 300/1 — a single eater), and
-        // owes 60 of his mais on top
-        XCTAssertEqual(mahmoud.owed, mahmoud.balance + 60, accuracy: 0.001)
-        XCTAssertEqual(mahmoud.shortfall, 60, accuracy: 0.001)
+        XCTAssertEqual(mahmoud.owed, mahmoud.balance - 40, accuracy: 0.001)
+        XCTAssertEqual(mahmoud.shortfall, 60, accuracy: 0.001,
+                       "the shortfall is information about his أساسي, not a charge on top")
+
+        let settle = SettleEngine.line(officerID: mahmoud.id, name: mahmoud.name,
+                                       balance: mahmoud.balance, feePaid: 40, feeRequired: 100,
+                                       periodStart: "", today: "")
+        XCTAssertEqual(settle.net, mahmoud.owed, accuracy: 0.001,
+                       "الضباط and the settle sheet cannot disagree about what he owes")
     }
 
+    /// Under half a pound is settled: he paid his 100 and ate exactly 100, so nothing is left.
     func testUnderHalfAPoundIsSettled() throws {
+        let d = try doc("""
+        {"per":3,"fee":100,"officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "meals":[{"date":"2026-12-15","name":"غدا","total":100,"eaters":["o1"]}]}
+        """)
+        let row = try XCTUnwrap(RosterEngine.rows(d, today: "").first)
+        XCTAssertEqual(row.balance, 100, accuracy: 0.001)
+        XCTAssertEqual(row.owed, 0, accuracy: 0.001)
+        XCTAssertEqual(row.status, .settled)
+        XCTAssertEqual(row.statusText, "مسدّد ✓")
+    }
+
+    /// And the man who paid his أساسي and ate nothing is owed it back: the fee is a prepayment.
+    func testAFullFeeWithNothingEatenIsOwedBack() throws {
         let d = try doc("""
         {"per":3,"fee":100,"officers":[{"id":"o1","name":"محمود","dep":100,"req":100}]}
         """)
         let row = try XCTUnwrap(RosterEngine.rows(d, today: "").first)
-        XCTAssertEqual(row.status, .settled)
-        XCTAssertEqual(row.statusText, "مسدّد ✓")
+        XCTAssertEqual(row.owed, -100, accuracy: 0.001)
+        XCTAssertEqual(row.status, .credit(100))
     }
 
     func testEatingWithoutPayingIsMarked() throws {

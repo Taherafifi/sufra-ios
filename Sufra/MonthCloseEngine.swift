@@ -146,6 +146,14 @@ enum MonthCloseEngine {
         // the settles belong to the month that closed: the archive keeps them, the new book starts
         // with none, so «لسه» can never leak into a period it was not recorded in
         out["settle"] = [[String: Any]]()
+
+        // his fee belongs to the month that closed: the money it stood for is inside the carried
+        // balance now, so the new period starts with nothing paid and «اللي عليه» reads the truth
+        // instead of crediting him a fee he paid a month ago
+        if var officers = out["officers"] as? [[String: Any]] {
+            for i in officers.indices { officers[i].removeValue(forKey: "dep") }
+            out["officers"] = officers
+        }
         out["misc"] = 0
         out["miscD"] = ""
         out["gas"] = 0
