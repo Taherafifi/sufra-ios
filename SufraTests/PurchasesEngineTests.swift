@@ -116,18 +116,36 @@ final class PurchasesEngineTests: XCTestCase {
                       who: "مورد الأرز", by: "", ph: [])
 
         let eaten = try make(paid: 0, eaten: 8)
-        let eatenReason = PurchaseDeleteGuard.refusal(doc: eaten, buy: buy)
+        let eatenReason = PurchaseDeleteGuard.refusal(doc: eaten, buyID: buy.id)
         XCTAssertNotNil(eatenReason)
         XCTAssertTrue(eatenReason?.contains("اتاكلت") == true, "the sentence says the row has been eaten")
         XCTAssertFalse(eatenReason?.contains("اتدفع") == true, "and it is not the money sentence")
 
         let paidDoc = try make(paid: 500, eaten: 0)
-        let paidReason = PurchaseDeleteGuard.refusal(doc: paidDoc, buy: buy)
+        let paidReason = PurchaseDeleteGuard.refusal(doc: paidDoc, buyID: buy.id)
         XCTAssertNotNil(paidReason)
         XCTAssertTrue(paidReason?.contains("اتدفع على المشتريات") == true, "the money sentence")
         XCTAssertFalse(paidReason?.contains("اتاكلت") == true, "and it is not the eaten sentence")
 
         let clean = try make(paid: 0, eaten: 0)
-        XCTAssertNil(PurchaseDeleteGuard.refusal(doc: clean, buy: buy))
+        XCTAssertNil(PurchaseDeleteGuard.refusal(doc: clean, buyID: buy.id))
+    }
+
+    /// نسخة قديمة من الصف مش بتفتح باب المسح: اللي الحراسة بتقراه هو صف المستند، فالصف اللي على
+    /// الشاشة لو كان قبله ومكتوب فيه صفر، المشتريات اللي عليها فلوس بتفضل مرفوضة.
+    func testStaleRowCopyCannotAllowDelete() throws {
+        let json = """
+        {"per":3,
+         "buys":[{"id":"b1","item":"أرز","unit":"كيلو","qty":10,"total":1000,"paid":500,"who":"مورد الأرز","p":3,"d":"2026-12-02"}]}
+        """
+        let d = try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+        // الصف زي ما الشاشة فتحته قبل ما السداد يتسجل
+        let stale = Buy(id: "b1", item: "أرز", unit: "كيلو", qty: 10, total: 1000, cnt: nil,
+                        d: "2026-12-02", k: nil, paid: 0, cu: "", per: 3, at: nil,
+                        who: "مورد الأرز", by: "", ph: [])
+        XCTAssertEqual(stale.paid, 0)
+        let reason = PurchaseDeleteGuard.refusal(doc: d, buyID: stale.id)
+        XCTAssertNotNil(reason)
+        XCTAssertTrue(reason?.contains("اتدفع على المشتريات") == true, "the money sentence")
     }
 }
