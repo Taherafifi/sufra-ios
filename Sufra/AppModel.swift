@@ -465,11 +465,21 @@ final class AppModel: ObservableObject {
             error = Config.readOnlyNote
             return
         }
+        // the gas rules, checked here rather than left to the database: an extra live cylinder is
+        // parked as waiting (its value stays in the gas balance, so no money moves), and a cylinder
+        // whose figures do not add up stops the write with a sentence that says what to do — unless
+        // the document was already in that state when it was loaded, in which case blocking the
+        // write would leave him with no way out at all
+        let prepared = GasGuard.parked(docJSON)
         let body: [String: Any] = [
-            "data": docJSON,
+            "data": prepared.doc,
             "version": expectedVersion + 1,
             "updated_at": ISO8601DateFormatter().string(from: Date())
         ]
+        if GasGuard.breaks(rawDoc).isEmpty, let broken = GasGuard.breaks(prepared.doc).first {
+            error = broken.text
+            return
+        }
         do {
             let data = try await sendRaw(
                 path: "/rest/v1/battalion_data?battalion_id=eq.\(battalionID)&version=eq.\(expectedVersion)",
@@ -485,7 +495,10 @@ final class AppModel: ObservableObject {
             }
             await loadInventory()
         } catch {
-            self.error = (error as? ApiError)?.message ?? error.localizedDescription
+            let message = (error as? ApiError)?.message ?? error.localizedDescription
+            // a gas refusal is answered with its own figures and the way out, never with the
+            // database's own words
+            self.error = GasGuard.refusal(message, raw: prepared.doc) ?? message
         }
     }
 
@@ -579,6 +592,12 @@ final class AppModel: ObservableObject {
         if raw.contains("Invalid API key") { return "مشكلة في إعدادات الاتصال بالسيرفر." }
         if raw.contains("JWT") || raw.contains("token is expired") { return "الجلسة انتهت. سجّل الدخول تاني." }
         if raw.contains("User already registered") { return "الإيميل ده مسجّل قبل كده، سجّل دخول." }
+        // a refusal the app has no sentence for is still not left as the server's own words with
+        // nothing after them: the man gets what happened, and the technical line to send on
+        if raw.range(of: "\\p{Arabic}", options: .regularExpression) == nil {
+            return "السيرفر رفض الحفظ، والسبب مش معروف للبرنامج. الرسالة التقنية: " + raw
+                + " — خد صورة من الشاشة دي وابعتها لمسؤول الميس."
+        }
         return raw
     }
 }
