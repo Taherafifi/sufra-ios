@@ -53,7 +53,7 @@ struct ArchiveView: View {
 
     var body: some View {
         ScreenList("archive.root") {
-            Section {
+            KitSection {
                 CardBox("الفترة الحالية") {
                     TextLine(label: "عدد الوجبات", value: "\(current.meals)")
                     MoneyLine(label: "إجمالي الجنيهات", value: current.total)
@@ -63,7 +63,8 @@ struct ArchiveView: View {
                 .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("الشهور المقفولة") {
                 if months.isEmpty {
                     Text("لسه ما اتقفلش أي شهر. بعد أول قفل بيظهر هنا بكل تفاصيله.")
                         .font(.system(size: 13)).foregroundColor(Theme.muted)
@@ -81,15 +82,15 @@ struct ArchiveView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("الشهور المقفولة")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("الأرشيف")

@@ -15,7 +15,7 @@ struct LogView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
-                Section {
+                KitKitSection {
                     HStack {
                         Text("الشخص")
                             .font(.system(size: 13))
@@ -41,25 +41,26 @@ struct LogView: View {
                     .listRowBackground(Theme.card)
                 }
 
+
+
                 if days.isEmpty {
-                    Section {
+                    KitKitSection {
                         Text(model.doc.log.isEmpty ? "لسه مفيش تعديلات اتسجلت." : "مفيش تعديلات للشخص ده.")
                             .font(.system(size: 13))
                             .foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
                     }
+
+
                 } else {
                     ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                        Section {
+                        KitSection(day.label) {
                             ForEach(Array(day.entries.enumerated()), id: \.offset) { _, entry in
                                 row(entry)
                                     .listRowBackground(Theme.card)
                             }
-                        } header: {
-                            Text(day.label)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(Theme.muted)
                         }
+
                     }
                 }
             }

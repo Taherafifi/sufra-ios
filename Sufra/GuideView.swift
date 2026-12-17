@@ -47,7 +47,7 @@ struct GuideView: View {
 
     var body: some View {
         ScreenList("guide.root") {
-            Section {
+            KitSection("جولة سريعة") {
                 NavigationLink {
                     TourView()
                 } label: {
@@ -58,15 +58,15 @@ struct GuideView: View {
                 Text("خمس خطوات لأول أسبوع، وكل خطوة بتفتح الشاشة اللي بتتكلم عنها. تقدر تمشيها تاني من هنا في أي وقت.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
-            } header: {
-                Text("جولة سريعة")
             }
 
-            Section {
+
+            KitSection {
                 FieldRow(label: "بحث", text: $search, placeholder: "اكتب كلمة: آجل، عهدة، قفل...")
                     .listRowBackground(Theme.card)
             }
-            Section {
+
+            KitSection("الشاشات والقواعد") {
                 if shown.isEmpty {
                     Text("مفيش نتائج.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -80,9 +80,8 @@ struct GuideView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("الشاشات والقواعد")
             }
+
         }
         .navigationTitle("الدليل")
         .navigationBarTitleDisplayMode(.inline)

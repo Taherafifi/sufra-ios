@@ -44,7 +44,7 @@ struct MonitorView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
-                Section {
+                KitSection {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(findings.isEmpty ? "كل حاجة مظبوطة" : "\(findings.count) حاجة محتاجة انتباهك")
                             .font(.system(size: 16, weight: .bold))
@@ -78,22 +78,25 @@ struct MonitorView: View {
                     .accessibilityIdentifier("monitor.summary")
                 }
 
+
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         Text(err)
                             .font(.system(size: 13))
                             .foregroundColor(Theme.red)
                             .listRowBackground(Theme.card)
                     }
+
                 }
 
                 if findings.isEmpty {
-                    Section {
+                    KitSection {
                         Text("مفيش حاجة محتاجة انتباهك دلوقتي.")
                             .font(.system(size: 13))
                             .foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
                     }
+
                 } else {
                     ForEach(findings, id: \.id) { f in
                         Button {
@@ -147,7 +150,7 @@ struct MonitorView: View {
         }) { box in
             NavigationStack {
                 List {
-                    Section {
+                    KitSection {
                         Text(box.finding.title)
                             .font(.system(size: 16, weight: .bold))
                             .foregroundColor(Theme.label)
@@ -155,6 +158,7 @@ struct MonitorView: View {
                             .font(.system(size: 13))
                             .foregroundColor(Theme.muted)
                     }
+
                     Section("الحل المقترح") {
                         Text(box.finding.fix)
                             .font(.system(size: 13))
@@ -183,11 +187,12 @@ struct MonitorView: View {
                         }
                         .accessibilityIdentifier("monitor.goplace")
                     }
-                    Section {
+                    KitSection {
                         Text(box.finding.severity == "bad" ? "خطأ" : "ملاحظة عادية")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundColor(box.finding.severity == "bad" ? Theme.red : Theme.gold)
                     }
+
                 }
                 .navigationTitle("تنبيه")
                 .navigationBarTitleDisplayMode(.inline)

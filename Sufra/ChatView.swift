@@ -485,7 +485,7 @@ struct ComplaintsView: View {
 
     var body: some View {
         ScreenList("complaints.root") {
-            Section {
+            KitSection {
                 Picker("الحالة", selection: $filter) {
                     Text("الكل").tag("all")
                     Text("مفتوحة").tag("open")
@@ -502,7 +502,8 @@ struct ComplaintsView: View {
                 .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("الشكاوى والاعتراضات") {
                 if rows.isEmpty {
                     Text("مفيش شكاوى في الحالة دي.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -511,15 +512,15 @@ struct ComplaintsView: View {
                         complaintRow(row)
                     }
                 }
-            } header: {
-                Text("الشكاوى والاعتراضات")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("سجل الشكاوى")
@@ -628,7 +629,7 @@ struct ReceiptsSheet: View {
     var body: some View {
         NavigationStack {
             ScreenList("chat.receipts") {
-                Section {
+                KitSection("الرسالة دي") {
                     if breakdown.seen.isEmpty && breakdown.delivered.isEmpty && breakdown.notDelivered.isEmpty {
                         Text("مفيش حد تاني في الشات لسه.").font(.system(size: 12)).foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
@@ -636,9 +637,8 @@ struct ReceiptsSheet: View {
                     group("شافها", breakdown.seen, Theme.green)
                     group("وصلت وما اتشافتش", breakdown.delivered, Theme.gold)
                     group("لسه ما وصلتش", breakdown.notDelivered, Theme.red)
-                } header: {
-                    Text("الرسالة دي")
                 }
+
             }
             .navigationTitle("شوف مين شاف")
             .navigationBarTitleDisplayMode(.inline)
@@ -682,7 +682,7 @@ struct MealRefSheet: View {
         } else {
             NavigationStack {
                 ScreenList("mealref.missing") {
-                    Section {
+                    KitSection("مرجع وجبة") {
                         Text("الوجبة \(mealID) مش في البيانات المحمّلة هنا.")
                             .font(.system(size: 13)).foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
@@ -693,11 +693,9 @@ struct MealRefSheet: View {
                                 .foregroundColor(Theme.terra)
                         }
                         .listRowBackground(Theme.card)
-                    } header: {
-                        Text("مرجع وجبة")
-                    } footer: {
-                        Text("لو الوجبة في كتيبة تانية، مش هتظهر هنا: الشاشة دي بتقرا بيانات كتيبتك.")
-                    }
+Text("لو الوجبة في كتيبة تانية، مش هتظهر هنا: الشاشة دي بتقرا بيانات كتيبتك.")
+}
+
                 }
                 .navigationTitle("مرجع وجبة")
                 .navigationBarTitleDisplayMode(.inline)
@@ -739,7 +737,7 @@ struct ComplaintFormView: View {
     var body: some View {
         NavigationStack {
             ScreenList("complaint.form") {
-                Section {
+                KitSection("في حاجة غلط في إيه؟") {
                     Picker("السطر الغلط", selection: $picked) {
                         ForEach(choices) { choice in
                             Text(choice.label).tag(choice.id)
@@ -747,22 +745,19 @@ struct ComplaintFormView: View {
                     }
                     .pickerStyle(.menu)
                     .listRowBackground(Theme.card)
-                } header: {
-                    Text("في حاجة غلط في إيه؟")
-                } footer: {
-                    Text("اختار السطر الغلط، واكتب السبب، وبعدها ابعته للمسؤول.")
-                }
+Text("اختار السطر الغلط، واكتب السبب، وبعدها ابعته للمسؤول.")
+}
 
-                Section {
+
+                KitSection("السبب") {
                     TextField("اكتب اللي شايفه غلط...", text: $why, axis: .vertical)
                         .lineLimit(3...6)
                         .font(.system(size: 13))
                         .listRowBackground(Theme.card)
-                } header: {
-                    Text("السبب")
                 }
 
-                Section {
+
+                KitSection {
                     PrimaryButton(title: sending ? "بيتبعت..." : "ابعت للمسؤول",
                                   enabled: !sending && !why.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                         Task { await file() }
@@ -771,18 +766,21 @@ struct ComplaintFormView: View {
                     .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
                 }
 
+
                 if !note.isEmpty {
-                    Section {
+                    KitSection {
                         Text(note).font(.system(size: 12)).foregroundColor(Theme.red)
                             .listRowBackground(Theme.card)
                     }
+
                 }
 
-                Section {
+                KitSection {
                     Text("الشكوى بتوصل في شات الكتيبة، والمسؤول بيرد عليها من سجل الشكاوى.")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Color.clear)
                 }
+
             }
             .navigationTitle("في حاجة غلط؟")
             .navigationBarTitleDisplayMode(.inline)

@@ -38,7 +38,7 @@ struct TasksView: View {
 
     var body: some View {
         ScreenList("tasks.root") {
-            Section {
+            KitSection("القايمة (\(tasks.count))") {
                 if tasks.isEmpty {
                     Text("لسه مفيش مهمات.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -83,11 +83,10 @@ struct TasksView: View {
                         }
                     }
                 }
-            } header: {
-                Text("القايمة (\(tasks.count))")
             }
 
-            Section {
+
+            KitSection("إضافة مهمة") {
                 FieldRow(label: "الصنف", text: $item, placeholder: "تلاجة، بوتجاز، حلة...")
                     .listRowBackground(Theme.card)
                 FieldRow(label: "العدد", text: $count, keyboard: .numberPad, latin: true)
@@ -104,15 +103,15 @@ struct TasksView: View {
                 }
                 .listRowBackground(Theme.card)
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            } header: {
-                Text("إضافة مهمة")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("المهمات")

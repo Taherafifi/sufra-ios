@@ -10,14 +10,15 @@ struct AuditView: View {
 
     var body: some View {
         ScreenList("audit.root") {
-            Section {
+            KitSection {
                 CardBox {
                     TextLine(label: "الفحص", value: findings.isEmpty ? "كل الأرقام متسقة (\(checks) فحص)" : "اختلاف من \(findings.count) فحص")
                 }
                 .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("الفحص") {
                 if findings.isEmpty {
                     Text("كل الأرقام متسقة.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -33,9 +34,8 @@ struct AuditView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("الفحص")
             }
+
         }
         .navigationTitle("مراجعة الأرقام")
         .navigationBarTitleDisplayMode(.inline)
@@ -86,7 +86,7 @@ struct ReferencesView: View {
 
     var body: some View {
         ScreenList("references.root") {
-            Section {
+            KitSection {
                 Picker("الفلتر", selection: $filter) {
                     Text("الكل").tag("all")
                     Text("أخطاء").tag("bad")
@@ -106,22 +106,20 @@ struct ReferencesView: View {
                     .listRowBackground(Theme.card)
             }
 
+
             if grouped {
                 ForEach(Array(byPlace.enumerated()), id: \.offset) { _, group in
-                    Section {
+                    KitSection(group.place + " (\(group.findings.count))") {
                         ForEach(group.findings, id: \.id) { finding in
                             findingRow(finding)
                                 .listRowBackground(Theme.card)
                         }
-                    } header: {
-                        Text(group.place + " (\(group.findings.count))")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(Theme.muted)
                     }
+
                 }
             }
 
-            Section {
+            KitSection("الملاحظات (\(shown.count))") {
                 if shown.isEmpty {
                     Text("كل حاجة متطابقة. مفيش ملاحظات على البيانات.")
                         .font(.system(size: 13)).foregroundColor(Theme.muted)
@@ -132,9 +130,8 @@ struct ReferencesView: View {
                             .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("الملاحظات (\(shown.count))")
             }
+
         }
         .navigationTitle("المراجع")
         .navigationBarTitleDisplayMode(.inline)
