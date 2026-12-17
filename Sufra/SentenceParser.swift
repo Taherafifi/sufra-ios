@@ -23,7 +23,13 @@ enum SentenceParser {
         ("تمانية", 8), ("ثمانية", 8), ("تسعة", 9), ("عشرة", 10), ("عشر", 10)
     ]
 
-    private static let units = ["كيلو", "كيلوجرام", "جرام", "لتر", "قطعة", "علبة", "كرتونة", "كيس", "دستة"]
+    /// The same list the pickers offer, plus any word Units.info already knows — so «كيلوجرام» in a
+    /// spoken sentence still reads as a unit without a second list to keep in step.
+    private static let units = Units.all
+
+    private static func isUnit(_ token: String) -> Bool {
+        units.contains(token) || Units.info(token) != nil
+    }
 
     private static func number(in tokens: [String]) -> Double? {
         for token in tokens {
@@ -42,7 +48,7 @@ enum SentenceParser {
         guard !tokens.isEmpty else { return nil }
 
         var unit = ""
-        if let found = tokens.first(where: { units.contains($0) }) { unit = found }
+        if let found = tokens.first(where: { isUnit($0) }) { unit = found }
 
         // the quantity is the number that comes before the unit when there is one
         var qty = 0.0
@@ -70,7 +76,7 @@ enum SentenceParser {
             let wordSet = Set(words.map { $0.0 })
             item = tokens
                 .filter { token in
-                    Double(token) == nil && !units.contains(token) && !wordSet.contains(token)
+                    Double(token) == nil && !isUnit(token) && !wordSet.contains(token)
                 }
                 .max { $0.count < $1.count } ?? ""
         }

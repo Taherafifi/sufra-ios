@@ -193,6 +193,11 @@ enum StockEngine {
 
 /// Unit handling, same table as the web app.
 enum Units {
+    /// The nine units a man can pick, in one place: the purchase line, the issue line and the
+    /// sentence parser all read this list, so a unit added here is a unit everywhere and no screen
+    /// can offer one the others do not know. شيكارة is his own word for a sack and belongs in it.
+    static let all = ["كيلو", "جرام", "لتر", "قطعة", "علبة", "كرتونة", "كيس", "دستة", "شيكارة"]
+
     static func normalized(_ s: String) -> String {
         var t = String(String.UnicodeScalarView(
             s.unicodeScalars.filter { scalar in
