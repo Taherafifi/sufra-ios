@@ -254,3 +254,61 @@ enum AuditEngine {
         return out
     }
 }
+
+// MARK: - الفحوص السبعة
+
+extension AuditEngine {
+
+    /// One of the seven checks the panel names. Each carries the finding ids that belong to it, so a
+    /// card can say «متسق» or name what it found without the screen knowing any of the rules.
+    struct Check {
+        let id: String
+        let title: String
+        let why: String
+        let prefixes: [String]
+    }
+
+    /// The seven, in the panel's order and with the panel's words.
+    static let checks: [Check] = [
+        Check(id: "drawer", title: "رصيد الخزنة بيطابق حركاتها",
+              why: "كل مبلغ دخل أو خرج له سطر، وأساسي الميس المسجّل مدفوع لازم يكون في الدرج",
+              prefixes: ["audit:feeindrawer", "audit:count"]),
+        Check(id: "officers", title: "مجموع مستحقات الضباط",
+              why: "دفعة أكبر من حسابه أو مكررة تخلي مجموعه ما يطابقش سطوره",
+              prefixes: ["audit:payover", "audit:paydup", "audit:eaterdup", "audit:custody"]),
+        Check(id: "stock", title: "المخزون مفيشوش كميات سالبة",
+              why: "كمية سالبة معناها اتصرف أكتر من اللي اتسجل، أو وحدات مش قابلة للتحويل",
+              prefixes: ["audit:neg", "audit:units"]),
+        Check(id: "meals", title: "الوجبات مربوطة ببضاعة موجودين",
+              why: "وجبة من غير آكلين أو من غير تاريخ ما بتحمّلش تكلفتها على حد",
+              prefixes: ["audit:eaters", "audit:date", "audit:dup", "audit:outperiod", "audit:future"]),
+        Check(id: "gas", title: "الغاز متوزع بالكامل",
+              why: "أكتر من أنبوبة في الشهر أو توزيع ناقص يخلي حصة الغاز مش مظبوطة",
+              prefixes: ["audit:cylinders"]),
+        Check(id: "suppliers", title: "الموردين ومستحقاتهم",
+              why: "سداد زيادة بيحوّل دين المورد لرصيد سالب ما بيظهرش في قايمة المستحق",
+              prefixes: ["audit:over"]),
+        Check(id: "incidentals", title: "النثريات محسوبة صح",
+              why: "نثريات مش متوزعة على وجبات بتقع كلها على الميس",
+              prefixes: ["audit:indirect"])
+    ]
+
+    /// A check with what it found. `ok` is the whole state the screen needs: a check that found
+    /// nothing is a green card, one that found something names the findings inside it.
+    struct CheckState: Identifiable {
+        let check: Check
+        let findings: [Finding]
+        var id: String { check.id }
+        var ok: Bool { findings.isEmpty }
+    }
+
+    static func checkStates(_ doc: BattalionData, today: String) -> [CheckState] {
+        let all = findings(doc, today: today)
+        return checks.map { check in
+            let mine = all.filter { finding in
+                check.prefixes.contains { finding.id.hasPrefix($0) }
+            }
+            return CheckState(check: check, findings: mine)
+        }
+    }
+}

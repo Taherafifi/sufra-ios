@@ -7,39 +7,130 @@ struct AuditView: View {
     @EnvironmentObject var model: AppModel
 
     private var findings: [Finding] { AuditEngine.findings(model.doc, today: model.today) }
+    private var states: [AuditEngine.CheckState] { AuditEngine.checkStates(model.doc, today: model.today) }
+    private var okCount: Int { states.filter { $0.ok }.count }
 
     var body: some View {
         ScreenList("audit.root") {
-            // اللوحة: نتيجة الفحص كارت عنابي واحد باين من أول نظرة.
-            VStack(alignment: .leading, spacing: 6) {
-                Text("الفحص")
+            // اللوحة: علامة صح خضرا، والعنوان، وشريط سبع شرائط، و«N من 7 فحوص»
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(allOK ? Theme.green : Theme.gold)
+                            .frame(width: 34, height: 34)
+                        Image(systemName: allOK ? "checkmark" : "exclamationmark")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(Theme.panel)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(allOK ? "كل الأرقام متسقة" : "في \(states.count - okCount) فحص فيهم اختلاف")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundColor(Theme.onPanel)
+                        Text("الفحص ما لقاش ملاحظات محتاجة انتباهك")
+                            .font(.system(size: 10.5))
+                            .foregroundColor(Theme.onPanel.opacity(0.85))
+                    }
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 4) {
+                    ForEach(states) { state in
+                        Capsule()
+                            .fill(state.ok ? Theme.green : Theme.gold)
+                            .frame(height: 6)
+                    }
+                }
+                Text("\(okCount) من \(states.count) فحوص")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(Theme.onPanel.opacity(0.85))
-                Text(findings.isEmpty ? "كل الأرقام متسقة (\(checks) فحص)" : "اختلاف من \(findings.count) فحص")
-                    .font(.system(size: 19, weight: .bold))
-                    .foregroundColor(Theme.onPanel)
+                    .foregroundColor(Theme.onPanel.opacity(0.9))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
             .listRowBackground(Color.clear)
+            .accessibilityIdentifier("audit.hero")
 
-
-            KitSection("الفحص") {
-                if findings.isEmpty {
-                    Text("كل الأرقام متسقة.").font(.system(size: 13)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
-                } else {
-                    ForEach(findings, id: \.id) { finding in
-                        findingCard(finding)
-                            .listRowBackground(Color.clear)
+            // آخر فحص وزرار إعادة الفحص
+            KitSection {
+                HStack {
+                    Text("آخر فحص")
+                        .font(.system(size: 12.5))
+                        .foregroundColor(Theme.muted)
+                    Spacer()
+                    Button {
+                        Task { await model.loadInventory() }
+                    } label: {
+                        Text("إعادة الفحص")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("audit.run")
+                }
+                .listRowBackground(Theme.card)
+            }
+
+            // الفحوص السبعة، كل واحد كارت بحالته
+            SectionHead(title: "الفحوص السبعة")
+                .padding(.horizontal, 4)
+                .listRowBackground(Color.clear)
+            ForEach(states) { state in
+                checkCard(state)
+                    .listRowBackground(Color.clear)
+            }
+
+            if !findings.isEmpty {
+                SectionHead(title: "الاختلافات (\(findings.count))")
+                    .padding(.horizontal, 4)
+                    .listRowBackground(Color.clear)
+                ForEach(findings, id: \.id) { finding in
+                    findingCard(finding)
+                        .listRowBackground(Color.clear)
                 }
             }
 
         }
         .navigationTitle("مراجعة الأرقام")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var allOK: Bool { states.allSatisfy { $0.ok } }
+
+    /// اللوحة: كارت لكل فحص — علامة صح أو عدد اللي لقاه، والاسم، والسطر اللي يقول معناها.
+    private func checkCard(_ state: AuditEngine.CheckState) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            ZStack {
+                Circle()
+                    .fill((state.ok ? Theme.green : Theme.gold).opacity(0.15))
+                    .frame(width: 26, height: 26)
+                Image(systemName: state.ok ? "checkmark" : "exclamationmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(state.ok ? Theme.green : Theme.gold)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(state.check.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Text(state.check.why)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 6)
+            if !state.ok {
+                Chip("\(state.findings.count)", tint: Theme.gold)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(state.ok ? Theme.hairline : Theme.gold.opacity(0.6), lineWidth: 1)
+        )
+        .accessibilityIdentifier("audit.check." + state.check.id)
     }
 
     /// اللوحة: كل اختلاف كارت لوحده بحافة كهرمانية، و«مكانها» شارة صغيرة بتقول تروح فين.
