@@ -155,18 +155,8 @@ struct GasView: View {
 
             if reminder.shown {
                 Section {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(reminder.level >= 2 ? "الأنبوبة شكلك خلصت" : "الأنبوبة قربت تخلص")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(reminder.level >= 2 ? Theme.red : Theme.label)
-                            Text("عدّت \(reminder.n) وجبة على الأنبوبة دي"
-                                 + (reminder.life > 0 ? " · عمرها المعتاد \(Int(reminder.life)) وجبة" : ""))
-                                .font(.system(size: 11)).foregroundColor(Theme.muted)
-                        }
-                        Spacer()
-                    }
-                    .listRowBackground(Theme.card)
+                    GasReminderRow(level: reminder.level, meals: reminder.n, life: reminder.life)
+                        .listRowBackground(Theme.card)
                     Button("خلصت — سجّلها") {
                         Task { _ = await model.gasReminderChanged() }
                     }
@@ -310,5 +300,30 @@ struct GasView: View {
         busy = true
         defer { busy = false }
         _ = await model.distributeGas(cylinderID: cylinder.id, leftInCylinder: 0)
+    }
+}
+
+/// The cylinder reminder: how many meals it has taken and whether it is nearly done.
+struct GasReminderRow: View {
+    let level: Int
+    let meals: Int
+    let life: Double
+
+    private var title: String { level >= 2 ? "الأنبوبة شكلك خلصت" : "الأنبوبة قربت تخلص" }
+    private var tint: Color { level >= 2 ? Theme.red : Theme.label }
+    private var detail: String {
+        var text = "عدّت \(meals) وجبة على الأنبوبة دي"
+        if life > 0 { text += " · عمرها المعتاد \(Int(life)) وجبة" }
+        return text
+    }
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13, weight: .semibold)).foregroundColor(tint)
+                Text(detail).font(.system(size: 11)).foregroundColor(Theme.muted)
+            }
+            Spacer()
+        }
     }
 }

@@ -311,19 +311,8 @@ private struct StatementSheet: View {
             List {
                 Section {
                     ForEach(Array(StatementEngine.lines(row).enumerated()), id: \.offset) { _, line in
-                        HStack {
-                            Text(line.label)
-                                .font(.system(size: line.isTotal ? 14 : 13,
-                                              weight: line.isTotal ? .semibold : .regular))
-                                .foregroundColor(line.isTotal ? Theme.label : Theme.muted)
-                            Spacer()
-                            Text(Theme.number(line.value))
-                                .font(.system(size: line.isTotal ? 14 : 13,
-                                              weight: line.isTotal ? .semibold : .regular))
-                                .foregroundColor(Theme.label)
-                                .environment(\.layoutDirection, .leftToRight)
-                        }
-                        .listRowBackground(Theme.card)
+                        StatementLineRow(label: line.label, value: line.value, isTotal: line.isTotal)
+                            .listRowBackground(Theme.card)
                     }
                 }
                 Section {
@@ -370,4 +359,27 @@ private struct StatementSheet: View {
     }
 }
 
+/// One line of a printed statement: the label on the right, the figure on the left, and a total set
+/// heavier than the rest. The two ternaries are worked out once, outside the body.
+struct StatementLineRow: View {
+    let label: String
+    let value: Double
+    let isTotal: Bool
 
+    private var size: CGFloat { isTotal ? 14 : 13 }
+    private var weight: Font.Weight { isTotal ? .semibold : .regular }
+    private var labelColor: Color { isTotal ? Theme.label : Theme.muted }
+
+    var body: some View {
+        HStack {
+            Text(label)
+                .font(.system(size: size, weight: weight))
+                .foregroundColor(labelColor)
+            Spacer()
+            Text(Theme.number(value))
+                .font(.system(size: size, weight: weight))
+                .foregroundColor(Theme.label)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+}

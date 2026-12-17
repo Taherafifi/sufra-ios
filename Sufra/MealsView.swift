@@ -411,6 +411,26 @@ struct MealFormView: View {
         }
     }
 
+    /// One row per officer for «مين أكل»: the leave check and the tick are worked out here, once,
+    /// so the row body is a plain layout.
+    private var eaterRows: [MealEaterRow] {
+        let day = draft.date.isEmpty ? model.today : draft.date
+        return model.doc.officers.map { officer in
+            MealEaterRow(id: officer.id,
+                         name: officer.name,
+                         away: RosterEngine.onLeave(model.doc, officerID: officer.id, date: day) != nil,
+                         eaten: draft.eaters.contains(officer.id))
+        }
+    }
+
+    private func toggleEater(_ row: MealEaterRow) {
+        if draft.eaters.contains(row.id) {
+            draft.eaters.remove(row.id)
+        } else {
+            draft.eaters.insert(row.id)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -472,28 +492,8 @@ struct MealFormView: View {
                 }
 
                 Section {
-                    ForEach(model.doc.officers, id: \.id) { o in
-                        let away = RosterEngine.onLeave(model.doc, officerID: o.id,
-                                                        date: draft.date.isEmpty ? model.today : draft.date) != nil
-                        Button {
-                            if draft.eaters.contains(o.id) {
-                                draft.eaters.remove(o.id)
-                            } else {
-                                draft.eaters.insert(o.id)
-                            }
-                        } label: {
-                            HStack {
-                                Text(o.name).foregroundColor(Theme.label)
-                                if away {
-                                    Text("(إجازة)")
-                                        .font(.system(size: 11))
-                                        .foregroundColor(Theme.terra)
-                                }
-                                Spacer()
-                                Image(systemName: draft.eaters.contains(o.id) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundColor(draft.eaters.contains(o.id) ? Theme.green : Theme.muted)
-                            }
-                        }
+                    ForEach(eaterRows) { row in
+                        MealEaterRowView(row: row, onToggle: { toggleEater(row) })
                     }
                     Text("\(draft.eaters.count) من \(model.doc.officers.count) ضابط")
                         .font(.system(size: 11))
@@ -612,5 +612,36 @@ struct MealFormView: View {
             ok = await model.saveMeal(draft)
         }
         if ok { dismiss() }
+    }
+}
+
+/// A row of «مين أكل»: the officer, whether he is on leave that day, and whether the meal has him.
+struct MealEaterRow: Identifiable {
+    let id: String
+    let name: String
+    let away: Bool
+    let eaten: Bool
+}
+
+struct MealEaterRowView: View {
+    let row: MealEaterRow
+    let onToggle: () -> Void
+
+    private var tick: String { row.eaten ? "checkmark.circle.fill" : "circle" }
+    private var tint: Color { row.eaten ? Theme.green : Theme.muted }
+
+    var body: some View {
+        Button(action: onToggle) {
+            HStack {
+                Text(row.name).foregroundColor(Theme.label)
+                if row.away {
+                    Text("(إجازة)")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.terra)
+                }
+                Spacer()
+                Image(systemName: tick).foregroundColor(tint)
+            }
+        }
     }
 }

@@ -96,23 +96,8 @@ struct DailyCloseView: View {
                     .listRowBackground(Theme.card)
             } else {
                 ForEach(Array(lines.rows.suffix(12).reversed().enumerated()), id: \.offset) { _, r in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(r.t)
-                                .font(.system(size: 14))
-                                .foregroundColor(Theme.label)
-                            Text(timeText(r.at))
-                                .font(.system(size: 11))
-                                .foregroundColor(Theme.muted)
-                        }
-                        Spacer(minLength: 6)
-                        Text("\(r.i > 0 ? "+" : "−")\(Theme.number(r.i > 0 ? r.i : r.o))")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(r.i > 0 ? Theme.green : Theme.red)
-                            .environment(\.layoutDirection, .leftToRight)
-                    }
-                    .padding(.vertical, 2)
-                    .listRowBackground(Theme.card)
+                    DayMovementRow(title: r.t, time: timeText(r.at), inflow: r.i, outflow: r.o)
+                        .listRowBackground(Theme.card)
                 }
             }
         } header: {
@@ -332,9 +317,17 @@ extension DailyCloseView {
         }
     }
 
+    /// The allocation block's two answers, worked out once so the block stays a plain layout.
+    private var deficitTitle: String { deficit < 0 ? "عجز" : "زيادة" }
+    private var remainingLine: String {
+        if abs(remaining) < 0.005 { return "التوزيع مظبوط" }
+        return "الباقي \(Theme.number(abs(remaining))) جنيه"
+    }
+    private var remainingTint: Color { abs(remaining) < 0.005 ? Theme.green : Theme.red }
+
     var allocationBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(deficit < 0 ? "عجز" : "زيادة") \(Theme.number(abs(deficit))) جنيه")
+            Text("\(deficitTitle) \(Theme.number(abs(deficit))) جنيه")
                 .font(.system(size: 14, weight: .bold))
                 .foregroundColor(Theme.red)
             Text("عدّ \(Theme.number(countValue ?? 0)) والمتوقع \(Theme.number(model.drawerCash))")
@@ -364,9 +357,9 @@ extension DailyCloseView {
                 }
             }
 
-            Text(abs(remaining) < 0.005 ? "التوزيع مظبوط" : "الباقي \(Theme.number(abs(remaining))) جنيه")
+            Text(remainingLine)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(abs(remaining) < 0.005 ? Theme.green : Theme.red)
+                .foregroundColor(remainingTint)
                 .accessibilityIdentifier("day.allocRemaining")
         }
         .padding(10)
@@ -430,5 +423,33 @@ extension Double {
     func rounded(to places: Int) -> Double {
         let p = pow(10.0, Double(places))
         return (self * p).rounded() / p
+    }
+}
+
+/// One movement in the drawer's day: what it was, when, and the figure with its sign.
+struct DayMovementRow: View {
+    let title: String
+    let time: String
+    let inflow: Double
+    let outflow: Double
+
+    private var isIn: Bool { inflow > 0 }
+    private var sign: String { isIn ? "+" : "−" }
+    private var amount: Double { isIn ? inflow : outflow }
+    private var tint: Color { isIn ? Theme.green : Theme.red }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 14)).foregroundColor(Theme.label)
+                Text(time).font(.system(size: 11)).foregroundColor(Theme.muted)
+            }
+            Spacer(minLength: 6)
+            Text(sign + Theme.number(amount))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(tint)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .padding(.vertical, 2)
     }
 }

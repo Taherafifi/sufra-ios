@@ -33,17 +33,21 @@ struct OpenBooksView: View {
     private var equity: Double { exists + onPeople + lost - intoMays }
     private var gap: Double { exists + onPeople + lost - intoMays }
 
+    /// The card's two answers, worked out once so the card stays a plain layout.
+    private var openedText: String { opened ? "الحساب مفتوح" : "لسه مفتحش" }
+    private var gapLabel: String { abs(gap) < 0.5 ? "الطرفين متساويين" : "فرق" }
+    private var gapTint: Color { abs(gap) < 0.5 ? Theme.green : Theme.red }
+
     var body: some View {
         ScreenList("openbooks.root") {
             Section {
                 CardBox {
-                    TextLine(label: "الحالة", value: opened ? "الحساب مفتوح" : "لسه مفتحش")
+                    TextLine(label: "الحالة", value: openedText)
                     MoneyLine(label: "موجود", value: exists)
                     MoneyLine(label: "على الناس", value: onPeople)
                     MoneyLine(label: "اللي دخل الميس", value: intoMays)
                     MoneyLine(label: "حق الميس (الفرق)", value: equity, bold: true)
-                    MoneyLine(label: abs(gap) < 0.5 ? "الطرفين متساويين" : "فرق",
-                              value: abs(gap), tint: abs(gap) < 0.5 ? Theme.green : Theme.red, bold: true)
+                    MoneyLine(label: gapLabel, value: abs(gap), tint: gapTint, bold: true)
                 }
                 .listRowBackground(Theme.card)
             }

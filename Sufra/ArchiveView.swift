@@ -8,7 +8,7 @@ struct ArchiveView: View {
 
     @State private var confirming: String?
 
-    private struct Month: Identifiable {
+    struct Month: Identifiable {
         let id: String
         let label: String
         let meals: Double
@@ -65,55 +65,9 @@ struct ArchiveView: View {
                         .listRowBackground(Theme.card)
                 } else {
                     ForEach(months) { month in
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack {
-                                Text(month.label).font(.system(size: 14, weight: .semibold))
-                                    .foregroundColor(Theme.label)
-                                Spacer()
-                                Text(month.approved ? "معتمدة" : "غير معتمدة")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundColor(month.approved ? Theme.green : Theme.muted)
-                            }
-                            HStack(spacing: 12) {
-                                Text("\(Theme.number(month.meals)) وجبة")
-                                Text("\(Theme.number(month.total)) جنيه")
-                                Text("متوسط \(Theme.number(month.average))")
-                            }
-                            .font(.system(size: 11)).foregroundColor(Theme.muted)
-                            .environment(\.layoutDirection, .leftToRight)
-                            if !month.audit.isEmpty {
-                                Text(month.audit.count == 1
-                                     ? "وقت القفل كان فيه ملاحظة واحدة"
-                                     : "وقت القفل كان فيه \(month.audit.count) ملاحظات")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundColor(month.audit.contains { $0.severity == "bad" } ? Theme.red : Theme.muted)
-                                ForEach(Array(month.audit.enumerated()), id: \.offset) { _, note in
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text("• " + note.title)
-                                            .font(.system(size: 11))
-                                            .foregroundColor(note.severity == "bad" ? Theme.red : Theme.label)
-                                        if !note.why.isEmpty {
-                                            Text(note.why)
-                                                .font(.system(size: 10)).foregroundColor(Theme.muted)
-                                        }
-                                    }
-                                }
-                            } else {
-                                Text("وقت القفل ما كانش فيه ملاحظات.")
-                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                            }
-                            if month.approved && !month.approvedBy.isEmpty {
-                                Text("معتمدة من \(month.approvedBy)")
-                                    .font(.system(size: 10)).foregroundColor(Theme.muted)
-                            }
-                            Button(month.approved
-                                   ? (confirming == month.id ? "اضغط تاني لفك الاعتماد" : "فك الاعتماد")
-                                   : "اعتماد") {
-                                Task { await toggle(month) }
-                            }
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(month.approved ? Theme.red : Theme.terra)
-                        }
+                        ArchiveMonthRow(month: month,
+                                        confirming: confirming == month.id,
+                                        onToggle: { Task { await toggle(month) } })
                         .listRowBackground(Theme.card)
                     }
                 }
@@ -146,6 +100,87 @@ struct ArchiveView: View {
                 rows[index]["approved"] = approved
                 rows[index]["approvedBy"] = approved ? name : ""
                 doc["months"] = rows
+            }
+        }
+    }
+}
+
+/// One closed month as the archive shows it: its figures, what the audit said at the close, and its
+/// approval. Every decision is worked out in a computed property so the body is a plain layout.
+struct ArchiveMonthRow: View {
+    let month: ArchiveView.Month
+    let confirming: Bool
+    let onToggle: () -> Void
+
+    private var approvedText: String { month.approved ? "معتمدة" : "غير معتمدة" }
+    private var approvedTint: Color { month.approved ? Theme.green : Theme.muted }
+    private var hasBad: Bool { month.audit.contains { $0.severity == "bad" } }
+    private var auditLine: String {
+        if month.audit.count == 1 { return "وقت القفل كان فيه ملاحظة واحدة" }
+        return "وقت القفل كان فيه \(month.audit.count) ملاحظات"
+    }
+    private var auditTint: Color { hasBad ? Theme.red : Theme.muted }
+    private var toggleTitle: String {
+        if !month.approved { return "اعتماد" }
+        return confirming ? "اضغط تاني لفك الاعتماد" : "فك الاعتماد"
+    }
+    private var toggleTint: Color { month.approved ? Theme.red : Theme.terra }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(month.label).font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Spacer()
+                Text(approvedText)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(approvedTint)
+            }
+            HStack(spacing: 12) {
+                Text("\(Theme.number(month.meals)) وجبة")
+                Text("\(Theme.number(month.total)) جنيه")
+                Text("متوسط \(Theme.number(month.average))")
+            }
+            .font(.system(size: 11)).foregroundColor(Theme.muted)
+            .environment(\.layoutDirection, .leftToRight)
+            if month.audit.isEmpty {
+                Text("وقت القفل ما كانش فيه ملاحظات.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+            } else {
+                Text(auditLine)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(auditTint)
+                ForEach(Array(month.audit.enumerated()), id: \.offset) { _, note in
+                    ArchiveAuditNote(title: note.title, why: note.why, severity: note.severity)
+                }
+            }
+            if month.approved && !month.approvedBy.isEmpty {
+                Text("معتمدة من \(month.approvedBy)")
+                    .font(.system(size: 10)).foregroundColor(Theme.muted)
+            }
+            Button(toggleTitle, action: onToggle)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(toggleTint)
+        }
+    }
+}
+
+/// One line the audit left on a closed month.
+struct ArchiveAuditNote: View {
+    let title: String
+    let why: String
+    let severity: String
+
+    private var tint: Color { severity == "bad" ? Theme.red : Theme.label }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text("• " + title)
+                .font(.system(size: 11))
+                .foregroundColor(tint)
+            if !why.isEmpty {
+                Text(why)
+                    .font(.system(size: 10)).foregroundColor(Theme.muted)
             }
         }
     }

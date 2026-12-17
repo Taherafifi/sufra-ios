@@ -21,6 +21,22 @@ struct SuggestView: View {
                         start: start, store: store)
     }
 
+    /// The dishes one item short of enough, and the dishes there is enough of. Both are worked out
+    /// here so no view expression carries three lookups in a row.
+    private var shortRecipes: [(ChefEngine.Recipe, [String])] {
+        ChefEngine.recipes
+            .filter { ChefEngine.servings($0, store) < head }
+            .map { ($0, ChefEngine.missing($0, store, people: head)) }
+            .filter { $0.1.count == 1 }
+    }
+
+    private var readyRecipes: [(ChefEngine.Recipe, Int)] {
+        ChefEngine.recipes
+            .map { ($0, ChefEngine.servings($0, store)) }
+            .filter { $0.1 >= 1 }
+            .sorted { $0.1 > $1.1 }
+    }
+
     var body: some View {
         ScreenList("suggest.root") {
             Section {
@@ -74,10 +90,7 @@ struct SuggestView: View {
             }
 
             Section {
-                let ready = ChefEngine.recipes
-                    .map { ($0, ChefEngine.servings($0, store)) }
-                    .filter { $0.1 >= 1 }
-                    .sorted { $0.1 > $1.1 }
+                let ready = readyRecipes
                 if ready.isEmpty {
                     Text("الموجود مش كفاية لأي أكلة.").font(.system(size: 12)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -109,10 +122,7 @@ struct SuggestView: View {
                 Text("تقدر تعمل دلوقتي")
             }
 
-            let short = ChefEngine.recipes
-                .filter { ChefEngine.servings($0, store) < head }
-                .map { ($0, ChefEngine.missing($0, store, people: head)) }
-                .filter { $0.1.count == 1 }
+            let short = shortRecipes
             if !short.isEmpty {
                 Section {
                     ForEach(Array(short.enumerated()), id: \.offset) { _, pair in

@@ -32,19 +32,8 @@ struct DeviceCheckView: View {
                         .listRowBackground(Theme.card)
                 } else {
                     ForEach(checks) { check in
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: check.level == "ok" ? "checkmark.circle.fill"
-                                  : (check.level == "warn" ? "exclamationmark.triangle.fill" : "xmark.octagon.fill"))
-                                .foregroundColor(check.level == "ok" ? Theme.green
-                                                 : (check.level == "warn" ? Theme.gold : Theme.red))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(check.title).font(.system(size: 13, weight: .semibold))
-                                    .foregroundColor(Theme.label)
-                                Text(check.detail).font(.system(size: 11)).foregroundColor(Theme.muted)
-                            }
-                            Spacer()
-                        }
-                        .listRowBackground(Theme.card)
+                        DeviceCheckRowView(title: check.title, detail: check.detail, level: check.level)
+                            .listRowBackground(Theme.card)
                     }
                 }
                 PrimaryButton(title: checks.isEmpty ? "ابدأ الفحص" : "أعد الفحص", enabled: !running) {
@@ -162,5 +151,35 @@ struct DeviceCheckView: View {
             return "متاح \(bytes / 1_000_000) ميجا"
         }
         return "مساحة الجهاز مش معروفة"
+    }
+}
+
+/// One line of the device check: the mark, the name of the check, and what it found.
+struct DeviceCheckRowView: View {
+    let title: String
+    let detail: String
+    let level: String
+
+    private var symbol: String {
+        if level == "ok" { return "checkmark.circle.fill" }
+        if level == "warn" { return "exclamationmark.triangle.fill" }
+        return "xmark.octagon.fill"
+    }
+    private var tint: Color {
+        if level == "ok" { return Theme.green }
+        if level == "warn" { return Theme.gold }
+        return Theme.red
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: symbol).foregroundColor(tint)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Text(detail).font(.system(size: 11)).foregroundColor(Theme.muted)
+            }
+            Spacer()
+        }
     }
 }

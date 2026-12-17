@@ -31,14 +31,18 @@ struct MoneyLine: View {
     var tint: Color = Theme.label
     var bold: Bool = false
 
+    private var size: CGFloat { bold ? 14 : 13 }
+    private var weight: Font.Weight { bold ? .semibold : .regular }
+    private var labelColor: Color { bold ? Theme.label : Theme.muted }
+
     var body: some View {
         HStack {
             Text(label)
-                .font(.system(size: bold ? 14 : 13, weight: bold ? .semibold : .regular))
-                .foregroundColor(bold ? Theme.label : Theme.muted)
+                .font(.system(size: size, weight: weight))
+                .foregroundColor(labelColor)
             Spacer()
             Text(Theme.number(value))
-                .font(.system(size: bold ? 14 : 13, weight: bold ? .semibold : .regular))
+                .font(.system(size: size, weight: weight))
                 .foregroundColor(tint)
                 .environment(\.layoutDirection, .leftToRight)
         }

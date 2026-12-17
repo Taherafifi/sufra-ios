@@ -25,40 +25,47 @@ struct MembersView: View {
     private var admins: [BattalionMember] { members.filter { $0.role != "officer" } }
     private var deputyInvites: [Invite] { invites.filter { $0.kind == "deputy" } }
 
+    /// One row per officer on the roll, with the two lookups done once here so the row body stays
+    /// small: two `first { }` lookups inside one expression is what stalled the type checker.
+    private var officerRows: [OfficerInviteRow] {
+        officers.map { officer in
+            let member = members.first { $0.officerRef == officer.id }
+            let invite = invites.first { $0.kind == "officer" && $0.officerRef == officer.id }
+            return OfficerInviteRow(id: officer.id,
+                                    name: officer.name,
+                                    state: InvitesEngine.officerState(registered: member != nil,
+                                                                      invite: invite),
+                                    registered: member != nil,
+                                    needsInvite: member == nil && invite == nil,
+                                    code: invite?.code ?? "",
+                                    why: member == nil ? nil : InvitesEngine.linkedAccountNote)
+        }
+    }
+
+    /// The managers list. A deputy can be removed here; when he cannot, the row says why.
+    private var adminRows: [AdminMemberRow] {
+        admins.map { member in
+            let why = InvitesEngine.dischargeProblem(role: member.role,
+                                                     linkedOfficer: !member.officerRef.isEmpty)
+            let removable = isOwner && why == nil
+            return AdminMemberRow(id: member.userID,
+                                  name: member.displayName,
+                                  title: member.displayName + " ("
+                                      + InvitesEngine.roleLabel(member.role) + ")",
+                                  removable: removable,
+                                  why: removable ? nil : (isOwner ? why : InvitesEngine.ownerOnlyNote))
+        }
+    }
+
     var body: some View {
         ScreenList("members.root") {
             Section {
-                ForEach(officers) { officer in
-                    let member = members.first { $0.officerRef == officer.id }
-                    let invite = invites.first { $0.kind == "officer" && $0.officerRef == officer.id }
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            Text(officer.name).font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(Theme.label)
-                            Spacer()
-                            Text(InvitesEngine.officerState(registered: member != nil, invite: invite))
-                                .font(.system(size: 11))
-                                .foregroundColor(member != nil ? Theme.green : Theme.muted)
-                                .environment(\.layoutDirection, .leftToRight)
-                        }
-                        HStack(spacing: 12) {
-                            if member == nil && invite == nil {
-                                Button("دعوة") { Task { await invite(officer) } }
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(Theme.terra)
-                            }
-                            if let invite {
-                                Button("انسخ الكود") { UIPasteboard.general.string = InvitesEngine.normalise(invite.code) }
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(Theme.terra)
-                                Button("إلغاء الكود") { Task { await revoke(invite.code) } }
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(Theme.red)
-                            }
-                            Spacer()
-                        }
-                        .disabled(busy)
-                    }
+                ForEach(officerRows) { row in
+                    OfficerInviteRowView(row: row,
+                                         busy: busy,
+                                         onInvite: { Task { await invite(row) } },
+                                         onCopy: { copyCode(row) },
+                                         onRevoke: { Task { await revoke(row.code) } })
                     .listRowBackground(Theme.card)
                 }
             } header: {
@@ -69,18 +76,9 @@ struct MembersView: View {
 
             if !admins.isEmpty {
                 Section {
-                    ForEach(admins) { member in
-                        HStack {
-                            Text(member.displayName + " (" + InvitesEngine.roleLabel(member.role) + ")")
-                                .font(.system(size: 13)).foregroundColor(Theme.label)
-                            Spacer()
-                            if member.role == "deputy" && isOwner {
-                                Button("فصل") { removing = member }
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(Theme.red)
-                            }
-                        }
-                        .listRowBackground(Theme.card)
+                    ForEach(adminRows) { row in
+                        AdminMemberRowView(row: row, onRemove: { askRemove(row) })
+                            .listRowBackground(Theme.card)
                     }
                     ForEach(deputyInvites) { invite in
                         VStack(alignment: .leading, spacing: 4) {
@@ -208,15 +206,24 @@ struct MembersView: View {
         loading = false
     }
 
-    private func invite(_ officer: Officer) async {
+    private func invite(_ row: OfficerInviteRow) async {
         busy = true
         defer { busy = false }
         note = ""
-        if let problem = await model.createInvite(kind: "officer", officerRef: officer.id,
-                                                  name: officer.name) {
+        if let problem = await model.createInvite(kind: "officer", officerRef: row.id,
+                                                  name: row.name) {
             note = problem
         }
         await load()
+    }
+
+    private func copyCode(_ row: OfficerInviteRow) {
+        UIPasteboard.general.string = InvitesEngine.normalise(row.code)
+    }
+
+    /// The member row behind a list row: the discharge call needs the account, not just the name.
+    private func askRemove(_ row: AdminMemberRow) {
+        removing = members.first { $0.userID == row.id }
     }
 
     private func inviteDeputy() async {
@@ -260,5 +267,96 @@ struct MembersView: View {
         defer { busy = false }
         _ = await model.adminRevokeCode(code)
         codes = await model.adminCodes()
+    }
+}
+
+/// One officer on the roll as the members screen shows him: his name, what the list says about his
+/// account, whether he still needs an invite, and the code when he has one.
+struct OfficerInviteRow: Identifiable {
+    let id: String
+    let name: String
+    let state: String
+    let registered: Bool
+    let needsInvite: Bool
+    let code: String
+    /// why his account cannot be cut loose from this screen, when it cannot
+    let why: String?
+}
+
+struct OfficerInviteRowView: View {
+    let row: OfficerInviteRow
+    let busy: Bool
+    let onInvite: () -> Void
+    let onCopy: () -> Void
+    let onRevoke: () -> Void
+
+    private var stateColor: Color { row.registered ? Theme.green : Theme.muted }
+    private var hasCode: Bool { !row.code.isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(row.name).font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Spacer()
+                Text(row.state)
+                    .font(.system(size: 11))
+                    .foregroundColor(stateColor)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            if let why = row.why {
+                Text(why)
+                    .font(.system(size: 10))
+                    .foregroundColor(Theme.muted)
+            }
+            HStack(spacing: 12) {
+                if row.needsInvite {
+                    Button("دعوة", action: onInvite)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                }
+                if hasCode {
+                    Button("انسخ الكود", action: onCopy)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                    Button("إلغاء الكود", action: onRevoke)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.red)
+                }
+                Spacer()
+            }
+            .disabled(busy)
+        }
+    }
+}
+
+/// One manager on the list: a deputy he can discharge, or the reason the button is not there.
+struct AdminMemberRow: Identifiable {
+    let id: String
+    let name: String
+    let title: String
+    let removable: Bool
+    let why: String?
+}
+
+struct AdminMemberRowView: View {
+    let row: AdminMemberRow
+    let onRemove: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(row.title).font(.system(size: 13)).foregroundColor(Theme.label)
+                Spacer()
+                if row.removable {
+                    Button("فصل", action: onRemove)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.red)
+                }
+            }
+            if let why = row.why {
+                Text(why).font(.system(size: 10)).foregroundColor(Theme.muted)
+            }
+        }
     }
 }

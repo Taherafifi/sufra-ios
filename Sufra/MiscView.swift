@@ -13,13 +13,17 @@ struct MiscView: View {
     private var mealCount: Double { Double(MealEngine.summary(model.doc).count) }
     private var perMeal: Double { mealCount > 0 ? used / mealCount : 0 }
 
+    /// The two halves of the incidentals pot, added up once here instead of inside the card.
+    private var available: Double { rows.reduce(0.0) { $0 + $1.availableValue } }
+    private var left: Double { rows.reduce(0.0) { $0 + $1.remainingValue } }
+
     var body: some View {
         ScreenList("misc.root") {
             Section {
                 CardBox {
-                    MoneyLine(label: "المتاح", value: rows.reduce(0.0) { $0 + $1.availableValue })
+                    MoneyLine(label: "المتاح", value: available)
                     MoneyLine(label: "المستهلك", value: used, tint: Theme.red)
-                    MoneyLine(label: "المتبقي", value: rows.reduce(0.0) { $0 + $1.remainingValue }, tint: Theme.green)
+                    MoneyLine(label: "المتبقي", value: left, tint: Theme.green)
                     MoneyLine(label: "سعر الوجبة من النثريات", value: perMeal, bold: true)
                 }
                 .listRowBackground(Theme.card)

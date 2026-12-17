@@ -145,6 +145,14 @@ enum InvitesEngine {
         return nil
     }
 
+    /// Why a joined officer's account is not cut from the members screen: it is tied to an officer
+    /// on the roll, and cutting it loose before his money is settled loses what he owes and what he
+    /// is owed. Said on the row instead of offering a button that would refuse.
+    static let linkedAccountNote = "الفصل مش من هنا: حسابه مربوط بضابط في الميس، وفصله قبل ما تتسوّى فلوسه بيضيّع اللي عليه واللي له."
+
+    /// A deputy is removed by the battalion owner, the way the screen has always gated it.
+    static let ownerOnlyNote = "الفصل بيتعمل من صاحب الكتيبة."
+
     static func dischargeQuestion(_ name: String) -> String {
         "فصل " + name + " من الكتيبة؟"
     }

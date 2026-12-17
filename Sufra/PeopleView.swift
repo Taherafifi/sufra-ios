@@ -46,14 +46,18 @@ struct PeopleView: View {
         .sorted { $0.total > $1.total }
     }
 
+    /// What is owed to the mess and what it owes, added up once instead of inside the card.
+    private var totalOwed: Double { people.reduce(0.0) { $0 + max(0, $1.total) } }
+    private var totalDue: Double { people.reduce(0.0) { $0 + max(0, -$1.total) } }
+
     var body: some View {
         ScreenList("people.root") {
             Section {
                 CardBox {
                     MoneyLine(label: "إجمالي اللي على الناس",
-                              value: people.reduce(0.0) { $0 + max(0, $1.total) }, tint: Theme.red, bold: true)
+                              value: totalOwed, tint: Theme.red, bold: true)
                     MoneyLine(label: "إجمالي اللي ليهم",
-                              value: people.reduce(0.0) { $0 + max(0, -$1.total) }, tint: Theme.green)
+                              value: totalDue, tint: Theme.green)
                 }
                 .listRowBackground(Theme.card)
             }

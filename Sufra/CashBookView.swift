@@ -18,10 +18,7 @@ struct CashBookView: View {
                 CardBox {
                     MoneyLine(label: "الرصيد الحالي (دفتر)", value: bookBalance, bold: true)
                     if let counted {
-                        let diff = counted - bookBalance
-                        MoneyLine(label: "العدّ الفعلي", value: counted)
-                        MoneyLine(label: abs(diff) < 0.5 ? "مطابق للدفتر" : (diff > 0 ? "زيادة" : "عجز"),
-                                  value: abs(diff), tint: abs(diff) < 0.5 ? Theme.green : Theme.red, bold: true)
+                        CashCompareRows(bookBalance: bookBalance, counted: counted)
                     }
                 }
                 .listRowBackground(Theme.card)
@@ -73,5 +70,24 @@ struct CashBookView: View {
         }
         .navigationTitle("دفتر الخزنة")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The two rows that compare the counted drawer with the book, with the difference worked out once.
+struct CashCompareRows: View {
+    let bookBalance: Double
+    let counted: Double
+
+    private var diff: Double { counted - bookBalance }
+    private var matches: Bool { abs(diff) < 0.5 }
+    private var line: String {
+        if matches { return "مطابق للدفتر" }
+        return diff > 0 ? "زيادة" : "عجز"
+    }
+    private var tint: Color { matches ? Theme.green : Theme.red }
+
+    var body: some View {
+        MoneyLine(label: "العدّ الفعلي", value: counted)
+        MoneyLine(label: line, value: abs(diff), tint: tint, bold: true)
     }
 }

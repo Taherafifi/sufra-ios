@@ -114,11 +114,7 @@ struct HandoversView: View {
                 if !from.isEmpty && abs(diff) > 0.005 {
                     FieldRow(label: "سبب الفرق", text: $reason)
                         .listRowBackground(Theme.card)
-                    Text(diff < 0
-                         ? "ناقص \(Theme.number(abs(diff))) جنيه — هيتسجل عجز على \(from.isEmpty ? "المسلِّم" : from)"
-                         : "زيادة \(Theme.number(diff)) جنيه")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(diff < 0 ? Theme.red : Theme.green)
+                    HandoverDiffRow(diff: diff, from: from)
                         .listRowBackground(Theme.card)
                 }
                 Toggle("قفل الفترة وترحيل الأرصدة بعد التسليم", isOn: $lockPeriod)
@@ -335,5 +331,27 @@ struct CustodyHandoverView: View {
             doc["cl"] = cl
         }
         if ok { given = ""; reason = ""; note = ""; date = "" }
+    }
+}
+
+/// The difference between what was handed over and what was expected, said plainly.
+struct HandoverDiffRow: View {
+    let diff: Double
+    let from: String
+
+    private var isShort: Bool { diff < 0 }
+    private var who: String { from.isEmpty ? "المسلِّم" : from }
+    private var line: String {
+        if isShort {
+            return "ناقص \(Theme.number(abs(diff))) جنيه — هيتسجل عجز على \(who)"
+        }
+        return "زيادة \(Theme.number(diff)) جنيه"
+    }
+    private var tint: Color { isShort ? Theme.red : Theme.green }
+
+    var body: some View {
+        Text(line)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(tint)
     }
 }

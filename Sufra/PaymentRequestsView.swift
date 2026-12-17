@@ -122,7 +122,7 @@ struct PaymentRequestsView: View {
             Button("تأكيد") { Task { await confirm() } }
             Button("إلغاء", role: .cancel) { confirming = nil }
         } message: {
-            Text("الطلب من \(confirming.map(name) ?? "") بـ \(confirming.map { Theme.number($0.amount) } ?? "") جنيه. اكتب المبلغ اللي اتأكد فعلًا.")
+            Text(confirmLine)
         }
         .alert("سبب الرفض (اختياري)", isPresented: Binding(
             get: { rejecting != nil },
@@ -162,6 +162,13 @@ struct PaymentRequestsView: View {
     /// The sheet needs something Identifiable; the data URL is the identity it already has.
     private struct ProofBox: Identifiable {
         let id: String
+    }
+
+    /// The confirmation alert's line, worked out before the body so the body carries no lookups.
+    private var confirmLine: String {
+        guard let request = confirming else { return "" }
+        return "الطلب من " + name(request) + " بـ " + Theme.number(request.amount)
+            + " جنيه. اكتب المبلغ اللي اتأكد فعلًا."
     }
 
     private func name(_ request: PaymentRequest) -> String {

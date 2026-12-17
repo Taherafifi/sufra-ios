@@ -66,6 +66,12 @@ struct ReferencesView: View {
             }
     }
 
+    /// The three counts the summary line needs, worked out once instead of three times inside one
+    /// Text.
+    private var badCount: Int { all.filter { $0.severity == "bad" }.count }
+    private var warnCount: Int { all.filter { $0.severity != "bad" }.count }
+    private var hasBad: Bool { all.contains { $0.severity == "bad" } }
+
     private var shown: [Finding] {
         switch filter {
         case "bad": return all.filter { $0.severity == "bad" }
@@ -90,9 +96,9 @@ struct ReferencesView: View {
                     .listRowBackground(Theme.card)
 
                 // the summary line the web app puts above the list
-                Text("\(all.filter { $0.severity == "bad" }.count) خطأ · \(all.filter { $0.severity != "bad" }.count) ملاحظة")
+                Text("\(badCount) خطأ · \(warnCount) ملاحظة")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(all.contains { $0.severity == "bad" } ? Theme.red : Theme.green)
+                    .foregroundColor(hasBad ? Theme.red : Theme.green)
                     .listRowBackground(Theme.card)
             }
 
