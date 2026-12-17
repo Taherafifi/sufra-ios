@@ -89,6 +89,29 @@ final class AuditEngineTests: XCTestCase {
         XCTAssertFalse(got.contains("audit:outperiod:b3"), "inside the period, not a fault")
     }
 
+    /// Two identical payment rows for the same man on the same day are both counted and nothing
+    /// says so. The same amount on another day is two real payments.
+    func testTheSamePaymentTwiceOnOneDayIsFlagged() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-01",
+         "officers":[{"id":"o1","name":"محمود"}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}],
+         "pays":[{"o":"o1","a":100,"d":"2026-12-10"},{"o":"o1","a":100,"d":"2026-12-10"}]}
+        """)
+        let findings = AuditEngine.findings(d, today: today)
+        let hit = try XCTUnwrap(findings.first { $0.id.hasPrefix("audit:paydup:") })
+        XCTAssertTrue(hit.title.contains("محمود"), hit.title)
+        XCTAssertTrue(hit.title.contains("مرتين"), hit.title)
+
+        let other = try doc("""
+        {"per":3,"perStart":"2026-12-01",
+         "officers":[{"id":"o1","name":"محمود"}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}],
+         "pays":[{"o":"o1","a":100,"d":"2026-12-10"},{"o":"o1","a":100,"d":"2026-12-11"}]}
+        """)
+        XCTAssertFalse(ids(other).contains { $0.hasPrefix("audit:paydup:") }, "two payments on two days")
+    }
+
     /// The same officer twice on one meal is charged for it twice.
     func testTheSameOfficerTwiceOnOneMealIsFlagged() throws {
         let d = try doc("""

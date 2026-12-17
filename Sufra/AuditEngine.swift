@@ -148,6 +148,23 @@ enum AuditEngine {
             }
         }
 
+        // the same payment written twice: same man, same amount, same day. Both rows count in
+        // his balance, so nothing else on any screen says a word about it.
+        var paymentSeen: [String: Int] = [:]
+        for p in doc.pays {
+            let key = p.officer + "|" + String(Int((p.amount * 100).rounded())) + "|" + p.d
+            let times = (paymentSeen[key] ?? 0) + 1
+            paymentSeen[key] = times
+            if times == 2 {
+                out.append(Finding(id: "audit:paydup:" + key,
+                                   severity: "warn",
+                                   title: "دفعة مكررة: \(named(FinanceEngine.officerName(doc, p.officer))) دفع \(NumberText.plain(p.amount)) مرتين في \(p.d.isEmpty ? "نفس اليوم" : p.d)",
+                                   why: "نفس الضابط ونفس المبلغ ونفس اليوم — أغلب الظن الدفعة اتسجلت مرتين، والاتنين محسوبين في حسابه.",
+                                   fix: "راجع الدفعات في التحصيل.",
+                                   place: "التحصيل"))
+            }
+        }
+
         // a purchase dated outside the open period: before it started, or after today
         for b in doc.buys where b.per == doc.per && !b.d.isEmpty {
             if !doc.perStart.isEmpty && b.d < doc.perStart {
