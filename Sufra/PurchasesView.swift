@@ -329,15 +329,25 @@ struct PurchasesView: View {
         .padding(.vertical, 2)
     }
 
-    /// The debt as it stands now, from the same map الموردين والرئيسية والكارت بيقروا منه. The figure
-    /// stored on the row is what was unpaid the day it was saved, and nothing updates it when the rest
-    /// is paid later — so the line went on saying «آجل 1000» while every other screen said 400, and it
-    /// was still saying it after the debt reached zero.
+    /// The remainder, and only when it is that row's own. The figure stored on the row is what was
+    /// unpaid the day it was saved and nothing updates it when the rest is paid later — so the line
+    /// went on saying «آجل 1000» while every other screen said 400. The live debt is the right number
+    /// only when it can belong to no other row: one open purchase from this supplier in this period and
+    /// nothing owed to him from before. With two open purchases the supplier's total is true of the
+    /// supplier and false of the row he is reading, so the row names the screen that holds the one
+    /// true total instead of printing a figure that is not its own.
     private func dueLine(_ b: Buy) -> String? {
         guard !b.who.isEmpty, b.paid < b.total - 0.005 else { return nil }
         let owed = BalanceEngine.debts(model.doc)[b.who] ?? 0
         guard owed > 0.005 else { return nil }
-        return "عليه للمورد \(Theme.number(owed)) · " + b.who
+        let open = model.doc.buys.filter {
+            $0.who == b.who && $0.per == b.per && $0.paid < $0.total - 0.005
+        }
+        let opening = model.doc.supplierDebts.contains { $0.who == b.who && $0.amount > 0.005 }
+        if open.count == 1 && !opening {
+            return "آجل " + Theme.number(owed) + " لـ " + b.who
+        }
+        return "آجل — التفاصيل في الموردين · " + b.who
     }
 
     private func detail(_ b: Buy) -> String {
