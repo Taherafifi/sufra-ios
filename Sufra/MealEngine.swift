@@ -13,6 +13,11 @@ struct MealRow {
     let perHead: Double
     let portions: Double
     let kind: String
+
+    /// إجمالي الوجبة ÷ الأنصبة: the figure the list prints beside the total, so the two numbers on
+    /// the row agree with each other. What each man actually carries is food + his own gas share,
+    /// and that is on تفاصيل الوجبة.
+    var totalPerHead: Double { portions > 0.005 ? total / portions : 0 }
 }
 
 enum MealEngine {

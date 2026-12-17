@@ -191,6 +191,16 @@ struct MealDetailsSheet: View {
                         TextLine(label: "نصيب كل ضابط", value: Theme.number(FinanceEngine.perHead(meal)) + " جنيه")
                             .listRowBackground(Theme.card)
                     }
+                    // the arithmetic the list row used to carry: the food split over the shares, so
+                    // the per-head figure can be checked rather than trusted
+                    if !meal.sub, MealEngine.portions(meal) > 0.005 {
+                        Text(Theme.number(MealEngine.foodCost(meal)) + " جنيه ÷ "
+                             + Theme.number(MealEngine.portions(meal)) + " نصيب = "
+                             + Theme.number(FinanceEngine.perHead(meal)) + " للفرد")
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            .environment(\.layoutDirection, .leftToRight)
+                            .listRowBackground(Theme.card)
+                    }
                     let guests = MealEngine.guestLine(meal)
                     if !guests.isEmpty {
                         Text(guests).font(.system(size: 11)).foregroundColor(Theme.terra.opacity(0.8))

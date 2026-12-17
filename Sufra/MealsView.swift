@@ -127,7 +127,7 @@ struct MealsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 dayHead(day.id, rows: day.rows)
                 ForEach(day.rows, id: \.meal.id) { row in
-                    MealCard(row: row, note: rowNote(row), equation: equation(row))
+                    MealCard(row: row, note: rowNote(row))
                         .contentShape(Rectangle())
                         .onTapGesture { editing = row.meal }
                         .contextMenu { rowActions(row) }
@@ -150,14 +150,6 @@ struct MealsView: View {
                 .font(.system(size: 11))
                 .foregroundColor(Theme.muted)
         }
-    }
-
-    /// The arithmetic the figure on the card came from, printed under it: the food split over the
-    /// portions, so the per-head figure can be checked rather than trusted.
-    private func equation(_ row: MealRow) -> String? {
-        guard row.portions > 0.005 else { return nil }
-        return Theme.number(row.food) + " جنيه ÷ " + Theme.number(row.portions)
-            + " نصيب = " + Theme.number(row.perHead) + " للفرد"
     }
 
     /// The meals on the screen, grouped by day in the order the engine gives them.
@@ -267,7 +259,7 @@ struct MealsView: View {
         parts.append(HomeEngine.dayLabel(row.meal.date))
         parts.append(MealEngine.typeLabel(row.meal.t))
         parts.append(Theme.number(row.portions) + " نصيب")
-        parts.append("للفرد " + Theme.number(row.perHead))
+        parts.append("للفرد " + Theme.number(row.totalPerHead))
         return parts.joined(separator: " · ")
     }
 
@@ -431,64 +423,39 @@ private struct MealDay: Identifiable {
 private struct MealCard: View {
     let row: MealRow
     let note: String
-    let equation: String?
 
+    /// Three lines, the way the panel draws a meal: the name with its badge, one quiet line, and the
+    /// figure. The ingredients, the gas and the guest's cash are on تفاصيل الوجبة — the list is for
+    /// finding the meal, not for reading its arithmetic, and this is what lets six meals sit on a
+    /// screen instead of three.
     var body: some View {
         WhiteCard {
             HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(row.meal.name)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(Theme.label)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(row.meal.name)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Theme.label)
+                        if row.meal.sub {
+                            Chip("مدعومة", tint: Theme.terra)
+                        }
+                    }
                     Text(note)
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                 }
                 Spacer(minLength: 6)
-                VStack(alignment: .trailing, spacing: 5) {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(Theme.number(row.food))
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(Theme.label)
-                            .environment(\.layoutDirection, .leftToRight)
-                        Text("جنيه")
-                            .font(.system(size: 11))
-                            .foregroundColor(Theme.muted)
-                    }
-                    if row.meal.sub {
-                        Chip("مدعومة", tint: Theme.terra)
-                    }
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(Theme.number(row.total))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                        .environment(\.layoutDirection, .leftToRight)
+                    Text("جنيه")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
                 }
             }
-
-            Text(ingredientText)
-                .font(.system(size: 11))
-                .foregroundColor(Theme.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            if !guestText.isEmpty {
-                Text(guestText)
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.terra.opacity(0.8))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if row.gas > 0.005 {
-                AmountRow(label: "غاز على الوجبة", figure: Theme.number(row.gas), unit: "جنيه")
-            }
-
-            if let equation {
-                InsetNote(text: equation)
-            }
         }
-    }
-
-    private var ingredientText: String {
-        MealEngine.ingredientsLine(row.meal) + " · " + row.kind
-    }
-
-    private var guestText: String {
-        MealEngine.guestLine(row.meal)
     }
 }
 
