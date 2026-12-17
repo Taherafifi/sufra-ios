@@ -264,7 +264,7 @@ final class AppModel: ObservableObject {
         return try parseSession(data, fallbackEmail: session?.email ?? "")
     }
 
-    private func persist(_ s: Session) {
+    func persist(_ s: Session) {
         if let data = try? JSONEncoder().encode(s) {
             Keychain.save(data)
         }
@@ -575,7 +575,7 @@ final class AppModel: ObservableObject {
 
     // MARK: plumbing
 
-    private func parseSession(_ data: Data, fallbackEmail: String) throws -> Session {
+    func parseSession(_ data: Data, fallbackEmail: String) throws -> Session {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let access = obj["access_token"] as? String,
               let refresh = obj["refresh_token"] as? String

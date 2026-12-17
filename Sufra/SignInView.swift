@@ -1,45 +1,74 @@
 import SwiftUI
 
+/// الدخول: the three ways in the web gate offers — an account that exists, a new battalion, or
+/// joining one by invitation — in the shape the designer drew: the content sitting in the optical
+/// middle rather than stacked at the top, a field that reads as a field against the white card,
+/// quiet icons, and one button that is solid the moment it can be pressed.
+///
+/// A new account needs a code before it needs a password, exactly as on the web: the code is asked
+/// for first, checked against the server, and only then do the email and password appear — the code
+/// travels with the signup as `batt_code`. The calls live in SignUp.swift.
 struct SignInView: View {
     @EnvironmentObject var model: AppModel
 
+    private enum Mode: Int {
+        case signIn, newBattalion, join
+
+        var title: String {
+            switch self {
+            case .signIn: return "دخول"
+            case .newBattalion: return "كتيبة جديدة"
+            case .join: return "انضمام بدعوة"
+            }
+        }
+
+        var codeLabel: String { self == .newBattalion ? "كود الكتيبة" : "كود الدعوة" }
+
+        var submitTitle: String {
+            switch self {
+            case .signIn: return "دخول"
+            case .newBattalion: return "إنشاء الكتيبة"
+            case .join: return "انضمام"
+            }
+        }
+    }
+
+    private enum Field { case code, email, password, battalion, name }
+
+    @State private var mode: Mode = .signIn
+    @State private var step = 1
+    @State private var code = ""
     @State private var email = ""
     @State private var password = ""
+    @State private var battalionName = ""
+    @State private var myName = ""
+    @State private var reveal = false
+    @State private var busy = false
+    @State private var note = ""
     @FocusState private var focused: Field?
-
-    private enum Field { case email, password }
 
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 16) {
-                    header
-                    fields
-                    if model.isLockedOut {
-                        Text(model.lockoutMessage)
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.red)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier("signin.lockout")
-                    } else if let err = model.error {
-                        Text(err)
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.red)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier("signin.error")
+            GeometryReader { geo in
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 18) {
+                        header
+                        sheet
+                        submit
+                        footer
                     }
-                    submit
-                    footer
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 24)
+                    .frame(minHeight: geo.size.height, alignment: .center)
                 }
-                .padding(.horizontal, 22)
-                .padding(.top, 46)
-                .padding(.bottom, 28)
+                .scrollDismissesKeyboard(.interactively)
             }
         }
         .accessibilityIdentifier("signin.root")
-
     }
+
+    // MARK: the top of the screen
 
     private var header: some View {
         VStack(spacing: 10) {
@@ -56,12 +85,122 @@ struct SignInView: View {
                 .font(.system(size: 14))
                 .foregroundColor(Theme.muted)
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, 4)
     }
 
-    private var fields: some View {
-        VStack(spacing: 12) {
-            field(title: "الإيميل") {
+    // MARK: the card
+
+    private var sheet: some View {
+        WhiteCard {
+            PillTabs(tabs: [Mode.signIn.title, Mode.newBattalion.title, Mode.join.title],
+                     selected: modeBinding)
+                .accessibilityIdentifier("signin.modes")
+
+            if mode == .signIn {
+                emailField
+                passwordField
+            } else if step == 1 {
+                codeField
+                if let problem = codeProblem {
+                    problemLine(problem)
+                }
+            } else {
+                codeLine
+                emailField
+                passwordField
+                if mode == .newBattalion {
+                    plainField(label: "اسم الكتيبة", text: $battalionName, placeholder: "اسم الكتيبة",
+                               focus: .battalion)
+                    plainField(label: "اسمك", text: $myName, placeholder: "اسمك", focus: .name)
+                }
+            }
+
+            if model.isLockedOut {
+                problemLine(model.lockoutMessage)
+                    .accessibilityIdentifier("signin.lockout")
+            } else if let err = model.error {
+                problemLine(err)
+                    .accessibilityIdentifier("signin.error")
+            }
+            if !note.isEmpty {
+                problemLine(note)
+                    .accessibilityIdentifier("signin.note")
+            }
+        }
+    }
+
+    private var modeBinding: Binding<Int> {
+        Binding(get: { mode.rawValue },
+                set: { raw in
+                    mode = Mode(rawValue: raw) ?? .signIn
+                    step = 1
+                    code = ""
+                    note = ""
+                    model.error = nil
+                })
+    }
+
+    private var codeProblem: String? {
+        code.trimmingCharacters(in: .whitespaces).isEmpty ? nil : InvitesEngine.codeProblem(code)
+    }
+
+    // MARK: fields
+
+    private var codeField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(mode.codeLabel)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.muted)
+            HStack(spacing: 8) {
+                TextField("XXXX-XXXX-XXXX", text: $code)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled(true)
+                    .keyboardType(.asciiCapable)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .focused($focused, equals: .code)
+                    .accessibilityIdentifier("signin.code")
+                Image(systemName: "key")
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.muted)
+            }
+            .font(.system(size: 16))
+            .foregroundColor(Theme.label)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.hairline, lineWidth: 1))
+        }
+    }
+
+    private var codeLine: some View {
+        HStack(spacing: 6) {
+            Text(mode.codeLabel)
+                .font(.system(size: 12))
+                .foregroundColor(Theme.muted)
+            Text(InvitesEngine.display(InvitesEngine.normalise(code)))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.label)
+                .environment(\.layoutDirection, .leftToRight)
+            Spacer(minLength: 0)
+            Button("تغيير") {
+                step = 1
+                note = ""
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(Theme.terra)
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
+    }
+
+    private var emailField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("الإيميل")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.muted)
+            HStack(spacing: 8) {
                 TextField("name@example.com", text: $email)
                     .textContentType(.username)
                     .keyboardType(.emailAddress)
@@ -70,71 +209,196 @@ struct SignInView: View {
                     .focused($focused, equals: .email)
                     .environment(\.layoutDirection, .leftToRight)
                     .accessibilityIdentifier("signin.email")
+                Image(systemName: "envelope")
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.muted)
             }
-            field(title: "كلمة السر") {
-                SecureField("••••••••", text: $password)
-                    .textContentType(.password)
-                    .focused($focused, equals: .password)
-                    .environment(\.layoutDirection, .leftToRight)
-                    .accessibilityIdentifier("signin.password")
-            }
+            .font(.system(size: 16))
+            .foregroundColor(Theme.label)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.hairline, lineWidth: 1))
         }
-        .padding(14)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Theme.hairline, lineWidth: 1)
-        )
     }
 
-    private func field<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+    private var passwordField: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            Text("كلمة السر")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(Theme.muted)
-            content()
-                .font(.system(size: 16))
-                .foregroundColor(Theme.label)
-                .padding(.vertical, 9)
-                .padding(.horizontal, 12)
-                .background(Theme.card2)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            HStack(spacing: 8) {
+                Image(systemName: "lock")
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.muted)
+                Group {
+                    if reveal {
+                        TextField("••••••••", text: $password)
+                    } else {
+                        SecureField("••••••••", text: $password)
+                    }
+                }
+                .textContentType(.password)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled(true)
+                .focused($focused, equals: .password)
+                .environment(\.layoutDirection, .leftToRight)
+                .accessibilityIdentifier("signin.password")
+                Button {
+                    reveal.toggle()
+                } label: {
+                    Image(systemName: reveal ? "eye.slash" : "eye")
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.muted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("signin.reveal")
+            }
+            .font(.system(size: 16))
+            .foregroundColor(Theme.label)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.hairline, lineWidth: 1))
         }
     }
 
+    private func plainField(label: String, text: Binding<String>, placeholder: String,
+                            focus: Field) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.muted)
+            TextField(placeholder, text: text)
+                .font(.system(size: 16))
+                .foregroundColor(Theme.label)
+                .focused($focused, equals: focus)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.hairline, lineWidth: 1))
+        }
+    }
+
+    private func problemLine(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 12))
+            .foregroundColor(Theme.red)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 9).fill(Theme.red.opacity(0.08)))
+    }
+
+    // MARK: the button
+
     private var submit: some View {
-        Button(action: send) {
+        Button {
+            Task { await go() }
+        } label: {
             HStack(spacing: 8) {
-                if model.loading { ProgressView().tint(.white) }
-                Text("دخول")
+                if busy { ProgressView().tint(canSend ? Theme.onAction : Theme.muted) }
+                Text(submitTitle)
                     .font(.system(size: 17, weight: .semibold))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(canSend ? Theme.action : Theme.action.opacity(0.45))
-            .foregroundColor(Theme.onAction)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .foregroundColor(canSend ? Theme.onAction : Theme.muted)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(canSend ? Theme.action : Theme.card2)
+            )
         }
-        .disabled(!canSend || model.loading || model.isLockedOut)
+        .buttonStyle(.plain)
+        .disabled(!canSend || busy || model.isLockedOut)
         .accessibilityIdentifier("signin.submit")
     }
 
-    private var canSend: Bool {
-        !email.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty
+    private var submitTitle: String {
+        if mode == .signIn { return Mode.signIn.submitTitle }
+        return step == 1 ? "التالي" : mode.submitTitle
     }
 
+    private var canSend: Bool {
+        if mode == .signIn {
+            return !email.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty
+        }
+        if step == 1 {
+            return !code.trimmingCharacters(in: .whitespaces).isEmpty && codeProblem == nil
+        }
+        let base = !email.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty
+        if mode == .newBattalion {
+            return base && !battalionName.trimmingCharacters(in: .whitespaces).isEmpty
+                && !myName.trimmingCharacters(in: .whitespaces).isEmpty
+        }
+        return base
+    }
 
     private var footer: some View {
         Text("نفس حساب سفرة اللي بتستخدمه على الويب")
             .font(.system(size: 12))
             .foregroundColor(Theme.muted)
-            .padding(.top, 10)
+            .padding(.top, 4)
     }
 
-    private func send() {
+    // MARK: what the button does
+
+    private func go() async {
         focused = nil
-        let mail = email.trimmingCharacters(in: .whitespaces)
-        Task { await model.signIn(email: mail, password: password, captcha: nil) }
+        note = ""
+        if mode == .signIn {
+            await model.signIn(email: email.trimmingCharacters(in: .whitespaces),
+                               password: password, captcha: nil)
+            return
+        }
+        if step == 1 {
+            await checkCode()
+            return
+        }
+        busy = true
+        defer { busy = false }
+        let clean = InvitesEngine.normalise(code)
+        switch await model.signUp(email: email.trimmingCharacters(in: .whitespaces),
+                                  password: password, code: clean) {
+        case .signedIn:
+            if mode == .newBattalion {
+                let ok = await model.registerBattalion(
+                    code: clean,
+                    name: battalionName.trimmingCharacters(in: .whitespaces),
+                    myName: myName.trimmingCharacters(in: .whitespaces))
+                if !ok { note = model.error ?? "الكتيبة ما اتعملتش. جرّب تاني." }
+            } else {
+                if !(await model.joinWithCode(clean)) {
+                    note = model.error ?? "الكود ما اتقبلش. جرّب تاني."
+                }
+            }
+        case .confirmEmail(let address):
+            note = "تم إرسال رسالة تأكيد إلى \(address). افتحها واضغط الرابط (لو ما لقيتهاش بص في السبام)، وبعدها ارجع سجّل دخول."
+        case .failed(let message):
+            note = message
+        }
+    }
+
+    /// Step one of the two code paths: ask the server what this code is before asking for a
+    /// password, so a battalion code is never typed into the invitation flow or the other way round.
+    private func checkCode() async {
+        if let problem = InvitesEngine.codeProblem(code) {
+            note = problem
+            return
+        }
+        busy = true
+        defer { busy = false }
+        let clean = InvitesEngine.normalise(code)
+        switch await model.codeKind(clean) {
+        case .wrong:
+            note = "الكود غلط."
+        case .battalion where mode == .join:
+            note = "الكود ده كود كتيبة جديدة، استخدم «كتيبة جديدة»."
+        case .officer where mode == .newBattalion:
+            note = "الكود ده كود دعوة، استخدم «انضمام بدعوة»."
+        default:
+            code = clean
+            step = 2
+        }
     }
 }
