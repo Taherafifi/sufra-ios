@@ -198,19 +198,10 @@ enum MonitorEngine {
                                place: "دفتر الخزنة"))
         }
 
-        // 9. the audit itself disagrees about a line
-        let auditBad = AuditEngine.findings(doc, today: today).filter { $0.severity == "bad" }
-        if !auditBad.isEmpty {
-            let names = auditBad.prefix(3).map { $0.title }.joined(separator: "، ")
-            out.append(Finding(id: "eq",
-                               severity: "bad",
-                               title: "\(auditBad.count) بند في مراجعة الأرقام مش متسق",
-                               why: "البرنامج بيحسب نفس البند مرتين وبيطلع رقمين مختلفين: " + names + ".",
-                               fix: "افتح مراجعة الأرقام وشوف الفرق في كل بند.",
-                               place: "مراجعة الأرقام"))
-        }
-
-        // the «مراجعة الأرقام» checks the web app also folds into this screen
+        // the «مراجعة الأرقام» checks the web app also folds into this screen. Each one is its own
+        // row, with the man, the figure, the why and the fix: a summary line standing in for them
+        // said the program had computed one line twice and disagreed with itself, which is not what
+        // any of these findings are, and it showed the same problem a second time on one screen.
         let known = Set(out.map { $0.id })
         for f in AuditEngine.findings(doc, today: today) where !known.contains(f.id) {
             out.append(f)

@@ -79,17 +79,27 @@ final class MoneyParityTests: XCTestCase {
         XCTAssertNil(findings.first { $0.id == "gap" })
     }
 
-    /// The audit's own disagreements are summarised as one alarm pointing at مراجعة الأرقام.
-    func testTheAuditSummaryAlarm() throws {
-        let clean = try doc(#"{"per":3,"cash0":0}"#)
-        let findings = MonitorEngine.findings(clean, today: "2026-12-15")
-        let eq = findings.first { $0.id == "eq" }
-        if AuditEngine.findings(clean, today: "2026-12-15").contains(where: { $0.severity == "bad" }) {
-            XCTAssertNotNil(eq, "an audit disagreement has to reach المراقبة")
-            XCTAssertEqual(eq?.place, "مراجعة الأرقام")
-        } else {
-            XCTAssertNil(eq, "nothing for the audit to disagree about")
-        }
+    /// What the audit finds reaches المراقبة as itself: the same finding, with the man and the
+    /// figure in its title, the reason, the fix, and the screen that can carry it out. There is no
+    /// summary row standing in for it — one problem, one line.
+    func testTheSpecificAuditFindingReachesMonitorWithItsFix() throws {
+        // a fee the books count as paid with no cash deposit row behind it
+        let d = try doc("""
+        {"per":3,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":100,"dep":100}]}
+        """)
+        let audit = AuditEngine.findings(d, today: "2026-12-15")
+        let bad = try XCTUnwrap(audit.first { $0.severity == "bad" })
+        let findings = MonitorEngine.findings(d, today: "2026-12-15")
+        let hit = try XCTUnwrap(findings.first { $0.id == bad.id },
+                                "the finding itself has to be on المراقبة, not a summary of it")
+        XCTAssertEqual(hit.title, bad.title, "with its own title, man and figure")
+        XCTAssertFalse(hit.why.isEmpty, "and the reason")
+        XCTAssertFalse(hit.fix.isEmpty, "and the fix")
+        XCTAssertEqual(hit.place, "الضباط", "and the screen that can carry it out")
+        XCTAssertEqual(findings.filter { $0.id == bad.id }.count, 1,
+                       "one problem, one line")
+        XCTAssertNil(findings.first { $0.id == "eq" }, "no summary row repeating it")
     }
 
     // MARK: the opening balance
