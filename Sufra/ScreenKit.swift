@@ -165,19 +165,29 @@ enum DayText {
     }()
 }
 
+enum ScreenKit {
+    /// Closing the keyboard from anywhere: no first responder, no field to hunt for.
+    static func hideKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+                                        to: nil, from: nil, for: nil)
+    }
+}
+
 extension View {
     /// A way out of the keyboard that is not «إلغاء»: the form dismisses it as soon as it scrolls, and
     /// the keyboard carries its own «تم». Typing stays the same; leaving a field no longer means
     /// closing the sheet.
     func keyboardDone() -> some View {
-        self.scrollDismissesKeyboard(.interactively)
+        self
+            // tap anywhere: the gesture sits on the scroll container, not on the fields, and SwiftUI
+            // gives a press to the deepest view that wants it — so a button keeps its press and a
+            // field keeps its focus, and only the space nothing else consumed closes the keyboard
+            .onTapGesture { ScreenKit.hideKeyboard() }
+            .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("تم") {
-                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
-                                                        to: nil, from: nil, for: nil)
-                    }
+                    Button("تم") { ScreenKit.hideKeyboard() }
                 }
             }
     }
