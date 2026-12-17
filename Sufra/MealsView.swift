@@ -496,6 +496,15 @@ struct MealFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // the reason a save was refused goes where the eye already is: «سجّل» sits in the
+                // toolbar above this form, and the same line at the bottom of a long form was a button
+                // that did nothing as far as the man pressing it could tell
+                if let err = model.error {
+                    Section {
+                        Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                            .accessibilityIdentifier("meal.error")
+                    }
+                }
                 Section {
                     TextField("اسم الوجبة", text: $draft.name)
                         .accessibilityIdentifier("meal.name")
@@ -632,11 +641,6 @@ struct MealFormView: View {
                     Text("غاز").font(.system(size: 12, weight: .semibold))
                 }
 
-                if let err = model.error {
-                    Section {
-                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                    }
-                }
             }
             .keyboardDone()
             .scrollDismissesKeyboard(.interactively)

@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Where a blocked save puts its reason.
+
+A save that refuses must say why where the person is looking: the top of the form, under the
+toolbar, not at the bottom of a long form the eye never reaches. This tool reports, for every
+screen that renders `model.error`, which child of its form/list the line is, so the ones sitting at
+the bottom can be moved by one rule instead of by eye.
+
+    python3 Tools/error_check.py           report
+    python3 Tools/error_check.py --move    move the ones it can move, in place
+"""
+import io, os, re, sys
+
+MARK = 'if let err = model.error {'
+OPEN = re.compile(r'^(?P<ind>[ ]*)(?P<kind>Form|List|ScreenList\([^)]*\)|ScrollView)\s*\{\s*$')
+
+
+def files(root='Sufra'):
+    for name in sorted(os.listdir(root)):
+        if name.endswith('.swift'):
+            yield os.path.join(root, name)
+
+
+def find_block(lines, i):
+    """The end index of the `if let err = model.error {` block that starts at line i."""
+    depth = 0
+    for j in range(i, len(lines)):
+        depth += lines[j].count('{') - lines[j].count('}')
+        if depth <= 0:
+            return j
+    return None
+
+
+def scan(path):
+    lines = io.open(path, encoding='utf-8').read().split('\n')
+    out = []
+    for i, line in enumerate(lines):
+        if MARK not in line:
+            continue
+        end = find_block(lines, i)
+        if end is None:
+            out.append((i, None, 'unclosed block'))
+            continue
+        ind = len(line) - len(line.lstrip())
+        # the container this block sits in: the nearest opening above it with less indentation
+        owner = None
+        for k in range(i - 1, -1, -1):
+            m = OPEN.match(lines[k])
+            if m and len(m.group('ind')) < ind:
+                owner = (k, m.group('kind'), len(m.group('ind')))
+                break
+        if owner is None:
+            out.append((i, None, 'no form/list above it'))
+            continue
+        # how many sibling children come before it at the same indentation
+        before = 0
+        for k in range(owner[0] + 1, i):
+            if lines[k].strip() and len(lines[k]) - len(lines[k].lstrip()) == ind:
+                before += 1
+        out.append((i, end, 'child #%d of %s' % (before + 1, owner[1])))
+    return lines, out
+
+
+def main():
+    move = '--move' in sys.argv
+    total = 0
+    for path in files():
+        lines, found = scan(path)
+        if not found:
+            continue
+        for i, end, note in found:
+            total += 1
+            state = 'bottom' if note.startswith('child #') and not note.startswith('child #1 ') else 'top'
+            print('%-34s line %4d  %-24s %s' % (path, i + 1, note, state))
+            if move and state == 'bottom':
+                block = lines[i:end + 1]
+                rest = lines[:i] + lines[end + 1:]
+                # the first child of the same form/list, found again in the trimmed file
+                sub = io.open(path, encoding='utf-8').read().split('\n')
+                head = i
+                anchor = None
+                ind = len(lines[i]) - len(lines[i].lstrip())
+                for k in range(head - 1, -1, -1):
+                    m = OPEN.match(sub[k])
+                    if m and len(m.group('ind')) < ind:
+                        anchor = k + 1
+                        break
+                if anchor is None:
+                    continue
+                new = rest[:anchor] + block + rest[anchor:]
+                io.open(path, 'w', encoding='utf-8').write('\n'.join(new))
+                print('   moved to the top of its form')
+                break
+    print('--- %d error block(s)' % total)
+
+
+if __name__ == '__main__':
+    main()
