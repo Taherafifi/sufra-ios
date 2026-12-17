@@ -71,11 +71,30 @@ enum SettleEngine {
                           feePaid: feePaid, feeRequired: feeRequired, feeProrated: prorated)
     }
 
+    /// Which way the money moves when the account is settled: in when he pays what he owes, out
+    /// when the fee he paid is more than he consumed.
+    enum Direction {
+        case incoming
+        case outgoing
+    }
+
+    /// The line written on the cash movement, and on the log, saying why the money moved: he left
+    /// the mess. Both directions say it, because both of them are a departure settlement.
+    static func reason(name: String, direction: Direction) -> String {
+        switch direction {
+        case .incoming:
+            return "تصفية " + name + " — سدّد حسابه وساب الميس"
+        case .outgoing:
+            return "تصفية " + name + " — خرج من الميس"
+        }
+    }
+
     /// The payment row written when the settle is confirmed: the sheet's own figure, not a
     /// recomputed one, and the officer's name on the row so the line keeps a name after he leaves
-    /// the roll.
+    /// the roll. `why` is what the money record prints.
     static func paymentRow(officerID: String, name: String, amount: Double, date: String,
-                           receivedBy: String, id: String = UUID().uuidString,
+                           receivedBy: String, why: String = "",
+                           id: String = UUID().uuidString,
                            at millis: Double = (Date().timeIntervalSince1970 * 1000).rounded())
         -> [String: Any] {
         var row: [String: Any] = [
@@ -86,8 +105,26 @@ enum SettleEngine {
             "d": date,
             "at": millis
         ]
+        if !why.isEmpty { row["why"] = why }
         row["r"] = receivedBy.trimmingCharacters(in: .whitespaces).isEmpty ? "الخزنة" : receivedBy
         return row
+    }
+
+    /// The cash that leaves the drawer: a spend against his own name, carrying `k: "settle"` so the
+    /// books do not read it as a payment against a supplier's debt, and `why` so the till says he
+    /// left the mess instead of leaving a bare «سداد لـ».
+    static func settleOutRow(name: String, amount: Double, date: String, period: Double,
+                             why: String, id: String = UUID().uuidString,
+                             at millis: Double = (Date().timeIntervalSince1970 * 1000).rounded())
+        -> [String: Any] {
+        ["id": id,
+         "who": name,
+         "a": rd(amount),
+         "d": date,
+         "p": period,
+         "at": millis,
+         "k": "settle",
+         "why": why]
     }
 }
 
@@ -156,8 +193,8 @@ struct SettleSheet: View {
                         }
                     } else {
                         Text(line.messPays > 0.005
-                             ? "الميس هو اللي بيدفع له \(Theme.number(line.messPays)) جنيه. مفيش دفعة تتسجل عليه: سجّلها من «مصروف» باسمه."
-                             : "حسابه خالص، مفيش دفعة تتسجل.")
+                             ? "الميس بيدفع له \(Theme.number(line.messPays)) جنيه. هتتسجل حركة خروج من الخزنة بالرقم ده، وسببها إنه ساب الميس."
+                             : "حسابه خالص، مفيش حركة تتسجل.")
                             .font(.system(size: 12)).foregroundColor(Theme.muted)
                     }
                 }
@@ -171,14 +208,21 @@ struct SettleSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
-                if line.hePays > 0.005 {
+                if abs(line.net) > 0.005 {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(busy ? "بيسجّل..." : "سجّل التصفية") { Task { await save() } }
+                        Button(busy ? "بيسجّل..." : settleTitle) { Task { await save() } }
                             .disabled(busy)
                     }
                 }
             }
         }
+    }
+
+    /// What the button says it will do, so the direction of the money is on screen before the
+    /// press: out of the drawer when he takes, into it when he pays.
+    private var settleTitle: String {
+        if line.hePays > 0.005 { return "سجّل التصفية — دخل \(Theme.number(line.hePays))" }
+        return "سجّل التصفية — خرج \(Theme.number(line.messPays))"
     }
 
     private var tint: Color {

@@ -404,8 +404,10 @@ struct Payment: Decodable {
     let d: String
     let receivedBy: String
     let at: Double?
+    /// why the money moved, when the row carries a reason: a departure settlement says so
+    let why: String
 
-    private enum K: String, CodingKey { case o, n, a, d, r, at }
+    private enum K: String, CodingKey { case o, n, a, d, r, at, why }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         officer = (try? c.decodeIfPresent(String.self, forKey: .o)) ?? ""
@@ -414,6 +416,7 @@ struct Payment: Decodable {
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         receivedBy = (try? c.decodeIfPresent(String.self, forKey: .r)) ?? ""
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
+        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
     }
 }
 
@@ -424,8 +427,13 @@ struct Spend: Decodable {
     let d: String
     let per: Double
     let at: Double?
+    /// settle marks a departure settlement: money out of the drawer for a man leaving, not a
+    /// payment against a supplier's debt
+    let k: String
+    /// why the money moved, printed on the till's own line
+    let why: String
 
-    private enum K: String, CodingKey { case id, who, a, d, p, at }
+    private enum K: String, CodingKey { case id, who, a, d, p, at, k, why }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
@@ -434,6 +442,8 @@ struct Spend: Decodable {
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
+        k = (try? c.decodeIfPresent(String.self, forKey: .k)) ?? ""
+        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
     }
 }
 

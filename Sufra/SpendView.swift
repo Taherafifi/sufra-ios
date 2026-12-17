@@ -149,7 +149,8 @@ struct SpendView: View {
                 } else {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                         HStack {
-                            Text(row.who).font(.system(size: 13)).foregroundColor(Theme.label)
+                            Text(row.why.isEmpty ? row.who : row.why)
+                                .font(.system(size: 13)).foregroundColor(Theme.label)
                             Spacer()
                             Text(HomeEngine.dayLabel(row.d))
                                 .font(.system(size: 11)).foregroundColor(Theme.muted)

@@ -35,14 +35,33 @@ extension AppModel {
     /// row written is that figure, not a recomputed one. When the fee is more than he consumed there
     /// is no payment to record: the mess pays him, and that money leaves from «مصروف».
     func settleOfficer(_ line: SettleLine, date: String) async -> Bool {
-        guard line.hePays > 0.005 else {
-            error = line.messPays > 0.005
-                ? "الميس بيدفع له " + Theme.number(line.messPays) + " جنيه. سجّلها من «مصروف»."
-                : "حسابه خالص، مفيش دفعة تتسجل."
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        let net = line.net
+        guard abs(net) > 0.005 else {
+            error = "حسابه خالص، مفيش حركة تتسجل."
             return false
         }
-        return await payOfficer(officerID: line.officerID, amount: line.hePays,
-                                date: date, receivedBy: "الخزنة")
+        let day = date.isEmpty ? today : date
+        let incoming = net > 0.005
+        let why = SettleEngine.reason(name: line.name,
+                                      direction: incoming ? .incoming : .outgoing)
+        var docJSON = rawDoc
+        if incoming {
+            var pays = docJSON["pays"] as? [[String: Any]] ?? []
+            pays.append(SettleEngine.paymentRow(officerID: line.officerID, name: line.name,
+                                                amount: net, date: day, receivedBy: "الخزنة",
+                                                why: why))
+            docJSON["pays"] = pays
+        } else {
+            var spends = docJSON["sp"] as? [[String: Any]] ?? []
+            spends.append(SettleEngine.settleOutRow(name: line.name, amount: -net, date: day,
+                                                    period: doc.per, why: why))
+            docJSON["sp"] = spends
+        }
+        appendLog(&docJSON, why + " " + Theme.number(abs(net)) + " جنيه")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
     }
 
     func deletePayment(at index: Int) async {

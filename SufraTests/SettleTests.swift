@@ -6,6 +6,41 @@ import XCTest
 /// nothing more, and the payment row carries the sheet's own figure.
 final class SettleTests: XCTestCase {
 
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    /// The document after the settle sheet is confirmed: the same rows the app writes, applied to
+    /// the raw document, so the cash figure and the till are read off real data.
+    private func settledDoc(_ before: BattalionData, _ line: SettleLine,
+                            date: String) throws -> BattalionData {
+        var raw = try XCTUnwrap(try JSONSerialization.jsonObject(
+            with: JSONSerialization.data(withJSONObject: [
+                "per": before.per, "cash0": before.cash0,
+                "officers": [["id": "o1", "name": "محمود", "dep": 750.0, "req": 750.0]],
+                "meals": before.meals.map { m in
+                    ["id": m.id, "date": m.date, "t": m.t, "name": m.name, "total": m.total,
+                     "eaters": m.eaters, "ings": [["n": "لحمة", "s": "b", "use": 1.0, "p": m.total]]]
+                }
+            ])) as? [String: Any])
+        let why = SettleEngine.reason(name: line.name,
+                                      direction: line.net > 0.005 ? .incoming : .outgoing)
+        if line.net > 0.005 {
+            var pays = raw["pays"] as? [[String: Any]] ?? []
+            pays.append(SettleEngine.paymentRow(officerID: line.officerID, name: line.name,
+                                                amount: line.net, date: date,
+                                                receivedBy: "الخزنة", why: why))
+            raw["pays"] = pays
+        } else {
+            var spends = raw["sp"] as? [[String: Any]] ?? []
+            spends.append(SettleEngine.settleOutRow(name: line.name, amount: -line.net, date: date,
+                                                    period: before.per, why: why))
+            raw["sp"] = spends
+        }
+        return try JSONDecoder().decode(BattalionData.self,
+                                        from: JSONSerialization.data(withJSONObject: raw))
+    }
+
     private func line(balance: Double, feePaid: Double, required: Double = 750,
                       periodStart: String = "2026-12-01", today: String = "2026-12-31") -> SettleLine {
         SettleEngine.line(officerID: "o1", name: "محمود", balance: balance, feePaid: feePaid,
@@ -79,6 +114,88 @@ final class SettleTests: XCTestCase {
         """
         let doc = try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
         XCTAssertEqual(try XCTUnwrap(doc.pays.first).officerName, "")
+    }
+
+    /// Taking money: the confirm writes a cash movement out of the drawer for the sheet's own
+    /// figure, with the reason on it, so it shows in the money record and not only in الضباط.
+    func testSettlingOutMovesTheDrawerDownByTheNet() throws {
+        let before = try doc("""
+        {"per": 3, "cash0": 5000,
+         "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
+         "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":350,
+                    "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":350}]}]}
+        """)
+        let row = try XCTUnwrap(BalanceEngine.accounts(before).rows.first)
+        let settled = SettleEngine.line(officerID: row.officerID, name: row.name,
+                                        balance: row.balance, feePaid: 750, feeRequired: 750,
+                                        periodStart: "2026-12-01", today: "2026-12-31")
+        XCTAssertEqual(settled.net, -400, accuracy: 0.001)
+
+        let after = try settledDoc(before, settled, date: "2026-12-31")
+        XCTAssertEqual(FinanceEngine.cash(before) - FinanceEngine.cash(after), 400, accuracy: 0.001,
+                       "the cash box goes down by the net he takes")
+
+        let spend = try XCTUnwrap(after.spends.first)
+        XCTAssertEqual(spend.amount, 400, accuracy: 0.001, "the movement carries the sheet's figure")
+        XCTAssertEqual(spend.k, "settle")
+        XCTAssertEqual(spend.why, "تصفية محمود — خرج من الميس")
+        XCTAssertTrue(spend.why.contains("خرج من الميس"))
+
+        let line = try XCTUnwrap(FinanceEngine.ledgerRows(after, today: "2026-12-31")
+            .first { $0.o > 0.005 })
+        XCTAssertEqual(line.o, 400, accuracy: 0.001)
+        XCTAssertEqual(line.t, "تصفية محمود — خرج من الميس",
+                       "the money record says why the drawer went down")
+    }
+
+    /// A departure settlement is not a payment against a supplier's debt: the books must not raise
+    /// «سداد زيادة» for a man who owes nothing.
+    func testSettlingOutRaisesNoOverpaymentFinding() throws {
+        let before = try doc("""
+        {"per": 3, "cash0": 5000,
+         "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
+         "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":350,
+                    "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":350}]}]}
+        """)
+        let row = try XCTUnwrap(BalanceEngine.accounts(before).rows.first)
+        let settled = SettleEngine.line(officerID: row.officerID, name: row.name,
+                                        balance: row.balance, feePaid: 750, feeRequired: 750,
+                                        periodStart: "2026-12-01", today: "2026-12-31")
+        let after = try settledDoc(before, settled, date: "2026-12-31")
+        XCTAssertFalse(BalanceEngine.debts(after).keys.contains("محمود"),
+                       "a settle row does not put the officer in the supplier ledger")
+        let over = AuditEngine.findings(after, today: "2026-12-31")
+            .filter { $0.title.contains("سداد زيادة") }
+        XCTAssertTrue(over.isEmpty, "a clean book stays quiet: \(over.map(\.title))")
+    }
+
+    /// Paying: the confirm writes the receipt for the sheet's own figure, and the drawer goes up.
+    func testSettlingInMovesTheDrawerUpByTheNet() throws {
+        let before = try doc("""
+        {"per": 3, "cash0": 5000,
+         "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
+         "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":1100,
+                    "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":1100}]}]}
+        """)
+        let row = try XCTUnwrap(BalanceEngine.accounts(before).rows.first)
+        let settled = SettleEngine.line(officerID: row.officerID, name: row.name,
+                                        balance: row.balance, feePaid: 750, feeRequired: 750,
+                                        periodStart: "2026-12-01", today: "2026-12-31")
+        XCTAssertEqual(settled.net, 350, accuracy: 0.001)
+
+        let after = try settledDoc(before, settled, date: "2026-12-31")
+        XCTAssertEqual(FinanceEngine.cash(after) - FinanceEngine.cash(before), 350, accuracy: 0.001,
+                       "the cash box goes up by the net he pays")
+
+        let pay = try XCTUnwrap(after.pays.first)
+        XCTAssertEqual(pay.amount, 350, accuracy: 0.001, "the receipt carries the sheet's figure")
+        XCTAssertEqual(pay.officerName, "محمود")
+        XCTAssertEqual(pay.why, "تصفية محمود — سدّد حسابه وساب الميس")
+
+        let line = try XCTUnwrap(FinanceEngine.ledgerRows(after, today: "2026-12-31")
+            .first { $0.i > 0.005 })
+        XCTAssertEqual(line.i, 350, accuracy: 0.001)
+        XCTAssertEqual(line.t, "تصفية محمود — سدّد حسابه وساب الميس")
     }
 
     /// The prorated fee is the fee for the days he served, clamped to the period.

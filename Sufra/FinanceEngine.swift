@@ -134,8 +134,10 @@ enum FinanceEngine {
         rows.append(LedgerRow(d: perFrom, t: "رصيد افتتاحي (مرحّل)", i: doc.cash0, o: 0, k: -1, at: nil, sg: ""))
 
         for p in doc.pays {
-            var t = "دفعة من " + officerName(doc, p.officer)
-            if !p.receivedBy.isEmpty && p.receivedBy != "الخزنة" {
+            // a settlement carries its own reason, which already names him; an ordinary receipt
+            // says who paid and who took the money
+            var t = p.why.isEmpty ? "دفعة من " + officerName(doc, p.officer) : p.why
+            if p.why.isEmpty && !p.receivedBy.isEmpty && p.receivedBy != "الخزنة" {
                 t += " — استلمها " + p.receivedBy
             }
             rows.append(LedgerRow(d: p.d, t: t, i: p.amount, o: 0, k: 1, at: p.at, sg: ""))
@@ -181,7 +183,8 @@ enum FinanceEngine {
         }
 
         for s in doc.spends where s.per == per {
-            rows.append(LedgerRow(d: s.d, t: "سداد لـ " + s.who, i: 0, o: s.amount, k: 2, at: s.at, sg: ""))
+            let t = s.why.isEmpty ? "سداد لـ " + s.who : s.why
+            rows.append(LedgerRow(d: s.d, t: t, i: 0, o: s.amount, k: 2, at: s.at, sg: ""))
         }
 
         for c in shortagePayments(doc) where c.per == per {

@@ -376,7 +376,9 @@ enum BalanceEngine {
         var m: [String: Double] = [:]
         for d in doc.supplierDebts where !d.who.isEmpty { m[d.who, default: 0] += d.amount }
         for b in doc.buys where !b.who.isEmpty { m[b.who, default: 0] += b.total - b.paid }
-        for s in doc.spends { m[s.who, default: 0] -= s.amount }
+        // a departure settlement is money out of the drawer, not a payment against a supplier's
+        // debt: counted here it would read as «سداد زيادة» on a man who owes nothing
+        for s in doc.spends where s.k != "settle" { m[s.who, default: 0] -= s.amount }
         return m
     }
 
