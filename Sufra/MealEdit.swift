@@ -61,11 +61,22 @@ enum MealEdit {
         var meals = out["meals"] as? [[String: Any]] ?? []
         guard let i = meals.firstIndex(where: { (($0["id"] as? String) ?? "") == mealID })
         else { return nil }
-        let cents = (meals[i]["gasCents"] as? NSNumber)?.doubleValue ?? 0
+        // what the meal took: the stored figure, or the sum of the shares when the row was written
+        // without one. Taking the larger of the two would give the cylinder the same money twice.
+        let stored = (meals[i]["gasCents"] as? NSNumber)?.doubleValue ?? 0
+        var shared = 0.0
+        for share in (meals[i]["gasShares"] as? [[String: Any]] ?? []) {
+            shared += (share["cents"] as? NSNumber)?.doubleValue ?? 0
+        }
+        let cents = stored > 0.5 ? stored : shared
         let cylinderID = (meals[i]["gasCylinder"] as? String) ?? ""
         meals[i].removeValue(forKey: "gasCents")
         meals[i].removeValue(forKey: "gasCylinder")
         meals[i].removeValue(forKey: "gas")
+        // the shares are the officer's own line: leaving them behind kept his 50 on his account
+        // after the gas had gone back to the cylinder, and his card read a charge that no longer
+        // existed anywhere else
+        meals[i].removeValue(forKey: "gasShares")
         out["meals"] = meals
         guard cents > 0, !cylinderID.isEmpty else { return out }
 

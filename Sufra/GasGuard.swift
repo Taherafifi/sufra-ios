@@ -85,8 +85,11 @@ enum GasGuard {
             if (c["closed"] as? Bool) != true && (c["waiting"] as? Bool) != true { live.append(i) }
         }
         guard live.count > 1 else { return (out, []) }
+        // the one in use is the one that was open first: the extra cylinders are the later buys,
+        // and they are the ones that wait. Keeping the last live cylinder parked the one the meals
+        // were drawing from and started the new one, so a second cylinder became active.
         var ids: [String] = []
-        for i in live.dropLast() {
+        for i in live.dropFirst() {
             cylinders[i]["waiting"] = true
             ids.append((cylinders[i]["id"] as? String) ?? "")
         }

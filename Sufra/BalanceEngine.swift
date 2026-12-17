@@ -112,7 +112,12 @@ struct Recon {
     /// What is owed to the men on the roll: the credit side of the same column.
     let officerOwedCredit: Double
 
+    /// What is owed to the suppliers, gross: the figure the sources side names as their money.
     let supplierDebt: Double
+    /// The other side of that same column: a supplier the mess has paid more than it owed him.
+    /// It is negative by construction, and it is the mess's money going out, so it reduces the
+    /// sources side exactly as the debt adds to it.
+    let supplierCredit: Double
     let depositsInDrawer: Double
     let carried: Double
     let wasteLoss: Double
@@ -464,7 +469,13 @@ enum BalanceEngine {
         oweGross += max(0, departed)
         oweCredit += min(0, departed)
 
-        let supplier = debts(doc).values.reduce(0.0) { $0 + max(0, $1) }
+        var owedToSuppliers = 0.0
+        var heldBySuppliers = 0.0
+        for value in debts(doc).values {
+            if value > 0 { owedToSuppliers += value } else { heldBySuppliers += value }
+        }
+        let supplier = rd(owedToSuppliers)
+        let supplierCredit = rd(heldBySuppliers)
         let misc = miscInventory(doc).values.reduce(0.0) { $0 + $1.remainingValue }
 
         // the fee money still standing: a paid settle discharges the fee with the rest of the
@@ -478,7 +489,8 @@ enum BalanceEngine {
         // the web app's recon(): expObl = base + ob − sv − mv − gas − owe + pay − wl − ch − so − gf
         // plus its mvIn − mvOut, which this app does not have: a free movement in or out of the
         // drawer is gone, so there is no such term to add.
-        let obligations = rd(base + carried - stockValue - misc - gasBalance(doc) - owe + supplier
+        let obligations = rd(base + carried - stockValue - misc - gasBalance(doc) - owe
+                             + supplier + supplierCredit
                              - wasteLoss(doc) - custodyHeld(doc) - shortagesOwed(doc) - freeGuests(doc))
         return Recon(stockValue: stockValue,
                      miscRemaining: misc,
@@ -489,6 +501,7 @@ enum BalanceEngine {
                      officerOwedGross: officerOwedGross,
                      officerOwedCredit: officerOwedCredit,
                      supplierDebt: supplier,
+                     supplierCredit: supplierCredit,
                      depositsInDrawer: base,
                      carried: carried,
                      wasteLoss: wasteLoss(doc),
@@ -581,6 +594,9 @@ enum BalanceEngine {
             BalanceLine(label: "أساسي الميس اللي دخل الخزنة", value: r.depositsInDrawer),
             BalanceLine(label: "رصيد مرحّل من الشهر اللي فات (فلوس الميس)", value: r.carried),
             BalanceLine(label: "ديون الموردين (بضاعة اتدفعتش)", value: r.supplierDebt),
+            // a supplier the mess has overpaid holds the mess's money: without its own line the
+            // clamp to zero on the debt side made the card read short by exactly that amount
+            BalanceLine(label: "أرصدة لنا عند الموردين (دفعنا أكتر من المستحق)", value: r.supplierCredit),
             BalanceLine(label: "− هالك وتالف", value: -r.wasteLoss),
             BalanceLine(label: "− ضيوف على الميس", value: -r.freeGuests)
         ]
