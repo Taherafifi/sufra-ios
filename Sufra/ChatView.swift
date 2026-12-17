@@ -59,7 +59,10 @@ struct ChatView: View {
     /// The demo has no chat behind it: the lines below are examples and the composer says so,
     /// rather than accepting a message that goes nowhere.
     private var isDemo: Bool { model.session?.access == "demo" }
-    private var isManager: Bool { (model.member?.role ?? "") != "officer" }
+    /// A manager is an owner or a deputy. It used to be «anyone who is not an officer», which made
+    /// an account with no member row at all a manager: it saw the mute controls and the receipts.
+    /// The same set the gate uses, so the two cannot drift.
+    private var isManager: Bool { RootGate.managerRoles.contains(model.member?.role ?? "") }
 
     var body: some View {
         NavigationStack {

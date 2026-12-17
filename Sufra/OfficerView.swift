@@ -60,6 +60,11 @@ struct OfficerView: View {
             }
         }
         .toolbar {
+            // The chat is the battalion's room. An account that resolves to no live officer is in
+            // no battalion, so the entry is not drawn at all: a screen that says «مش مربوط» and
+            // still opens the room is the contradiction he found. Owners and deputies never come
+            // through here — they get the manager tabs — and an officer with a live link keeps it.
+            if page != nil {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showChat = true } label: {
                     ZStack(alignment: .topTrailing) {
@@ -79,9 +84,10 @@ struct OfficerView: View {
                 }
                 .accessibilityIdentifier("officer.chat")
             }
+            }
         }
         .sheet(isPresented: $showChat) { ChatView() }
-        .task { unread = await model.chatUnreadCount() }
+        .task { if page != nil { unread = await model.chatUnreadCount() } }
         .navigationTitle("حسابي")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("officer.root")
