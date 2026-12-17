@@ -65,6 +65,41 @@ struct MonitorView: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
     }
 
+    /// How long the period has been open: from the day the books were opened, which the document
+    /// keeps as its own period start, to today. Nil when the document carries no start — a made-up
+    /// number would be worse than no card.
+    private var daysOpen: Int? {
+        guard !model.doc.perStart.isEmpty,
+              let start = DayText.date(model.doc.perStart),
+              let today = DayText.date(model.today) else { return nil }
+        return Calendar.current.dateComponents([.day], from: start, to: today).day
+    }
+
+    /// اللوحة: «الفترة مفتوحة من N يوم» وسطر «أغلق الشهر من الإعدادات لما تخلص».
+    private func periodCard(_ days: Int) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 14))
+                .foregroundColor(Theme.gold)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(days == 1 ? "الفترة مفتوحة من يوم" : "الفترة مفتوحة من \(days) يوم")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Text("أغلق الشهر من الإعدادات لما تخلص.")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.gold.opacity(0.10)))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(Theme.gold.opacity(0.30), lineWidth: 1)
+        )
+    }
+
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
@@ -127,6 +162,13 @@ struct MonitorView: View {
                             .listRowBackground(Theme.card)
                     }
 
+                }
+
+                // اللوحة: كارت الفترة المفتوحة، ويقول منين بيتقفل الشهر
+                if let days = daysOpen {
+                    periodCard(days)
+                        .listRowBackground(Color.clear)
+                        .accessibilityIdentifier("monitor.period")
                 }
 
                 if findings.isEmpty {
