@@ -23,6 +23,7 @@ final class MonitorPlanTests: XCTestCase {
     private let fixture = """
     {"per":3,"perStart":"2026-12-15",
      "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
      "gasCylinders":[{"id":"c1","closed":true,"remainingCents":0}],
      "meals":[
        {"id":"g1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"],

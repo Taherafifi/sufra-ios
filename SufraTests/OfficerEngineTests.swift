@@ -13,6 +13,7 @@ final class OfficerEngineTests: XCTestCase {
       "officers": [{"id":"o1","name":"محمود","dep":100,"req":100},
                    {"id":"o2","name":"سيد","req":100},
                    {"id":"o3","name":"كريم","req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
       "offGone": [{"dep":40,"how":"debt","a":75,"per":3}],
       "pays": [{"o":"o1","a":100,"d":"2026-12-10","r":"الخزنة"},
                {"o":"o2","a":40,"d":"2026-12-15"}],
@@ -34,6 +35,7 @@ final class OfficerEngineTests: XCTestCase {
         let d = try JSONDecoder().decode(BattalionData.self, from: Data("""
         {"per":3,"fee":100,"cash0":0,
          "officers":[{"id":"o1","name":"محمود","req":100,"dep":300}],
+         "deps":[{"o":"o1","a":300,"cash":true,"folded":false,"d":"2026-12-02"}],
          "meals":[{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":100,"eaters":["o1"]}]}
         """.utf8))
         let problems = OfficerEngine.deleteProblems(d, officerID: "o1")

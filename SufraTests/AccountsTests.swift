@@ -15,6 +15,9 @@ final class AccountsTests: XCTestCase {
      "officers":[{"id":"o1","name":"محمود","dep":100,"req":100},
                  {"id":"o2","name":"سيد","dep":40,"req":100},
                  {"id":"o3","name":"كريم","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"},
+                  {"o":"o2","a":40,"cash":true,"folded":false,"d":"2026-12-02"},
+                  {"o":"o3","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
      "pays":[{"o":"o1","a":20,"d":"2026-12-10","r":"الخزنة"}],
      "meals":[{"date":"2026-12-15","name":"غدا الضباط","total":300,"eaters":["o1","o2","o3"]},
               {"date":"2026-12-14","name":"عشا","total":200,"sub":true,"eaters":["o1","o2"]}]}

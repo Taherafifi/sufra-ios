@@ -38,6 +38,7 @@ final class MoneyParityTests: XCTestCase {
         let busy = try doc("""
         {"per":3,"cash0":1000,"gas":50,"misc":20,
          "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "buys":[{"item":"أرز","unit":"كيلو","qty":10,"total":300,"paid":300,"who":"مورد","p":3,"d":"2026-12-02"}],
          "meals":[{"date":"2026-12-15","name":"غدا","total":100,"eaters":["o1"],
                    "ings":[{"n":"أرز","s":"b","use":2}]}]}

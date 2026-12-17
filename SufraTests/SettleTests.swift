@@ -122,6 +122,7 @@ final class SettleTests: XCTestCase {
         let before = try doc("""
         {"per": 3, "cash0": 5000,
          "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
+         "deps":[{"o":"o1","a":750,"cash":true,"folded":false,"d":"2026-12-02"}],
          "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":350,
                     "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":350}]}]}
         """)
@@ -154,6 +155,7 @@ final class SettleTests: XCTestCase {
         let before = try doc("""
         {"per": 3, "cash0": 5000,
          "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
+         "deps":[{"o":"o1","a":750,"cash":true,"folded":false,"d":"2026-12-02"}],
          "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":350,
                     "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":350}]}]}
         """)
@@ -174,6 +176,7 @@ final class SettleTests: XCTestCase {
         let before = try doc("""
         {"per": 3, "cash0": 5000,
          "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
+         "deps":[{"o":"o1","a":750,"cash":true,"folded":false,"d":"2026-12-02"}],
          "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":1100,
                     "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":1100}]}]}
         """)

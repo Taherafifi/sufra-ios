@@ -150,11 +150,13 @@ final class FinanceEngineTests: XCTestCase {
     func testALeftoverManualMovementCountsForNothing() throws {
         let plain = try JSONDecoder().decode(BattalionData.self, from: Data("""
         {"per":3,"perStart":"2026-12-01","cash0":500,
-         "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}]}
+         "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}]}
         """.utf8))
         let leftover = try JSONDecoder().decode(BattalionData.self, from: Data("""
         {"per":3,"perStart":"2026-12-01","cash0":500,
          "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "mv":[{"dir":"in","a":75,"why":"فكة","d":"2026-12-11","p":3},
                {"dir":"out","a":25,"why":"تاكسي","d":"2026-12-11","p":3}]}
         """.utf8))

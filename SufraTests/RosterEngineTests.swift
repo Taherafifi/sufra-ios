@@ -13,6 +13,8 @@ final class RosterEngineTests: XCTestCase {
      "officers":[{"id":"o1","name":"محمود","dep":40,"req":100,"ph":"01000000001"},
                  {"id":"o2","name":"سيد","dep":150,"req":100},
                  {"id":"o3","name":"كريم"}],
+         "deps":[{"o":"o1","a":40,"cash":true,"folded":false,"d":"2026-12-02"},
+                  {"o":"o2","a":150,"cash":true,"folded":false,"d":"2026-12-02"}],
      "meals":[{"date":"2026-12-15","name":"غدا","total":300,"eaters":["o1"]}],
      "leaves":[{"o":"o1","from":"2026-12-14","to":"2026-12-16","note":"إجازة سنوية"}]}
     """
@@ -57,6 +59,7 @@ final class RosterEngineTests: XCTestCase {
     func testUnderHalfAPoundIsSettled() throws {
         let d = try doc("""
         {"per":3,"fee":100,"officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "meals":[{"date":"2026-12-15","name":"غدا","total":100,"eaters":["o1"]}]}
         """)
         let row = try XCTUnwrap(RosterEngine.rows(d, today: "").first)
@@ -69,7 +72,8 @@ final class RosterEngineTests: XCTestCase {
     /// And the man who paid his أساسي and ate nothing is owed it back: the fee is a prepayment.
     func testAFullFeeWithNothingEatenIsOwedBack() throws {
         let d = try doc("""
-        {"per":3,"fee":100,"officers":[{"id":"o1","name":"محمود","dep":100,"req":100}]}
+        {"per":3,"fee":100,"officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}]}
         """)
         let row = try XCTUnwrap(RosterEngine.rows(d, today: "").first)
         XCTAssertEqual(row.owed, -100, accuracy: 0.001)

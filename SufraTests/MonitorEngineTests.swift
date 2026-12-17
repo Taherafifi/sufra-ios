@@ -19,6 +19,7 @@ final class MonitorEngineTests: XCTestCase {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-15",
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"],
                    "ings":[{"n":"لحمة","s":"b","q":2,"p":150}]}]}
         """)
@@ -62,6 +63,7 @@ final class MonitorEngineTests: XCTestCase {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-15",
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "buys":[{"id":"g1","item":"غاز","unit":"أنبوبة","qty":1,"total":300,"paid":300,"k":"gas","p":3,"d":"2026-12-02"},
                  {"id":"g2","item":"غاز","unit":"أنبوبة","qty":1,"total":350,"paid":350,"k":"gas","p":3,"d":"2026-12-12"}]}
         """)
@@ -74,6 +76,7 @@ final class MonitorEngineTests: XCTestCase {
         let one = try doc("""
         {"per":3,"perStart":"2026-12-15",
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "buys":[{"id":"g1","item":"غاز","unit":"أنبوبة","qty":1,"total":300,"paid":300,"k":"gas","p":3,"d":"2026-12-02"}]}
         """)
         XCTAssertFalse(ids(one).contains("cylinders"))
@@ -83,6 +86,7 @@ final class MonitorEngineTests: XCTestCase {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-15",
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "gasCylinders":[{"id":"c1","closed":true,"remainingCents":0}],
          "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"],
                    "gasCylinder":"c1","ings":[{"n":"لحمة","s":"b","q":2,"p":150}]}]}
@@ -92,7 +96,10 @@ final class MonitorEngineTests: XCTestCase {
         XCTAssertEqual(tag.severity, "bad")
         XCTAssertTrue(tag.title.contains("1 وجبة"))
         XCTAssertTrue(tag.why.contains("خلصت"))
-        XCTAssertEqual(findings.first?.id, "tag:c1")
+        // by id, never by position: the order of the list is its own rule (testBadFindingsComeFirst)
+        // and an assertion on index 0 here would be testing that instead of the tag
+        XCTAssertEqual(findings.filter { $0.id == "tag:c1" }.count, 1,
+                       "one finding for the cylinder, not one for every screen that shows it")
     }
 
     /// A cylinder marked closed while it still holds gas is flagged when the book loads: its
@@ -102,6 +109,7 @@ final class MonitorEngineTests: XCTestCase {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-15",
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "gasCylinders":[{"id":"c9","source":"b","costCents":35000,"remainingCents":12000,
                           "closed":true}]}
         """)
@@ -117,6 +125,7 @@ final class MonitorEngineTests: XCTestCase {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-15",
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "meals":[
            {"id":"z1","date":"2026-12-15","t":"l","name":"وجبة","total":0,"eaters":["o1"]},
            {"id":"d1","date":"2026-12-14","t":"l","name":"غدا","total":300,"eaters":["o1"],
@@ -139,6 +148,7 @@ final class MonitorEngineTests: XCTestCase {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-15",
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "meals":[
            {"id":"s1","date":"2026-12-15","t":"l","name":"مدعومة","total":0,"sub":true,"eaters":["o1"],
             "ings":[{"n":"لحمة","s":"b","q":2,"p":0}]},
@@ -153,7 +163,9 @@ final class MonitorEngineTests: XCTestCase {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-05",
          "officers":[{"id":"o1","name":"محمود","ph":"","req":100,"dep":40},
-                     {"id":"o2","name":"سيد","req":100,"dep":100}]}
+                     {"id":"o2","name":"سيد","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":40,"cash":true,"folded":false,"d":"2026-12-02"},
+                  {"o":"o2","a":100,"cash":true,"folded":false,"d":"2026-12-02"}]}
         """)
         let findings = MonitorEngine.findings(d, today: today)
         let got = findings.map { $0.id }
@@ -173,7 +185,9 @@ final class MonitorEngineTests: XCTestCase {
     func testDepositShortIsRequiredMinusPaid() throws {
         let d = try doc("""
         {"per":3,"officers":[{"id":"o1","name":"محمود","req":100,"dep":40},
-                             {"id":"o2","name":"سيد","req":100,"dep":120}]}
+                             {"id":"o2","name":"سيد","req":100,"dep":120}],
+         "deps":[{"o":"o1","a":40,"cash":true,"folded":false,"d":"2026-12-02"},
+                  {"o":"o2","a":120,"cash":true,"folded":false,"d":"2026-12-02"}]}
         """)
         let o1 = try XCTUnwrap(d.officers.first { $0.id == "o1" })
         let o2 = try XCTUnwrap(d.officers.first { $0.id == "o2" })
@@ -185,6 +199,7 @@ final class MonitorEngineTests: XCTestCase {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-14",
          "officers":[{"id":"o1","name":"محمود","ph":"","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "meals":[{"id":"z1","date":"2026-12-15","t":"l","name":"وجبة","total":0,"eaters":["o1"]}]}
         """)
         let findings = MonitorEngine.findings(d, today: today)

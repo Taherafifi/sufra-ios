@@ -8,25 +8,18 @@ final class SettleRecordTests: XCTestCase {
     private let owes = """
     {"per": 3, "cash0": 5000, "perStart": "2026-12-01",
      "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
+         "deps":[{"o":"o1","a":750,"cash":true,"folded":false,"d":"2026-12-02"}],
      "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":1100,
                 "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":1100}]}]}
     """
 
+    /// His fee is a cash deposit row, which is how a paid fee reaches the books: with only the
+    /// officer's `dep` field the drawer never received the money, so the fee is not a source and the
+    /// card's two sides cannot move together.
     private let owed = """
     {"per": 3, "cash0": 5000, "perStart": "2026-12-01",
      "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
-     "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":350,
-                "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":350}]}]}
-    """
-
-    /// The same book as `owed`, with the fee recorded the way a paid fee reaches the books: a cash
-    /// deposit row. With only the officer's `dep` field the drawer never received the money, so the
-    /// fee is not a source and the card's two sides cannot move together — which is exactly what the
-    /// settle test is about.
-    private let paidFee = """
-    {"per": 3, "cash0": 5000, "perStart": "2026-12-01",
-     "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
-     "deps": [{"o":"o1","a":750,"cash":true,"folded":false,"d":"2026-12-01"}],
+         "deps":[{"o":"o1","a":750,"cash":true,"folded":false,"d":"2026-12-02"}],
      "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":350,
                 "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":350}]}]}
     """
@@ -250,7 +243,7 @@ final class SettleRecordTests: XCTestCase {
         XCTAssertNotNil(SettleEngine.leavingProblem(before, officerID: "o1"),
                         "400 is standing and no settle is recorded")
 
-        let (recordedRaw, id) = try recorded(paidFee)
+        let (recordedRaw, id) = try recorded(owed)
         XCTAssertNotNil(SettleEngine.leavingProblem(try doc(recordedRaw), officerID: "o1"),
                         "recorded but not paid is not settled")
         let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: id)))
@@ -279,7 +272,7 @@ final class SettleRecordTests: XCTestCase {
     /// money left is what opened the gap by the whole fee, and deleting him afterwards drove the
     /// drawer negative.
     func testPayingASettleDoesNotOpenAGapOnTheCard() throws {
-        let (recordedRaw, id) = try recorded(paidFee)
+        let (recordedRaw, id) = try recorded(owed)
         let open = try doc(recordedRaw)
         let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: id)))
         let before = BalanceEngine.closingCard(open, stockValue: StockEngine.compute(open).totalValue,

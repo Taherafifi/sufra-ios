@@ -226,6 +226,7 @@ final class AuditEngineTests: XCTestCase {
         let d = try doc("""
         {"per":3,"cash0":1000,
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "days":[{"d":"2026-12-15","cnt":900,"exp":1000,"cash":1000,"inn":0,"out":0,"net":0,"gap":0,"n":0,"by":""}]}
         """)
         let findings = AuditEngine.findings(d, today: today)
