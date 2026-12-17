@@ -483,6 +483,15 @@ struct BuyFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // the reason a save was refused goes where the eye already is — «سجّل» sits in the
+                // toolbar above this form, and the same line at the bottom of a long form was a button
+                // that did nothing as far as the man pressing it could tell
+                if let err = model.error {
+                    Section {
+                        Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                            .accessibilityIdentifier("buy.error")
+                    }
+                }
                 Section {
                     HStack(spacing: 8) {
                         TextField("اشتريت خمسة كيلو طماطم بخمسين جنيه", text: $sentence)
@@ -637,11 +646,6 @@ struct BuyFormView: View {
                     Text("صورة الفاتورة").font(.system(size: 12, weight: .semibold))
                 }
 
-                if let err = model.error {
-                    Section {
-                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                    }
-                }
             }
             .keyboardDone()
             .scrollDismissesKeyboard(.interactively)
