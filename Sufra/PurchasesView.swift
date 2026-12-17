@@ -362,6 +362,46 @@ struct PurchasesView: View {
     }
 }
 
+/// The unit as a choice: the eight the web app offers, the row's own unit kept when it is one of the
+/// older names — an old row must still read and still count — and one way out for a unit nobody
+/// thought of, which is typed once and then lives on the row like any other.
+struct UnitPicker: View {
+    @Binding var unit: String
+    @State private var typing = false
+
+    private let known = ["كيلو", "جرام", "لتر", "قطعة", "علبة", "كرتونة", "كيس", "دستة"]
+
+    var body: some View {
+        Group {
+            if typing || (!unit.isEmpty && !known.contains(unit)) {
+                TextField("الوحدة", text: $unit)
+                    .multilineTextAlignment(.trailing)
+            } else {
+                Menu {
+                    ForEach(known, id: \.self) { u in
+                        Button(u) {
+                            unit = u
+                            typing = false
+                        }
+                    }
+                    Button("وحدة تانية (اكتبها)") { typing = true }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(unit.isEmpty ? "اختار الوحدة" : unit)
+                            .font(.system(size: 14))
+                            .foregroundColor(unit.isEmpty ? Theme.muted : Theme.label)
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(Theme.muted)
+                    }
+                }
+                .accessibilityIdentifier("purchase.unitPicker")
+            }
+        }
+    }
+}
+
 // MARK: - the form
 
 struct BuyFormView: View {
@@ -485,7 +525,7 @@ struct BuyFormView: View {
                         TextField("الكمية", text: $draft.qty)
                             .keyboardType(.decimalPad)
                             .accessibilityIdentifier("buy.qty")
-                        TextField("الوحدة", text: $draft.unit)
+                        UnitPicker(unit: $draft.unit)
                             .multilineTextAlignment(.trailing)
                             .accessibilityIdentifier("buy.unit")
                     }
