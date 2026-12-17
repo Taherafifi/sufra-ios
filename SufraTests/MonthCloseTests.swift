@@ -164,6 +164,91 @@ final class MonthCloseTests: XCTestCase {
                        0, accuracy: 0.001)
     }
 
+    // MARK: - opening a closed month again
+
+    private func closedRaw(_ json: String) throws -> (raw: [String: Any], doc: BattalionData) {
+        let folded = MonthCloseEngine.fold(try raw(json), doc: try doc(json), today: today, label: "شهر 3")
+        return (folded, try decode(folded))
+    }
+
+    /// The close keeps the month as it was, and opening it again puts the period back: the meals,
+    /// the payments, the counts, the carried figure and the balances, to the piastre.
+    func testReopeningAClosedMonthPutsThePeriodBack() throws {
+        let before = try doc(fixture)
+        let (folded, closed) = try closedRaw(fixture)
+        XCTAssertTrue(closed.meals.isEmpty, "closed")
+        XCTAssertTrue(closed.pays.isEmpty, "closed")
+
+        let wayBack = try XCTUnwrap(MonthCloseEngine.closedMonth(folded))
+        XCTAssertEqual(wayBack.per, 3, accuracy: 0.001)
+        XCTAssertFalse(wayBack.approved)
+        XCTAssertNil(MonthCloseEngine.reopenProblem(folded), "it can be opened")
+
+        let reopenedRaw = try XCTUnwrap(MonthCloseEngine.reopened(folded))
+        let reopened = try decode(reopenedRaw)
+
+        XCTAssertEqual(reopened.per, 3, accuracy: 0.001, "the period is back")
+        XCTAssertEqual(reopened.perStart, "2026-12-01")
+        XCTAssertEqual(reopened.meals.count, before.meals.count, "the meals are back")
+        XCTAssertEqual(reopened.pays.count, before.pays.count, "the payments are back")
+        XCTAssertEqual(reopened.carried, 0, accuracy: 0.001, "المرحّل is back where it was")
+        XCTAssertEqual(reopened.cash0, 1000, accuracy: 0.001)
+        XCTAssertEqual(reopened.open["o1"] ?? -1, 40, accuracy: 0.001, "his carried opening is back")
+        XCTAssertEqual(FinanceEngine.depositsCash(reopened), 100, accuracy: 0.001, "the fee money counts again")
+        XCTAssertEqual(BalanceEngine.recon(reopened, stockValue: 0).miscRemaining,
+                       BalanceEngine.recon(before, stockValue: 0).miscRemaining, accuracy: 0.001)
+        XCTAssertEqual(card(reopened).mess, card(before).mess, accuracy: 0.001, "and the card reads what it read")
+        XCTAssertNil(reopenedRaw["locked"], "the lock is gone")
+        XCTAssertNil(reopenedRaw["closeUndo"], "and the way back is spent")
+        XCTAssertEqual((reopenedRaw["count"] as? String) ?? "", "", "the drawer count is back as it was: none")
+    }
+
+    /// A document closed before this build kept no copy, so it cannot be opened: the screen says
+    /// so instead of guessing.
+    func testReopeningWithNoCopySaysSo() throws {
+        let d = try raw(fixture)
+        XCTAssertNil(MonthCloseEngine.closedMonth(d))
+        let problem = try XCTUnwrap(MonthCloseEngine.reopenProblem(d))
+        XCTAssertTrue(problem.contains("مفيش نسخة"), problem)
+        XCTAssertNil(MonthCloseEngine.reopened(d))
+    }
+
+    /// A month that has been signed in the archive will not open until the signature is lifted.
+    func testAnApprovedMonthWillNotOpen() throws {
+        let (folded, _) = try closedRaw(fixture)
+        var raw = folded
+        var months = raw["months"] as? [[String: Any]] ?? []
+        XCTAssertEqual(months.count, 1)
+        months[0]["approved"] = true
+        raw["months"] = months
+
+        let closed = try XCTUnwrap(MonthCloseEngine.closedMonth(raw))
+        XCTAssertTrue(closed.approved)
+        let problem = try XCTUnwrap(MonthCloseEngine.reopenProblem(raw))
+        XCTAssertTrue(problem.contains("معتمد"), problem)
+        XCTAssertNil(MonthCloseEngine.reopened(raw), "and nothing moves")
+    }
+
+    /// The findings are written into the month record at the close, with the wording and the day,
+    /// because the meals and the payments they came from are cleared.
+    func testTheClosedMonthKeepsTheFindingsItHadAtTheClose() throws {
+        let json = """
+        {"per":3, "perStart":"2026-12-01", "cash0":0,
+         "officers":[{"id":"o1","name":"محمود"}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا من غير حد","total":300,"eaters":[]}],
+         "pays":[{"o":"o1","a":100,"d":"2026-12-10"},{"o":"o1","a":100,"d":"2026-12-10"}]}
+        """
+        let (folded, _) = try closedRaw(json)
+        let months = try XCTUnwrap(folded["months"] as? [[String: Any]])
+        let audit = try XCTUnwrap(months.first?["audit"] as? [[String: Any]])
+        let titles = audit.compactMap { $0["title"] as? String }
+        XCTAssertTrue(titles.contains { $0.contains("غدا من غير حد") && $0.contains("من غير آكلين") },
+                      "the meal finding is kept: \(titles)")
+        XCTAssertTrue(titles.contains { $0.contains("دفعة مكررة") }, "and the duplicate payment: \(titles)")
+        XCTAssertTrue(audit.allSatisfy { ($0["d"] as? String) == today }, "each one carries its day")
+        XCTAssertTrue(audit.contains { ($0["why"] as? String)?.isEmpty == false }, "and its wording")
+    }
+
     /// Why المرحّل is not the drawer cash: a figure that counts only the cash leaves the goods,
     /// the incidentals, the gas and the custody with nothing on the sources side, and the card
     /// comes up short by exactly their value.

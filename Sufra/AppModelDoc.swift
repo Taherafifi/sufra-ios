@@ -15,6 +15,26 @@ extension AppModel {
         return error == nil
     }
 
+    /// Opens the last closed month again: the document goes back to what it was before the close,
+    /// period, meals, payments, counts and carried figures included. The closed state is
+    /// snapshotted first, so the reopen can itself be taken back with «تراجع عن آخر عملية».
+    /// Returns nil on success, or the reason it refused.
+    func reopenClosedMonth() async -> String? {
+        guard session != nil, !battalionID.isEmpty else { return "مش متصل بالكتيبة." }
+        if let problem = MonthCloseEngine.reopenProblem(rawDoc) { return problem }
+        guard let restored = MonthCloseEngine.reopened(rawDoc) else {
+            return "النسخة المحفوظة مش مقروءة، فمش هقدر أرجّع الشهر."
+        }
+        let label = MonthCloseEngine.closedMonth(rawDoc)?.label ?? "شهر مقفول"
+        let snapshotted = UndoStack.push(rawDoc, label: "فتح " + label,
+                                         at: Date().timeIntervalSince1970 * 1000)
+        var docJSON = restored
+        docJSON["undo"] = snapshotted["undo"]
+        appendLog(&docJSON, "فتح الشهر المقفول وترجيع الأرصدة")
+        await push(docJSON, expectedVersion: version)
+        return error
+    }
+
     /// Reads and writes a named array inside the document, which is how most of the small
     /// screens keep their rows.
     func appendRow(_ key: String, row: [String: Any], log: String) async -> Bool {

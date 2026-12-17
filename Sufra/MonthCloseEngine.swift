@@ -28,10 +28,24 @@ enum MonthCloseEngine {
         let carried = rd(cash + r.stockValue + r.miscRemaining + r.gasRemaining
                          + r.custodyHeld + r.shortagesOwed + owedCarried - r.supplierDebt)
 
-        // the month as it closed, kept the way the web keeps it
+        // the month as it closed, kept the way the web keeps it, with the audit's findings on it:
+        // the close clears the meals and the payments, so a finding that came from them cannot be
+        // worked out again afterwards and has to be written down while it can still be read
         var months = out["months"] as? [[String: Any]] ?? []
-        months.append(monthRecord(doc, label: label))
+        months.append(monthRecord(doc, label: label, today: today))
         out["months"] = months
+
+        // the way back: the document exactly as it is now, less any earlier copy, so a month
+        // closed with a mistake in it can be opened again and put back the way it was
+        var snapshot = raw
+        snapshot.removeValue(forKey: "closeUndo")
+        if let data = try? JSONSerialization.data(withJSONObject: snapshot),
+           let text = String(data: data, encoding: .utf8) {
+            out["closeUndo"] = ["at": Date().timeIntervalSince1970 * 1000,
+                                "per": doc.per,
+                                "label": label,
+                                "st": text]
+        }
 
         // the month's meals are archived, and the stock they drew stays drawn after they are gone
         let meals = out["meals"] as? [[String: Any]] ?? []
@@ -100,9 +114,14 @@ enum MonthCloseEngine {
         return out
     }
 
-    static func monthRecord(_ doc: BattalionData, label: String) -> [String: Any] {
+    static func monthRecord(_ doc: BattalionData, label: String, today: String) -> [String: Any] {
         let summary = MealEngine.summary(doc)
         let misc = BalanceEngine.miscUsed(doc)
+        // the findings as they read at the close: the wording, the amount inside it, and the day
+        let audit: [[String: Any]] = AuditEngine.findings(doc, today: today).map { f in
+            ["id": f.id, "severity": f.severity, "title": f.title, "why": f.why,
+             "fix": f.fix, "place": f.place, "d": today]
+        }
         return [
             "id": "m" + String(UUID().uuidString.prefix(8)),
             "label": label,
@@ -112,8 +131,65 @@ enum MonthCloseEngine {
             "average": rd(summary.average),
             "miscPerMeal": summary.count > 0 ? rd(misc / Double(summary.count)) : 0,
             "approved": false,
-            "closedAt": Date().timeIntervalSince1970 * 1000
+            "closedAt": Date().timeIntervalSince1970 * 1000,
+            "audit": audit
         ]
+    }
+
+    // MARK: - opening a closed month again
+
+    /// The month a close is holding open for a way back.
+    struct ClosedMonth {
+        let label: String
+        let per: Double
+        let at: Double
+        let approved: Bool
+    }
+
+    /// What the close kept, if this document was closed by a build that keeps it.
+    static func closedMonth(_ raw: [String: Any]) -> ClosedMonth? {
+        guard let undo = raw["closeUndo"] as? [String: Any],
+              let text = undo["st"] as? String, !text.isEmpty
+        else { return nil }
+        let per = number(undo["per"])
+        let approved = (raw["months"] as? [[String: Any]] ?? []).contains {
+            number($0["per"]) == per && (($0["approved"] as? Bool) ?? false)
+        }
+        return ClosedMonth(label: (undo["label"] as? String) ?? "شهر \(Int(per))",
+                           per: per, at: number(undo["at"]), approved: approved)
+    }
+
+    /// Why the closed month cannot be opened, or nil when it can.
+    static func reopenProblem(_ raw: [String: Any]) -> String? {
+        guard let closed = closedMonth(raw) else {
+            return "مفيش نسخة محفوظة من الشهر اللي قبل القفل، فمش هقدر أرجّعه. النسخة بتتحفظ مع القفل من النسخة دي من التطبيق."
+        }
+        if closed.approved {
+            return "الشهر ده معتمد في الأرشيف. فك الاعتماد الأول وبعدها افتحه."
+        }
+        return nil
+    }
+
+    /// The document as it was before the close, or nil when there is no copy of it. Nothing is
+    /// approximated: either the whole period comes back or nothing moves.
+    static func reopened(_ raw: [String: Any]) -> [String: Any]? {
+        guard reopenProblem(raw) == nil,
+              let undo = raw["closeUndo"] as? [String: Any],
+              let text = undo["st"] as? String,
+              let data = text.data(using: .utf8),
+              let restored = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        else { return nil }
+        var out = restored
+        out.removeValue(forKey: "locked")
+        out.removeValue(forKey: "closeUndo")
+        return out
+    }
+
+    private static func number(_ v: Any?) -> Double {
+        if let d = v as? Double { return d }
+        if let i = v as? Int { return Double(i) }
+        if let s = v as? String { return Double(s) ?? 0 }
+        return 0
     }
 
     private static func isCash(_ v: Any?) -> Bool {

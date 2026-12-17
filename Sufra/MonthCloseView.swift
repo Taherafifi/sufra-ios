@@ -8,6 +8,8 @@ struct MonthCloseView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var confirmForce = false
+    @State private var confirmReopen = false
+    @State private var reopenNote = ""
 
     private var wiz: [String: Any] { model.rawDoc["wiz"] as? [String: Any] ?? [:] }
     private var stockTicked: Bool { (wiz["s1"] as? Bool) ?? false }
@@ -208,6 +210,44 @@ struct MonthCloseView: View {
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
             } header: {
                 Text("القفل")
+            }
+
+            if let closed = MonthCloseEngine.closedMonth(model.rawDoc) {
+                Section {
+                    TextLine(label: "آخر شهر مقفول", value: closed.label)
+                    Text("القفل بياخد نسخة من الشهر قبل ما يرحّله. لو فيه غلط، فتحه بيرجّع الوجبات والدفعات والعدّ والأرصدة والمرحّل زي ما كانوا بالظبط، ويمسح القفل. العملية نفسها بتتسجل في «تراجع عن آخر عملية».")
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                    if closed.approved {
+                        Text("الشهر ده معتمد في الأرشيف. فك الاعتماد الأول وبعدها افتحه.")
+                            .font(.system(size: 12)).foregroundColor(Theme.red)
+                            .listRowBackground(Theme.card)
+                    }
+                    if !reopenNote.isEmpty {
+                        Text(reopenNote)
+                            .font(.system(size: 12)).foregroundColor(Theme.red)
+                            .listRowBackground(Theme.card)
+                    }
+                    Button(confirmReopen ? "اضغط تاني وده هيفتح \(closed.label)" : "افتح الشهر اللي اتقفل") {
+                        if !confirmReopen {
+                            confirmReopen = true
+                            reopenNote = ""
+                            return
+                        }
+                        confirmReopen = false
+                        Task {
+                            if let problem = await model.reopenClosedMonth() {
+                                reopenNote = problem
+                            }
+                        }
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(closed.approved ? Theme.muted : Theme.red)
+                    .disabled(closed.approved)
+                    .listRowBackground(Theme.card)
+                } header: {
+                    Text("فتح الشهر المقفول")
+                }
             }
 
             if let err = model.error {

@@ -17,6 +17,8 @@ struct ArchiveView: View {
         let miscPerMeal: Double
         let approved: Bool
         let approvedBy: String
+        /// what the audit said about the month at the moment it was closed
+        let audit: [(title: String, why: String, severity: String)]
     }
 
     private var months: [Month] {
@@ -28,7 +30,12 @@ struct ArchiveView: View {
                   average: (row["average"] as? Double) ?? 0,
                   miscPerMeal: (row["miscPerMeal"] as? Double) ?? 0,
                   approved: (row["approved"] as? Bool) ?? false,
-                  approvedBy: (row["approvedBy"] as? String) ?? "")
+                  approvedBy: (row["approvedBy"] as? String) ?? "",
+                  audit: ((row["audit"] as? [[String: Any]]) ?? []).map { f in
+                      (title: (f["title"] as? String) ?? "",
+                       why: (f["why"] as? String) ?? "",
+                       severity: (f["severity"] as? String) ?? "warn")
+                  })
         }
     }
 
@@ -74,6 +81,27 @@ struct ArchiveView: View {
                             }
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
                             .environment(\.layoutDirection, .leftToRight)
+                            if !month.audit.isEmpty {
+                                Text(month.audit.count == 1
+                                     ? "وقت القفل كان فيه ملاحظة واحدة"
+                                     : "وقت القفل كان فيه \(month.audit.count) ملاحظات")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundColor(month.audit.contains { $0.severity == "bad" } ? Theme.red : Theme.muted)
+                                ForEach(Array(month.audit.enumerated()), id: \.offset) { _, note in
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text("• " + note.title)
+                                            .font(.system(size: 11))
+                                            .foregroundColor(note.severity == "bad" ? Theme.red : Theme.label)
+                                        if !note.why.isEmpty {
+                                            Text(note.why)
+                                                .font(.system(size: 10)).foregroundColor(Theme.muted)
+                                        }
+                                    }
+                                }
+                            } else {
+                                Text("وقت القفل ما كانش فيه ملاحظات.")
+                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            }
                             if month.approved && !month.approvedBy.isEmpty {
                                 Text("معتمدة من \(month.approvedBy)")
                                     .font(.system(size: 10)).foregroundColor(Theme.muted)
