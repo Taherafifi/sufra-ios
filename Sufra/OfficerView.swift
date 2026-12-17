@@ -122,14 +122,6 @@ struct OfficerView: View {
                 Text("جنيه").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.gold)
             }
 
-            Text(OfficerEngine.breakdownLine(page))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(Theme.onPanel.opacity(0.92))
-                .environment(\.layoutDirection, .leftToRight)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 9).fill(Theme.onPanel.opacity(0.10)))
         }
         .padding(.horizontal, 12)
         .padding(.top, 8)
@@ -143,6 +135,21 @@ struct OfficerView: View {
 
     private func accountTab(_ page: OfficerPage) -> some View {
         WhiteCard {
+            // اللوحة: الكارت بعنوانه، وسطر «بنود عليك» قصاده «بالجنيه»، والبنود زي ما هي.
+            Text("تفصيلة الحساب")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundColor(Theme.label)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack {
+                Text("بنود عليك")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Spacer()
+                Text("بالجنيه")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Theme.muted)
+            }
+            Rectangle().fill(Theme.hairline).frame(height: 1)
             line("أكلك", page.own)
             line("نثرياتك", page.indirect)
             if abs(page.gas) > 0.004 { line("غازك", page.gas) }
