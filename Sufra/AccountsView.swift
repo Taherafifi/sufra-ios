@@ -171,6 +171,11 @@ struct AccountsView: View {
         if !s.paid && abs(live - s.net) > 0.005 {
             text += " (اتسجلت على " + Theme.number(abs(s.net)) + ")"
         }
+        // a settle whose man is off the roll cannot be recomputed: the row says which day's figure
+        // it will pay, and why, before he presses
+        if !s.paid, SettleEngine.liveNet(model.doc, officerID: s.officer) == nil {
+            text += " · " + SettleEngine.offRosterNote(s)
+        }
         return text
     }
 

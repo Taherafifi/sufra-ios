@@ -86,6 +86,22 @@ extension SettleEngine {
         return "خالص"
     }
 
+    /// The movement's own sentence plus what the caller has to say about the figure it carries. This
+    /// is the one place the reason is written down, so the money can still be explained after the
+    /// screen that paid it is gone.
+    static func movementWhy(_ why: String, note: String?) -> String {
+        guard let note, !note.trimmingCharacters(in: .whitespaces).isEmpty else { return why }
+        return why.isEmpty ? note : why + " — " + note
+    }
+
+    /// The sentence printed beside a settle that is paid at the figure it was recorded at because
+    /// the man is no longer on the roster: the figure's day, and why the account cannot be
+    /// recomputed. The same words go on the row and on the movement.
+    static func offRosterNote(_ s: SettleRecord) -> String {
+        "رقم التصفية المسجل يوم " + HomeEngine.dayLabel(s.d)
+            + "، والحساب مش قابل لإعادة الحساب لأن " + s.name + " مش على الجدول"
+    }
+
     /// The figure a screen prints for a settle. An unpaid one follows the numbers: the record holds
     /// what the sheet said the day it was recorded, and the roster can move after that — a joiner
     /// re-spreads the pools, a meal lands on him, a payment comes in. A paid one never moves again,
@@ -292,7 +308,8 @@ extension SettleEngine {
     /// movement is already in the document only gets its flag set, so the same id can never move
     /// money twice. Nil when there is no such settle.
     static func markedPaid(_ raw: [String: Any], settleID: String,
-                           net override: Double? = nil) -> [String: Any]? {
+                           net override: Double? = nil,
+                           note: String? = nil) -> [String: Any]? {
         var out = raw
         var rows = out[storeKey] as? [[String: Any]] ?? []
         guard let index = rows.firstIndex(where: { text($0, "id") == settleID }) else { return nil }
@@ -309,7 +326,7 @@ extension SettleEngine {
         let net = number(row, "net")
         let name = text(row, "n")
         let day = text(row, "d")
-        let why = text(row, "why")
+        let why = movementWhy(text(row, "why"), note: note)
 
         if net > 0.005 {
             var pays = out["pays"] as? [[String: Any]] ?? []

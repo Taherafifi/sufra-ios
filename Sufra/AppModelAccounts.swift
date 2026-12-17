@@ -81,13 +81,22 @@ extension AppModel {
         // he pays what he owes at the actual moment of payment: the net is recomputed from the
         // document now and the movement carries that figure, not the one frozen when it was
         // recorded. After this press the settle is paid and never moves again.
-        // no live figure, no payment: falling back to the recorded one would pay a number the
-        // account no longer stands at, and the drawer would move by a figure nothing explains
-        guard let paid = SettleEngine.liveNet(doc, officerID: settle.officer) else {
-            error = "حساب " + settle.name + " مش ظاهر في الضباط، فمفيش رقم أدفع عليه. راجعه الأول."
-            return false
+        //
+        // Off the roster there is no account to recompute. He decided that settle is paid at the
+        // figure it was recorded at, with the reason written on the movement itself, so the money
+        // stays explainable and is never quietly unpayable. The ordinary refusal below is unchanged:
+        // a man still on the roll whose figures moved while the sheet was open is not paid a stale
+        // number.
+        let paid: Double
+        let note: String?
+        if let live = SettleEngine.liveNet(doc, officerID: settle.officer) {
+            paid = live
+            note = nil
+        } else {
+            paid = settle.net
+            note = SettleEngine.offRosterNote(settle)
         }
-        guard let next = SettleEngine.markedPaid(rawDoc, settleID: settleID, net: paid) else {
+        guard let next = SettleEngine.markedPaid(rawDoc, settleID: settleID, net: paid, note: note) else {
             error = "مفيش تصفية بالرقم ده."
             return false
         }
@@ -96,8 +105,10 @@ extension AppModel {
             appendLog(&docJSON, "تصفية " + settle.name + " اتحدّثت على الأرقام الحالية قبل الدفع: كانت "
                       + Theme.number(abs(settle.net)) + " وبقت " + Theme.number(abs(paid)))
         }
-        appendLog(&docJSON, "تصفية " + settle.name + " اتدفعت: "
-                  + Theme.number(abs(paid)) + " جنيه — خرج من الضباط")
+        var line = "تصفية " + settle.name + " اتدفعت: "
+            + Theme.number(abs(paid)) + " جنيه — خرج من الضباط"
+        if let note { line += " (" + note + ")" }
+        appendLog(&docJSON, line)
         await push(docJSON, expectedVersion: version)
         return error == nil
     }
