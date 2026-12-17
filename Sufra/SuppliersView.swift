@@ -134,25 +134,34 @@ struct SuppliersView: View {
                         .font(.system(size: 12)).foregroundColor(Theme.muted)
                 }
             } else {
-                // the card is still the way into the supplier's account and his movements: the whole
-                // card opens it, and «سداد» keeps its own tap. The separate button the old panel drew
-                // is gone, because the new design draws none.
-                Button("سداد") {
-                    paying = item.name
-                    amount = Theme.number(item.value)
+                // he asked for the way into the supplier's account and his movements back in the card,
+                // quiet beside the payment: an outlined capsule next to the filled maroon «سداد»
+                HStack(spacing: 8) {
+                    Button {
+                        openedSupplier = item.name
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("حساب المورد وحركاته")
+                            Image(systemName: "chevron.left").font(.system(size: 9, weight: .bold))
+                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    Button("سداد") {
+                        paying = item.name
+                        amount = Theme.number(item.value)
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.onAction)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(Theme.action))
                 }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(Theme.onAction)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(Capsule().fill(Theme.action))
             }
-        }
-        // the card is still the way into the supplier's account and his movements, and «سداد»
-        // keeps its own tap; the new design draws no separate button for it
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if paying == nil { openedSupplier = item.name }
         }
     }
 
