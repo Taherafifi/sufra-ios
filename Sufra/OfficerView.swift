@@ -252,6 +252,15 @@ struct OfficerView: View {
     }
 
     private func paymentsTab(_ page: OfficerPage) -> some View {
+        VStack(spacing: 12) {
+            if let id = OfficerEngine.officerID(model.doc, member: model.member) {
+                OfficerPayView(officerID: id, officerName: page.name)
+            }
+            paymentsCard(page)
+        }
+    }
+
+    private func paymentsCard(_ page: OfficerPage) -> some View {
         VStack(spacing: 0) {
             if page.payments.isEmpty {
                 Text("مفيش دفعات مسجلة.")

@@ -1,0 +1,189 @@
+import Foundation
+
+/// سداد الضباط: the server keeps the requests, the manager's decision is what moves money, and the
+/// document only learns it once it is decided. Nothing here writes a payment into the document on
+/// the strength of a submit — that is what stops a double charge.
+extension AppModel {
+
+    private func sendPayments(path: String, method: String, body: [String: Any]?,
+                              token: String) async throws -> Data {
+        guard let url = URL(string: Config.supabaseURL.absoluteString + path) else {
+            throw ApiError(message: "عنوان السيرفر غلط.")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        req.setValue(Config.anonKey, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let body {
+            req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        req.timeoutInterval = 30
+        let (data, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            let text = String(data: data, encoding: .utf8) ?? ""
+            throw ApiError(message: Self.paymentMessage(text))
+        }
+        return data
+    }
+
+    private static func paymentMessage(_ text: String) -> String {
+        if text.contains("duplicate") || text.contains("p_key") {
+            return "الطلب ده اتبعت قبل كده، ومش هيتحسب مرتين. استنى قرار المسؤول."
+        }
+        if text.contains("not_pending") { return PaymentsEngine.notPending }
+        if text.contains("not_manager") { return PaymentsEngine.notManager }
+        if text.contains("expired") { return "الصورة اتمسحت (بتتمسح بعد ٧ أيام من رفعها)" }
+        return text.isEmpty ? "مش عارف أوصل للسيرفر دلوقتي." : text
+    }
+
+    /// The requests this person may see: an officer sees his own, the manager sees the battalion's.
+    func paymentRequests() async -> [PaymentRequest] {
+        guard let s = session, s.access != "demo" else { return [] }
+        let path = "/rest/v1/payment_requests?select=id,user_id,officer_ref,officer_name,amount,note,"
+            + "status,created_at,decided_at,decided_by,confirmed_amount,decision_note&order=id.desc&limit=40"
+        guard let data = try? await sendPayments(path: path, method: "GET", body: nil, token: s.access)
+        else { return [] }
+        return (try? JSONDecoder().decode([PaymentRequest].self, from: data)) ?? []
+    }
+
+    /// Sends a payment with its proof. The key is the same for a retried send, so the server can
+    /// recognise it and refuse to take the same money twice.
+    func submitPayment(amount: Double, note: String, proof: String, nonce: String) async -> Bool {
+        guard let s = session else { return false }
+        error = nil
+        if let problem = PaymentsEngine.submitProblem(amount: amount, hasProof: !proof.isEmpty) {
+            error = problem
+            return false
+        }
+        if s.access == "demo" { return true }
+        do {
+            _ = try await sendPayments(
+                path: "/rest/v1/rpc/submit_payment", method: "POST",
+                body: ["p_amount": amount, "p_note": note, "p_proof": proof,
+                       "p_key": PaymentsEngine.key(amount: amount, note: note, proof: proof, nonce: nonce)],
+                token: s.access)
+            return true
+        } catch {
+            self.error = (error as? ApiError)?.message ?? "الطلب ما اتبعتش. جرّب تاني."
+            return false
+        }
+    }
+
+    /// An officer takes back a request that is still waiting. A decided one cannot be cancelled.
+    func cancelPayment(_ id: Int) async -> Bool {
+        guard let s = session else { return false }
+        error = nil
+        if s.access == "demo" { return true }
+        do {
+            _ = try await sendPayments(path: "/rest/v1/rpc/cancel_payment", method: "POST",
+                                       body: ["p_id": id], token: s.access)
+            return true
+        } catch {
+            self.error = (error as? ApiError)?.message ?? "الطلب ما اتلغاش. جرّب تاني."
+            return false
+        }
+    }
+
+    /// The manager's decision. The server refuses a second decision on the same request, so a
+    /// double tap cannot decide it twice; the document's own row is written after the server says
+    /// yes, keyed by the request id, so it cannot be written twice either.
+    func decidePayment(_ request: PaymentRequest, approving: Bool, amount: Double,
+                       note: String) async -> Bool {
+        guard let s = session else { return false }
+        error = nil
+        let officerExists = doc.officers.contains { $0.id == request.officerRef }
+        // a member whose role did not load is treated as an officer: the decision is the
+        // manager's, and guessing the other way would let the wrong person move money
+        let isManager = (member?.role ?? "officer") != "officer"
+        if let problem = PaymentsEngine.decisionProblem(request, officerExists: officerExists,
+                                                        isManager: isManager,
+                                                        approving: approving, amount: amount) {
+            error = problem
+            return false
+        }
+        if s.access == "demo" { return true }
+        var payload: [String: Any] = ["p_id": request.id, "p_confirm": approving]
+        if approving { payload["p_amount"] = amount } else { payload["p_amount"] = NSNull() }
+        payload["p_note"] = approving ? "" : note
+        do {
+            _ = try await sendPayments(path: "/rest/v1/rpc/decide_payment", method: "POST",
+                                       body: payload, token: s.access)
+        } catch {
+            self.error = (error as? ApiError)?.message ?? "القرار ما اتسجلش. جرّب تاني."
+            return false
+        }
+        if approving {
+            await writeConfirmedPayment(request, amount: amount)
+        } else {
+            await logRejection(request, note: note)
+        }
+        return true
+    }
+
+    /// The receipt image for one request, as a data URL, or nil when it has been cleaned up.
+    func paymentProof(_ id: Int) async -> String? {
+        guard let s = session, s.access != "demo" else { return nil }
+        guard let data = try? await sendPayments(path: "/rest/v1/rpc/get_payment_proof", method: "POST",
+                                                 body: ["p_id": id], token: s.access),
+              let text = String(data: data, encoding: .utf8)
+        else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+        return trimmed.hasPrefix("data:image/") ? trimmed : nil
+    }
+
+    /// Writes the confirmed payment into the document, once. The row carries the request id, so a
+    /// second pass over the same request finds it already there and does nothing.
+    private func writeConfirmedPayment(_ request: PaymentRequest, amount: Double) async {
+        guard Config.mayWrite(battalionID: battalionID) else { return }
+        let already = PaymentsEngine.writtenRequestIDs(rawDoc)
+        guard !already.contains(request.id) else { return }
+        let day = today.isEmpty ? DayText.today() : today
+        let name = request.officerName.isEmpty
+            ? (doc.officers.first { $0.id == request.officerRef }?.name ?? "")
+            : request.officerName
+        _ = await writeDoc("سداد مؤكد من " + name + " " + Theme.number(amount) + " (إيصال تحويل)") { doc in
+            var pays = doc["pays"] as? [[String: Any]] ?? []
+            pays.append(PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
+                                              amount: amount, day: day,
+                                              id: UUID().uuidString))
+            doc["pays"] = pays
+        }
+    }
+
+    private func logRejection(_ request: PaymentRequest, note: String) async {
+        guard Config.mayWrite(battalionID: battalionID) else { return }
+        let name = request.officerName.isEmpty
+            ? (doc.officers.first { $0.id == request.officerRef }?.name ?? "ضابط")
+            : request.officerName
+        var line = "رفض طلب سداد من " + name + " " + Theme.number(request.amount) + " جنيه (إيصال تحويل)"
+        if !note.isEmpty { line += " — " + note }
+        _ = await writeDoc("") { doc in
+            appendLog(&doc, line)
+        }
+    }
+
+    /// Anything the server has confirmed that this document has not seen yet — a decision taken on
+    /// another device, or a write that failed at the time — is written now, once each.
+    func reconcilePayments(_ list: [PaymentRequest]) async {
+        guard session != nil, Config.mayWrite(battalionID: battalionID) else { return }
+        let me = session?.uid ?? ""
+        guard !me.isEmpty else { return }
+        let done = PaymentsEngine.writtenRequestIDs(rawDoc)
+        let roll = Set(doc.officers.map { $0.id })
+        let pending = PaymentsEngine.toReconcile(list, decidedBy: me, alreadyWritten: done,
+                                                 officers: roll, now: Date())
+        guard !pending.isEmpty else { return }
+        let day = today.isEmpty ? DayText.today() : today
+        _ = await writeDoc("سداد مؤكد من السيرفر: " + String(pending.count)) { doc in
+            var pays = doc["pays"] as? [[String: Any]] ?? []
+            for request in pending {
+                pays.append(PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
+                                                  amount: request.accepted, day: day,
+                                                  id: UUID().uuidString))
+            }
+            doc["pays"] = pays
+        }
+    }
+}

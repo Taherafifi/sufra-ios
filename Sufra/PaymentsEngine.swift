@@ -1,0 +1,176 @@
+import Foundation
+
+/// طلب سداد بإيصال تحويل, as the server keeps it. The app never invents one of these: the officer
+/// submits it, the manager decides it, and the document only learns the decision once it is made.
+struct PaymentRequest: Decodable, Identifiable {
+    /// the server's own id, which is what every decision and cancellation names
+    let id: Int
+    let userID: String
+    let officerRef: String
+    let officerName: String
+    let amount: Double
+    let note: String
+    /// pending, confirmed, rejected, cancelled
+    let status: String
+    let createdAt: String
+    let decidedAt: String?
+    let decidedBy: String?
+    let confirmedAmount: Double?
+    let decisionNote: String
+
+    private enum K: String, CodingKey {
+        case id, user_id, officer_ref, officer_name, amount, note, status
+        case created_at, decided_at, decided_by, confirmed_amount, decision_note
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        id = (try? c.decodeIfPresent(Int.self, forKey: .id)) ?? 0
+        userID = (try? c.decodeIfPresent(String.self, forKey: .user_id)) ?? ""
+        officerRef = (try? c.decodeIfPresent(String.self, forKey: .officer_ref)) ?? ""
+        officerName = (try? c.decodeIfPresent(String.self, forKey: .officer_name)) ?? ""
+        amount = (try? c.decodeIfPresent(Double.self, forKey: .amount)) ?? 0
+        note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
+        status = (try? c.decodeIfPresent(String.self, forKey: .status)) ?? ""
+        createdAt = (try? c.decodeIfPresent(String.self, forKey: .created_at)) ?? ""
+        decidedAt = try? c.decodeIfPresent(String.self, forKey: .decided_at)
+        decidedBy = try? c.decodeIfPresent(String.self, forKey: .decided_by)
+        confirmedAmount = try? c.decodeIfPresent(Double.self, forKey: .confirmed_amount)
+        decisionNote = (try? c.decodeIfPresent(String.self, forKey: .decision_note)) ?? ""
+    }
+
+    var isPending: Bool { status == "pending" }
+    /// what the manager actually accepted, when it differs from what was asked
+    var accepted: Double { confirmedAmount ?? amount }
+}
+
+/// The rules around a payment request: what may be submitted, what a decision needs, the key that
+/// stops a double submit, and the row the document gets once a request is confirmed. The web app's
+/// prSend / prConfirm / prReject / addReqPay / prRecon, with the same refusals in the same words.
+enum PaymentsEngine {
+
+    // MARK: submitting
+
+    static let needAmount = "اكتب المبلغ"
+    static let needProof = "ارفع صورة إثبات التحويل"
+    static let sent = "اتبعت للمسؤول، وهتشوف حالته هنا."
+
+    /// Why a request cannot be sent, or nil when it can.
+    static func submitProblem(amount: Double, hasProof: Bool) -> String? {
+        if !(amount > 0) { return needAmount }
+        if !hasProof { return needProof }
+        return nil
+    }
+
+    /// The idempotency key the server uses to recognise the same submit twice. It is built from a
+    /// nonce for this form, the amount, the length and a hash of the proof, and the note's length,
+    /// so pressing send twice — or losing the answer and sending again — carries the same key and
+    /// cannot charge the man twice.
+    static func key(amount: Double, note: String, proof: String, nonce: String) -> String {
+        var hash: UInt32 = 5381
+        let scalars = Array(proof.unicodeScalars)
+        var i = 0
+        while i < scalars.count {
+            hash = (hash &* 33) ^ UInt32(scalars[i].value)
+            i += 97
+        }
+        let amountText = amount == amount.rounded() ? String(Int(amount)) : String(amount)
+        return "k" + nonce + "-" + amountText + "-"
+            + String(proof.count, radix: 36) + String(hash, radix: 36) + "-"
+            + String(note.count, radix: 36)
+    }
+
+    /// A fresh nonce for one form, the web's PR.nonce.
+    static func nonce() -> String {
+        "n" + String(Int(Date().timeIntervalSince1970 * 1000), radix: 36)
+            + String(UUID().uuidString.prefix(5)).lowercased()
+    }
+
+    // MARK: deciding
+
+    static let notPending = "الطلب ده مش منتظر قرار."
+    static let notManager = "القرار للمسؤول بس."
+    static let officerGone = "الضابط ده مش موجود في الميس حاليا"
+    static let badAmount = "مبلغ غلط"
+
+    /// Why this manager cannot decide this request, or nil when they can. A decision is only ever
+    /// possible once: the request has to still be pending, the decider has to be the manager, and
+    /// the man it belongs to has to still be on the roll.
+    static func decisionProblem(_ request: PaymentRequest?, officerExists: Bool, isManager: Bool,
+                                approving: Bool, amount: Double) -> String? {
+        guard let request else { return notPending }
+        if !request.isPending { return notPending }
+        if !isManager { return notManager }
+        if !officerExists { return officerGone }
+        if approving && !(amount > 0) { return badAmount }
+        return nil
+    }
+
+    // MARK: what the document gets
+
+    /// The `pays` row a confirmed request writes, the web's addReqPay. `req` is the server id, so
+    /// the same request can never be written twice.
+    static func payRow(requestID: Int, officer: String, amount: Double, day: String,
+                       id: String) -> [String: Any] {
+        ["id": id,
+         "o": officer,
+         "a": (amount * 100).rounded() / 100,
+         "d": day,
+         "req": requestID]
+    }
+
+    /// Which confirmed requests still owe the document a `pays` row: confirmed, decided by this
+    /// manager, not already written, the officer still on the roll, and decided within sixty days.
+    /// The web's prRecon, which is what makes a decision taken on another device land here too.
+    static func toReconcile(_ list: [PaymentRequest], decidedBy me: String,
+                            alreadyWritten: Set<Int>, officers: Set<String>,
+                            now: Date) -> [PaymentRequest] {
+        list.filter { request in
+            guard request.status == "confirmed" else { return false }
+            guard request.decidedBy == me else { return false }
+            guard !alreadyWritten.contains(request.id) else { return false }
+            guard officers.contains(request.officerRef) else { return false }
+            guard let at = millis(request.decidedAt) else { return false }
+            return now.timeIntervalSince1970 * 1000 - at < 60 * 24 * 60 * 60 * 1000
+        }
+    }
+
+    /// The ids already written into the document, from its own rows.
+    static func writtenRequestIDs(_ raw: [String: Any]) -> Set<Int> {
+        var ids: Set<Int> = []
+        for row in (raw["pays"] as? [[String: Any]]) ?? [] {
+            if let n = row["req"] as? NSNumber { ids.insert(n.intValue) }
+            else if let s = row["req"] as? String, let n = Int(s) { ids.insert(n) }
+        }
+        return ids
+    }
+
+    // MARK: what he is told
+
+    static func label(_ status: String) -> String {
+        switch status {
+        case "pending": return "منتظر التأكيد"
+        case "confirmed": return "✓ اتأكد"
+        case "rejected": return "✕ مرفوض"
+        case "cancelled": return "ملغي"
+        default: return status
+        }
+    }
+
+    static func confirmedLine(_ request: PaymentRequest) -> String {
+        "✓ اتأكد طلب سدادك: " + NumberText.plain(request.accepted) + " جنيه"
+    }
+
+    static func rejectedLine(_ request: PaymentRequest) -> String {
+        "✕ اترفض طلب سدادك: " + NumberText.plain(request.amount) + " جنيه"
+    }
+
+    static func millis(_ iso: String?) -> Double? {
+        guard let iso, !iso.isEmpty else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = formatter.date(from: iso) { return d.timeIntervalSince1970 * 1000 }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: iso).map { $0.timeIntervalSince1970 * 1000 }
+    }
+}

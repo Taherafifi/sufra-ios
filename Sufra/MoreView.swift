@@ -36,6 +36,8 @@ struct MoreView: View {
                      subtitle: "قيد بطرفين", id: "more.movement")
                 link(SpendView(), icon: "banknote", title: "مصروف",
                      subtitle: "فلوس خارجة من الخزنة", id: "more.spend")
+                link(PaymentRequestsView(), icon: "checkmark.seal", title: "طلبات السداد",
+                     subtitle: "سداد الضباط بإيصال تحويل", id: "more.payrequests")
                 link(IssuesView(), icon: "arrow.up.bin", title: "الصرف",
                      subtitle: issueSubtitle, id: "more.issues")
                 link(SuppliersView(), icon: "shippingbox.and.arrow.backward", title: "الموردين والعهد",
