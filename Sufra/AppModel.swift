@@ -470,16 +470,24 @@ final class AppModel: ObservableObject {
         // whose figures do not add up stops the write with a sentence that says what to do — unless
         // the document was already in that state when it was loaded, in which case blocking the
         // write would leave him with no way out at all
-        let prepared = GasGuard.parked(docJSON)
-        let body: [String: Any] = [
-            "data": prepared.doc,
-            "version": expectedVersion + 1,
-            "updated_at": ISO8601DateFormatter().string(from: Date())
-        ]
-        if GasGuard.breaks(rawDoc).isEmpty, let broken = GasGuard.breaks(prepared.doc).first {
+        let parked = GasGuard.parked(docJSON)
+        var finalDoc = parked.doc
+        if GasGuard.breaks(rawDoc).isEmpty, let broken = GasGuard.breaks(finalDoc).first {
             error = broken.text
             return
         }
+        // a cylinder nobody asked to park never changes state without a trace: the log says which
+        // one, and why
+        if !parked.ids.isEmpty {
+            let names = parked.ids.map { String($0.suffix(4)) }.joined(separator: "، ")
+            appendLog(&finalDoc, "أنبوبة " + names + " اتقفلت دورها: كانت شغالة مع أنبوبة تانية، "
+                      + "واللي فاضل فيها لسه محسوب في رصيد الغاز.")
+        }
+        let body: [String: Any] = [
+            "data": finalDoc,
+            "version": expectedVersion + 1,
+            "updated_at": ISO8601DateFormatter().string(from: Date())
+        ]
         do {
             let data = try await sendRaw(
                 path: "/rest/v1/battalion_data?battalion_id=eq.\(battalionID)&version=eq.\(expectedVersion)",
@@ -498,7 +506,7 @@ final class AppModel: ObservableObject {
             let message = (error as? ApiError)?.message ?? error.localizedDescription
             // a gas refusal is answered with its own figures and the way out, never with the
             // database's own words
-            self.error = GasGuard.refusal(message, raw: prepared.doc) ?? message
+            self.error = GasGuard.refusal(message, raw: finalDoc) ?? message
         }
     }
 

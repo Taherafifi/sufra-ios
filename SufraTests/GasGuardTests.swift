@@ -43,6 +43,17 @@ final class GasGuardTests: XCTestCase {
         XCTAssertTrue(GasGuard.breaks(r).isEmpty)
     }
 
+    /// A closed cylinder whose remainder was written to zero on purpose is not a break: closing a
+    /// cylinder is history, and refusing it would stop a clean book from saving.
+    func testAClosedCylinderWithAZeroedRemainderIsNotABreak() throws {
+        let r = try raw("""
+        {"per":3,
+         "gasCylinders":[{"id":"c1","closed":true,"remainingCents":0,"costCents":20000},
+                         {"id":"c2","closed":false,"remainingCents":20000,"costCents":20000}]}
+        """)
+        XCTAssertTrue(GasGuard.breaks(r).isEmpty)
+    }
+
     /// An extra live cylinder is parked as waiting, and the gas balance is exactly the same
     /// afterwards: a waiting cylinder keeps its whole value.
     func testAnExtraLiveCylinderIsParkedAndNothingMoves() throws {

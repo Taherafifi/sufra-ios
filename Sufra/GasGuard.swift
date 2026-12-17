@@ -4,7 +4,9 @@ import Foundation
 /// refusal can be a sentence in Arabic with a way out instead of a raw Postgres error.
 ///
 /// The rules, as the server states them: a cylinder's cost must equal what is left in it plus what
-/// the meals took out of it, and only one cylinder may be open at a time. Nothing here ever writes
+/// the meals took out of it, and only one cylinder may be open at a time. The cost rule is checked
+/// on the cylinders still in play — an open or waiting one — never on a closed one, whose remainder
+/// may have been written to zero on purpose. Nothing here ever writes
 /// a difference: a figure that does not add up is named, with the amount and where to settle it,
 /// and the man decides.
 enum GasGuard {
@@ -55,6 +57,10 @@ enum GasGuard {
         let took = charged(raw)
         var out: [Break] = []
         for c in (raw["gasCylinders"] as? [[String: Any]] ?? []) {
+            // a closed cylinder is history, not a live account: its remainder may have been written
+            // to zero on purpose (GasEngine.zeroed), and refusing that would be a false alarm on a
+            // clean book. Only the cylinders that are still in play are checked.
+            if (c["closed"] as? Bool) == true { continue }
             let id = (c["id"] as? String) ?? ""
             let cost = number(c["costCents"])
             guard cost > 0.5 else { continue }
