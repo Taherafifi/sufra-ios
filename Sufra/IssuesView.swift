@@ -78,31 +78,31 @@ struct IssuesView: View {
 
     private var form: some View {
         KitSection("تسجيل صرف") {
-            Button {
-                pickingDate.toggle()
-            } label: {
-                HStack {
-                    Text("التاريخ").font(.system(size: 12)).foregroundColor(Theme.muted)
-                    Spacer()
-                    Text(HomeEngine.dayLabel(dayString))
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(Theme.terra)
-                        .environment(\.layoutDirection, .leftToRight)
-                    Image(systemName: "calendar")
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.muted)
+            // اللوحة: كل حقل في بوكس مفرّغ تحت اسمه، مش اسم على الشمال وحقل على اليمين
+            BoxedField(label: "التاريخ") {
+                Button {
+                    pickingDate.toggle()
+                } label: {
+                    HStack {
+                        Text(HomeEngine.dayLabel(dayString))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                            .environment(\.layoutDirection, .leftToRight)
+                        Spacer(minLength: 0)
+                        Image(systemName: "calendar")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.muted)
+                    }
                 }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("issues.date")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("issues.date")
             if pickingDate {
                 DatePicker("التاريخ", selection: dayPick, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .environment(\.locale, Locale(identifier: "ar_EG"))
             }
-            HStack {
-                Text("الصنف").font(.system(size: 12)).foregroundColor(Theme.muted)
-                Spacer()
+            BoxedField(label: "الصنف") {
                 // chosen from the store, not typed: a صرف of a name nobody bought drives the shelf
                 // negative for a thing that never existed
                 Menu {
@@ -126,9 +126,15 @@ struct IssuesView: View {
                         Text("مفيش أصناف في المخزن. سجّل المشتريات الأول.")
                     }
                 } label: {
-                    Text(item.isEmpty ? "اختار الصنف" : item)
-                        .font(.system(size: 14))
-                        .foregroundColor(item.isEmpty ? Theme.muted : Theme.label)
+                    HStack {
+                        Text(item.isEmpty ? "مثال: أرز" : item)
+                            .font(.system(size: 14))
+                            .foregroundColor(item.isEmpty ? Theme.muted : Theme.label)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(Theme.muted)
+                    }
                 }
                 .accessibilityIdentifier("issue.item")
             }
@@ -151,29 +157,44 @@ struct IssuesView: View {
                     }
                 }
             }
-            Picker("الوحدة", selection: $unit) {
-                ForEach(units, id: \.self) { Text($0).tag($0) }
+            BoxedField(label: "الوحدة") {
+                Menu {
+                    ForEach(units, id: \.self) { u in Button(u) { unit = u } }
+                } label: {
+                    HStack {
+                        Text(unit).font(.system(size: 14)).foregroundColor(Theme.label)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(Theme.muted)
+                    }
+                }
             }
-            .pickerStyle(.menu)
-            HStack {
-                Text("كام وحدة اتصرفت؟").font(.system(size: 12)).foregroundColor(Theme.muted)
+            BoxedField(label: "كام وحدة اتصرفت؟") {
                 TextField("0", text: $qty)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .accessibilityIdentifier("issues.qty")
             }
-            HStack {
-                Text("عدد القطع (اختياري)").font(.system(size: 12)).foregroundColor(Theme.muted)
+            BoxedField(label: "عدد القطع (اختياري)") {
                 TextField("", text: $count)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
             }
-            Picker("النوع", selection: $kind) {
-                ForEach(kinds, id: \.value) { Text($0.label).tag($0.value) }
+            BoxedField(label: "النوع") {
+                Menu {
+                    ForEach(kinds, id: \.value) { k in Button(k.label) { kind = k.value } }
+                } label: {
+                    HStack {
+                        Text(kindLabel).font(.system(size: 14)).foregroundColor(Theme.label)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(Theme.muted)
+                    }
+                }
             }
-            .pickerStyle(.menu)
-            HStack {
-                Text("ملاحظة").font(.system(size: 12)).foregroundColor(Theme.muted)
+            BoxedField(label: "ملاحظة") {
                 TextField("اختياري", text: $note)
                     .multilineTextAlignment(.trailing)
             }
@@ -197,6 +218,11 @@ struct IssuesView: View {
             }
         }
 
+    }
+
+    /// The kind as the screen prints it in its box.
+    private var kindLabel: String {
+        kinds.first { $0.value == kind }?.label ?? "أكل"
     }
 
     private var balance: some View {

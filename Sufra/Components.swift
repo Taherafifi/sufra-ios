@@ -866,3 +866,30 @@ struct MealNudge: View {
         )
     }
 }
+
+/// A labelled field the way the design panels draw a form: the label above, the control inside its
+/// own outlined box. الصرف uses it for every input, so a man filling the form sees one box per
+/// question instead of a name on the right and a control on the left.
+struct BoxedField<Content: View>: View {
+    let label: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(label)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundColor(Theme.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(Theme.hairline, lineWidth: 1)
+                )
+        }
+        .padding(.vertical, 2)
+    }
+}
