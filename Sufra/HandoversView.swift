@@ -103,6 +103,7 @@ struct HandoversView: View {
     @State private var from = ""
     @State private var to = ""
     @State private var date = ""
+    @State private var picking = false
     @State private var note = ""
     @State private var given = ""
     @State private var reason = ""
@@ -111,11 +112,38 @@ struct HandoversView: View {
     private var diff: Double { parseNumber(given) - expected }
     private var records: [HandoverEngine.Record] { HandoverEngine.rows(model.doc) }
 
+    /// The stored day, or today when nothing was picked yet.
+    private var dayString: String { date.isEmpty ? model.today : date }
+
+    /// The picker's own binding: a date in, the document's own string out.
+    private var dayPick: Binding<Date> {
+        Binding(get: { DayText.date(dayString) ?? Date() },
+                set: { date = DayText.day($0) })
+    }
+
     var body: some View {
         ScreenList("handovers.root") {
             KitSection {
                 CardBox {
-                    TextLine(label: "المسؤول الحالي", value: currentHolder)
+                    // اللوحة: أيقونة شخص في دايرة، والاسم، وحالة «غير محدد» كشارة كهرمانية
+                    HStack(spacing: 10) {
+                        ZStack {
+                            Circle().fill(Theme.card2).frame(width: 34, height: 34)
+                            Image(systemName: "person")
+                                .font(.system(size: 15))
+                                .foregroundColor(Theme.terra)
+                        }
+                        Text("المسؤول الحالي")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.label)
+                        Spacer(minLength: 8)
+                        Text(currentHolder)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(Theme.gold.opacity(0.18)))
+                    }
                     if from.isEmpty {
                         Text("اختار المسلّم عشان يبان اللي في إيده.")
                             .font(.system(size: 11))
@@ -133,28 +161,42 @@ struct HandoversView: View {
                     Text("لازم ضابطين على الأقل.").font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
                 }
-                Picker("المسلِّم", selection: $from) {
-                    Text("اختار").tag("")
-                    ForEach(model.doc.officers, id: \.id) { o in Text(o.name).tag(o.name) }
-                }
-                .pickerStyle(.menu)
-                .listRowBackground(Theme.card)
-                Picker("المستلِم", selection: $to) {
-                    Text("اختار").tag("")
-                    ForEach(model.doc.officers.filter { $0.name != from }, id: \.id) { o in
-                        Text(o.name).tag(o.name)
+                officerPick("المسلِّم", model.doc.officers.map(\.name), $from)
+                officerPick("المستلِم", model.doc.officers.map(\.name).filter { $0 != from }, $to)
+                // the day the Mays changes hands, printed the way every other date prints: the
+                // ISO string stays in the document and never reaches the screen
+                Button {
+                    picking.toggle()
+                } label: {
+                    HStack {
+                        Text("التاريخ")
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.label)
+                        Spacer()
+                        Text(HomeEngine.dayLabel(dayString))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                            .environment(\.layoutDirection, .leftToRight)
+                        Image(systemName: "calendar")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.muted)
                     }
                 }
-                .pickerStyle(.menu)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("handovers.date")
                 .listRowBackground(Theme.card)
-                FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
+                if picking {
+                    DatePicker("التاريخ", selection: dayPick, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .environment(\.locale, Locale(identifier: "ar_EG"))
+                        .listRowBackground(Theme.card)
+                }
+                LabeledField(label: "ملاحظات التسليم", text: $note)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "ملاحظات التسليم", text: $note)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "اللي اتسلّم فعلاً (كاش)", text: $given, keyboard: .decimalPad, latin: true)
+                LabeledField(label: "اللي اتسلّم فعلاً (كاش)", text: $given, keyboard: .decimalPad)
                     .listRowBackground(Theme.card)
                 if !from.isEmpty && abs(diff) > 0.005 {
-                    FieldRow(label: "سبب الفرق", text: $reason)
+                    LabeledField(label: "سبب الفرق", text: $reason)
                         .listRowBackground(Theme.card)
                     HandoverDiffRow(diff: diff, from: from)
                         .listRowBackground(Theme.card)
@@ -171,8 +213,21 @@ struct HandoversView: View {
 
             KitSection("سجل التسليمات") {
                 if records.isEmpty {
-                    Text("لسه مفيش تسليمات.").font(.system(size: 13)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
+                    // اللوحة: السجل الفاضي كارت بأيقونة ونصه في النص، بدل سطر وحيد
+                    VStack(spacing: 8) {
+                        ZStack {
+                            Circle().fill(Theme.card2).frame(width: 40, height: 40)
+                            Image(systemName: "tray")
+                                .font(.system(size: 16))
+                                .foregroundColor(Theme.terra)
+                        }
+                        Text("لسه مفيش تسليمات.")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(Theme.muted)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+                    .listRowBackground(Theme.card)
                 } else {
                     ForEach(records) { record in
                         VStack(alignment: .leading, spacing: 3) {
@@ -202,6 +257,33 @@ struct HandoversView: View {
         }
         .navigationTitle("التسليم")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// اللوحة: «اختار» كبسولة عنابي مليانة، واللي اتختار بيبان جوه نفس الكبسولة.
+    private func officerPick(_ title: String, _ names: [String], _ value: Binding<String>) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.label)
+            Spacer(minLength: 8)
+            Menu {
+                Button("اختار") { value.wrappedValue = "" }
+                ForEach(names, id: \.self) { name in
+                    Button(name) { value.wrappedValue = name }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(value.wrappedValue.isEmpty ? "اختار" : value.wrappedValue)
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.onAction)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(Theme.action))
+            }
+        }
+        .listRowBackground(Theme.card)
     }
 
     private var currentHolder: String {

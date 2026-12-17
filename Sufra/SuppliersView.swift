@@ -183,10 +183,10 @@ struct SuppliersView: View {
 
     var body: some View {
         ScreenList("suppliers.root") {
-            KitSection {
-                suppliersHero
-                    .listRowBackground(Color.clear)
-            }
+            // the hero is a panel card of its own; wrapping it in a KitSection put it inside a
+            // white card as well, which is two cards for one figure
+            suppliersHero
+                .kitRow()
 
 
             KitSection("موردين ليهم فلوس") {

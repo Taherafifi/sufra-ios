@@ -114,54 +114,83 @@ struct ReferencesView: View {
     var body: some View {
         ScreenList("references.root") {
             KitSection {
-                Picker("الفلتر", selection: $filter) {
-                    Text("الكل").tag("all")
-                    Text("أخطاء").tag("bad")
-                    Text("ملاحظات").tag("warn")
-                }
-                .pickerStyle(.segmented)
-                .listRowBackground(Theme.card)
+                filterTrack
+                    .listRowBackground(Theme.card)
 
                 Toggle("جمّعها بالقسم", isOn: $grouped)
                     .font(.system(size: 13))
                     .listRowBackground(Theme.card)
 
                 // the summary line the web app puts above the list
-                Text("\(badCount) خطأ · \(warnCount) ملاحظة")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(hasBad ? Theme.red : Theme.green)
+                Chip("\(badCount) خطأ · \(warnCount) ملاحظة", tint: hasBad ? Theme.red : Theme.green)
                     .listRowBackground(Theme.card)
             }
 
 
             if grouped {
                 ForEach(Array(byPlace.enumerated()), id: \.offset) { _, group in
-                    KitSection(group.place + " (\(group.findings.count))") {
-                        ForEach(group.findings, id: \.id) { finding in
-                            findingRow(finding)
-                                .listRowBackground(Theme.card)
-                        }
+                    SectionHead(title: group.place + " (\(group.findings.count))")
+                        .padding(.horizontal, 4)
+                        .listRowBackground(Color.clear)
+                    ForEach(group.findings, id: \.id) { finding in
+                        findingCard(finding)
+                            .listRowBackground(Color.clear)
                     }
-
                 }
             }
 
-            KitSection("الملاحظات (\(shown.count))") {
-                if shown.isEmpty {
+            SectionHead(title: "الملاحظات (\(shown.count))")
+                .padding(.horizontal, 4)
+                .listRowBackground(Color.clear)
+
+            if shown.isEmpty {
+                KitSection {
                     Text("كل حاجة متطابقة. مفيش ملاحظات على البيانات.")
                         .font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
-                } else if !grouped {
-                    ForEach(shown, id: \.id) { finding in
-                        findingRow(finding)
-                            .listRowBackground(Theme.card)
-                    }
+                }
+            } else if !grouped {
+                ForEach(shown, id: \.id) { finding in
+                    findingCard(finding)
+                        .listRowBackground(Color.clear)
                 }
             }
 
         }
         .navigationTitle("المراجع")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// اللوحة: تراك كريمي والمختار كبسولة عنابي مليانة، بدل السجمنت الرمادي بكبسولة بيضا.
+    private var filterTrack: some View {
+        HStack(spacing: 4) {
+            ForEach(Self.filterKeys, id: \.self) { key in
+                Button {
+                    filter = key
+                } label: {
+                    Text(filterLabel(key))
+                        .font(.system(size: 13, weight: filter == key ? .semibold : .regular))
+                        .foregroundColor(filter == key ? Theme.onAction : Theme.muted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(Capsule().fill(filter == key ? Theme.action : Color.clear))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("references.filter." + key)
+            }
+        }
+        .padding(3)
+        .background(Capsule().fill(Theme.card2))
+    }
+
+    private static let filterKeys = ["all", "bad", "warn"]
+
+    private func filterLabel(_ key: String) -> String {
+        switch key {
+        case "bad": return "أخطاء"
+        case "warn": return "ملاحظات"
+        default: return "الكل"
+        }
     }
 
     /// The findings grouped by the place that fixes them, worst group first — the web app's
@@ -185,19 +214,33 @@ struct ReferencesView: View {
             }
     }
 
-    private func findingRow(_ finding: Finding) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text(finding.severity == "bad" ? "خطأ" : "ملاحظة")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(finding.severity == "bad" ? Theme.red : Theme.gold)
-                Spacer()
-                Text(finding.place).font(.system(size: 10)).foregroundColor(Theme.muted)
+    /// اللوحة: كل ملاحظة كارت لوحدها، بحرف كهرماني على الجنب، وفوقيها شارة النوع وشارة المكان.
+    /// النص كله زي ما هو — بس الصف اللي كان فيه الكل اتفرّق على كروت.
+    private func findingCard(_ finding: Finding) -> some View {
+        WhiteCard {
+            HStack(spacing: 6) {
+                Chip(finding.severity == "bad" ? "خطأ" : "ملاحظة",
+                     tint: finding.severity == "bad" ? Theme.red : Theme.gold)
+                if !finding.place.isEmpty {
+                    Text(finding.place)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(Theme.muted)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
+                }
+                Spacer(minLength: 0)
             }
             Text(finding.title).font(.system(size: 13, weight: .semibold))
                 .foregroundColor(Theme.label)
             Text(finding.why).font(.system(size: 11)).foregroundColor(Theme.muted)
             Text(finding.fix).font(.system(size: 11)).foregroundColor(Theme.terra)
+        }
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(finding.severity == "bad" ? Theme.red : Theme.gold)
+                .frame(width: 3)
+                .padding(.vertical, 10)
         }
     }
 }

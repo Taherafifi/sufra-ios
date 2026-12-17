@@ -22,15 +22,9 @@ struct MiscView: View {
 
     var body: some View {
         ScreenList("misc.root") {
-            KitSection {
-                CardBox {
-                    MoneyLine(label: "المتاح", value: available)
-                    MoneyLine(label: "المستهلك", value: used, tint: Theme.red)
-                    MoneyLine(label: "المتبقي", value: left, tint: Theme.green)
-                    MoneyLine(label: "سعر الوجبة من النثريات", value: perMeal, bold: true)
-                }
-                .listRowBackground(Theme.card)
-            }
+            // the hero is its own panel card: it must not sit inside a white card as well
+            miscHero
+                .kitRow()
 
 
             KitSection("غاز") {
@@ -92,19 +86,20 @@ struct MiscView: View {
             }
 
 
-            KitSection("توزيعها على الضباط") {
+            SectionHead(title: "توزيعها على الضباط")
+                .padding(.horizontal, 4)
+                .listRowBackground(Color.clear)
+
+            if BalanceEngine.accounts(model.doc).rows.isEmpty {
+                KitSection {
+                    Text("لسه مفيش ضباط في الكتيبة.")
+                        .font(.system(size: 13)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
+            } else {
                 ForEach(BalanceEngine.accounts(model.doc).rows, id: \.officerID) { row in
-                    HStack(spacing: 10) {
-                        Text(row.name).font(.system(size: 13)).foregroundColor(Theme.label)
-                        Spacer()
-                        Text("نثرياته \(Theme.number(row.incidentals))")
-                            .font(.system(size: 12)).foregroundColor(Theme.muted)
-                            .environment(\.layoutDirection, .leftToRight)
-                        Text("غازه \(Theme.number(row.gas))")
-                            .font(.system(size: 12)).foregroundColor(Theme.muted)
-                            .environment(\.layoutDirection, .leftToRight)
-                    }
-                    .listRowBackground(Theme.card)
+                    officerCard(name: row.name, incidentals: row.incidentals, gas: row.gas)
+                        .listRowBackground(Color.clear)
                 }
             }
 
@@ -126,6 +121,83 @@ struct MiscView: View {
         }
         .navigationTitle("النثريات")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// اللوحة: الأرقام التلاتة في كارت عنابي واحد جنب بعض بخط كبير، وسعر الوجبة تحتهم بعد خط
+    /// فاصل. نفس الأرقام اللي كانت في أربع سطور، مفيش رقم اتغير.
+    private var miscHero: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 8) {
+                heroFigure("المتاح", available, Theme.onPanel)
+                heroFigure("المستهلك", used, Theme.onPanel.opacity(0.9))
+                heroFigure("المتبقي", left, Theme.gold)
+            }
+            Rectangle()
+                .fill(Theme.onPanel.opacity(0.22))
+                .frame(height: 1)
+                .padding(.vertical, 12)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("سعر الوجبة من النثريات")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundColor(Theme.onPanel.opacity(0.85))
+                Spacer(minLength: 8)
+                Text(Theme.number(perMeal))
+                    .font(.system(size: 22, weight: .heavy))
+                    .foregroundColor(Theme.gold)
+                    .environment(\.layoutDirection, .leftToRight)
+                Text("جنيه").font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.gold)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+    }
+
+    private func heroFigure(_ label: String, _ value: Double, _ tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.system(size: 11.5))
+                .foregroundColor(Theme.onPanel.opacity(0.85))
+            Text(Theme.number(value))
+                .font(.system(size: 26, weight: .heavy))
+                .foregroundColor(tint)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// اللوحة: كل ضابط كارت، بدايرة أول حرف من اسمه، ورقمين في عمودين تحت عنوانين صغيرين،
+    /// بدل سطر واحد الأرقام فيه لازقة في الاسم.
+    private func officerCard(name: String, incidentals: Double, gas: Double) -> some View {
+        WhiteCard {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(Theme.sand).frame(width: 34, height: 34)
+                    Text(String(name.prefix(1)))
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(Theme.terra)
+                }
+                Text(name)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Spacer(minLength: 0)
+            }
+            HStack(alignment: .top, spacing: 8) {
+                figureColumn("نثرياته", incidentals, Theme.label)
+                figureColumn("غازه", gas, Theme.muted)
+            }
+        }
+    }
+
+    private func figureColumn(_ label: String, _ value: Double, _ tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).font(.system(size: 10)).foregroundColor(Theme.muted)
+            Text(Theme.number(value))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(tint)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Only what he typed is written. A row he never touched keeps the figure it already had —

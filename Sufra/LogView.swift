@@ -29,12 +29,15 @@ struct LogView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text(author ?? "الكل")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundColor(Theme.terra)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(Theme.onAction)
                                 Image(systemName: "chevron.down")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(Theme.terra)
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundColor(Theme.onAction)
                             }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(Theme.action))
                         }
                         .accessibilityIdentifier("log.authorFilter")
                     }
@@ -76,22 +79,35 @@ struct LogView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// اللوحة: نقطة عنابي قبل النص، والوقت في كبسولة كريمي على الشمال، وخط رفيع بين الصفوف.
     private func row(_ entry: LogEntry) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text(LogEngine.timeLabel(entry.date))
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(Theme.muted)
-                .environment(\.layoutDirection, .leftToRight)
-                .frame(width: 44, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.text)
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.label)
-                Text(LogEngine.displayAuthor(entry.author))
-                    .font(.system(size: 11))
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(Theme.hairline)
+                .frame(height: 1)
+            HStack(alignment: .top, spacing: 8) {
+                Circle()
+                    .fill(Theme.terra)
+                    .frame(width: 5, height: 5)
+                    .padding(.top, 6)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.text)
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.label)
+                    Text(LogEngine.displayAuthor(entry.author))
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                }
+                Spacer(minLength: 8)
+                Text(LogEngine.timeLabel(entry.date))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundColor(Theme.muted)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Theme.card2))
             }
+            .padding(.vertical, 9)
         }
-        .padding(.vertical, 3)
     }
 }
