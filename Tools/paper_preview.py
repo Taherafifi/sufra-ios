@@ -253,7 +253,7 @@ def day(value):
 
 def clock(millis):
     if millis is None:
-        return 'وقت مش مسجل'
+        return ''
     d = datetime.datetime.fromtimestamp(millis / 1000)
     return d.strftime('%I:%M ') + ('ص' if d.hour < 12 else 'م')
 
@@ -288,8 +288,11 @@ def blocks(doc, row, officer, name):
             eaters.append(Run('ضيوف: %s' % money(E.guest_cost(m)), size=SMALL, grey=True))
         kind = 'مدعومة، موزعة على الكل' if m.get('sub') else ('مشتريات' if m.get('ings') else '')
         second = ('غداء · ' + kind) if kind else 'غداء'
+        date_runs = [Run(day(m['date']))]
+        if clock(m.get('at')):
+            date_runs.append(Run(clock(m.get('at')), size=SMALL, grey=True))
         rows.append(Row([
-            Cell([Run(day(m['date'])), Run(clock(m.get('at')), size=SMALL, grey=True)]),
+            Cell(date_runs),
             Cell([Run(m['name'], bold=True), Run(second, size=SMALL, grey=True)]),
             Cell(ing),
             Cell(money(m.get('total', 0))),
@@ -361,7 +364,7 @@ def blocks(doc, row, officer, name):
     if pays:
         out.append(('h2', 'الدفعات'))
         out.append(('table', Table([0.6, 0.4], [Cell('التاريخ'), Cell('المبلغ')],
-                                   [Row([Cell([Run(day(p['d'])), Run(clock(p.get('at')), size=SMALL, grey=True)]),
+                                   [Row([Cell([Run(day(p['d']))] + ([Run(clock(p.get('at')), size=SMALL, grey=True)] if clock(p.get('at')) else [])),
                                          Cell(money(p.get('a', 0)))]) for p in pays])))
     out.append(('closing', 'أساسي الميس المدفوع: %s جنيه (خارج الحساب الشهري).' % money(row['feePaid'])))
     return out

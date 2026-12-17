@@ -139,7 +139,7 @@ final class StatementPaperTests: XCTestCase {
     /// The date and the time of day print the way the web prints them.
     func testTheStampAndTheClockReadLikeTheWeb() {
         XCTAssertEqual(StatementDocument.day("2026-12-03"), "03/12/2026")
-        XCTAssertEqual(StatementDocument.clock(nil), "وقت مش مسجل")
+        XCTAssertEqual(StatementDocument.clock(nil), "", "no clock means no line, not a note about it")
         XCTAssertFalse(StatementDocument.clock(1765800000000).isEmpty)
     }
 }

@@ -29,9 +29,11 @@ enum StatementDocument {
         return "\(parts[2])/\(parts[1])/\(parts[0])"
     }
 
-    /// A stored millisecond stamp as a time of day, or the app's own words when there is none.
+    /// A stored millisecond stamp as a time of day, and nothing at all when there is no stamp.
+    /// A sheet that says «وقت مش مسجل» under every date reads as a broken export; the line is left
+    /// out instead of announcing what is missing.
     static func clock(_ millis: Double?) -> String {
-        guard let millis else { return "وقت مش مسجل" }
+        guard let millis else { return "" }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "ar_EG")
         formatter.dateFormat = "hh:mm a"
@@ -44,8 +46,9 @@ enum StatementDocument {
                        meta: Meta) -> [StatementPaper.Block] {
         var out: [StatementPaper.Block] = []
         out.append(.h1("كشف حساب الميس، " + name))
-        out.append(.strip("تاريخ ووقت الإصدار: " + meta.issued,
-                          "أصدره: " + (meta.issuer.isEmpty ? "-" : meta.issuer) + " (مسؤول الميس)"))
+        // no issuer on the record: the line says what it is, not that a name is missing
+        let issuedBy = meta.issuer.isEmpty ? "مسؤول الميس" : "أصدره: " + meta.issuer + " (مسؤول الميس)"
+        out.append(.strip("تاريخ ووقت الإصدار: " + meta.issued, issuedBy))
         if let period = meta.period { out.append(.note(period)) }
         if let signed = meta.signed { out.append(.greenNote(signed)) }
 
@@ -93,11 +96,13 @@ enum StatementDocument {
             let label = MealEngine.typeLabel(meal.t)
             let kind = meal.sub ? "مدعومة، موزعة على الكل" : MealEngine.kind(meal)
             let second = kind.isEmpty || kind == label ? label : label + " · " + kind
+            var dateRuns = [StatementPaper.Run(day(meal.date))]
+            let time = clock(meal.at)
+            if !time.isEmpty {
+                dateRuns.append(StatementPaper.Run(time, size: StatementPaper.smallSize, grey: true))
+            }
             rows.append(StatementPaper.Row([
-                StatementPaper.Cell([
-                    StatementPaper.Run(day(meal.date)),
-                    StatementPaper.Run(clock(meal.at), size: StatementPaper.smallSize, grey: true)
-                ]),
+                StatementPaper.Cell(dateRuns),
                 StatementPaper.Cell([
                     StatementPaper.Run(meal.name, bold: true),
                     StatementPaper.Run(second, size: StatementPaper.smallSize, grey: true)
@@ -125,7 +130,7 @@ enum StatementDocument {
     /// «رز 4 × 45 = 180», one ingredient per line, and «(صرف)» for what came out of the store
     /// rather than off a purchase.
     private static func ingredients(_ meal: Meal) -> [StatementPaper.Run] {
-        if meal.ings.isEmpty { return [StatementPaper.Run("-")] }
+        if meal.ings.isEmpty { return [] }
         return meal.ings.map { ing in
             let qty = NumberText.plain(ing.q ?? ing.use ?? 0)
             let pieces = ing.b == "c" ? " قطعة" : ""
@@ -236,11 +241,13 @@ enum StatementDocument {
 
     private static func paymentsTable(_ pays: [Payment]) -> StatementPaper.Table {
         let rows = pays.map { pay in
-            StatementPaper.Row([
-                StatementPaper.Cell([
-                    StatementPaper.Run(day(pay.d)),
-                    StatementPaper.Run(clock(pay.at), size: StatementPaper.smallSize, grey: true)
-                ]),
+            var runs = [StatementPaper.Run(day(pay.d))]
+            let time = clock(pay.at)
+            if !time.isEmpty {
+                runs.append(StatementPaper.Run(time, size: StatementPaper.smallSize, grey: true))
+            }
+            return StatementPaper.Row([
+                StatementPaper.Cell(runs),
                 StatementPaper.Cell(NumberText.plain(pay.amount))
             ])
         }
