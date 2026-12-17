@@ -4,35 +4,36 @@ struct RootView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
 
+    /// The gate itself is a pure function so it can be tested: see RootGate.
+    private var gate: RootGate.Screen {
+        RootGate.screen(hasSession: model.session != nil,
+                        memberState: model.memberState,
+                        role: model.member?.role)
+    }
+
     var body: some View {
         Group {
             if !model.booted {
-                ZStack {
-                    Theme.bg.ignoresSafeArea()
-                    ProgressView().tint(Theme.terra)
-                }
-            } else if model.session != nil && model.member?.role == "officer" {
-                NavigationStack { OfficerView() }
-            } else if model.session != nil && model.member == nil {
-                JoinBattalionView()
-            } else if model.session != nil {
-                // Five tabs, and iOS only gives five before it turns the sixth into its own
-                // More list. الرئيسية carries اليومية's day close as a pushed screen, and
-                // everything else lives in المزيد.
-                TabView {
-                    NavigationStack { HomeView() }
-                        .tabItem { Label("الرئيسية", systemImage: "house") }
-                    NavigationStack { PurchasesView() }
-                        .tabItem { Label("المشتريات", systemImage: "cart") }
-                    NavigationStack { MealsView() }
-                        .tabItem { Label("الوجبات", systemImage: "fork.knife") }
-                    NavigationStack { InventoryView() }
-                        .tabItem { Label("المخزون", systemImage: "shippingbox") }
-                    NavigationStack { MoreView() }
-                        .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
-                }
+                centered(ProgressView().tint(Theme.terra))
             } else {
-                SignInView()
+                switch gate {
+                case .signIn:
+                    SignInView()
+                case .loading:
+                    centered(VStack(spacing: 10) {
+                        ProgressView().tint(Theme.terra)
+                        Text("بنتأكد من حسابك في الكتيبة...")
+                            .font(.system(size: 13)).foregroundColor(Theme.muted)
+                    })
+                case .failed:
+                    memberUnknown
+                case .join:
+                    JoinBattalionView()
+                case .officer:
+                    NavigationStack { OfficerView() }
+                case .manager:
+                    managerTabs
+                }
             }
         }
         // the lock covers every screen, the chat included. While the app is not in front the
@@ -44,6 +45,52 @@ struct RootView: View {
             } else if scenePhase != .active {
                 PrivacyCover()
             }
+        }
+    }
+
+    /// Five tabs, and iOS only gives five before it turns the sixth into its own More list.
+    /// الرئيسية carries اليومية's day close as a pushed screen, and everything else lives in المزيد.
+    private var managerTabs: some View {
+        TabView {
+            NavigationStack { HomeView() }
+                .tabItem { Label("الرئيسية", systemImage: "house") }
+            NavigationStack { PurchasesView() }
+                .tabItem { Label("المشتريات", systemImage: "cart") }
+            NavigationStack { MealsView() }
+                .tabItem { Label("الوجبات", systemImage: "fork.knife") }
+            NavigationStack { InventoryView() }
+                .tabItem { Label("المخزون", systemImage: "shippingbox") }
+            NavigationStack { MoreView() }
+                .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
+        }
+    }
+
+    /// The member row could not be fetched. Nothing opens until it can: the manager's screens are
+    /// the whole battalion, and an officer must never land on them by accident.
+    private var memberUnknown: some View {
+        centered(VStack(spacing: 14) {
+            Text("مش عارفين نتأكد من حسابك في الكتيبة")
+                .font(.system(size: 16, weight: .bold)).foregroundColor(Theme.label)
+            Text("النت قطع قبل ما نعرف انت مسؤول ولا ضابط، فمفيش شاشات هتفتح لحد ما نتأكد.")
+                .font(.system(size: 12)).foregroundColor(Theme.muted)
+                .multilineTextAlignment(.center)
+            if let err = model.error {
+                Text(err).font(.system(size: 11)).foregroundColor(Theme.red)
+                    .multilineTextAlignment(.center)
+            }
+            PrimaryButton(title: model.loading ? "بيحاول..." : "جرّب تاني", enabled: !model.loading) {
+                Task { await model.loadInventory() }
+            }
+            Button("خروج من الحساب") { model.signOut() }
+                .font(.system(size: 13)).foregroundColor(Theme.muted)
+        }
+        .padding(24))
+    }
+
+    private func centered<C: View>(_ content: C) -> some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            content
         }
     }
 }

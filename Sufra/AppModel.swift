@@ -27,6 +27,9 @@ final class AppModel: ObservableObject {
     @Published var lockoutUntil: Date?
 
     @Published var member: Member?
+    /// where the member row stands. The gate reads this, not `member`, so a session that has not
+    /// been told who it belongs to never lands on the manager's screens: see RootGate.
+    @Published var memberState: MemberState = .loading
     @Published var stock = StockResult(lines: [], totalValue: 0)
     @Published var doc = BattalionData()
     @Published var today = ""
@@ -92,6 +95,7 @@ final class AppModel: ObservableObject {
                           email: "demo@sufra.app",
                           exp: Date().addingTimeInterval(86_400))
         member = DemoData.member(role: role)
+        memberState = .loaded
         battalionID = DemoData.battalionID
         doc = DemoData.doc()
         rawDoc = DemoData.raw()
@@ -238,6 +242,7 @@ final class AppModel: ObservableObject {
         clearFailures()
         session = nil
         member = nil
+        memberState = .loading
         locked = false
         stock = StockResult(lines: [], totalValue: 0)
         error = nil
@@ -264,6 +269,9 @@ final class AppModel: ObservableObject {
     func loadInventory() async {
         guard var s = session else { return }
         if s.access == "demo" { return }
+        // a screen refreshing does not blank what is already known; only the first answer decides
+        // which screens this session may see
+        if member == nil { memberState = .loading }
         loading = true
         error = nil
         defer { loading = false }
@@ -281,9 +289,13 @@ final class AppModel: ObservableObject {
             )
             let rows = (try? JSONDecoder().decode([Member].self, from: memberData)) ?? []
             guard let m = rows.first else {
-                throw ApiError(message: "الحساب ده مش مربوط بكتيبة.")
+                // the server answered, and the answer is that this account is in no battalion
+                member = nil
+                memberState = .absent
+                return
             }
             member = m
+            memberState = .loaded
 
             let payloadData = try await send(
                 path: "/rest/v1/battalion_data?select=data,version",
@@ -305,6 +317,8 @@ final class AppModel: ObservableObject {
             today = Self.dayString(Date())
             lastLoaded = Date()
         } catch {
+            // an answer we could not get is not an answer: no screens until it comes
+            if member == nil { memberState = .failed }
             self.error = (error as? ApiError)?.message ?? error.localizedDescription
         }
     }

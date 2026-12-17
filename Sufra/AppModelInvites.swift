@@ -142,6 +142,7 @@ extension AppModel {
               let fresh = rows.first
         else { return }
         member = fresh
+        memberState = .loaded
         battalionID = fresh.battalionID ?? battalionID
         await loadInventory()
     }
