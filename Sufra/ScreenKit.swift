@@ -139,11 +139,23 @@ func parseNumber(_ text: String) -> Double {
 
 /// Arabic-first date helper: today as yyyy-MM-dd in the device's own calendar.
 enum DayText {
-    static func today() -> String {
+    static func today() -> String { day(Date()) }
+
+    /// A date as the document stores it: yyyy-MM-dd in the device's own calendar.
+    static func day(_ date: Date) -> String {
+        formatter.string(from: date)
+    }
+
+    /// A stored day as a date, so a picker opens on what is in the document.
+    static func date(_ day: String) -> Date? {
+        formatter.date(from: day)
+    }
+
+    private static let formatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = .current
         formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: Date())
-    }
+        return formatter
+    }()
 }

@@ -68,7 +68,9 @@ struct SpendView: View {
     @State private var addingSupplier = false
     @State private var newSupplier = ""
     @State private var amount = ""
-    @State private var date = ""
+    /// the day the money left, picked rather than typed: a typed «١٢/٥» used to land in the
+    /// ledger as a string the sort could not read
+    @State private var date = Date()
     @State private var asking: Spend?
 
     private var rows: [Spend] {
@@ -108,7 +110,9 @@ struct SpendView: View {
                 }
                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                 .listRowBackground(Theme.card)
-                FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
+                DatePicker("التاريخ", selection: $date, displayedComponents: .date)
+                    .environment(\.locale, Locale(identifier: "ar_EG"))
+                    .accessibilityIdentifier("spend.date")
                     .listRowBackground(Theme.card)
                 PrimaryButton(title: "سجّل المصروف", enabled: canSave) {
                     Task { await save() }
@@ -128,8 +132,8 @@ struct SpendView: View {
                         HStack {
                             Text(row.who).font(.system(size: 13)).foregroundColor(Theme.label)
                             Spacer()
-                            Text(row.d).font(.system(size: 11)).foregroundColor(Theme.muted)
-                                .environment(\.layoutDirection, .leftToRight)
+                            Text(HomeEngine.dayLabel(row.d))
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
                             Text(Theme.number(row.amount))
                                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
                                 .environment(\.layoutDirection, .leftToRight)
@@ -164,6 +168,10 @@ struct SpendView: View {
         }
         .navigationTitle("مصروف")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            // open on the day in the document, and on today when there is none
+            if let stored = DayText.date(model.today) { date = stored }
+        }
         .alert("مورد جديد", isPresented: $addingSupplier) {
             TextField("اسم المورد", text: $newSupplier)
             Button("ضيف") { Task { await addSupplier() } }
@@ -214,9 +222,7 @@ struct SpendView: View {
             model.error = problem
             return
         }
-        let typed = date.trimmingCharacters(in: .whitespaces)
-        let day = typed.isEmpty ? model.today : typed
-        let row = SpendEngine.row(who: name, amount: value, date: day,
+        let row = SpendEngine.row(who: name, amount: value, date: DayText.day(date),
                                   period: model.doc.per,
                                   id: UUID().uuidString,
                                   at: (Date().timeIntervalSince1970 * 1000).rounded())
@@ -228,7 +234,7 @@ struct SpendView: View {
         if ok {
             who = ""
             amount = ""
-            date = ""
+            if let today = DayText.date(model.today) { date = today }
         }
     }
 }
