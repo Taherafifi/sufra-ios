@@ -93,6 +93,38 @@ enum GasGuard {
         return (out, ids)
     }
 
+    /// The sentence for a document that parks a cylinder while meals are still waiting on it, or
+    /// that has no active cylinder at all: both are refused by the database as
+    /// gas_unsettled_not_open, and both are fixed on the gas screen.
+    static func unsettled(_ raw: [String: Any]) -> String {
+        let cylinders = raw["gasCylinders"] as? [[String: Any]] ?? []
+        // a meal marked as using a cylinder whose gas has not been spread yet: a mark, not money
+        var pending: [String: Int] = [:]
+        for meal in (raw["meals"] as? [[String: Any]] ?? []) {
+            let id = (meal["gasCylinder"] as? String) ?? ""
+            guard !id.isEmpty, meal["gasCents"] == nil else { continue }
+            pending[id, default: 0] += 1
+        }
+        if let parked = cylinders.first(where: {
+            (($0["waiting"] as? Bool) == true) && (pending[(($0["id"] as? String) ?? "")] ?? 0) > 0
+        }) {
+            let id = (parked["id"] as? String) ?? ""
+            let count = pending[id] ?? 0
+            return "الأنبوبة " + String(id.suffix(4)) + " مستنية دورها وفيها " + String(count)
+                + " وجبة متعلّم عليها استخدام الغاز. وزّع الغاز من «غاز الأنبوبة» الأول — التوزيع "
+                + "هو اللي بيحوّل العلامة لفلوس على الوجبات — وبعدها الأنبوبة التانية تبدأ دورها."
+        }
+        let anyActive = cylinders.contains {
+            (($0["closed"] as? Bool) != true) && (($0["waiting"] as? Bool) != true)
+        }
+        if !cylinders.isEmpty && !anyActive {
+            return "مفيش أنبوبة شغالة: كل الأنابيب إما مقفولة أو مستنية دورها. افتح «غاز الأنبوبة» "
+                + "وابدأ واحدة، أو رجّع الأنبوبة اللي كانت شغالة تاني."
+        }
+        return "غاز الأنبوبة مش في حالة تسمح بالحفظ: يا فيه أنبوبة مستنية وفيها وجبات لسه ما اتوزّعتش، "
+            + "يا مفيش أنبوبة شغالة خالص. افتح «غاز الأنبوبة» وظبّط الدور والتوزيع الأول."
+    }
+
     /// The server's refusal of a gas rule, in Arabic with the figures and the way out, or nil when
     /// the message is not about gas.
     static func refusal(_ message: String, raw: [String: Any]) -> String? {
@@ -101,6 +133,7 @@ enum GasGuard {
             return "غاز الأنابيب مش متوازن: تكلفة الأنبوبة لازم تساوي اللي فاضل فيها زائد اللي الوجبات خدته. "
                 + "افتح «الأنابيب» وشوف الأرقام، أو ارجّع توزيع الغاز من «الوجبات»."
         }
+        if message.contains("gas_unsettled_not_open") { return unsettled(raw) }
         if message.contains("gas_multiple_open") {
             return "فيه أكتر من أنبوبة مفتوحة في نفس الوقت. افتح «الأنابيب» واقفل اللي خلصت، "
                 + "أو استنى دورها — الأنبوبة اللي مستنية دورها بيفضل قيمتها محسوبة."

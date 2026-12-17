@@ -76,6 +76,29 @@ final class GasGuardTests: XCTestCase {
         XCTAssertEqual(GasSource.active(after)?.id, "b")
     }
 
+    /// The third refusal the database can send: a parked cylinder with meals still waiting on it, or
+    /// no active cylinder at all. Both get a sentence that names what is wrong and where to fix it.
+    func testAnUnsettledCylinderIsAnsweredInArabic() throws {
+        let message = "new row violates check constraint \"gas_unsettled_not_open\""
+        let parkedWithMeals = try raw("""
+        {"per":3,
+         "gasCylinders":[{"id":"c1","closed":false,"remainingCents":20000,"costCents":20000},
+                         {"id":"c2","closed":false,"waiting":true,"remainingCents":30000,"costCents":30000}],
+         "meals":[{"id":"m1","gasCylinder":"c2"}]}
+        """)
+        let first = try XCTUnwrap(GasGuard.refusal(message, raw: parkedWithMeals))
+        XCTAssertTrue(first.contains("c2"), "the cylinder is named: \(first)")
+        XCTAssertTrue(first.contains("غاز الأنبوبة"), "and the screen that fixes it: \(first)")
+
+        let noActive = try raw("""
+        {"per":3,
+         "gasCylinders":[{"id":"c1","closed":true,"remainingCents":0,"costCents":0},
+                         {"id":"c2","closed":false,"waiting":true,"remainingCents":30000,"costCents":30000}]}
+        """)
+        let second = try XCTUnwrap(GasGuard.refusal(message, raw: noActive))
+        XCTAssertTrue(second.contains("مفيش أنبوبة شغالة"), second)
+    }
+
     /// And the server's own refusal of either rule comes back as Arabic with the figures, never as
     /// the database's words.
     func testAGasRefusalIsAnsweredInArabic() throws {
