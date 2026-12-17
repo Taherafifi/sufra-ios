@@ -149,7 +149,7 @@ struct AccountsView: View {
                         .foregroundColor(settle.paid ? Theme.green : Theme.terra)
                 }
                 HStack(spacing: 8) {
-                    Text("الإجمالي \(Theme.number(row.total)) · دفع \(Theme.number(row.paid))")
+                    Text("الإجمالي \(Theme.number(row.total)) · دفع \(Theme.number(row.paid + row.feePaid))")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                     Spacer()
                     Button("كشف") { statement = row }
@@ -181,7 +181,7 @@ struct AccountsView: View {
                     Text(row.name).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
                     Text(Theme.number(row.own)).frame(width: 56, alignment: .trailing)
                     Text(Theme.number(row.nc)).frame(width: 56, alignment: .trailing)
-                    Text(Theme.number(row.paid)).frame(width: 56, alignment: .trailing)
+                    Text(Theme.number(row.paid + row.feePaid)).frame(width: 56, alignment: .trailing)
                     Text(Theme.number(row.balance)).frame(width: 60, alignment: .trailing)
                 }
                 .font(.system(size: 12))

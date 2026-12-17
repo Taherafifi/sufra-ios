@@ -145,7 +145,7 @@ struct SettleSheet: View {
         return SettleEngine.line(officerID: row.officerID,
                                  name: row.name,
                                  balance: row.balance,
-                                 feePaid: officer?.dep ?? 0,
+                                 feePaid: officer.map { FinanceEngine.feePaid(model.doc, $0) } ?? 0,
                                  feeRequired: officer.map { RosterEngine.required(model.doc, $0) }
                                      ?? model.doc.fee,
                                  periodStart: model.doc.perStart,
@@ -158,19 +158,31 @@ struct SettleSheet: View {
         NavigationStack {
             Form {
                 Section("تصفية \(row.name)") {
-                    figure("حسابه الحالي (أكل ونثريات وغاز ومرحّل)", line.balance)
-                    figure("أساسي الميس اللي دفعه", line.feePaid)
-                    figure("أساسي الميس المقرر عليه", line.feeRequired)
-                    figure("نصيبه عن أيام الخدمة", line.feeProrated)
-                    HStack {
-                        Text("الصافي").font(.system(size: 14, weight: .semibold))
-                        Spacer()
-                        Text(line.headline)
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundColor(tint)
-                            .environment(\.layoutDirection, .leftToRight)
+                    if let settled = record, settled.paid {
+                        // his account is closed by a settle that was paid: the sheet shows what was
+                        // recorded, never a fresh net that reads as owed again
+                        figure("الصافي وقت التصفية", abs(settled.net))
+                        figure("أساسي الميس اللي دفعه وقتها", settled.feePaid)
+                        figure("نصيبه عن أيام الخدمة وقتها", settled.feeProrated)
+                        Text("حسابه مقفول بتصفية اتدفعت" + (settled.d.isEmpty ? "." : " في " + settled.d + ".")
+                             + " الأرقام دي هي اللي اتسجلت، ومفيش حساب جديد بيتعمل هنا.")
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            .accessibilityIdentifier("settle.closed")
+                    } else {
+                        figure("حسابه الحالي (أكل ونثريات وغاز ومرحّل)", line.balance)
+                        figure("أساسي الميس اللي دفعه", line.feePaid)
+                        figure("أساسي الميس المقرر عليه", line.feeRequired)
+                        figure("نصيبه عن أيام الخدمة", line.feeProrated)
+                        HStack {
+                            Text("الصافي").font(.system(size: 14, weight: .semibold))
+                            Spacer()
+                            Text(line.headline)
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundColor(tint)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
+                        .accessibilityIdentifier("settle.net")
                     }
-                    .accessibilityIdentifier("settle.net")
                 }
 
                 Section {

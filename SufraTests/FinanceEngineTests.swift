@@ -11,6 +11,31 @@ import XCTest
 /// reads them, and the numbers here are the ones the same document gives without them.
 final class FinanceEngineTests: XCTestCase {
 
+    /// The fee paid is one fact and the deposit rows are it: a row moves الخزنة and الحساب and
+    /// الضباط and التصفية together, instead of a number on his row that only some screens read.
+    func testTheFeePaidIsTheDepositRow() throws {
+        let withRow = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":3,"fee":100,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "deps":[{"o":"o1","a":300,"cash":true,"folded":false,"d":"2026-12-02"}]}
+        """.utf8))
+        let officer = try XCTUnwrap(withRow.officers.first)
+        XCTAssertEqual(FinanceEngine.feePaid(withRow, officer), 300, accuracy: 0.001,
+                       "the row is what he paid")
+        XCTAssertEqual(RosterEngine.rows(withRow, today: "").first?.paid ?? 0, 300, accuracy: 0.001,
+                       "and الضباط reads it")
+        XCTAssertEqual(FinanceEngine.depositsCash(withRow), 300, accuracy: 0.001,
+                       "and الخزنة holds it")
+
+        let legacy = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":3,"fee":100,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":100,"dep":40}]}
+        """.utf8))
+        let old = try XCTUnwrap(legacy.officers.first)
+        XCTAssertEqual(FinanceEngine.feePaid(legacy, old), 40, accuracy: 0.001,
+                       "a document written before the rows existed still reads its own figure")
+    }
+
     private let today = "2026-12-11"
 
     private let fixture = """

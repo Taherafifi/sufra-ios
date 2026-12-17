@@ -55,6 +55,20 @@ extension AppModel {
         officers[index]["dep"] = (paid * 100).rounded() / 100
         officers[index]["ph"] = phone
         docJSON["officers"] = officers
+
+        // a fee paid is money in the drawer, so it is a deposit row and not only a number on his
+        // row: one row per officer for the open period, adjusted instead of added, so الخزنة،
+        // الحساب، الكشف and التصفية all read the same figure
+        var deps = docJSON["deps"] as? [[String: Any]] ?? []
+        deps.removeAll { row in
+            guard (row["o"] as? String) == id else { return false }
+            return (row["cash"] as? Bool) != false && (row["folded"] as? Bool) != true
+        }
+        if paid > 0.005 {
+            deps.append(["o": id, "a": (paid * 100).rounded() / 100, "cash": true,
+                         "folded": false, "d": today])
+        }
+        docJSON["deps"] = deps
         var line = "تعديل بيانات " + trimmed
         if before != trimmed { line += " (كان " + before + ")" }
         line += " — المطلوب \(Theme.number(required))، المدفوع \(Theme.number(paid))"

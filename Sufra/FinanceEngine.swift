@@ -46,12 +46,18 @@ enum FinanceEngine {
         return raw > 0 ? rd(raw) : 0
     }
 
-    /// What he actually paid of his أساسي. A missing record is not a payment: reading the asked
-    /// figure here made a man who never paid look settled on المراقبة while الضباط charged him the
-    /// whole fee, and it put money in the drawer that was never received.
+    /// What he actually paid of his أساسي. The money is the deposit rows — that is what the drawer
+    /// holds and what الخزنة، الحساب، الكشف and التصفية all read. A document written before those
+    /// rows existed carries the same figure in his own `dep`, so that is the fallback; a missing
+    /// record on both is nothing paid, never the asked figure.
+    static func feePaid(_ doc: BattalionData, _ o: Officer) -> Double {
+        let rows = depositSum(doc, o.id, cashOnly: false, unfolded: true)
+        if rows > 0.005 { return rd(rows) }
+        return max(0, o.dep ?? 0)
+    }
+
     static func depositOf(_ doc: BattalionData, _ o: Officer) -> Double {
-        guard let dep = o.dep else { return 0 }
-        return max(0, dep)
+        feePaid(doc, o)
     }
 
     static func depositSum(_ doc: BattalionData, _ id: String, cashOnly: Bool, unfolded: Bool) -> Double {

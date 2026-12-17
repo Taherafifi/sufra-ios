@@ -96,7 +96,7 @@ enum RosterEngine {
                        name: o.name,
                        phone: o.ph,
                        required: required(doc, o),
-                       paid: o.dep ?? 0,
+                       paid: FinanceEngine.feePaid(doc, o),
                        shortfall: short,
                        overpaid: overpaid(doc, o),
                        balance: balance,

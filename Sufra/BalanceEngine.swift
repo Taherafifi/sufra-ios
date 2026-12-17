@@ -14,6 +14,8 @@ struct AccountRow {
     let total: Double
     /// What he consumed, less what he paid.
     let balance: Double
+    /// What he paid of his أساسي, from the deposit rows — the same figure الضباط and التصفية use.
+    let feePaid: Double
     /// What is standing between him and the mess: his balance less the أساسي he paid, and nothing
     /// at all once a settle was paid and closed his account. الضباط، الحساب and التصفية print this
     /// one figure for one man — it is worked out here and nowhere else.
@@ -386,7 +388,8 @@ enum BalanceEngine {
             rows.append(AccountRow(officerID: o.id, name: o.name, own: own[o.id] ?? 0, meals: count, gas: gas,
                                    nc: nc, share: officerShare, opening: opening, paid: paid,
                                    total: total, balance: closed ? 0 : total - paid,
-                                   standing: closed ? 0 : total - paid - (o.dep ?? 0)))
+                                   feePaid: FinanceEngine.feePaid(doc, o),
+                                   standing: closed ? 0 : total - paid - FinanceEngine.feePaid(doc, o)))
         }
         return Accounts(count: n, subsTotal: subsTotal, indirectTotal: indirect, portions: portions,
                         rate: rate, share: share, rows: rows)
