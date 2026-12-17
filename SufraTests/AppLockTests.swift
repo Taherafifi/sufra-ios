@@ -5,6 +5,14 @@ import XCTest
 /// to. All of it is testable without a phone or Face ID, which is why the decisions live in
 /// AppLock and not in the LocalAuthentication call.
 final class AppLockTests: XCTestCase {
+    /// The demo battalion opens straight in: it has no secret to protect, and on a phone with no
+    /// Face ID and no passcode the lock could never be satisfied, so the demo would be unusable.
+    func testADemoSessionDoesNotLock() {
+        XCTAssertFalse(AppLock.shouldLock(.coldLaunch, hasSession: true, isDemo: true))
+        XCTAssertFalse(AppLock.shouldLock(.foreground, hasSession: true, isDemo: true))
+        XCTAssertTrue(AppLock.shouldLock(.coldLaunch, hasSession: true, isDemo: false),
+                      "a real session still locks")
+    }
 
     /// Opening the app cold with a saved session locks it.
     func testAColdLaunchWithASessionLocksTheApp() {

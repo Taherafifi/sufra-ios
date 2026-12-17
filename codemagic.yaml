@@ -87,6 +87,27 @@ workflows:
           fi
           echo "release build succeeded"
 
+      # The committed plist is read-only on purpose, so a local build can never touch his real
+      # battalion. The build he installs is this one, and it has to be able to save: the values are
+      # written into the packaged app here, and printed so the log says which kind of build it is.
+      - name: Make the built app writable
+        script: |
+          set -e
+          APP=build/Build/Products/Release-iphoneos/Sufra.app
+          test -d "$APP"
+          PLIST="$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :SufraAllowProductionWrites true' "$PLIST" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c 'Add :SufraAllowProductionWrites bool true' "$PLIST"
+          if [ -n "${SUFRA_TEST_BATTALION:-}" ]; then
+            /usr/libexec/PlistBuddy -c "Set :SufraTestBattalion $SUFRA_TEST_BATTALION" "$PLIST" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :SufraTestBattalion string $SUFRA_TEST_BATTALION" "$PLIST"
+          fi
+          echo "--- what the installed app will see ---"
+          echo -n "SufraAllowProductionWrites = "
+          /usr/libexec/PlistBuddy -c 'Print :SufraAllowProductionWrites' "$PLIST"
+          echo -n "SufraTestBattalion = "
+          /usr/libexec/PlistBuddy -c 'Print :SufraTestBattalion' "$PLIST" || true
+
       - name: Package the unsigned ipa
         script: |
           set -e

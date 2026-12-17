@@ -26,9 +26,11 @@ enum Config {
     ///
     /// SUFRA_TEST_BATTALION       the battalion id this build may write to
     /// SUFRA_ALLOW_PRODUCTION_WRITES=1  turns the guard off, for when he wants the real one
-    /// Read from the app's own Info.plist, because an environment variable set on the build
-    /// machine does not travel into the app on the phone. Both keys are empty in the
-    /// committed plist, so every build is read-only until someone deliberately fills one in.
+    /// The environment is read first and the app's own Info.plist is the fallback. The plist is
+    /// what travels to the phone — an environment variable set on the build machine does not —
+    /// but the plist in the repo carries an explicit false, and reading it first made the
+    /// documented switch dead: setting the variable changed nothing. So the order is env, then
+    /// plist, and a Codemagic build writes the value into the packaged app with PlistBuddy.
     static let testBattalion: String = {
         let plist = (Bundle.main.object(forInfoDictionaryKey: "SufraTestBattalion") as? String) ?? ""
         let env = ProcessInfo.processInfo.environment["SUFRA_TEST_BATTALION"] ?? ""
@@ -37,13 +39,18 @@ enum Config {
     }()
 
     static let productionWritesAllowed: Bool = {
+        let env = ProcessInfo.processInfo.environment["SUFRA_ALLOW_PRODUCTION_WRITES"] ?? ""
+        if !env.isEmpty {
+            let text = env.lowercased()
+            return text == "1" || text == "yes" || text == "true"
+        }
         if let plist = Bundle.main.object(forInfoDictionaryKey: "SufraAllowProductionWrites") as? Bool {
             return plist
         }
         if let text = Bundle.main.object(forInfoDictionaryKey: "SufraAllowProductionWrites") as? String {
             return text == "1" || text.lowercased() == "yes" || text.lowercased() == "true"
         }
-        return (ProcessInfo.processInfo.environment["SUFRA_ALLOW_PRODUCTION_WRITES"] ?? "0") == "1"
+        return false
     }()
 
     /// The in-app sample battalion never touches the server at all.

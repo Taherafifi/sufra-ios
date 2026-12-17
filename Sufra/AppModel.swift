@@ -167,7 +167,8 @@ final class AppModel: ObservableObject {
     func lockOnColdLaunch() {
         guard !lockDecided else { return }
         lockDecided = true
-        locked = AppLock.shouldLock(.coldLaunch, hasSession: session != nil)
+        locked = AppLock.shouldLock(.coldLaunch, hasSession: session != nil,
+                                    isDemo: session?.access == "demo")
     }
 
     func unlock() {

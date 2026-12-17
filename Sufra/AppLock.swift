@@ -39,8 +39,12 @@ enum AppLock {
     /// A saved session is locked when the app is opened cold. Coming back to the foreground does
     /// not lock it again: he asked for a lock when the app is opened, not every time he looks
     /// away. With no session there is nothing to lock and the sign-in screen is what he gets.
-    static func shouldLock(_ appearance: Appearance, hasSession: Bool) -> Bool {
-        appearance == .coldLaunch && hasSession
+    /// - Parameter isDemo: the demo battalion. It has no secret to protect, and on a phone with no
+    ///   Face ID and no passcode the lock could never be satisfied, so a demo session opens straight
+    ///   in — the battalion a new admin learns on has to be usable on any phone.
+    static func shouldLock(_ appearance: Appearance, hasSession: Bool, isDemo: Bool = false) -> Bool {
+        if isDemo { return false }
+        return appearance == .coldLaunch && hasSession
     }
 
     /// The first two attempts ask for biometrics; from the second failure on, the passcode is
