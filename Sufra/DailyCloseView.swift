@@ -228,8 +228,7 @@ struct DailyCloseView: View {
                     WhiteCard {
                         DayMovementRow(title: r.t, time: timeText(r.at),
                                        inflow: r.i, outflow: r.o)
-                    }
-                }
+                    }                }
             }
         }
         .kitRow()
@@ -361,8 +360,10 @@ struct DailyCloseView: View {
         return parts.joined(separator: " · ")
     }
 
-    private func timeText(_ at: Double?) -> String {
-        guard let at else { return "وقت مش مسجل" }
+    private func timeText(_ at: Double?) -> String? {
+        // a movement with no instant prints no time at all: the opening balance is a carried figure
+        // with no moment of its own, and «وقت مش مسجل» on a row read as a fault in the screen
+        guard let at else { return nil }
         let date = Date(timeIntervalSince1970: at / 1000)
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -512,7 +513,9 @@ extension Double {
 /// One movement in the drawer's day: what it was, when, and the figure with its sign.
 struct DayMovementRow: View {
     let title: String
-    let time: String
+    /// nil when the movement carries no instant of its own: no line is printed rather than a
+    /// placeholder that reads like a fault
+    let time: String?
     let inflow: Double
     let outflow: Double
 
@@ -525,7 +528,9 @@ struct DayMovementRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 14)).foregroundColor(Theme.label)
-                Text(time).font(.system(size: 11)).foregroundColor(Theme.muted)
+                if let time {
+                    Text(time).font(.system(size: 11)).foregroundColor(Theme.muted)
+                }
             }
             Spacer(minLength: 6)
             Text(sign + Theme.number(amount))

@@ -261,7 +261,9 @@ enum FinanceEngine {
         }
 
         for c in shortagePayments(doc) where c.per == per {
-            rows.append(LedgerRow(d: "", t: "تحصيل عجز استلام من " + c.who, i: c.amount, o: 0, k: 1, at: nil, sg: ""))
+            rows.append(LedgerRow(d: c.d.isEmpty ? perFrom : c.d,
+                                  t: "تحصيل عجز استلام من " + c.who,
+                                  i: c.amount, o: 0, k: 1, at: c.at, sg: ""))
         }
 
         let first = rows.removeFirst()
