@@ -307,12 +307,16 @@ final class GasEngineTests: XCTestCase {
     /// equation read the same before and after.
     func testFinishingAFreeCylinderReleasesTheMealsAndMovesNoMoney() throws {
         let before = try doc(free)
-        let after = try decode(GasEngine.finished(try raw(free), doc: before, cylinderID: "c1"))
+        let rawAfter = GasEngine.finished(try raw(free), doc: before, cylinderID: "c1")
+        let after = try decode(rawAfter)
 
         let cylinder = try XCTUnwrap(after.gasCylinders.first { $0.id == "c1" })
         XCTAssertTrue(cylinder.closed, "finished, so it stops being the one in use")
         XCTAssertEqual(cylinder.remainingCents, 0, accuracy: 0.001)
-        XCTAssertEqual(cylinder.percent, 0, accuracy: 0.001)
+        let written = try XCTUnwrap((rawAfter["gasCylinders"] as? [[String: Any]])?
+            .first { ($0["id"] as? String) == "c1" })
+        XCTAssertEqual((written["percent"] as? NSNumber)?.doubleValue ?? -1, 0, accuracy: 0.001,
+                       "the percentage is written to zero with it")
         XCTAssertNil(GasSource.active(after))
 
         XCTAssertTrue(after.meals.allSatisfy { $0.gasCylinder.isEmpty },
@@ -382,5 +386,72 @@ final class GasEngineTests: XCTestCase {
         XCTAssertFalse(old.closed)
         XCTAssertEqual(old.remainingCents, 12000, accuracy: 0.001)
         XCTAssertEqual(GasSource.active(swapped)?.id, "c2")
+    }
+
+    // MARK: a cylinder closed while it still holds gas
+
+    /// A closed cylinder with 120.00 still in it, a closed one at exactly zero, and an open one
+    /// with 200.00.
+    private let strandedDoc = """
+    {"per":3,"perStart":"2026-12-01","cash0":1000,
+     "officers":[{"id":"o1","name":"محمود"}],
+     "gasCylinders":[{"id":"c9","source":"b","costCents":35000,"remainingCents":12000,
+                      "closed":true,"waiting":false},
+                     {"id":"c8","source":"b","costCents":35000,"remainingCents":0,"closed":true},
+                     {"id":"c7","source":"b","costCents":35000,"remainingCents":20000,
+                      "closed":false,"waiting":false}]}
+    """
+
+    /// It is named with its code and the amount, and that amount is in neither the gas balance
+    /// nor the carried figure the close writes.
+    func testAClosedCylinderHoldingGasIsStranded() throws {
+        let d = try doc(strandedDoc)
+        let list = GasEngine.stranded(d)
+        XCTAssertEqual(list.map { $0.id }, ["c9"], "only the closed one that still holds gas")
+        XCTAssertEqual(list[0].amount, 120, accuracy: 0.001)
+        XCTAssertTrue(list[0].text.contains("كود c9"), list[0].text)
+        XCTAssertTrue(list[0].text.contains("120"), list[0].text)
+        XCTAssertTrue(list[0].text.contains("مش محسوب في المرحّل"), list[0].text)
+        XCTAssertTrue(try XCTUnwrap(GasEngine.strandedProblem(d)).contains("كود c9"))
+        XCTAssertEqual(BalanceEngine.gasBalance(d), 200, accuracy: 0.001,
+                       "the 120 in the closed cylinder is out of the balance, the open 200 is in")
+    }
+
+    /// The way out: opening it again puts its value back into the gas balance and into the
+    /// carried figure the close writes, which were both short by exactly that amount.
+    func testReopeningAStrandedCylinderPutsItsValueBack() throws {
+        let before = try doc(strandedDoc)
+        let rawAfter = GasEngine.reopened(try raw(strandedDoc), doc: before, cylinderID: "c9")
+        let after = try decode(rawAfter)
+
+        XCTAssertTrue(GasEngine.stranded(after).isEmpty)
+        XCTAssertEqual(BalanceEngine.gasBalance(after) - BalanceEngine.gasBalance(before), 120,
+                       accuracy: 0.001, "its value counts again")
+
+        let carriedBefore = try XCTUnwrap(MonthCloseEngine.fold(try raw(strandedDoc), doc: before,
+                                                                today: "2026-12-17", label: "شهر 3"))
+        let carriedAfter = try XCTUnwrap(MonthCloseEngine.fold(rawAfter, doc: after,
+                                                               today: "2026-12-17", label: "شهر 3"))
+        XCTAssertEqual(((carriedAfter["ob"] as? NSNumber)?.doubleValue ?? 0)
+                       - ((carriedBefore["ob"] as? NSNumber)?.doubleValue ?? 0), 120, accuracy: 0.001,
+                       "المرحّل was short by exactly what was in the closed cylinder")
+
+        // another cylinder is in use, so it comes back waiting its turn — and still counts
+        let back = try XCTUnwrap(after.gasCylinders.first { $0.id == "c9" })
+        XCTAssertFalse(back.closed)
+        XCTAssertTrue(back.waiting)
+    }
+
+    /// The other way out: recording that the remainder is gone leaves no figure behind, and
+    /// moves nothing, because the value was already out of the balance.
+    func testZeroingAStrandedCylinderLeavesNoRemainder() throws {
+        let before = try doc(strandedDoc)
+        let after = try decode(GasEngine.zeroed(try raw(strandedDoc), cylinderID: "c9"))
+        XCTAssertTrue(GasEngine.stranded(after).isEmpty)
+        XCTAssertEqual(BalanceEngine.gasBalance(after), BalanceEngine.gasBalance(before),
+                       accuracy: 0.001, "it was already out of the balance, so nothing moves")
+        let zeroed = try XCTUnwrap(after.gasCylinders.first { $0.id == "c9" })
+        XCTAssertEqual(zeroed.remainingCents, 0, accuracy: 0.001)
+        XCTAssertTrue(zeroed.closed, "and it stays closed")
     }
 }

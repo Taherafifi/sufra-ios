@@ -149,6 +149,76 @@ enum GasEngine {
         return out
     }
 
+    // MARK: a cylinder closed while it still holds gas
+
+    /// A cylinder marked closed that still holds gas. Its value is left out of
+    /// BalanceEngine.gasBalance, so the card, the carried figure and the month record all carry
+    /// less than the mess actually has — and they agree with each other while both are short,
+    /// which is exactly why it has to be said out loud instead of showing as a tidy zero.
+    struct Stranded: Identifiable {
+        let id: String
+        /// what is still in it, in pounds
+        let amount: Double
+
+        /// «أنبوبة مقفولة وفيها باقي — المبلغ ده مش محسوب في المرحّل»
+        var text: String {
+            "أنبوبة مقفولة وفيها باقي (كود " + String(id.suffix(4)) + "، "
+                + NumberText.plain(amount) + " جنيه) — المبلغ ده مش محسوب في المرحّل."
+        }
+
+        var fix: String {
+            "افتح الأنبوبة تاني من غاز الأنبوبة لو لسه فيها غاز، أو سجّل إن الباقي خلص لو خلصت فعلًا."
+        }
+    }
+
+    /// Half a piastre of tolerance: a cylinder closed at zero with a rounding crumb in it is not
+    /// stranded, and a closed cylinder at exactly zero is simply finished.
+    static func stranded(_ doc: BattalionData) -> [Stranded] {
+        doc.gasCylinders
+            .filter { $0.closed && $0.remainingCents > 0.5 }
+            .map { Stranded(id: $0.id, amount: $0.remainingCents / 100) }
+    }
+
+    /// What the close screen says about them, or nil when nothing is stranded.
+    static func strandedProblem(_ doc: BattalionData) -> String? {
+        let list = stranded(doc)
+        guard let first = list.first else { return nil }
+        if list.count == 1 { return first.text + " " + first.fix }
+        let total = list.reduce(0.0) { $0 + $1.amount }
+        return String(list.count) + " أنبوبة مقفولة وفيها باقي (" + NumberText.plain(total)
+            + " جنيه) — المبلغ ده مش محسوب في المرحّل. " + first.fix
+    }
+
+    /// Opens a stranded cylinder again so what is left in it counts in the gas balance and in the
+    /// carried figure. If another cylinder is in use it comes back as one waiting its turn, which
+    /// still counts its value.
+    static func reopened(_ raw: [String: Any], doc: BattalionData, cylinderID: String) -> [String: Any] {
+        var out = raw
+        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        let anotherOpen = doc.gasCylinders.contains {
+            $0.id != cylinderID && !$0.closed && !$0.waiting
+        }
+        if let i = cylinders.firstIndex(where: { (($0["id"] as? String) ?? "") == cylinderID }) {
+            cylinders[i]["closed"] = false
+            cylinders[i]["waiting"] = anotherOpen
+        }
+        out["gasCylinders"] = cylinders
+        return out
+    }
+
+    /// Records that what was left in a closed cylinder is gone: the remainder is written to zero,
+    /// so the document stops carrying a figure that nothing counts.
+    static func zeroed(_ raw: [String: Any], cylinderID: String) -> [String: Any] {
+        var out = raw
+        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        if let i = cylinders.firstIndex(where: { (($0["id"] as? String) ?? "") == cylinderID }) {
+            cylinders[i]["remainingCents"] = 0
+            cylinders[i]["percent"] = 0
+        }
+        out["gasCylinders"] = cylinders
+        return out
+    }
+
     /// Why a waiting cylinder cannot be started now, or nil when it can. The web app refuses with
     /// the same sentence while another cylinder is open.
     static func activationProblem(_ doc: BattalionData) -> String? {

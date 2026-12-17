@@ -17,6 +17,9 @@ struct GasView: View {
         guard let last = model.doc.gasCylinders.filter({ !$0.waiting }).last else { return nil }
         return GasEngine.reverseCheck(model.doc, cylinderID: last.id)
     }
+    /// Cylinders marked closed that still hold gas: their value is in neither غاز الأنبوبة nor
+    /// المرحّل until one of the two ways out is taken.
+    private var strandedGas: [GasEngine.Stranded] { GasEngine.stranded(model.doc) }
     private var waiting: [GasEngine.Pending] {
         guard let cylinder else { return [] }
         return GasEngine.pending(model.doc, cylinderID: cylinder.id)
@@ -48,6 +51,32 @@ struct GasView: View {
                     }
                 }
                 .listRowBackground(Theme.card)
+            }
+
+            if !strandedGas.isEmpty {
+                Section {
+                    ForEach(strandedGas) { item in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.text)
+                                .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
+                            Text(item.fix)
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        }
+                        .listRowBackground(Theme.card)
+                        Button("افتح الأنبوبة تاني") {
+                            Task { _ = await model.reopenStrandedCylinder(item.id) }
+                        }
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                        .listRowBackground(Theme.card)
+                        Button("الباقي ده خلص — صفّره") {
+                            Task { _ = await model.zeroStrandedCylinder(item.id) }
+                        }
+                        .font(.system(size: 13)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                    }
+                } header: {
+                    Text("أنبوبة مقفولة وفيها باقي")
+                }
             }
 
             if let cylinder, cylinder.isFree {

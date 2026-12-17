@@ -51,6 +51,18 @@ enum MonitorEngine {
                                place: "الوجبات"))
         }
 
+        // a cylinder marked closed while it still holds gas: its value is in neither the gas
+        // balance nor the carried figure, and both agree with each other while both are short
+        for item in GasEngine.stranded(doc) {
+            out.append(Finding(id: "closedgas:" + item.id,
+                               severity: "bad",
+                               title: "أنبوبة مقفولة وفيها باقي: " + NumberText.plain(item.amount) + " جنيه",
+                               why: item.text + " قيمتها مش داخلة في غاز الأنبوبة ولا في المرحّل،"
+                                   + " فالحساب ناقص بقيمتها.",
+                               fix: item.fix,
+                               place: "غاز الأنبوبة"))
+        }
+
         // more than one cylinder in the period, the web app's own warning with the money in it
         let gasBuys = doc.buys.filter { $0.k == "gas" && $0.per == doc.per }
         if gasBuys.count > 1 {

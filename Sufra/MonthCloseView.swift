@@ -83,6 +83,13 @@ struct MonthCloseView: View {
                                 ? "مفيش وجبة مستنية توزيع الغاز."
                                 : (gasProblem ?? "")))
         }
+        let stranded = GasEngine.stranded(model.doc)
+        if !stranded.isEmpty {
+            out.append(Step(title: "أنبوبة مقفولة وفيها باقي",
+                            ok: false,
+                            detail: stranded.map { $0.text }.joined(separator: " ")
+                                + " " + (stranded.first?.fix ?? "")))
+        }
         out.append(Step(title: "عجز الاستلام والتسليم",
                         ok: true,
                         detail: model.doc.shortages.isEmpty
@@ -187,6 +194,23 @@ struct MonthCloseView: View {
                 }
             } header: {
                 Text("الخطوات اللي بتتعلّم بإيدك")
+            }
+
+            if let strandedProblem = GasEngine.strandedProblem(model.doc) {
+                Section {
+                    Text(strandedProblem)
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                        .listRowBackground(Theme.card)
+                    NavigationLink {
+                        GasView()
+                    } label: {
+                        Label("غاز الأنبوبة — افتحها أو سجّل إن الباقي خلص", systemImage: "flame")
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                    }
+                    .listRowBackground(Theme.card)
+                } header: {
+                    Text("غاز مش محسوب في المرحّل")
+                }
             }
 
             if let problem = gasProblem {

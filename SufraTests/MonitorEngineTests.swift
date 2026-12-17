@@ -65,6 +65,24 @@ final class MonitorEngineTests: XCTestCase {
         XCTAssertEqual(findings.first?.id, "tag:c1")
     }
 
+    /// A cylinder marked closed while it still holds gas is flagged when the book loads: its
+    /// value is in neither the gas balance nor المرحّل, and the two agree with each other while
+    /// both are short.
+    func testAClosedCylinderHoldingGasIsFlagged() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "gasCylinders":[{"id":"c9","source":"b","costCents":35000,"remainingCents":12000,
+                          "closed":true}]}
+        """)
+        let f = try XCTUnwrap(MonitorEngine.findings(d, today: today).first { $0.id == "closedgas:c9" })
+        XCTAssertEqual(f.severity, "bad")
+        XCTAssertTrue(f.title.contains("120"), f.title)
+        XCTAssertTrue(f.why.contains("مش محسوب في المرحّل"), f.why)
+        XCTAssertTrue(f.fix.contains("غاز الأنبوبة"), f.fix)
+        XCTAssertEqual(f.place, "غاز الأنبوبة")
+    }
+
     func testZeroMealsDuplicatesAndUnpricedIngredients() throws {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-15",

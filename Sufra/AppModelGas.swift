@@ -41,6 +41,39 @@ extension AppModel {
         return error == nil
     }
 
+    // MARK: - a cylinder closed while it still holds gas
+
+    /// Opens a cylinder that was closed while it still held gas, so its value counts again in
+    /// غاز الأنبوبة and in المرحّل.
+    func reopenStrandedCylinder(_ id: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        guard GasEngine.stranded(doc).contains(where: { $0.id == id }) else {
+            error = "الأنبوبة دي مش مقفولة وفيها باقي."
+            return false
+        }
+        var docJSON = GasEngine.reopened(rawDoc, doc: doc, cylinderID: id)
+        appendLog(&docJSON, "فتح الأنبوبة " + String(id.suffix(4))
+                  + " تاني: كان فيها باقي مش محسوب في المرحّل")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// Records that the remainder of a closed cylinder is gone: it is written to zero, so the
+    /// document stops carrying a figure nothing counts.
+    func zeroStrandedCylinder(_ id: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        guard GasEngine.stranded(doc).contains(where: { $0.id == id }) else {
+            error = "الأنبوبة دي مش مقفولة وفيها باقي."
+            return false
+        }
+        var docJSON = GasEngine.zeroed(rawDoc, cylinderID: id)
+        appendLog(&docJSON, "تصفير باقي الأنبوبة " + String(id.suffix(4)) + ": الباقي خلص")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
     // MARK: - تذكير الأنبوبة
 
     /// Starts the reminder's counter the first time the gas screen is opened, the way the web app
