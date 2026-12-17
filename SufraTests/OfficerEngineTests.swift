@@ -28,6 +28,28 @@ final class OfficerEngineTests: XCTestCase {
     }
     """
 
+    /// Deleting an officer is checked before it is offered, and the block carries the money: the
+    /// sheet shows every reason at once, each with its figure, instead of refusing after the press.
+    func testDeletingAnOfficerNamesEverythingThatBlocksIt() throws {
+        let d = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":3,"fee":100,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":100,"dep":300}],
+         "meals":[{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":100,"eaters":["o1"]}]}
+        """.utf8))
+        let problems = OfficerEngine.deleteProblems(d, officerID: "o1")
+        XCTAssertEqual(problems.count, 2, "the meal and the money, both: \(problems)")
+        XCTAssertTrue(problems[0].contains("وجبة"), problems[0])
+        let money = problems[1]
+        XCTAssertTrue(money.contains("300"), "the fee he paid is named: \(money)")
+        XCTAssertTrue(money.contains("التصفية"), "and where it is settled: \(money)")
+
+        let clean = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o9","name":"جديد","req":100}]}
+        """.utf8))
+        XCTAssertTrue(OfficerEngine.deleteProblems(clean, officerID: "o9").isEmpty,
+                      "a man with nothing between him and the mess can go")
+    }
+
     private func doc() throws -> BattalionData {
         try JSONDecoder().decode(BattalionData.self, from: Data(fixture.utf8))
     }

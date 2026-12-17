@@ -52,6 +52,43 @@ enum OfficerEngine {
 
     private static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
 
+    /// Everything that stops an officer coming off the roll, all of it and with the figures — the
+    /// sheet asks this before it offers the delete, so a delete that will be refused is never on
+    /// the screen, and the model asks it again before writing.
+    static func deleteProblems(_ doc: BattalionData, officerID: String) -> [String] {
+        var out: [String] = []
+        let meals = doc.meals.filter { $0.eaters.contains(officerID) }.count
+        if meals > 0 {
+            out.append("مسجل في " + String(meals) + " وجبة. امسحه من الوجبات الأول أو سجّل إنه مشي.")
+        }
+        return out + moneyProblems(doc, officerID: officerID)
+    }
+
+    /// The money side of it, on its own: what a settle has to close before he can come off the roll.
+    static func moneyProblems(_ doc: BattalionData, officerID: String) -> [String] {
+        guard let o = doc.officers.first(where: { $0.id == officerID }) else { return [] }
+        var out: [String] = []
+        if let open = doc.settles.first(where: { $0.officer == officerID && !$0.paid }) {
+            out.append("عليه تصفية مسجلة ولسه ما اتدفعتش: " + NumberText.plain(abs(open.net))
+                       + " جنيه. اقفلها — «اتدفع» أو «لسه» — وبعدها امسحه.")
+        }
+        if SettleEngine.closedByPaidSettle(doc, officerID: officerID) { return out }
+        var money: [String] = []
+        let fee = FinanceEngine.feePaid(doc, o)
+        if fee > 0.005 {
+            money.append("دفع من أساسي الميس " + NumberText.plain(fee) + " جنيه، والفلوس دي في الخزنة")
+        }
+        let balance = BalanceEngine.accounts(doc).rows.first { $0.officerID == officerID }?.balance ?? 0
+        if abs(balance) > 0.005 {
+            money.append("حسابه " + NumberText.plain(abs(balance)) + " جنيه "
+                         + (balance > 0 ? "عليه" : "له"))
+        }
+        if !money.isEmpty {
+            out.append(money.joined(separator: "، ") + " — محتاج تصفية مدفوعة من «التصفية» الأول.")
+        }
+        return out
+    }
+
     /// Which officer row belongs to the signed-in member.
     static func officerID(_ doc: BattalionData, member: Member?) -> String? {
         guard let m = member else { return nil }

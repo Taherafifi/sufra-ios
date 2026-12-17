@@ -75,7 +75,8 @@ struct OfficersView: View {
             }
         }
         .sheet(item: $editing) { row in
-            OfficerSheet(row: row, fee: model.doc.fee) { name, required, paid, phone in
+            OfficerSheet(row: row, fee: model.doc.fee,
+                         blocks: OfficerEngine.deleteProblems(model.doc, officerID: row.id)) { name, required, paid, phone in
                 Task { await model.updateOfficer(id: row.id, name: name, required: required,
                                                  paid: paid, phone: phone) }
             } onDelete: {
@@ -297,6 +298,8 @@ private struct OfficerSheet: View {
     @Environment(\.dismiss) private var dismiss
     let row: RosterEngine.Row
     let fee: Double
+    /// everything that blocks the delete, worked out before the sheet opens
+    let blocks: [String]
     let onSave: (String, Double, Double, String) -> Void
     let onDelete: () -> Void
 
@@ -333,18 +336,31 @@ private struct OfficerSheet: View {
                     line(owedLabel, owedFigure)
                 }
                 Section {
-                    Button(role: .destructive) {
-                        confirmDelete = true
-                    } label: {
-                        Text("حذف الضابط")
-                    }
-                    .confirmationDialog("ينفع ترجّعه من السلة في خلال 30 يوم",
-                                        isPresented: $confirmDelete, titleVisibility: .visible) {
-                        Button("حذفه", role: .destructive) {
-                            onDelete()
-                            dismiss()
+                    // a delete that would be refused is not offered at all: the reasons are on the
+                    // screen before he presses anything, each with its figure
+                    if blocks.isEmpty {
+                        Button(role: .destructive) {
+                            confirmDelete = true
+                        } label: {
+                            Text("حذف الضابط")
                         }
-                        Button("إلغاء", role: .cancel) { }
+                        .confirmationDialog("ينفع ترجّعه من السلة في خلال 30 يوم",
+                                            isPresented: $confirmDelete, titleVisibility: .visible) {
+                            Button("حذفه", role: .destructive) {
+                                onDelete()
+                                dismiss()
+                            }
+                            Button("إلغاء", role: .cancel) { }
+                        }
+                    } else {
+                        Text("مينفعش يتمسح دلوقتي:")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.red)
+                        ForEach(blocks, id: \.self) { reason in
+                            Text("• " + reason)
+                                .font(.system(size: 12))
+                                .foregroundColor(Theme.muted)
+                        }
                     }
                 }
             }

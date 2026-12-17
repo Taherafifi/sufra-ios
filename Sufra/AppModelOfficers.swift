@@ -85,15 +85,11 @@ extension AppModel {
         var officers = docJSON["officers"] as? [[String: Any]] ?? []
         guard let index = officers.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
         let name = (officers[index]["name"] as? String) ?? ""
-        let eaten = doc.meals.contains { $0.eaters.contains(id) }
-        if eaten {
-            error = "\(name) مسجل في وجبات. امسحه من الوجبات الأول أو سجّل إنه مشي."
-            return
-        }
-        // his account is only closed when his settle is paid: walking away with it open leaves his
-        // balance on nobody, and the new month a book he was never settled into
-        if let problem = SettleEngine.leavingProblem(doc, officerID: id) {
-            error = problem
+        // every block at once, each with its figure: the meals, an unpaid settle, the fee he paid
+        // and whatever his account stands at
+        let problems = OfficerEngine.deleteProblems(doc, officerID: id)
+        if !problems.isEmpty {
+            error = problems.joined(separator: "\n")
             return
         }
         var trash = docJSON["trash"] as? [[String: Any]] ?? []

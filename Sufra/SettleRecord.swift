@@ -147,20 +147,8 @@ extension SettleEngine {
     /// including the man who has no settle row at all: deleting him would take his fee out of the
     /// drawer and leave the month a book he was never settled into.
     static func leavingProblem(_ doc: BattalionData, officerID: String) -> String? {
-        guard let o = doc.officers.first(where: { $0.id == officerID }) else { return nil }
-        if closedByPaidSettle(doc, officerID: officerID) { return nil }
-        if let open = doc.settles.first(where: { $0.officer == officerID && !$0.paid }) {
-            return "عليه تصفية لسه ما اتدفعتش (" + Theme.number(abs(open.net))
-                + " جنيه). اقفل التصفية الأول — «اتدفع» أو «لسه» — وبعدها امسحه."
-        }
-        let balance = BalanceEngine.accounts(doc).rows.first { $0.officerID == officerID }?.balance ?? 0
-        let standing = balance - (o.dep ?? 0)
-        if abs(standing) >= 0.005 {
-            let side = standing > 0 ? "عليه" : "له"
-            return o.name + " لسه بينه وبين الميس " + Theme.number(abs(standing)) + " جنيه " + side
-                + ". اعمل تصفية من «التصفية» وقول إن الفلوس اتحركت، وبعدها امسحه — مش قبل كده."
-        }
-        return nil
+        let money = OfficerEngine.moneyProblems(doc, officerID: officerID)
+        return money.isEmpty ? nil : money.joined(separator: "\n")
     }
 
     /// A settle that was paid closes his account: from then on his balance and his fee are both
