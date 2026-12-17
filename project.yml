@@ -33,6 +33,32 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
         SUPPORTS_MACCATALYST: "NO"
+    postBuildScripts:
+      # رقم البناء بيتكتب من git وقت البناء، مش رقم ثابت في المشروع: كل كوميت بيغيّر الرقم،
+      # والكارت في «حسابي» بيقراه من الـ Info.plist. لو git مش متاح، الرقم بيفضل زي ما هو.
+      - name: Stamp build number from git
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          PLIST="${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"
+          [ -f "$PLIST" ] || exit 0
+          cd "$SRCROOT"
+          SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "")
+          # a shallow clone would count 1 and print a number that is not the build's: leave the
+          # number alone there and let the commit say which tree it is
+          COUNT=""
+          if [ "$(git rev-parse --is-shallow-repository 2>/dev/null || echo true)" != "true" ]; then
+            COUNT=$(git rev-list --count HEAD 2>/dev/null || echo "")
+          fi
+          if [ -n "$COUNT" ]; then
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $COUNT" "$PLIST" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $COUNT" "$PLIST"
+          fi
+          if [ -n "$SHA" ]; then
+            /usr/libexec/PlistBuddy -c "Set :SufraBuildCommit $SHA" "$PLIST" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :SufraBuildCommit string $SHA" "$PLIST"
+          fi
+          echo "build number: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST" 2>/dev/null || echo '?') at $SHA"
 
   SufraTests:
     type: bundle.unit-test

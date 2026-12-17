@@ -10,7 +10,10 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 50
     steps:
+      # full history: the build number is the commit count, and a shallow clone would count 1
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Toolchain
         run: |
@@ -52,6 +55,9 @@ jobs:
           echo "--- plist ---"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/Sufra.app/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/Sufra.app/Info.plist
+          echo "--- build number ---"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/Sufra.app/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :SufraBuildCommit' Payload/Sufra.app/Info.plist || true
           ls -l Sufra-unsigned.ipa
           shasum -a 256 Sufra-unsigned.ipa
 
