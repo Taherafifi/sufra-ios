@@ -246,13 +246,18 @@ final class Items44Batch3Tests: XCTestCase {
         XCTAssertLessThan(after, before, "the store is worth less by what was counted missing")
     }
 
-    /// 16 | بداية الحساب does not count supplier debt as an asset: 750 in and 600 of stock on credit
-    /// must leave the two sides equal.
+    /// 16 | بداية الحساب does not count supplier debt as an asset: the two sides must come out equal
+    /// when the stock was bought on credit.
     ///
-    /// EXPECTED RED, and the demo battalion cannot even hold the fixture: the opening screen already
-    /// carries the 100 of أساسي in the drawer, and its own gap line is `cash + stock + gas + what is on
-    /// people − what came into the Mays` — the supplier he owes has no side at all. The test types the
-    /// item's figures anyway and skips only if the fields are not there.
+    /// The cash is not a figure this test picks: it is what the app itself says came into the Mays,
+    /// read off the card, so the case stays true if the demo battalion's fee money ever changes. The
+    /// drawer holds exactly what the officers paid in, 600 of stock on credit is 600 of asset and 600
+    /// owed, and so the two sides meet at zero and the card must say «الطرفين متساويين».
+    ///
+    /// EXPECTED RED today: the gap line is `cash + stock + gas + what is on people − what came into the
+    /// Mays`, so the supplier he owes has no side at all and the 600 of debt is entered on a screen
+    /// that does not read it. Item 16b is the same screen with more cash than ever came in, where the
+    /// difference has to stay visible instead of being called equal.
     func testItem16OpeningTheBooksDoesNotCountCreditStockAsAnAsset() throws {
         let app = app()
         app.launch()
@@ -261,20 +266,56 @@ final class Items44Batch3Tests: XCTestCase {
         }
         try open("more.openbooks", root: "openbooks.root", in: app)
 
-        let fields = app.textFields
-        guard fields.count >= 9 else {
-            throw XCTSkip("بداية الحساب shows \(fields.count) fields; the test needs cash, stock and a supplier")
-        }
-        try creditStockFixture(in: app)
+        let intoMays = try heroValue("اللي دخل الميس", in: app)
+        try creditStockFixture(in: app, cash: intoMays)
 
         XCTAssertTrue(app.staticTexts["الطرفين متساويين"].exists,
-                      "600 of stock on credit needs the 600 owed to the supplier on the other side")
+                      "cash of \(intoMays) that came into the Mays plus 600 of stock on credit needs "
+                      + "the 600 owed to the supplier on the other side")
     }
 
-    /// 28 | بداية الحساب can be saved when stock was bought on credit: the same 750/600 leaves the two
-    /// sides equal and «افتح الحساب» live.
+    /// 16b | the same screen when a man types more cash than ever came into the Mays.
     ///
-    /// EXPECTED RED for the same reason as item 16 (no supplier side on the screen).
+    /// This is the honest statement of what the card should say for the item's own 750. The demo
+    /// battalion's officers have 100 of أساسي in the drawer (`DemoData` `deps`: o1, 100, cash, and
+    /// `FinanceEngine.depositsCash` reads it as 100), so 750 + 600 - 100 - 600 = 650 is money the
+    /// screen cannot explain, and it has to print 650 rather than call the sides equal. The 650 is the
+    /// demo's arithmetic, not a figure the item carries: that is why item 16 reads its cash off the
+    /// screen and this one types the item's own number.
+    ///
+    /// EXPECTED RED today: with no supplier side the card shows 750 + 600 - 100 = 1250.
+    func testItem16bTypingMoreCashThanCameInLeavesTheGapUnclosed() throws {
+        let app = app()
+        app.launch()
+        guard waitFor(app.staticTexts["home.cash"]) else {
+            throw XCTSkip("الرئيسية did not render in demo mode")
+        }
+        try open("more.openbooks", root: "openbooks.root", in: app)
+
+        let intoMays = try heroValue("اللي دخل الميس", in: app)
+        try creditStockFixture(in: app, cash: 750)
+
+        let gap = try gapFigure(in: app)
+        let expected = 750 + 600 - 600 - intoMays
+        XCTAssertEqual(expected, 650, accuracy: 0.5,
+                       "the demo battalion's fee money in the drawer is 100, so 750 + 600 - 100 - 600 "
+                       + "is 650; if this fails the demo's own numbers moved and 650 is no longer the "
+                       + "honest statement")
+        XCTAssertEqual(gap, expected, accuracy: 0.5,
+                       "750 in against \(intoMays) that came into the Mays and 600 owed to the supplier "
+                       + "leaves 650 the screen cannot explain")
+    }
+
+    /// 28 | بداية الحساب can be saved when stock was bought on credit: the two sides come out equal and
+    /// «افتح الحساب» is live.
+    ///
+    /// The same fixture as item 16, and for the same reason: the cash is what came into the Mays, read
+    /// off the card, not a figure the demo happens to hold. 600 of stock on credit and 600 owed to the
+    /// supplier, against the money the officers actually paid in, is the only shape in which a book
+    /// bought on credit can be opened at all.
+    ///
+    /// EXPECTED RED for the same reason as item 16 (no supplier side on the screen). It is the 750 case
+    /// of item 16b that shows why: against the demo's 100, the item's own 750 leaves 650 unexplained.
     func testItem28TheBooksCanBeOpenedWithStockOnCredit() throws {
         let app = app()
         app.launch()
@@ -283,36 +324,78 @@ final class Items44Batch3Tests: XCTestCase {
         }
         try open("more.openbooks", root: "openbooks.root", in: app)
 
-        // the item's own fixture, typed rather than assumed: 750 in and 600 of stock on credit
-        try creditStockFixture(in: app)
+        let intoMays = try heroValue("اللي دخل الميس", in: app)
+        try creditStockFixture(in: app, cash: intoMays)
 
         let openButton = app.buttons["افتح الحساب"].firstMatch
         guard reveal(openButton, in: app) else { throw XCTSkip("«افتح الحساب» never became tappable") }
         XCTAssertTrue(app.staticTexts["الطرفين متساويين"].exists,
-                      "600 of stock on credit needs the 600 owed to the supplier on the other side")
+                      "cash of \(intoMays) that came into the Mays plus 600 of stock on credit needs "
+                      + "the 600 owed to the supplier on the other side")
         XCTAssertTrue(openButton.isEnabled,
                       "and with the two sides equal, the button that opens the book must be live")
     }
 
-    /// The opening screen with the item's figures in it: 750 of cash, 600 of stock on credit, and the
-    /// supplier the 600 is owed to. Shared by items 16 and 28 so they cannot drift apart.
-    /// The opening screen with the item's figures in it: 750 of cash, 600 of stock on credit, and the
-    /// supplier the 600 is owed to. The debt goes in through «مدين لمين», because 600 of stock on
-    /// credit is 600 of asset *and* 600 owed — the gap only closes when both sides are typed.
+    /// The figure under a caption on the opening card, read off the screen.
+    ///
+    /// The card prints every cell as a caption with its figure underneath, so the figure is the static
+    /// text whose top edge sits just below the caption's bottom edge and whose middle falls inside the
+    /// caption's width. Nothing here assumes a number: a cell that prints no readable figure skips.
+    private func heroValue(_ caption: String, in app: XCUIApplication) throws -> Double {
+        let label = app.staticTexts[caption].firstMatch
+        guard label.waitForExistence(timeout: 15) else {
+            throw XCTSkip("بداية الحساب does not show «\(caption)», so its figure cannot be read")
+        }
+        let frame = label.frame
+        var best: (gap: CGFloat, value: Double)?
+        for text in app.staticTexts.allElementsBoundByIndex {
+            let box = text.frame
+            guard box.minY >= frame.maxY - 2, box.minY - frame.maxY < 80 else { continue }
+            guard box.midX > frame.minX, box.midX < frame.maxX else { continue }
+            guard let value = number(text.label) else { continue }
+            let distance = box.minY - frame.maxY
+            if best == nil || distance < best!.gap { best = (distance, value) }
+        }
+        guard let found = best else {
+            throw XCTSkip("the «\(caption)» cell prints no figure the test can read as a number")
+        }
+        return found.value
+    }
+
+    /// The figure under the card's gap line, whichever of its two verdicts is showing.
+    private func gapFigure(in app: XCUIApplication) throws -> Double {
+        for caption in ["فرق لسه محتاج بند أصول يقابله", "الطرفين متساويين"] {
+            if app.staticTexts[caption].exists {
+                return try heroValue(caption, in: app)
+            }
+        }
+        throw XCTSkip("the card shows no gap line, so there is no difference to read")
+    }
+
+    /// The opening screen with the item's figures in it: the cash the caller says the drawer holds, 600
+    /// of stock bought on credit, and the supplier the 600 is owed to. Shared by items 16, 16b and 28
+    /// so they cannot drift apart.
+    ///
+    /// The cash is passed in rather than fixed here, because the figure that closes the gap depends on
+    /// what came into the Mays: items 16 and 28 pass the card's own «اللي دخل الميس», and 16b passes
+    /// the item's 750 to show the 650 that stays unexplained against the demo's 100.
+    ///
+    /// The debt goes in through «مدين لمين», because 600 of stock on credit is 600 of asset *and* 600
+    /// owed: the gap only closes when both sides are typed.
     ///
     /// The fields are addressed in the order `OpenBooksView` lays them out: cash, stock, gas, then
-    /// custody (name, amount), shortage (name, amount) and the supplier (name, amount) — nine in all,
+    /// custody (name, amount), shortage (name, amount) and the supplier (name, amount), nine in all,
     /// so the supplier's name is the eighth and his amount the ninth. If the debt row does not appear
-    /// after «إضافة دين» the helper skips rather than leaving items 16 and 28 testing a fixture that
-    /// was never entered: the button returns silently when the name is empty.
-    private func creditStockFixture(in app: XCUIApplication) throws {
+    /// after «إضافة دين» the helper skips rather than leaving the items testing a fixture that was
+    /// never entered: the button returns silently when the name is empty.
+    private func creditStockFixture(in app: XCUIApplication, cash amount: Double) throws {
         let fields = app.textFields
         guard fields.count >= 9 else {
             throw XCTSkip("بداية الحساب shows \(fields.count) fields; the fixture needs cash, stock and a supplier (name and amount)")
         }
         let cash = fields.element(boundBy: 0)
         guard reveal(cash, in: app) else { throw XCTSkip("the cash field never became tappable") }
-        cash.tap(); cash.typeText("750")
+        cash.tap(); cash.typeText(typed(amount))
         fields.element(boundBy: 1).tap(); fields.element(boundBy: 1).typeText("600")
         app.swipeUp()
         fields.element(boundBy: 7).tap(); fields.element(boundBy: 7).typeText("مورد")
