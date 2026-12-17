@@ -135,8 +135,12 @@ enum MealEngine {
         }
     }
 
-    static func rows(_ doc: BattalionData) -> [MealRow] {
-        doc.meals.map { m in
+    static func rows(_ doc: BattalionData) -> [MealRow] { rows(doc.meals) }
+
+    /// The same rows for any list of meals: the archive reads a closed month's meals through this,
+    /// so a closed month and the open one are shown by one piece of arithmetic.
+    static func rows(_ meals: [Meal]) -> [MealRow] {
+        meals.map { m in
             MealRow(meal: m,
                     total: total(m),
                     food: foodCost(m),

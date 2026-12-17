@@ -166,6 +166,18 @@ enum MonthCloseEngine {
         return out
     }
 
+    /// The meals a closed month kept. The close archives the period's meal rows under `arch`, each
+    /// stamped with the period it belongs to, so the archive can show them with the same arithmetic
+    /// the open period uses. Read only: this returns the rows as they were archived and writes
+    /// nothing back.
+    static func archivedMeals(_ raw: [String: Any], per: Double) -> [Meal] {
+        (raw["arch"] as? [[String: Any]] ?? []).compactMap { row in
+            guard abs(number(row["per"]) - per) < 0.001 else { return nil }
+            guard let data = try? JSONSerialization.data(withJSONObject: row) else { return nil }
+            return try? JSONDecoder().decode(Meal.self, from: data)
+        }
+    }
+
     static func monthRecord(_ doc: BattalionData, label: String, today: String) -> [String: Any] {
         let summary = MealEngine.summary(doc)
         let misc = BalanceEngine.miscUsed(doc)

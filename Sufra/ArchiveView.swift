@@ -7,10 +7,14 @@ struct ArchiveView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var confirming: String?
+    /// the closed month whose meals are open on top of the archive
+    @State private var opened: Month?
 
     struct Month: Identifiable {
         let id: String
         let label: String
+        /// the period the month closed: what its archived meals are stamped with
+        let per: Double
         let meals: Double
         let total: Double
         let average: Double
@@ -25,6 +29,7 @@ struct ArchiveView: View {
         model.rows("months").reversed().enumerated().map { index, row in
             Month(id: (row["id"] as? String) ?? "m\(index)",
                   label: (row["label"] as? String) ?? "",
+                  per: (row["per"] as? Double) ?? 0,
                   meals: (row["meals"] as? Double) ?? 0,
                   total: (row["total"] as? Double) ?? 0,
                   average: (row["average"] as? Double) ?? 0,
@@ -68,6 +73,11 @@ struct ArchiveView: View {
                         ArchiveMonthRow(month: month,
                                         confirming: confirming == month.id,
                                         onToggle: { Task { await toggle(month) } })
+                        // the month opens: a closed month keeps its meals, and the archive was the
+                        // only place they were counted without a door to them. «اعتماد» keeps its
+                        // own press, so the row's tap opens and the button still approves.
+                        .contentShape(Rectangle())
+                        .onTapGesture { opened = month }
                         .listRowBackground(Theme.card)
                     }
                 }
@@ -84,6 +94,12 @@ struct ArchiveView: View {
         }
         .navigationTitle("الأرشيف")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: Binding(get: { opened != nil },
+                                                    set: { if !$0 { opened = nil } })) {
+            if let month = opened {
+                ArchivedMealsView(per: month.per, label: month.label)
+            }
+        }
     }
 
     private func toggle(_ month: Month) async {
