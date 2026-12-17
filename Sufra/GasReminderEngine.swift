@@ -50,9 +50,12 @@ enum GasReminderEngine {
                      shown: level != 0 && Double(n) >= snooze)
     }
 
-    /// Where «لسه شغالة» pushes the reminder to: the next round number past the count.
+    /// Where «لسه شغالة» pushes the reminder to: the next round number past the count, so it
+    /// stays quiet until then. Below t2 that is t2 itself — 22 meals with the threshold at 25
+    /// goes quiet until 25 — and from t2 up it is the next ten above the count, never the count
+    /// itself: 25 goes to 30 and 31 to 40.
     static func next(_ n: Int, _ t2: Int) -> Int {
-        n >= t2 ? t2 + 10 * Int(ceil(Double(n - t2 + 1) / 10)) : t2
+        n >= t2 ? (n / 10 + 1) * 10 : t2
     }
 
     /// Starts the counter if it has never been started. Returns the document to write, or nil

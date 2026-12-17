@@ -59,8 +59,9 @@ final class GasReminderTests: XCTestCase {
         // pushed away to 30: quiet at 25, back at 30
         XCTAssertFalse(GasReminderEngine.state(try doc(withMeals(25, snooze: 30))).shown)
         XCTAssertTrue(GasReminderEngine.state(try doc(withMeals(30, snooze: 30))).shown)
-        XCTAssertEqual(GasReminderEngine.next(22, 25), 25)
-        XCTAssertEqual(GasReminderEngine.next(25, 25), 30)
+        XCTAssertEqual(GasReminderEngine.next(22, 25), 25, "below the threshold, quiet until it")
+        XCTAssertEqual(GasReminderEngine.next(25, 25), 30, "at the threshold, the next ten")
+        XCTAssertEqual(GasReminderEngine.next(30, 25), 40, "a round number itself still moves on")
         XCTAssertEqual(GasReminderEngine.next(31, 25), 40)
     }
 
