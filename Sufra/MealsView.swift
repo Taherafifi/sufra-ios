@@ -11,6 +11,8 @@ struct MealsView: View {
     @State private var opened: MealTemplate?
     /// the meal being edited
     @State private var editing: Meal?
+    /// the chip the meals list is filtered by: -1 is «الكل»
+    @State private var filter = -1
 
     private var templates: [MealTemplate] { TemplateEngine.all(model.rawDoc) }
 
@@ -20,63 +22,65 @@ struct MealsView: View {
             List {
                 summarySection
                 if let err = model.error {
-                    KitSection {
-                        Text(err)
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.red)
-                            .listRowBackground(Theme.card)
+                    StatusCard(.bad) {
+                        Text(err).foregroundColor(Theme.red)
                     }
-
+                    .kitRow()
                 }
                 if !templates.isEmpty {
-                    KitSection("وجبات محفوظة") {
-                        ForEach(templates) { template in
-                            Button {
-                                opened = template
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(template.name)
-                                            .font(.system(size: 13, weight: .semibold))
-                                            .foregroundColor(Theme.label)
-                                        Text("\(template.ings.count) مكوّن · \(template.eaters.count) أكلوا")
-                                            .font(.system(size: 10)).foregroundColor(Theme.muted)
-                                    }
-                                    Spacer()
-                                    Image(systemName: "plus.circle")
-                                        .foregroundColor(Theme.terra)
-                                }
-                            }
-                            .listRowBackground(Theme.card)
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
-                                    Task { await removeTemplate(template) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHead(title: "وجبات محفوظة", trailing: "\(templates.count)")
+                        WhiteCard {
+                            ForEach(Array(templates.enumerated()), id: \.element.id) { index, template in
+                                Button {
+                                    opened = template
                                 } label: {
-                                    Label("امسح القالب", systemImage: "trash")
+                                    KitRow(name: template.name,
+                                           note: "\(template.ings.count) مكوّن · \(template.eaters.count) أكلوا",
+                                           initial: String(template.name.prefix(1)),
+                                           divider: false)
+                                }
+                                .buttonStyle(.plain)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        Task { await removeTemplate(template) }
+                                    } label: {
+                                        Label("امسح القالب", systemImage: "trash")
+                                    }
+                                }
+                                if index < templates.count - 1 {
+                                    Rectangle().fill(Theme.hairline).frame(height: 1)
                                 }
                             }
+                            Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس المكوّنات.")
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.muted)
                         }
-Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس المكوّنات.")
-}
-
-                }
-                if model.doc.meals.isEmpty {
-                    KitSection {
-                        Text("مفيش وجبات مسجلة. اضغط + وسجّل أول وجبة.")
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.muted)
-                            .listRowBackground(Theme.card)
                     }
-
-                } else {
-                    KitSection("الوجبات") {
-                        ForEach(MealEngine.rows(model.doc), id: \.meal.id) { row in
-                            mealRow(row)
+                    .kitRow()
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHead(title: "الوجبات",
+                                trailing: model.doc.meals.isEmpty ? nil : "\(model.doc.meals.count)")
+                    if !model.doc.meals.isEmpty {
+                        PillTabs(tabs: ["الكل"] + MealEngine.types.map { MealEngine.typeLabel($0) },
+                                 selected: typeFilter)
+                            .accessibilityIdentifier("meal.filter")
+                    }
+                    WhiteCard {
+                        if model.doc.meals.isEmpty {
+                            EmptyState(line: "مفيش وجبات مسجلة. اضغط + وسجّل أول وجبة.")
+                        } else if shownRows.isEmpty {
+                            EmptyState(line: "مفيش وجبات من النوع ده في الفترة دي.")
+                        } else {
+                            ForEach(Array(shownRows.enumerated()), id: \.element.meal.id) { index, row in
+                                VStack(alignment: .leading, spacing: 6) {
+                                    mealRow(row)
+                                }
                                 // a row that shows a meal opens that meal: the swipe menu used to be
                                 // the only road to «تعديل», which meant three taps to fix one line
                                 .contentShape(Rectangle())
                                 .onTapGesture { editing = row.meal }
-                                .listRowBackground(Theme.card)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button(role: .destructive) {
                                         pendingDelete = row.meal
@@ -97,17 +101,21 @@ Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس 
                                     .tint(Theme.gold)
                                     if MealEdit.hasGas(row.meal) {
                                         Button {
-                                            Task { _ = await model.reverseMealGas(row.meal) }
+                                            _ = await model.reverseMealGas(row.meal)
                                         } label: {
                                             Label("رجّع توزيع الغاز", systemImage: "arrow.uturn.backward")
                                         }
                                         .tint(Theme.red)
                                     }
                                 }
+                                if index < shownRows.count - 1 {
+                                    Rectangle().fill(Theme.hairline).frame(height: 1)
+                                }
+                            }
                         }
                     }
-
                 }
+                .kitRow()
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
@@ -166,30 +174,33 @@ Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس 
         }
     }
 
+    /// The chips row: the first chip is «الكل», then one chip per meal type in the engine's own
+    /// order. It only decides what is drawn; nothing about a meal or a figure changes.
+    private var typeFilter: Binding<Int> {
+        Binding(get: { filter + 1 }, set: { filter = $0 - 1 })
+    }
+
+    private var shownRows: [MealRow] {
+        let rows = MealEngine.rows(model.doc)
+        guard filter >= 0, filter < MealEngine.types.count else { return rows }
+        let type = MealEngine.types[filter]
+        return rows.filter { $0.meal.t == type }
+    }
+
     private var summarySection: some View {
         let s = MealEngine.summary(model.doc)
-        return KitSection {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("\(s.count) وجبة · \(Theme.number(s.portions)) نصيب")
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.muted)
-                    Text("متوسط الفرد \(Theme.number(s.average))")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.muted)
-                }
-                Spacer()
-                Text(Theme.number(s.cost))
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(Theme.terra)
-                    .environment(\.layoutDirection, .leftToRight)
-                    .accessibilityIdentifier("meal.cost")
-                Text("جنيه").font(.system(size: 12)).foregroundColor(Theme.muted)
-            }
-            .padding(.vertical, 6)
-            .listRowBackground(Theme.card)
+        return HeroCard("الفترة") {
+            HeroFigure(caption: "إجمالي الوجبات", value: Theme.number(s.cost), unit: "جنيه")
+                .accessibilityIdentifier("meal.cost")
+            GoldRule(width: nil, height: 1)
+            HeroGrid(cells: [
+                HeroGrid.Cell(caption: "عدد الوجبات", value: "\(s.count)"),
+                HeroGrid.Cell(caption: "الأنصبة", value: Theme.number(s.portions)),
+                HeroGrid.Cell(caption: "متوسط الفرد", value: Theme.number(s.average)),
+                HeroGrid.Cell(caption: "غاز", value: Theme.number(s.gas))
+            ])
         }
-
+        .kitRow()
     }
 
     /// «كقالب»: the dish is kept, so it can be logged again without retyping it. A template of the
@@ -208,31 +219,18 @@ Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس 
     }
 
     private func mealRow(_ row: MealRow) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(row.meal.name).font(.system(size: 15, weight: .semibold))
-                if row.meal.sub {
-                    Text("مدعومة")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(Theme.gold)
-                }
-                Spacer(minLength: 6)
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(Theme.number(row.food))
-                        .font(.system(size: 15, weight: .semibold))
-                        .environment(\.layoutDirection, .leftToRight)
-                    if row.gas > 0.005 {
-                        Text("+ غاز \(Theme.number(row.gas))")
-                            .font(.system(size: 10))
-                            .foregroundColor(Theme.muted)
-                            .environment(\.layoutDirection, .leftToRight)
-                    }
-                }
+        VStack(alignment: .leading, spacing: 6) {
+            KitRow(name: row.meal.name,
+                   note: HomeEngine.dayLabel(row.meal.date) + " · " + MealEngine.typeLabel(row.meal.t)
+                       + " · " + Theme.number(row.portions) + " نصيب · للفرد " + Theme.number(row.perHead),
+                   figure: Theme.number(row.food),
+                   unit: "جنيه",
+                   chip: row.meal.sub ? "مدعومة" : nil,
+                   chipTint: Theme.gold,
+                   divider: false)
+            if row.gas > 0.005 {
+                AmountRow(label: "غاز على الوجبة", figure: Theme.number(row.gas), unit: "جنيه")
             }
-            Text(HomeEngine.dayLabel(row.meal.date) + " · " + MealEngine.typeLabel(row.meal.t)
-                 + " · " + Theme.number(row.portions) + " نصيب · للفرد " + Theme.number(row.perHead))
-                .font(.system(size: 11))
-                .foregroundColor(Theme.muted)
             Text("\(MealEngine.ingredientsLine(row.meal)) · \(row.kind)")
                 .font(.system(size: 11))
                 .foregroundColor(Theme.muted)
@@ -243,8 +241,8 @@ Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس 
                     .foregroundColor(Theme.terra.opacity(0.8))
             }
         }
-        .padding(.vertical, 2)
     }
+
 }
 
 // MARK: - the form

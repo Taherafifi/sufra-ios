@@ -94,37 +94,40 @@ struct PurchasesView: View {
     @State private var pendingDelete: Buy?
     @State private var opened: Buy?
     @State private var gallery: Buy?
+    /// the chip over the register: 0 is «الكل», 1 is the document's own period
+    @State private var periodFilter = 0
 
 
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
-                summarySection
-                expiringSection
+                heroSection
                 if let err = model.error {
-                    KitSection {
-                        Text(err)
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.red)
-                            .listRowBackground(Theme.card)
-                            .accessibilityIdentifier("buy.error")
+                    StatusCard(.bad, title: "حصلت مشكلة") {
+                        Text(err).foregroundColor(Theme.red)
                     }
-
+                    .kitRow()
                 }
-                if model.buyDays.isEmpty {
-                    KitSection {
-                        Text("مفيش مشتريات مسجلة. اضغط + وسجّل أول فاتورة.")
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.muted)
-                            .listRowBackground(Theme.card)
+                expiringSection
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHead(title: "المشتريات",
+                                trailing: model.doc.buys.isEmpty ? nil : "\(shownDays.count) يوم · \(shownDays.reduce(0) { $0 + $1.rows.count }) حركة")
+                    if !model.doc.buys.isEmpty {
+                        PillTabs(tabs: ["الكل", "الفترة الحالية"], selected: $periodFilter)
+                            .accessibilityIdentifier("buy.period")
                     }
-
-                } else {
-                    ForEach(model.buyDays, id: \.d) { day in
-                        daySection(day)
+                    if model.buyDays.isEmpty {
+                        EmptyState(line: "مفيش مشتريات مسجلة. اضغط + وسجّل أول فاتورة.")
+                    } else if shownDays.isEmpty {
+                        EmptyState(line: "مفيش مشتريات في الفترة الحالية.")
+                    } else {
+                        ForEach(shownDays, id: \.d) { day in
+                            dayCard(day)
+                        }
                     }
                 }
+                .kitRow()
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
@@ -193,40 +196,42 @@ struct PurchasesView: View {
         model.doc.buys.filter { $0.per == model.doc.per }.reduce(0.0) { $0 + $1.total }
     }
 
+    /// The register under the chips: every day on the document, or only the rows that belong to
+    /// the document's own period. A day's head total is the total of the rows it is showing, so a
+    /// filtered day never prints a figure from a row it has hidden.
+    private var shownDays: [BuyDay] {
+        guard periodFilter == 1 else { return model.buyDays }
+        return model.buyDays.compactMap { day in
+            let rows = day.rows.filter { $0.per == model.doc.per }
+            guard !rows.isEmpty else { return nil }
+            return BuyDay(d: day.d, rows: rows,
+                          total: PurchasesEngine.rd(rows.reduce(0.0) { $0 + $1.total }))
+        }
+    }
+
     private var hasOlderPeriods: Bool {
         model.doc.buys.contains { $0.per != model.doc.per }
     }
 
-    private var summarySection: some View {
-        KitSection {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    // the register below lists every purchase on the document, so the total is
-                    // every purchase, not this month's: say so, and give the month's own figure
-                    Text("إجمالي المشتريات المسجلة").font(.system(size: 12)).foregroundColor(Theme.muted)
-                    HStack(spacing: 6) {
-                        Text("\(model.doc.buys.count) حركة")
-                        if hasOlderPeriods {
-                            Text("·")
-                            Text("الفترة الحالية \(Theme.number(periodTotal)) جنيه")
-                                .environment(\.layoutDirection, .leftToRight)
-                        }
-                    }
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.muted)
-                }
-                Spacer()
-                Text(Theme.number(model.doc.buys.reduce(0.0) { $0 + $1.total }))
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(Theme.terra)
-                    .environment(\.layoutDirection, .leftToRight)
-                    .accessibilityIdentifier("buy.total")
-                Text("جنيه").font(.system(size: 12)).foregroundColor(Theme.muted)
+    /// The maroon card: every purchase on the document is the big figure, because the register below
+    /// lists every purchase. The period's own figure sits beside the count, and when the document
+    /// carries older periods a note says which of the two the big figure is.
+    private var heroSection: some View {
+        HeroCard("المشتريات") {
+            HeroFigure(caption: "إجمالي المشتريات المسجلة",
+                       value: Theme.number(model.doc.buys.reduce(0.0) { $0 + $1.total }),
+                       unit: "جنيه")
+                .accessibilityIdentifier("buy.total")
+            GoldRule(width: nil, height: 1)
+            HeroPair(firstCaption: "عدد الحركات",
+                     firstValue: "\(model.doc.buys.count)",
+                     secondCaption: "الفترة الحالية",
+                     secondValue: Theme.number(periodTotal) + " جنيه")
+            if hasOlderPeriods {
+                HeroNote(text: "الرقم الكبير لكل المشتريات على الدفتر. الفترة الحالية لوحدها " + Theme.number(periodTotal) + " جنيه.")
             }
-            .padding(.vertical, 6)
-            .listRowBackground(Theme.card)
         }
-
+        .kitRow()
     }
 
     /// Names the photos that go within a day and the purchase each belongs to,
@@ -234,38 +239,43 @@ struct PurchasesView: View {
     @ViewBuilder
     private var expiringSection: some View {
         if !model.expiringReceipts.isEmpty {
-            KitSection("صور على وشك المسح") {
-                ForEach(model.expiringReceipts, id: \.id) { photo in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("صورة فاتورة \(buyName(photo.id)) هتتمسح خلال ٢٤ ساعة")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Theme.red)
-                        Text("عدّت ٣٠ يوم على رفعها. نزّلها على تليفونك لو محتاجها.")
-                            .font(.system(size: 11))
-                            .foregroundColor(Theme.muted)
-                        Button {
-                            Task {
-                                if let data = await model.downloadReceipt(photo.id),
-                                   let image = UIImage(data: data) {
-                                    PhotoStore.saveToPhotos(image)
-                                    model.error = "الصورة اتحفظت في صورك."
-                                } else {
-                                    model.error = "مقدرتش أنزّل الصورة."
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHead(title: "صور على وشك المسح", tint: Theme.red, trailing: "\(model.expiringReceipts.count)")
+                WhiteCard {
+                    ForEach(Array(model.expiringReceipts.enumerated()), id: \.element.id) { index, photo in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("صورة فاتورة \(buyName(photo.id)) هتتمسح خلال ٢٤ ساعة")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Theme.red)
+                            Text("عدّت ٣٠ يوم على رفعها. نزّلها على تليفونك لو محتاجها.")
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.muted)
+                            Button {
+                                Task {
+                                    if let data = await model.downloadReceipt(photo.id),
+                                       let image = UIImage(data: data) {
+                                        PhotoStore.saveToPhotos(image)
+                                        model.error = "الصورة اتحفظت في صورك."
+                                    } else {
+                                        model.error = "مقدرتش أنزّل الصورة."
+                                    }
                                 }
+                            } label: {
+                                Label("نزّلها على التليفون", systemImage: "arrow.down.circle")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(Theme.terra)
                             }
-                        } label: {
-                            Label("نزّلها على التليفون", systemImage: "arrow.down.circle")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(Theme.terra)
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("buy.download." + photo.id)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("buy.download." + photo.id)
+                        .padding(.vertical, 6)
+                        if index < model.expiringReceipts.count - 1 {
+                            Rectangle().fill(Theme.hairline).frame(height: 1)
+                        }
                     }
-                    .padding(.vertical, 4)
-                    .listRowBackground(Theme.card)
                 }
             }
-
+            .kitRow()
         }
     }
 
@@ -276,56 +286,68 @@ struct PurchasesView: View {
         return "فاتورة"
     }
 
-    private func daySection(_ day: BuyDay) -> some View {
-        KitSection {
-            ForEach(day.rows, id: \.id) { b in
-                row(b)
-                    // the row is a summary line; the whole purchase is a tap away. The receipt
-                    // thumbnail keeps its own tap: it opens the photos full screen.
-                    .contentShape(Rectangle())
-                    .onTapGesture { opened = b }
-                    .listRowBackground(Theme.card)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button(role: .destructive) {
-                            pendingDelete = b
-                        } label: {
-                            Label("احذف", systemImage: "trash")
+    /// One day: its date and its total on the head, then that day's purchases as kit rows.
+    private func dayCard(_ day: BuyDay) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(day.d)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Spacer(minLength: 6)
+                Text(Theme.number(day.total))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.terra)
+                    .environment(\.layoutDirection, .leftToRight)
+                Text("جنيه")
+                    .font(.system(size: 10))
+                    .foregroundColor(Theme.muted)
+            }
+            WhiteCard {
+                ForEach(Array(day.rows.enumerated()), id: \.element.id) { index, b in
+                    row(b)
+                        // the row is a summary line; the whole purchase is a tap away. The receipt
+                        // thumbnail keeps its own tap: it opens the photos full screen.
+                        .contentShape(Rectangle())
+                        .onTapGesture { opened = b }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                pendingDelete = b
+                            } label: {
+                                Label("احذف", systemImage: "trash")
+                            }
                         }
+                    if index < day.rows.count - 1 {
+                        Rectangle().fill(Theme.hairline).frame(height: 1)
                     }
+                }
             }
         }
-
+        .padding(.top, 4)
     }
 
     private func row(_ b: Buy) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            if let first = b.ph.first, let img = PhotoStore.image(first) {
-                Image(uiImage: img)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 52, height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .onTapGesture { gallery = b }
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 10) {
+                if let first = b.ph.first, let img = PhotoStore.image(first) {
+                    Image(uiImage: img)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 44, height: 44)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .onTapGesture { gallery = b }
+                }
+                KitRow(name: b.item,
+                       note: detail(b),
+                       figure: Theme.number(b.total),
+                       unit: "جنيه",
+                       divider: false)
             }
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(b.item).font(.system(size: 15, weight: .semibold))
-                    Spacer(minLength: 6)
-                    Text(Theme.number(b.total))
-                        .font(.system(size: 15, weight: .semibold))
-                        .environment(\.layoutDirection, .leftToRight)
-                }
-                Text(detail(b))
+            if let due = dueLine(b) {
+                Text(due)
                     .font(.system(size: 11))
-                    .foregroundColor(Theme.muted)
-                if let due = dueLine(b) {
-                    Text(due)
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.red)
-                }
+                    .foregroundColor(Theme.red)
             }
         }
-        .padding(.vertical, 2)
     }
 
     /// The remainder, and only when it is that row's own. The figure stored on the row is what was

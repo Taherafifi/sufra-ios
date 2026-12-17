@@ -53,44 +53,44 @@ struct ArchiveView: View {
 
     var body: some View {
         ScreenList("archive.root") {
-            KitSection {
-                CardBox("الفترة الحالية") {
-                    TextLine(label: "عدد الوجبات", value: "\(current.meals)")
-                    MoneyLine(label: "إجمالي الجنيهات", value: current.total)
-                    MoneyLine(label: "متوسط الفرد", value: current.average)
-                    MoneyLine(label: "نثريات للوجبة", value: current.miscPerMeal)
-                }
-                .listRowBackground(Theme.card)
+            HeroCard("الفترة الحالية") {
+                HeroGrid(cells: [
+                    HeroGrid.Cell(caption: "عدد الوجبات", value: "\(current.meals)"),
+                    HeroGrid.Cell(caption: "إجمالي الجنيهات", value: Theme.number(current.total)),
+                    HeroGrid.Cell(caption: "متوسط الفرد", value: Theme.number(current.average)),
+                    HeroGrid.Cell(caption: "نثريات للوجبة", value: Theme.number(current.miscPerMeal))
+                ])
             }
+            .kitRow()
 
-
-            KitSection("الشهور المقفولة") {
-                if months.isEmpty {
-                    Text("لسه ما اتقفلش أي شهر. بعد أول قفل بيظهر هنا بكل تفاصيله.")
-                        .font(.system(size: 13)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
-                } else {
-                    ForEach(months) { month in
-                        ArchiveMonthRow(month: month,
-                                        confirming: confirming == month.id,
-                                        onToggle: { Task { await toggle(month) } })
-                        // the month opens: a closed month keeps its meals, and the archive was the
-                        // only place they were counted without a door to them. «اعتماد» keeps its
-                        // own press, so the row's tap opens and the button still approves.
-                        .contentShape(Rectangle())
-                        .onTapGesture { opened = month }
-                        .listRowBackground(Theme.card)
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHead(title: "الشهور المقفولة", trailing: months.isEmpty ? nil : "\(months.count)")
+                WhiteCard {
+                    if months.isEmpty {
+                        EmptyState(line: "لسه ما اتقفلش أي شهر. بعد أول قفل بيظهر هنا بكل تفاصيله.")
+                    } else {
+                        ForEach(Array(months.enumerated()), id: \.element.id) { index, month in
+                            VStack(alignment: .leading, spacing: 8) {
+                                ArchiveMonthRow(month: month,
+                                                confirming: confirming == month.id,
+                                                onToggle: { Task { await toggle(month) } })
+                            }
+                            .contentShape(Rectangle())
+                            .onTapGesture { opened = month }
+                            if index < months.count - 1 {
+                                Rectangle().fill(Theme.hairline).frame(height: 1)
+                            }
+                        }
                     }
                 }
             }
-
+            .kitRow()
 
             if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
+                StatusCard(.bad) {
+                    Text(err).foregroundColor(Theme.red)
                 }
-
+                .kitRow()
             }
         }
         .navigationTitle("الأرشيف")
@@ -144,40 +144,34 @@ struct ArchiveMonthRow: View {
     private var toggleTint: Color { month.approved ? Theme.red : Theme.terra }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Text(month.label).font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Theme.label)
-                Spacer()
-                Text(approvedText)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(approvedTint)
-            }
-            HStack(spacing: 12) {
-                Text("\(Theme.number(month.meals)) وجبة")
-                Text("\(Theme.number(month.total)) جنيه")
-                Text("متوسط \(Theme.number(month.average))")
-            }
-            .font(.system(size: 11)).foregroundColor(Theme.muted)
-            .environment(\.layoutDirection, .leftToRight)
+        VStack(alignment: .leading, spacing: 8) {
+            KitRow(name: month.label,
+                   note: "\(Theme.number(month.meals)) وجبة · متوسط \(Theme.number(month.average))",
+                   figure: Theme.number(month.total),
+                   unit: "جنيه",
+                   chip: approvedText,
+                   chipTint: approvedTint,
+                   divider: false)
             if month.audit.isEmpty {
                 Text("وقت القفل ما كانش فيه ملاحظات.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
             } else {
-                Text(auditLine)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(auditTint)
+                SectionHead(title: auditLine, tint: auditTint)
                 ForEach(Array(month.audit.enumerated()), id: \.offset) { _, note in
                     ArchiveAuditNote(title: note.title, why: note.why, severity: note.severity)
                 }
             }
             if month.approved && !month.approvedBy.isEmpty {
                 Text("معتمدة من \(month.approvedBy)")
-                    .font(.system(size: 10)).foregroundColor(Theme.muted)
+                    .font(.system(size: 10))
+                    .foregroundColor(Theme.muted)
             }
-            Button(toggleTitle, action: onToggle)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(toggleTint)
+            if month.approved {
+                DangerButton(title: toggleTitle, action: onToggle)
+            } else {
+                SecondaryButton(title: toggleTitle, action: onToggle)
+            }
         }
     }
 }
