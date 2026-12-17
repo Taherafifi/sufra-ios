@@ -15,10 +15,13 @@ final class AuditEngineTests: XCTestCase {
         AuditEngine.findings(d, today: today).map { $0.id }
     }
 
+    /// A clean book records the fee where it belongs: a cash deposit row. With only the officer's
+    /// `dep` field the drawer never received the money, and that is a finding of its own below.
     func testCleanDocumentHasNothing() throws {
         let d = try doc("""
         {"per":3,
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"],
                    "ings":[{"n":"لحمة","s":"b","q":2,"p":150}]}]}
         """)
@@ -53,6 +56,41 @@ final class AuditEngineTests: XCTestCase {
 
     /// A payment bigger than what the man owes at that moment is a fault the screen has to name:
     /// 500 paid against 300 of charges.
+    /// A fee the books treat as paid with nothing in the drawer: the settle spends it as money the
+    /// mess is holding, so مراجعة الأرقام has to name the man and the figure instead of letting the
+    /// two readings disagree silently.
+    func testAFeeWithNothingInTheDrawerIsNamed() throws {
+        let d = try doc("""
+        {"per":3,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":100,"dep":100}]}
+        """)
+        let hit = try XCTUnwrap(AuditEngine.findings(d, today: today).first { $0.id == "audit:feeindrawer:o1" })
+        XCTAssertEqual(hit.severity, "bad")
+        XCTAssertTrue(hit.title.contains("محمود"), hit.title)
+        XCTAssertTrue(hit.title.contains("100"), "the figure is named: \(hit.title)")
+        XCTAssertEqual(hit.place, "الضباط")
+
+        // the same fee, recorded where it belongs: the finding is gone
+        let recorded = try doc("""
+        {"per":3,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}]}
+        """)
+        XCTAssertFalse(AuditEngine.findings(recorded, today: today)
+            .contains { $0.id == "audit:feeindrawer:o1" },
+                       "the money reached the box, so there is nothing to name")
+
+        // folded into المرحّل by a close: it reached the box then, so it is not this finding
+        let folded = try doc("""
+        {"per":3,"cash0":100,
+         "officers":[{"id":"o1","name":"محمود","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":true,"d":"2026-12-02"}]}
+        """)
+        XCTAssertFalse(AuditEngine.findings(folded, today: today)
+            .contains { $0.id == "audit:feeindrawer:o1" },
+                       "a folded deposit is money that came in and is in المرحّل now")
+    }
+
     func testAPaymentBiggerThanWhatHeOwesIsFlagged() throws {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-01",

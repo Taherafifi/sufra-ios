@@ -98,6 +98,23 @@ enum AuditEngine {
                                place: "الموردين"))
         }
 
+        // a fee the books treat as paid with nothing in the drawer behind it: the settle acts on it as
+        // money the mess is holding, and the box never received it. Two readings of the same figure
+        // disagreeing silently is the worst of both — so the man and his amount are named.
+        for o in doc.officers {
+            let fee = FinanceEngine.feePaid(doc, o)
+            guard fee > 0.005 else { continue }
+            // a cash deposit row, folded or not, is money that reached the box: folded only means it
+            // sits inside المرحّل now
+            if FinanceEngine.depositSum(doc, o.id, cashOnly: true, unfolded: false) > 0.005 { continue }
+            out.append(Finding(id: "audit:feeindrawer:" + o.id,
+                               severity: "bad",
+                               title: "أساسي الميس لـ \(named(o.name)) \(NumberText.plain(fee)) جنيه مسجّل مدفوع ومفيش إيداع في الخزنة",
+                               why: "الحساب والتصفية بيقرّوا إنه دفع أساسي الميس، والخزنة ما استلمتش المبلغ: مفيش سطر إيداع نقدي بيه. الفلوس دي بتتخصم من حسابه من غير ما تكون دخلت الخزنة.",
+                               fix: "سجّل الإيداع النقدي من «الضباط» ← «اللي دفعه»، أو رجّع المبلغ لصفر لو ما دفعش.",
+                               place: "الضباط"))
+        }
+
         // custody: the mess owes the person
         // the same name set the card uses, so a man who paid for a purchase out of his own
         // pocket is named here too and the audit cannot disagree with the row it is auditing
