@@ -11,6 +11,7 @@ struct GasView: View {
 
     private var cylinder: GasCylinder? { GasSource.active(model.doc) }
     private var parked: [GasCylinder] { GasSource.waiting(model.doc) }
+    private var reminder: GasReminderEngine.State { GasReminderEngine.state(model.doc) }
     private var waiting: [GasEngine.Pending] {
         guard let cylinder else { return [] }
         return GasEngine.pending(model.doc, cylinderID: cylinder.id)
@@ -74,6 +75,35 @@ struct GasView: View {
                         .listRowBackground(Theme.card)
                 } header: {
                     Text("توزيع الغاز")
+                }
+            }
+
+            if reminder.shown {
+                Section {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(reminder.level >= 2 ? "الأنبوبة شكلك خلصت" : "الأنبوبة قربت تخلص")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(reminder.level >= 2 ? Theme.red : Theme.label)
+                            Text("عدّت \(reminder.n) وجبة على الأنبوبة دي"
+                                 + (reminder.life > 0 ? " · عمرها المعتاد \(Int(reminder.life)) وجبة" : ""))
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        }
+                        Spacer()
+                    }
+                    .listRowBackground(Theme.card)
+                    Button("خلصت — سجّلها") {
+                        Task { _ = await model.gasReminderChanged() }
+                    }
+                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                    .listRowBackground(Theme.card)
+                    Button("لسه شغالة") {
+                        Task { await model.gasReminderLater() }
+                    }
+                    .font(.system(size: 13)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+                } header: {
+                    Text("تذكير الأنبوبة")
                 }
             }
 
@@ -174,6 +204,7 @@ struct GasView: View {
                     .listRowBackground(Color.clear)
             }
         }
+        .task { await model.startGasReminder() }
         .navigationTitle("غاز الأنبوبة")
         .navigationBarTitleDisplayMode(.inline)
     }

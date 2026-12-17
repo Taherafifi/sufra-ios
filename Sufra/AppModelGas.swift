@@ -2,6 +2,35 @@ import Foundation
 
 extension AppModel {
 
+    // MARK: - تذكير الأنبوبة
+
+    /// Starts the reminder's counter the first time the gas screen is opened, the way the web app
+    /// starts it when الرئيسية is drawn.
+    func startGasReminder() async {
+        guard session != nil, !battalionID.isEmpty else { return }
+        guard let next = GasReminderEngine.started(rawDoc, at: Date().timeIntervalSince1970 * 1000)
+        else { return }
+        await push(next, expectedVersion: version)
+    }
+
+    /// «خلصت»: the cylinder was changed after this many meals. The count becomes the learned life
+    /// when it is three or more, and the counter starts again from now.
+    func gasReminderChanged() async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        let now = Date().timeIntervalSince1970 * 1000
+        var docJSON = GasReminderEngine.changed(rawDoc, doc: doc, at: now, day: today)
+        appendLog(&docJSON, "تسجيل تغيير أنبوبة الغاز بعد " + String(GasReminderEngine.count(doc)) + " وجبة")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// «لسه شغالة»: quiet until the next round number of meals.
+    func gasReminderLater() async {
+        guard session != nil, !battalionID.isEmpty else { return }
+        await push(GasReminderEngine.snoozed(rawDoc, doc: doc), expectedVersion: version)
+    }
+
     /// Starts a cylinder that was bought while another was open. Refused while one is still in
     /// use, with the web app's own sentence: it has to be closed on what is left first.
     func activateWaitingCylinder(_ id: String) async -> Bool {
@@ -21,6 +50,8 @@ extension AppModel {
             cylinders[i]["waiting"] = false
             docJSON["gasCylinders"] = cylinders
         }
+        docJSON = GasReminderEngine.resetting(docJSON, doc: doc,
+                                             at: Date().timeIntervalSince1970 * 1000)
         appendLog(&docJSON, "بدء استخدام الأنبوبة " + String(id.suffix(4)))
         await push(docJSON, expectedVersion: version)
         return error == nil
@@ -48,6 +79,8 @@ extension AppModel {
             if id == next.id { cylinders[i]["waiting"] = false }
         }
         docJSON["gasCylinders"] = cylinders
+        docJSON = GasReminderEngine.resetting(docJSON, doc: doc,
+                                             at: Date().timeIntervalSince1970 * 1000)
         appendLog(&docJSON, "الأنبوبة " + String(open.id.suffix(4)) + " اتقفلت على "
                   + Theme.number(open.remainingCents / 100) + " جنيه، وبدأ استخدام " + String(next.id.suffix(4)))
         await push(docJSON, expectedVersion: version)
@@ -88,6 +121,10 @@ extension AppModel {
             cylinders[i]["closed"] = plan.remainingCents <= 0
             cylinders[i]["settledPeriod"] = doc.per
             docJSON["gasCylinders"] = cylinders
+            if plan.remainingCents <= 0 {
+                docJSON = GasReminderEngine.resetting(docJSON, doc: doc,
+                                                     at: Date().timeIntervalSince1970 * 1000)
+            }
         }
 
         let logLine = "توزيع غاز الأنبوبة: " + Theme.number(Double(plan.costCents) / 100)

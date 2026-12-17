@@ -89,6 +89,8 @@ struct BattalionData: Decodable {
     var leaves: [Leave] = []
     /// «الحضور المتوقع» records, keyed «date|meal»: written only when the list was changed
     var attendance: [String: Attendance] = [:]
+    /// تذكير الأنبوبة: nil until the counter has been started
+    var gasReminder: GasReminder?
     var handovers: [Handover] = []
     var log: [LogItem] = []
     /// where the manual gas and incidental lines sit in the drawer's book
@@ -100,7 +102,7 @@ struct BattalionData: Decodable {
         case per, perStart, cash0, ob, fee, gas, misc
         case pays, sp, cl, officers, deps, offGone, short, days
         case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, hand, log
-        case gasD, miscD, att
+        case gasD, miscD, att, gasRem
     }
 
     init() {}
@@ -142,6 +144,26 @@ struct BattalionData: Decodable {
         gasD = (try? c.decodeIfPresent(String.self, forKey: .gasD)) ?? ""
         miscD = (try? c.decodeIfPresent(String.self, forKey: .miscD)) ?? ""
         attendance = (try? c.decodeIfPresent([String: Attendance].self, forKey: .att)) ?? [:]
+        gasReminder = try? c.decodeIfPresent(GasReminder.self, forKey: .gasRem)
+    }
+}
+
+/// تذكير الأنبوبة: when the count started, how many meals a cylinder is learned to last, and how
+/// far he has pushed the reminder away. The web app keeps the same three figures under `gasRem`.
+struct GasReminder: Decodable {
+    /// when the counter was last reset, in milliseconds; meals recorded after it are counted
+    let at: Double
+    /// the learned life of a cylinder, in meals: 0 until one has been changed three times or more
+    let life: Double
+    /// the count at which the reminder is quiet again
+    let snooze: Double
+
+    private enum K: String, CodingKey { case at, life, snooze }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        at = (try? c.decodeIfPresent(Double.self, forKey: .at)) ?? 0
+        life = (try? c.decodeIfPresent(Double.self, forKey: .life)) ?? 0
+        snooze = (try? c.decodeIfPresent(Double.self, forKey: .snooze)) ?? 0
     }
 }
 
