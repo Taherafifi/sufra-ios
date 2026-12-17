@@ -222,7 +222,7 @@ enum StatementDocument {
         rows.append(StatementPaper.Row([StatementPaper.Cell("المدفوع"),
                                         StatementPaper.Cell(NumberText.plain(row.paid))]))
         rows.append(StatementPaper.Row([StatementPaper.Cell("المتبقي", bold: true),
-                                        StatementPaper.Cell(standingCell(row))], total: true))
+                                        standingCell(row)], total: true))
         return StatementPaper.Table(fractions: [0.5, 0.5], header: nil, rows: rows)
     }
 

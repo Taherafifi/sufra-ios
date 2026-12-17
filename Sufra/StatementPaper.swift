@@ -322,20 +322,20 @@ enum StatementPaper {
             drawText([Run(text, size: h2Size, bold: true)],
                      in: CGRect(x: margin, y: y + 6, width: contentWidth, height: piece.height))
         case .header(let cells, let table):
-            drawRow(Row(cells, total: false), table: table, at: y, band: true, topEdge: true)
+            drawRow(Row(cells, total: false), table: table, at: y, shade: true, topEdge: true)
         case .row(let row, let table):
-            drawRow(row, table: table, at: y, band: row.total)
+            drawRow(row, table: table, at: y, shade: row.total)
         case .closing(let text):
             drawText([Run(text, size: baseSize)],
                      in: CGRect(x: margin, y: y + 6, width: contentWidth, height: piece.height))
         }
     }
 
-    private static func drawRow(_ row: Row, table: Table, at y: CGFloat, band: Bool,
+    private static func drawRow(_ row: Row, table: Table, at y: CGFloat, shade: Bool,
                                 topEdge: Bool = false) {
         let widths = columns(table)
         let height = rowHeight(row, table: table)
-        if band { fill(CGRect(x: margin, y: y, width: contentWidth, height: height), band) }
+        if shade { fill(CGRect(x: margin, y: y, width: contentWidth, height: height), band) }
         if topEdge {
             line(from: margin, to: margin + contentWidth, at: y, weight: border, color: rule)
         }
