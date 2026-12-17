@@ -97,10 +97,10 @@ struct PrimaryButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(.white)
+                .foregroundColor(Theme.onAction)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
-                .background(enabled ? Theme.terra : Theme.terra.opacity(0.35))
+                .background(enabled ? Theme.action : Theme.action.opacity(0.35))
                 .clipShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)

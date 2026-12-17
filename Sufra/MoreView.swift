@@ -9,6 +9,7 @@ struct MoreView: View {
 
     /// طريقة العرض: the simple layout keeps three rows here, the full one keeps them all.
     @AppStorage(AppMode.storeKey) private var simple = false
+    @AppStorage(ThemeChoice.storeKey) private var theme = ThemeChoice.system.rawValue
 
     var body: some View {
         ScreenList("more.root") {
@@ -17,9 +18,29 @@ struct MoreView: View {
             } else {
                 fullLinks
             }
+            appearance
         }
         .navigationTitle("المزيد")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// المظهر: three options, and the one he picks is the one the app opens with next time.
+    private var appearance: some View {
+        Section {
+            Picker("المظهر", selection: $theme) {
+                ForEach(ThemeChoice.allCases) { choice in
+                    Text(choice.label).tag(choice.rawValue)
+                }
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(Theme.card)
+        } header: {
+            header("المظهر")
+        } footer: {
+            Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغيّر معاه لو الموبايل اتغيّر والتطبيق مفتوح.")
+                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                .listRowBackground(Color.clear)
+        }
     }
 
     /// The simple layout: the two screens that lost their tab, and الإعدادات, which is the only way

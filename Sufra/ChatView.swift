@@ -168,9 +168,9 @@ struct ChatView: View {
                             Task { await send() }
                         } label: {
                             Image(systemName: "paperplane.fill")
-                                .foregroundColor(.white)
+                                .foregroundColor(Theme.onAction)
                                 .padding(9)
-                                .background(draft.trimmingCharacters(in: .whitespaces).isEmpty ? Theme.terra.opacity(0.4) : Theme.terra)
+                                .background(draft.trimmingCharacters(in: .whitespaces).isEmpty ? Theme.action.opacity(0.4) : Theme.action)
                                 .clipShape(Circle())
                         }
                         .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty || sending || isDemo)

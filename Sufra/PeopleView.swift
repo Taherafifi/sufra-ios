@@ -100,9 +100,9 @@ struct PeopleView: View {
                                         .textFieldStyle(.roundedBorder)
                                     Button("سدّد") { Task { await settle(person) } }
                                         .font(.system(size: 12, weight: .semibold))
-                                        .foregroundColor(.white)
+                                        .foregroundColor(Theme.onAction)
                                         .padding(.horizontal, 12).padding(.vertical, 7)
-                                        .background(Theme.terra).clipShape(Capsule())
+                                        .background(Theme.action).clipShape(Capsule())
                                 }
                             } else if !person.settled {
                                 Button("سدّد") { settling = person.id; amount = "" }

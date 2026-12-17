@@ -130,7 +130,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("رصيد الخزنة")
                     .font(.system(size: 12))
-                    .foregroundColor(Color(hex: 0xFFF6EE).opacity(0.85))
+                    .foregroundColor(Theme.onPanel.opacity(0.85))
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(NumberText.plain(s.cash))
                         .font(.system(size: 40, weight: .heavy))
@@ -138,17 +138,17 @@ struct HomeView: View {
                         .accessibilityIdentifier("home.cash")
                     Text("جنيه").font(.system(size: 13, weight: .semibold))
                 }
-                .foregroundColor(Color(hex: 0xFFF6EE))
+                .foregroundColor(Theme.onPanel)
 
                 HStack(spacing: 0) {
                     cell("متبقي على الضباط", s.owedByOfficers)
-                    Divider().frame(height: 34).overlay(Color.white.opacity(0.25))
+                    Divider().frame(height: 34).overlay(Theme.onPanel.opacity(0.25))
                     cell("مستحقات للموردين", s.supplierDebt)
                 }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.terra)
+            .background(Theme.panel)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
             .listRowBackground(Color.clear)
@@ -160,10 +160,10 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
                 .font(.system(size: 11))
-                .foregroundColor(Color(hex: 0xFFF6EE).opacity(0.8))
+                .foregroundColor(Theme.onPanel.opacity(0.8))
             Text(NumberText.plain(value))
                 .font(.system(size: 16, weight: .bold))
-                .foregroundColor(Color(hex: 0xFFF6EE))
+                .foregroundColor(Theme.onPanel)
                 .environment(\.layoutDirection, .leftToRight)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -208,8 +208,8 @@ struct HomeView: View {
                             .font(.system(size: 13, weight: .semibold))
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
-                            .background(Theme.terra)
-                            .foregroundColor(.white)
+                            .background(Theme.action)
+                            .foregroundColor(Theme.onAction)
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)

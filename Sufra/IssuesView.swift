@@ -151,10 +151,10 @@ struct IssuesView: View {
             } label: {
                 Text(editingID == nil ? "تسجيل الصرف" : "حفظ التعديل")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(Theme.onAction)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(Theme.terra)
+                    .background(Theme.action)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             .buttonStyle(.plain)

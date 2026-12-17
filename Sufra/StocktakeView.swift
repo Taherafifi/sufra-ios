@@ -51,9 +51,9 @@ struct StocktakeView: View {
                                     .environment(\.layoutDirection, .leftToRight)
                                 Button("جرد") { Task { await commit(line) } }
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(.white)
+                                    .foregroundColor(Theme.onAction)
                                     .padding(.horizontal, 12).padding(.vertical, 6)
-                                    .background(Theme.terra).clipShape(Capsule())
+                                    .background(Theme.action).clipShape(Capsule())
                                 Spacer()
                                 Text("القيمة \(Theme.number(line.value))")
                                     .font(.system(size: 11)).foregroundColor(Theme.muted)

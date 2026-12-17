@@ -112,8 +112,8 @@ struct SignInView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(canSend ? Theme.terra : Theme.terra.opacity(0.45))
-            .foregroundColor(.white)
+            .background(canSend ? Theme.action : Theme.action.opacity(0.45))
+            .foregroundColor(Theme.onAction)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .disabled(!canSend || model.loading || model.isLockedOut)

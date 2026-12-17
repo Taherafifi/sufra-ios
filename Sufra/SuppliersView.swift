@@ -60,9 +60,9 @@ struct SuppliersView: View {
                                         .textFieldStyle(.roundedBorder)
                                     Button("سداد") { Task { await settle(item.name) } }
                                         .font(.system(size: 12, weight: .semibold))
-                                        .foregroundColor(.white)
+                                        .foregroundColor(Theme.onAction)
                                         .padding(.horizontal, 12).padding(.vertical, 7)
-                                        .background(Theme.terra).clipShape(Capsule())
+                                        .background(Theme.action).clipShape(Capsule())
                                     Button("إلغاء") { paying = nil }
                                         .font(.system(size: 12)).foregroundColor(Theme.muted)
                                 }

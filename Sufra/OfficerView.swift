@@ -103,18 +103,18 @@ struct OfficerView: View {
                         .font(.system(size: 11, weight: .bold))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(Color.white.opacity(0.16))
+                        .background(Theme.onPanel.opacity(0.16))
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
                 Text("أهلاً \(page.name)")
                     .font(.system(size: 15, weight: .bold))
                 Spacer()
             }
-            .foregroundColor(Color(hex: 0xFFF6EE))
+            .foregroundColor(Theme.onPanel)
 
             Text(OfficerEngine.balanceLabel(page.balance))
                 .font(.system(size: 12.5))
-                .foregroundColor(Color(hex: 0xFFF6EE).opacity(0.85))
+                .foregroundColor(Theme.onPanel.opacity(0.85))
                 .accessibilityIdentifier("officer.label")
 
             HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -124,16 +124,16 @@ struct OfficerView: View {
                     .accessibilityIdentifier("officer.balance")
                 Text("جنيه").font(.system(size: 13, weight: .semibold))
             }
-            .foregroundColor(Color(hex: 0xFFF6EE))
+            .foregroundColor(Theme.onPanel)
 
             Text(OfficerEngine.breakdownLine(page))
                 .font(.system(size: 12.5))
-                .foregroundColor(Color(hex: 0xFFF6EE).opacity(0.92))
+                .foregroundColor(Theme.onPanel.opacity(0.92))
                 .environment(\.layoutDirection, .leftToRight)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.terra)
+        .background(Theme.panel)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .padding(.horizontal, 12)
         .padding(.top, 8)

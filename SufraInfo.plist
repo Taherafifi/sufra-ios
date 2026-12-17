@@ -47,8 +47,6 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
-	<key>UIUserInterfaceStyle</key>
-	<string>Light</string>
 	<key>SufraTestBattalion</key>
 	<string></string>
 	<key>SufraAllowProductionWrites</key>

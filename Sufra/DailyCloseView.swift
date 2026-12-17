@@ -295,8 +295,8 @@ extension DailyCloseView {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 13)
-                    .background(canClose ? Theme.terra : Theme.terra.opacity(0.4))
-                    .foregroundColor(.white)
+                    .background(canClose ? Theme.action : Theme.action.opacity(0.4))
+                    .foregroundColor(Theme.onAction)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .disabled(!canClose || model.closing)

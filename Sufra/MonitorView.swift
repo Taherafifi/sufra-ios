@@ -303,8 +303,8 @@ struct MonitorView: View {
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 13)
-                            .background(Theme.terra)
-                            .foregroundColor(.white)
+                            .background(Theme.action)
+                            .foregroundColor(Theme.onAction)
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                         .disabled(running)
