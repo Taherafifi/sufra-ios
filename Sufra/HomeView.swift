@@ -3,6 +3,11 @@ import SwiftUI
 /// الرئيسية: where the app opens, the same way the web app opens on it. The
 /// numbers come from the engines the other screens use; anything the web app has
 /// that this app cannot fill in yet is listed at the bottom, not invented.
+/// The shortcuts grid's rows. A value carries no activation state, so one tap cannot arm the grid.
+enum HomeRoute: Hashable {
+    case dayClose, officers, accounts, collection, cashbook, suppliers, audit, monthClose, trash
+}
+
 struct HomeView: View {
     @EnvironmentObject var model: AppModel
 
@@ -74,6 +79,7 @@ struct HomeView: View {
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
             .accessibilityIdentifier("home.root")
+            .navigationDestination(for: HomeRoute.self) { kind in route(kind) }
         }
         .navigationTitle("الرئيسية")
         .toolbar {
@@ -293,60 +299,16 @@ struct HomeView: View {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                 shortcut("تسجيل وجبة") { showMealForm = true }
                 shortcut("تسجيل مشتريات") { showBuyForm = true }
-                NavigationLink {
-                    DailyCloseView()
-                } label: {
-                    shortcutLabel("تقفيل اليوم", icon: "checkmark.seal")
-                }
-                .accessibilityIdentifier("home.dayclose")
-                NavigationLink {
-                    OfficersView()
-                } label: {
-                    shortcutLabel("الضباط", icon: "person.2")
-                }
-                .accessibilityIdentifier("home.officers")
-                NavigationLink {
-                    AccountsView()
-                } label: {
-                    shortcutLabel("كشف الحساب", icon: "function")
-                }
-                .accessibilityIdentifier("home.accounts")
-                NavigationLink {
-                    CollectionView()
-                } label: {
-                    shortcutLabel("تحصيل", icon: "tray.and.arrow.down")
-                }
-                .accessibilityIdentifier("home.collection")
-                NavigationLink {
-                    CashBookView()
-                } label: {
-                    shortcutLabel("دفتر الخزنة", icon: "book.closed")
-                }
-                .accessibilityIdentifier("home.cashbook")
-                NavigationLink {
-                    SuppliersView()
-                } label: {
-                    shortcutLabel("الموردين", icon: "shippingbox.and.arrow.backward")
-                }
-                .accessibilityIdentifier("home.suppliers")
-                NavigationLink {
-                    AuditView()
-                } label: {
-                    shortcutLabel("مراجعة الأرقام", icon: "checklist")
-                }
-                .accessibilityIdentifier("home.audit")
-                NavigationLink {
-                    MonthCloseView()
-                } label: {
-                    shortcutLabel("قفل الشهر", icon: "lock")
-                }
-                .accessibilityIdentifier("home.monthclose")
-                NavigationLink {
-                    TrashView()
-                } label: {
-                    shortcutLabel("سلة المحذوفات", icon: "trash")
-                }
-                .accessibilityIdentifier("home.trash")
+                gridLink(.dayClose, "تقفيل اليوم", icon: "checkmark.seal", id: "home.dayclose")
+                gridLink(.officers, "الضباط", icon: "person.2", id: "home.officers")
+                gridLink(.accounts, "كشف الحساب", icon: "function", id: "home.accounts")
+                gridLink(.collection, "تحصيل", icon: "tray.and.arrow.down", id: "home.collection")
+                gridLink(.cashbook, "دفتر الخزنة", icon: "book.closed", id: "home.cashbook")
+                gridLink(.suppliers, "الموردين", icon: "shippingbox.and.arrow.backward",
+                         id: "home.suppliers")
+                gridLink(.audit, "مراجعة الأرقام", icon: "checklist", id: "home.audit")
+                gridLink(.monthClose, "قفل الشهر", icon: "lock", id: "home.monthclose")
+                gridLink(.trash, "سلة المحذوفات", icon: "trash", id: "home.trash")
             }
             .listRowBackground(Theme.card)
             .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
@@ -354,6 +316,33 @@ struct HomeView: View {
 
         } header: {
             header("اختصارات")
+        }
+    }
+
+    /// One row, one route. The grid used to hold nine `NavigationLink { destination }` rows, and a
+    /// List row that holds several destination links arms them together: one tap pushed the whole set
+    /// and the top of the stack was the last row, «سلة المحذوفات», so back walked the grid instead of
+    /// leaving the screen. A value-based link carries no activation state of its own, so one tap is
+    /// one push and back returns to الرئيسية.
+    private func gridLink(_ kind: HomeRoute, _ title: String, icon: String, id: String) -> some View {
+        NavigationLink(value: kind) {
+            shortcutLabel(title, icon: icon)
+        }
+        .accessibilityIdentifier(id)
+    }
+
+    /// Where each row goes. One case per row, so a row cannot land on another row's screen.
+    @ViewBuilder private func route(_ kind: HomeRoute) -> some View {
+        switch kind {
+        case .dayClose: DailyCloseView()
+        case .officers: OfficersView()
+        case .accounts: AccountsView()
+        case .collection: CollectionView()
+        case .cashbook: CashBookView()
+        case .suppliers: SuppliersView()
+        case .audit: AuditView()
+        case .monthClose: MonthCloseView()
+        case .trash: TrashView()
         }
     }
 
