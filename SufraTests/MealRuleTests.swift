@@ -79,7 +79,14 @@ final class MealRuleTests: XCTestCase {
         // food 92.5 over 7 portions, no matter that 17.53 of gas was charged to it
         XCTAssertEqual(MealEngine.foodCost(withGas), 92.5, accuracy: 0.001)
         XCTAssertEqual(MealEngine.gasCost(withGas), 17.53, accuracy: 0.001)
-        XCTAssertEqual(MealEngine.perPortion(withGas), 92.5 / 7, accuracy: 0.001)
+        // the per-head figure is the floored share of the food: 9,250 piastres over 7 portions
+        // is 1,321.43, so 13.21 each and the odd piastres on the last eater
+        XCTAssertEqual(MealEngine.perPortion(withGas), 13.21, accuracy: 0.001)
+        let parts = MealEngine.split(withGas)
+        let eaters = parts.heads.reduce(0.0) { $0 + $1 }
+        XCTAssertEqual((eaters + MealEngine.guestCost(withGas)) * 100,
+                       (MealEngine.foodCost(withGas) * 100).rounded(), accuracy: 0.001,
+                       "and the parts are the food to the piastre, the gas excluded")
         XCTAssertEqual(MealEngine.total(withGas), 92.5 + 17.53, accuracy: 0.001)
     }
 
@@ -126,7 +133,17 @@ final class MealRuleTests: XCTestCase {
             if row.meal.sub {
                 XCTAssertEqual(row.perHead, 0, accuracy: 0.001)
             } else {
-                XCTAssertEqual(row.perHead * row.portions, row.food, accuracy: 0.001)
+                // the per-head figure is the floored share, so the parts are the food to the
+                // piastre with the remainder on the last eater. perHead × portions is not the
+                // food any more, and it is not meant to be: 13.21 × 7 is 92.47 against 92.50.
+                XCTAssertEqual(row.perHead,
+                               MealEngine.perHead(total: row.food, units: row.portions),
+                               accuracy: 0.001, "\(row.meal.id): the floored share")
+                let parts = MealEngine.split(row.meal)
+                let eaters = parts.heads.reduce(0.0) { $0 + $1 }
+                XCTAssertEqual((eaters + MealEngine.guestCost(row.meal)) * 100,
+                               (row.food * 100).rounded(), accuracy: 0.001,
+                               "\(row.meal.id): the shares plus the guests are the food")
             }
             XCTAssertEqual(row.total, row.food + row.gas, accuracy: 0.001)
         }
