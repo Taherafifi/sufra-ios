@@ -2,6 +2,7 @@ import SwiftUI
 
 struct InventoryView: View {
     @EnvironmentObject var model: AppModel
+    @State private var opened: StockLine?
 
     var body: some View {
         ZStack {
@@ -36,6 +37,9 @@ struct InventoryView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
+            .sheet(item: $opened) { line in
+                StockDetailView(line: line, moves: StockEngine.movements(for: line.name, in: model.doc))
+            }
             .accessibilityIdentifier("inventory.root")
 
             if model.loading && model.stock.lines.isEmpty {
@@ -122,6 +126,9 @@ struct InventoryView: View {
             Section {
                 ForEach(model.stock.lines) { line in
                     row(line)
+                        // the line is a total; opening it shows the rows that made it
+                        .contentShape(Rectangle())
+                        .onTapGesture { opened = line }
                         .listRowBackground(Theme.card)
                 }
             } header: {

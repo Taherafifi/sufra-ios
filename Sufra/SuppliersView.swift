@@ -8,6 +8,7 @@ struct SuppliersView: View {
     @State private var paying: String?
     @State private var amount = ""
     @State private var date = ""
+    @State private var openedSupplier: String?
 
     private var debts: [String: Double] { BalanceEngine.debts(model.doc) }
     private var owed: [(name: String, value: Double)] {
@@ -74,6 +75,13 @@ struct SuppliersView: View {
                                 .foregroundColor(Theme.terra)
                             }
                         }
+                        // the row is a total; the purchases behind it are a tap away. The «سداد»
+                        // button keeps its own tap, and while a payment is being typed the row
+                        // stays put so the field is not covered by a sheet.
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if paying == nil { openedSupplier = item.name }
+                        }
                         .listRowBackground(Theme.card)
                     }
                 }
@@ -113,6 +121,12 @@ struct SuppliersView: View {
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+        }
+        .sheet(item: Binding(
+            get: { openedSupplier.map { SupplierTarget(id: $0) } },
+            set: { openedSupplier = $0?.id }
+        )) { target in
+            SupplierDetailView(name: target.id, doc: model.doc)
         }
         .navigationTitle("الموردين والعهد")
         .navigationBarTitleDisplayMode(.inline)

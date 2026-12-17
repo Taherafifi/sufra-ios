@@ -16,6 +16,16 @@ struct StockLine: Identifiable {
     var isNegative: Bool { qty < -0.005 }
 }
 
+/// One row that moved an item: what happened, when, and how much it added or took away.
+struct StockMove: Identifiable {
+    let id = UUID()
+    let d: String
+    let label: String
+    let qty: Double
+    let unit: String
+    let note: String
+}
+
 struct StockResult {
     let lines: [StockLine]
     let totalValue: Double
@@ -132,6 +142,53 @@ enum StockEngine {
         }
         return StockResult(lines: lines, totalValue: total)
     }
+
+    /// Every row that moved one item, in date order, so a stock line can answer «ليه ناقص؟»
+    /// without anyone rebuilding the sum by hand. Same rules as compute(): a buy is converted into
+    /// the item's own unit, goods issued rather than taken from stock (`s == "i"`) are not stock,
+    /// and only waste taken from stock counts. The rows add up to the line's qty.
+    static func movements(for name: String, in data: BattalionData) -> [StockMove] {
+        var unit = ""
+        for o in data.opening where o.n == name {
+            unit = o.u
+            break
+        }
+        if unit.isEmpty {
+            for b in data.buys where b.item == name && b.k != "m" && b.k != "gas" {
+                unit = b.unit
+                break
+            }
+        }
+        var out: [StockMove] = []
+        for o in data.opening where o.n == name && o.q != 0 {
+            out.append(StockMove(d: o.d, label: "أول المدة", qty: o.q, unit: o.u, note: ""))
+        }
+        for b in data.buys where b.item == name && b.k != "m" && b.k != "gas" {
+            let q = Units.convert(b.qty, from: b.unit, to: unit)
+            if q != 0 {
+                out.append(StockMove(d: b.d, label: "مشتريات", qty: q, unit: unit, note: b.who))
+            }
+        }
+        for m in data.meals {
+            for ing in m.ings where ing.n == name && ing.s != "i" {
+                let q = ing.use ?? ing.q ?? 0
+                if q != 0 {
+                    out.append(StockMove(d: m.date, label: "وجبة", qty: -q, unit: unit, note: m.name))
+                }
+            }
+        }
+        for w in data.waste where w.item == name && w.src == "b" && w.qty != 0 {
+            out.append(StockMove(d: "", label: "هالك", qty: -w.qty, unit: unit, note: ""))
+        }
+        if let u = data.used[name], u != 0 {
+            out.append(StockMove(d: "", label: "صرف", qty: -u, unit: unit, note: ""))
+        }
+        if let a = data.adj[name], a != 0 {
+            out.append(StockMove(d: "", label: "جرد", qty: a, unit: unit, note: ""))
+        }
+        return out.sorted { $0.d < $1.d }
+    }
+
 }
 
 /// Unit handling, same table as the web app.

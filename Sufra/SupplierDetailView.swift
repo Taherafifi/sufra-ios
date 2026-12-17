@@ -1,0 +1,113 @@
+import SwiftUI
+
+/// Lets `.sheet(item:)` take a supplier name.
+struct SupplierTarget: Identifiable {
+    let id: String
+}
+
+/// A supplier's row is a total. This is what makes the total: the money still owed on each
+/// purchase from him, and anything standing in his name as a debt.
+struct SupplierDetailView: View {
+    let name: String
+    let doc: BattalionData
+    @Environment(\.dismiss) private var dismiss
+
+    private var unpaid: [Buy] {
+        doc.buys.filter { $0.who == name && $0.total - $0.paid > 0.005 }
+    }
+    private var entries: [SupplierDebt] {
+        doc.supplierDebts.filter { $0.who == name && $0.amount > 0.005 }
+    }
+    private var total: Double {
+        unpaid.reduce(0.0) { $0 + max(0, $1.total - $1.paid) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack {
+                        Text("المستحق له").font(.system(size: 14, weight: .semibold))
+                        Spacer()
+                        Text(Theme.number(total))
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(Theme.red)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                }
+                .listRowBackground(Theme.card)
+
+                if !unpaid.isEmpty {
+                    Section {
+                        ForEach(unpaid, id: \.id) { buy in
+                            buyRow(buy)
+                        }
+                    } header: {
+                        Text("بضاعة ما اتدفعتش")
+                    }
+                }
+
+                if !entries.isEmpty {
+                    Section {
+                        ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+                            HStack {
+                                Text("قيد مستحق").font(.system(size: 13))
+                                Spacer()
+                                Text(Theme.number(entry.amount))
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                            .listRowBackground(Theme.card)
+                        }
+                    } header: {
+                        Text("قيد في اسمه")
+                    }
+                }
+
+                Section {
+                    Text("السداد من سطر المورد في «الموردين»: زر «سداد» جنب الاسم. الدفعة بتتخصم من أول بضاعة ليه لآخرها.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Color.clear)
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle(name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("تم") { dismiss() }
+                        .foregroundColor(Theme.terra)
+                }
+            }
+        }
+    }
+
+    private func buyRow(_ buy: Buy) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(buy.item).font(.system(size: 13, weight: .semibold))
+                Text(line(buy))
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            Spacer(minLength: 6)
+            Text(Theme.number(max(0, buy.total - buy.paid)))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Theme.red)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .listRowBackground(Theme.card)
+    }
+
+    private func line(_ buy: Buy) -> String {
+        var parts: [String] = []
+        if !buy.d.isEmpty { parts.append(HomeEngine.dayLabel(buy.d)) }
+        parts.append("\(Theme.number(buy.qty)) \(buy.unit)")
+        parts.append("إجمالي \(Theme.number(buy.total))")
+        if buy.paid > 0.005 { parts.append("اتدفع \(Theme.number(buy.paid))") }
+        return parts.joined(separator: " · ")
+    }
+}

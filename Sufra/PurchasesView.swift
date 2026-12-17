@@ -92,6 +92,7 @@ struct PurchasesView: View {
     @State private var showForm = false
     @State private var showPrices = false
     @State private var pendingDelete: Buy?
+    @State private var opened: Buy?
     @State private var gallery: Buy?
 
 
@@ -166,6 +167,10 @@ struct PurchasesView: View {
         }
         .sheet(item: $gallery) { buy in
             ReceiptGallery(buy: buy)
+                .environmentObject(model)
+        }
+        .sheet(item: $opened) { buy in
+            BuyDetailView(buy: buy)
                 .environmentObject(model)
         }
         .confirmationDialog("تحذف المشتريات دي؟", isPresented: Binding(
@@ -275,6 +280,10 @@ struct PurchasesView: View {
         Section {
             ForEach(day.rows, id: \.id) { b in
                 row(b)
+                    // the row is a summary line; the whole purchase is a tap away. The receipt
+                    // thumbnail keeps its own tap: it opens the photos full screen.
+                    .contentShape(Rectangle())
+                    .onTapGesture { opened = b }
                     .listRowBackground(Theme.card)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {
