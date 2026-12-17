@@ -118,12 +118,12 @@ enum FinanceEngine {
         return rd(-s.net)
     }
 
-    static func depositsStanding(_ doc: BattalionData) -> Double {
-        doc.officers.reduce(0.0) { sum, o in
-            if SettleEngine.closedByPaidSettle(doc, officerID: o.id) { return sum }
-            return sum + depositFolded(doc, o)
-        }
-    }
+    /// Every pound the drawer is holding as أساسي, whether its man is on the roll or settled out of
+    /// it. His rule: no pound appears or disappears when an officer leaves. Dropping a settled man's
+    /// fee here took it off both sides of the card while the money was still in the box; side A
+    /// carries «أساسي ضابط مشي — اتصرف في حسابه» for where his went, so the line and the source stand
+    /// against each other and a settle moves neither total.
+    static func depositsStanding(_ doc: BattalionData) -> Double { depositsCash(doc) }
 
     // MARK: meals
 

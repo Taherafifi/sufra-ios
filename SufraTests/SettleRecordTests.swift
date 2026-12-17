@@ -280,15 +280,21 @@ final class SettleRecordTests: XCTestCase {
         let after = BalanceEngine.closingCard(paid, stockValue: StockEngine.compute(paid).totalValue,
                                               counted: nil)
 
+        // his rule: no pound appears or disappears when an officer leaves. His fee is in the drawer
+        // before the settle and it is in the drawer after it, so it stays a source, and side A carries
+        // the line saying where it went — his own account. Nothing on either side moves.
         XCTAssertEqual(after.difference, before.difference, accuracy: 0.001,
                        "paying a settle does not change the mess's own money")
-        XCTAssertEqual(after.collected, 0, accuracy: 0.001,
-                       "the fee is discharged with the account, so it stops counting as a source")
-        XCTAssertEqual(after.liyyaTotal, before.liyyaTotal - before.collected, accuracy: 0.001,
-                       "what ليّا lost is exactly the fee the settle discharged: his balance and the "
-                       + "payout together")
-        XCTAssertEqual(after.mineTotal, before.mineTotal - before.collected, accuracy: 0.001,
-                       "and the sources side lost the same figure, so the gap did not open")
+        XCTAssertEqual(after.collected, 750, accuracy: 0.001,
+                       "his 750 fee is still in the drawer, so it is still money that came in")
+        XCTAssertEqual(after.mineTotal, before.mineTotal, accuracy: 0.001,
+                       "the sources side does not move: 750 in, before and after")
+        XCTAssertEqual(after.liyyaTotal, before.liyyaTotal, accuracy: 0.001,
+                       "and ليّا does not move: his balance leaves and the departed line carries the fee")
+        XCTAssertEqual(before.difference, 5350, accuracy: 0.001,
+                       "5,000 cash + 1,100 of his account + 750 of fee, against 750 that came in")
+        let line = try XCTUnwrap(after.liyya.first { $0.label.contains("أساسي ضابط مشي") })
+        XCTAssertEqual(line.value, 750, accuracy: 0.001, "the line names where his fee went")
     }
 
     /// A man who never paid his أساسي owes the whole of it: a missing record is not a payment,
