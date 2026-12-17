@@ -359,8 +359,27 @@ struct BuyFormView: View {
 
     @State private var sentence = ""
 
+    /// The mic beside the sentence box: the words land in the field and the parse runs on them when
+    /// the sentence is finished. Typing works without ever touching it.
+    @StateObject private var voice = VoiceInput()
+
     /// What the sentence reader filled in, shown so nothing lands in the form unseen.
     @State private var sentenceNote = ""
+
+    /// Speaking the sentence: what is heard goes into the field as he talks, and when he stops the
+    /// parse runs on it — the same order the web app's «اتكلم» button uses.
+    private func toggleVoice() {
+        if voice.listening {
+            voice.stop()
+            return
+        }
+        voice.start(onWords: { words in
+            sentence = words
+        }, onDone: { words in
+            sentence = words
+            applySentence()
+        })
+    }
 
     /// Reads «اشتريت خمسة كيلو طماطم بخمسين جنيه» into the form. Only the fields it is sure
     /// about are touched, and the note says what it took.
@@ -402,6 +421,19 @@ struct BuyFormView: View {
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundColor(Theme.terra)
                             .disabled(sentence.trimmingCharacters(in: .whitespaces).isEmpty)
+                        Button { toggleVoice() } label: {
+                            Image(systemName: voice.listening ? "mic.fill" : "mic")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(voice.listening ? Theme.red : Theme.terra)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!voice.available)
+                        .accessibilityIdentifier("purchase.mic")
+                    }
+                    if !voice.problem.isEmpty {
+                        Text(voice.problem)
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.red)
                     }
                     if !sentenceNote.isEmpty {
                         Text(sentenceNote)
