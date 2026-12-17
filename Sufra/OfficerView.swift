@@ -202,7 +202,7 @@ struct OfficerView: View {
 
     /// Where the money went. The row carries the amount and this, and the date is in the sentence
     /// under the list once, so the same card never says the same day twice.
-    private func receivedLabel(_ p: Payment) -> String {
+    private func receivedLabel(_ p: OfficerPaymentRow) -> String {
         p.receivedBy.isEmpty || p.receivedBy == "الخزنة" ? "الخزنة" : "استلمها " + p.receivedBy
     }
 

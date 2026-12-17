@@ -15,6 +15,9 @@ struct OfficerMealRow {
 struct OfficerPaymentRow {
     let amount: Double
     let d: String
+    /// Where the money went: «الخزنة» or the man who took it. The row prints this instead of the
+    /// date, which the sentence under the list already carries.
+    let receivedBy: String
     let at: Double?
 }
 
@@ -153,7 +156,7 @@ enum OfficerEngine {
 
         let payments = doc.pays
             .filter { $0.officer == officerID }
-            .map { OfficerPaymentRow(amount: $0.amount, d: $0.d, at: $0.at) }
+            .map { OfficerPaymentRow(amount: $0.amount, d: $0.d, receivedBy: $0.receivedBy, at: $0.at) }
             .sorted { $0.d < $1.d }
 
         let name = row.name
