@@ -132,6 +132,29 @@ extension AppModel {
         }
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
+        // A purchase from a closed period is not deleted from here. The stock counts every buy
+        // whatever its period while the drawer counts the open one, so removing a closed-month row
+        // lowers today's stock, moves no cash and opens a gap on the card — with the archived month
+        // still showing it. The spend delete already refuses the same thing.
+        if buy.per != doc.per {
+            error = "المشتريات دي من فترة مقفولة، ومينفعش تتمسح من هنا. أرصدة الفترة المقفولة ما بتتغيّرش: "
+                + "افتح الشهر الأول لو لازم تتصلّح."
+            return
+        }
+        // Money already paid against this supplier in this period would stay behind as a credit no
+        // screen shows: the debt goes with the row and the payment does not, so the supplier drops off
+        // every list and the drawer is short by a figure nothing points at.
+        let paidOnRow = buy.paid
+        let paidToSupplier = doc.spends
+            .filter { $0.k != "settle" && $0.who == buy.who && $0.per == buy.per }
+            .reduce(0.0) { $0 + $1.amount }
+        if paidOnRow > 0.005 || paidToSupplier > 0.005 {
+            let figure = paidOnRow > 0.005 ? paidOnRow : paidToSupplier
+            error = "اتدفع على المشتريات دي " + Theme.number(figure) + " جنيه لـ " + buy.who + ". "
+                + "لو مسحتها، السداد بيفضل في الدفاتر من غير المشتريات اللي هو عنها، والمورد يبان له فلوس "
+                + "مش على أي شاشة. امسح سداد المورد الأول من «المصروف»، وبعدها امسح المشتريات."
+            return
+        }
         var docJSON = rawDoc
         var buys = docJSON["buys"] as? [[String: Any]] ?? []
         buys.removeAll { ($0["id"] as? String) == buy.id }

@@ -319,14 +319,25 @@ struct PurchasesView: View {
                 Text(detail(b))
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
-                if b.paid < b.total - 0.005 {
-                    Text("آجل \(Theme.number(b.total - b.paid)) لـ \(b.who)")
+                if let due = dueLine(b) {
+                    Text(due)
                         .font(.system(size: 11))
                         .foregroundColor(Theme.red)
                 }
             }
         }
         .padding(.vertical, 2)
+    }
+
+    /// The debt as it stands now, from the same map الموردين والرئيسية والكارت بيقروا منه. The figure
+    /// stored on the row is what was unpaid the day it was saved, and nothing updates it when the rest
+    /// is paid later — so the line went on saying «آجل 1000» while every other screen said 400, and it
+    /// was still saying it after the debt reached zero.
+    private func dueLine(_ b: Buy) -> String? {
+        guard !b.who.isEmpty, b.paid < b.total - 0.005 else { return nil }
+        let owed = BalanceEngine.debts(model.doc)[b.who] ?? 0
+        guard owed > 0.005 else { return nil }
+        return "عليه للمورد \(Theme.number(owed)) · " + b.who
     }
 
     private func detail(_ b: Buy) -> String {

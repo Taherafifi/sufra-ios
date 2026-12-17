@@ -122,10 +122,26 @@ struct SuppliersView: View {
     private func settle(_ supplier: String) async {
         let value = parseNumber(amount)
         guard value > 0.005 else { return }
+        // A payment bigger than the debt is refused. It leaves the debt negative, he drops off every
+        // list that shows a debt, and the difference is money the drawer paid with nothing on any
+        // screen pointing at it. An advance may be something he wants one day; it cannot be something
+        // the app does quietly by default.
+        let owed = BalanceEngine.debts(model.doc)[supplier] ?? 0
+        if value > owed + 0.005 {
+            model.error = "عليه " + Theme.number(max(0, owed)) + " جنيه بس لـ " + supplier
+                + "، فمش هسدد " + Theme.number(value) + ". عدّل المبلغ."
+            return
+        }
         let day = date.isEmpty ? model.today : date
+        // the row carries its own id, like every spend SpendEngine writes: the trash finds a row by
+        // id, and an id-less row decoded to "" — so deleting one payment took the first id-less row
+        // in the document instead, and a different supplier's debt moved
+        let id = UUID().uuidString
         let ok = await model.writeDoc("سداد \(Theme.number(value)) جنيه لـ \(supplier)") { doc in
             var sp = doc["sp"] as? [[String: Any]] ?? []
-            sp.append(["who": supplier, "a": (value * 100).rounded() / 100, "d": day, "p": doc["per"] ?? 0])
+            sp.append(SpendEngine.row(who: supplier, amount: value, date: day,
+                                      period: doc["per"] as? Double ?? 0, id: id,
+                                      at: Date().timeIntervalSince1970 * 1000))
             doc["sp"] = sp
         }
         if ok { paying = nil; amount = "" }
