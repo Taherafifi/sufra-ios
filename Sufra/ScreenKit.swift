@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import Combine
 
 /// Small shared pieces so thirty screens read the same way: one card style, one field
 /// style, one button style, one number style.
@@ -172,27 +174,44 @@ enum ScreenKit {
     }
 }
 
-extension View {
-    /// A way out of the keyboard that is not «إلغاء»: the form dismisses it as soon as it scrolls, and
-    /// the keyboard carries its own «تم». Typing stays the same; leaving a field no longer means
-    /// closing the sheet.
-    func keyboardDone() -> some View {
-        self
-            // A tap anywhere closes the keyboard, and a row keeps its press.
-            //
-            // This used to be `.onTapGesture`, and that was wrong in a way that looked right: a
-            // plain tap gesture on an ancestor does not sit behind the content, it takes the touch
-            // before the row's own link sees it. Every row inside every ScreenList was dead — a
-            // frame, a label and no press — and a grid of links behaved as if the whole set were
-            // armed at once. A simultaneous gesture runs alongside the row's instead of claiming
-            // the touch, so the link still opens and the empty space still dismisses.
-            .simultaneousGesture(TapGesture().onEnded { ScreenKit.hideKeyboard() })
+/// A way out of the keyboard that is not «إلغاء»: the form dismisses it as soon as it scrolls, and
+/// the keyboard carries its own «تم». Typing stays the same; leaving a field no longer means
+/// closing the sheet.
+///
+/// The tap that closes the keyboard is armed only while there is a keyboard to close. That is the
+/// whole fix for a row that would not press: a gesture attached to the shell all the time enters
+/// the gesture arena against the row, and the row's link press is cancelled before it resolves —
+/// a tap did nothing, a long press got through. `.onTapGesture` claimed the touch outright;
+/// `.simultaneousGesture` merely joined the same arena and lost the same way. A gesture masked
+/// `.none` is not in the arena at all, so with the keyboard down there is nothing above the row
+/// to swallow its tap.
+private struct KeyboardDone: ViewModifier {
+    @State private var keyboardUp = false
+
+    func body(content: Content) -> some View {
+        content
+            .simultaneousGesture(TapGesture().onEnded { ScreenKit.hideKeyboard() },
+                                 including: keyboardUp ? .all : .none)
             .scrollDismissesKeyboard(.interactively)
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIResponder.keyboardWillShowNotification)) { _ in
+                keyboardUp = true
+            }
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardUp = false
+            }
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("تم") { ScreenKit.hideKeyboard() }
                 }
             }
+    }
+}
+
+extension View {
+    func keyboardDone() -> some View {
+        modifier(KeyboardDone())
     }
 }
