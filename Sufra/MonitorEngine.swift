@@ -145,8 +145,29 @@ enum MonitorEngine {
                                place: "الضباط"))
         }
 
-        // 7. officers who have not paid the mess deposit in full
-        let short = doc.officers.filter { depositShort(doc, $0) > 0.005 }
+        // 7. a man who ate and has nothing recorded against his name
+        //
+        // A missing record is not a payment: he has paid nothing, and his food is charged to him
+        // in full. He is named only once he has eaten — a man just added to the roll has eaten
+        // nothing, and an alert on the day he is added is an alert nobody reads.
+        let accounts = BalanceEngine.accounts(doc)
+        for o in doc.officers where FinanceEngine.depositOf(doc, o) <= 0.005
+            && doc.meals.contains(where: { $0.eaters.contains(o.id) }) {
+            let row = accounts.rows.first { $0.officerID == o.id }
+            let used = rd((row?.total ?? 0) - (row?.opening ?? 0))
+            let fee = FinanceEngine.required(doc, o)
+            out.append(Finding(id: "depnone:" + o.id,
+                               severity: "warn",
+                               title: o.name + " أكل ومفيش أساسي مسجل باسمه",
+                               why: "استهلاكه " + NumberText.plain(used) + " جنيه، وأساسي الميس "
+                                   + NumberText.plain(fee) + " جنيه مش مسجل إنه دفعه، فالحساب بيحمّله الأكل كله.",
+                               fix: "سجّل اللي دفعه من «الضباط»، أو اكتب صفر لو ما دفعش.",
+                               place: "الضباط"))
+        }
+
+        // 8. and the men who paid something but not the whole fee, one line for all of them:
+        // the men with nothing recorded are named one by one above and are not counted here too
+        let short = doc.officers.filter { depositShort(doc, $0) > 0.005 && FinanceEngine.depositOf(doc, $0) > 0.005 }
         if !short.isEmpty {
             let total = rd(short.reduce(0.0) { $0 + depositShort(doc, $1) })
             out.append(Finding(id: "depshort",

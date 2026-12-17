@@ -27,6 +27,34 @@ final class MonitorEngineTests: XCTestCase {
                        "مفيش حاجة محتاجة انتباهك.")
     }
 
+    /// A man who ate and has nothing recorded against his name is named: his consumption and the
+    /// fee that was never recorded, one finding for him, and not counted again in the shortfall line.
+    func testEatingWithNoRecordedFeeIsNamed() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":100,"eaters":["o1"],
+                   "ings":[{"n":"لحمة","s":"b","q":1,"p":100}]}]}
+        """)
+        let findings = MonitorEngine.findings(d, today: today)
+        let hit = try XCTUnwrap(findings.first { $0.id == "depnone:o1" })
+        XCTAssertEqual(hit.severity, "warn")
+        XCTAssertTrue(hit.title.contains("محمود"), hit.title)
+        XCTAssertTrue(hit.why.contains("100"), "his consumption and the fee are named: \(hit.why)")
+        XCTAssertNil(findings.first { $0.id == "depshort" },
+                     "he is not counted a second time in the shortfall line")
+    }
+
+    /// Adding an officer is not an alert: a man who has eaten nothing raises nothing, so the
+    /// alerts stay worth reading.
+    func testANewOfficerWithNothingEatenRaisesNothing() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100}]}
+        """)
+        XCTAssertEqual(ids(d), [])
+    }
+
     /// More than one cylinder in the period, in the web app's words and with the money in it.
     func testMoreThanOneCylinderInThePeriodIsWarned() throws {
         let d = try doc("""
