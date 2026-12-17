@@ -401,11 +401,6 @@ struct HomeView: View {
                 .accessibilityIdentifier("home.undo")
             }
 
-            Text("سلة المحذوفات: مش متنقلة للنسخة النيتف لسه.")
-                .font(.system(size: 11))
-                .foregroundColor(Theme.muted)
-                .listRowBackground(Theme.card)
-
             NavigationLink {
                 PriceHistoryView()
             } label: {

@@ -13,9 +13,10 @@ struct Finding {
     let place: String
 }
 
-/// Port of the checks the web app runs by itself (monChecks). The web app can
-/// also apply a fix with the manager's approval; the native screen shows the
-/// finding and the suggested fix, and the apply step is not wired yet.
+/// Port of the checks the web app runs by itself (monChecks). A finding the
+/// engine can plan a fix for carries that plan (MonitorPlan), and the screen
+/// asks the manager to confirm before applying it (MonitorView.confirmSheet,
+/// AppModelMonitor.applyPlan).
 enum MonitorEngine {
 
     private static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
