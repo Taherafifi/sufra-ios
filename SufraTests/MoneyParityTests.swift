@@ -50,11 +50,11 @@ final class MoneyParityTests: XCTestCase {
                        FinanceEngine.cash(busy), accuracy: 0.01)
     }
 
-    /// An officer who leaves takes his deposit out of the drawer figure with him, and the book
-    /// stops showing his deposit rows in the same breath. The web app lets the two part company
-    /// here — the book keeps his rows while the cash figure drops him — and the difference is
-    /// the phantom gap the closing screen reports until the next month close.
-    func testADepartedOfficersDepositLeavesTheDrawerAndTheBook() throws {
+    /// An officer who leaves keeps his deposit in the drawer figure and in the book. The money really
+    /// came in, and what takes money out is his departure settlement — never his leaving. Dropping his
+    /// rows here would take the fee out of the drawer a second time, on top of the payout, which is a
+    /// gap the size of the whole fee.
+    func testADepartedOfficersDepositStaysInTheDrawerAndInTheBook() throws {
         let d = try doc("""
         {"per":3,"cash0":1000,
          "officers":[{"id":"o2","name":"كريم","dep":100,"req":100}],
@@ -62,13 +62,15 @@ final class MoneyParityTests: XCTestCase {
                  {"o":"o2","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
          "offGone":[{"name":"سيد","a":0,"how":"settled","dep":200,"per":3}]}
         """)
-        XCTAssertEqual(FinanceEngine.cash(d), 1100, accuracy: 0.001,
-                       "1000 in the box plus the 100 the officer on the books paid")
+        XCTAssertEqual(FinanceEngine.cash(d), 1300, accuracy: 0.001,
+                       "1000 in the box, 100 from the officer on the books, and the 200 the man who "
+                       + "left paid in: that money came in and nothing has taken it out")
         let rows = FinanceEngine.ledgerRows(d, today: "2026-12-15")
-        XCTAssertEqual(rows.last?.bal ?? -1, 1100, accuracy: 0.001,
+        XCTAssertEqual(rows.last?.bal ?? -1, 1300, accuracy: 0.001,
                        "the book shows the same deposits the cash figure counts")
-        XCTAssertNil(rows.first { $0.t.contains("ضابط مشي") },
-                     "a man who has left gets no deposit line")
+        let hisLine = rows.first { $0.t.contains("ضابط مشي") }
+        XCTAssertEqual(hisLine?.i ?? -1, 200, accuracy: 0.001,
+                       "and his fee keeps its own line in the book, named for what he is now")
         XCTAssertNil(MonitorEngine.findings(d, today: "2026-12-15").first { $0.id == "gap" },
                      "and no phantom gap between the book and the drawer")
     }

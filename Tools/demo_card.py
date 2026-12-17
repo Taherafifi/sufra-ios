@@ -124,7 +124,19 @@ def deposit_folded(d, o):
     return min(fee_paid(d, o), deposit_sum_cash_unfolded(d, o['id']))
 
 def deposits_cash(d):
-    return sum(deposit_folded(d, o) for o in d.get('officers', []))
+    """The drawer's fee money, read from the rows: a man who has left keeps his, because that money
+    came in and his departure settlement is what took money out."""
+    roll = {o['id'] for o in d.get('officers', [])}
+    total = sum(deposit_folded(d, o) for o in d.get('officers', []))
+    seen = []
+    for row in d.get('deps', []):
+        if row.get('cash') and not row.get('folded') and row.get('a', 0) > 0.005:
+            oid = row.get('o')
+            if oid in roll or oid in seen:
+                continue
+            seen.append(oid)
+            total += deposit_sum_cash_unfolded(d, oid)
+    return rd(total)
 
 def deposits_standing(d):
     closed = {s['o'] for s in d.get('settle', []) if s.get('paid')}

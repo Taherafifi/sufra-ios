@@ -191,12 +191,16 @@ final class SettleTests: XCTestCase {
         XCTAssertEqual(pay.officerName, "محمود")
         XCTAssertEqual(pay.why, "تصفية محمود — سدّد حسابه وساب الميس")
 
-        // the opening row is the drawer he started with, not a movement: k == -1 marks it, and the
-        // settle's own row is the first real inflow after it
-        let line = try XCTUnwrap(FinanceEngine.ledgerRows(after, today: "2026-12-31")
-            .first { $0.k > 0 && $0.i > 0.005 })
+        // the receipt is found by its own line, not by being the first inflow: his fee came in before
+        // it and keeps its row in the book, because that money is in the drawer and the receipt is
+        // what adds to it
+        let rows = FinanceEngine.ledgerRows(after, today: "2026-12-31")
+        let line = try XCTUnwrap(rows.first { $0.t == "تصفية محمود — سدّد حسابه وساب الميس" })
         XCTAssertEqual(line.i, 350, accuracy: 0.001)
-        XCTAssertEqual(line.t, "تصفية محمود — سدّد حسابه وساب الميس")
+        XCTAssertGreaterThan(line.k, 0, "a receipt, not the opening row")
+        let fee = try XCTUnwrap(rows.first { $0.t.contains("أساسي الميس دخل الخزنة") })
+        XCTAssertEqual(fee.i, 750, accuracy: 0.001,
+                       "his fee stays in the drawer and in the book after he leaves")
     }
 
     /// The prorated fee is the fee for the days he served, clamped to the period.

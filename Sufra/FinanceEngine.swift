@@ -218,7 +218,8 @@ enum FinanceEngine {
             (id: $0.id, name: $0.name, cap: depositFolded(doc, $0))
         }
         for id in departedDepositIDs(doc) {
-            feeMen.append((id: id, name: officerName(doc, id),
+            let name = officerName(doc, id)
+            feeMen.append((id: id, name: name.isEmpty ? "ضابط مشي" : name,
                            cap: depositSum(doc, id, cashOnly: true, unfolded: true)))
         }
         for man in feeMen {
