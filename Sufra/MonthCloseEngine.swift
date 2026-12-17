@@ -132,7 +132,11 @@ enum MonthCloseEngine {
             "miscPerMeal": summary.count > 0 ? rd(misc / Double(summary.count)) : 0,
             "approved": false,
             "closedAt": Date().timeIntervalSince1970 * 1000,
-            "audit": audit
+            "audit": audit,
+            // the gas as it stands at the close: what is left in the cylinders (the same figure
+            // ليّا carries) and what the period spent buying gas, the web app's own two figures
+            "gasRemaining": rd(BalanceEngine.gasBalance(doc)),
+            "buyGas": rd(doc.buys.filter { $0.k == "gas" && $0.per == doc.per }.reduce(0.0) { $0 + $1.total })
         ]
     }
 

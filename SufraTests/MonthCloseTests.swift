@@ -229,6 +229,27 @@ final class MonthCloseTests: XCTestCase {
         XCTAssertNil(MonthCloseEngine.reopened(raw), "and nothing moves")
     }
 
+    /// The month record keeps the gas as it stood: what is left in the cylinders, and what the
+    /// period spent buying gas.
+    func testTheMonthRecordKeepsTheGas() throws {
+        let json = """
+        {"per":3, "perStart":"2026-12-01", "cash0":0,
+         "officers":[{"id":"o1","name":"محمود"}],
+         "buys":[{"id":"g1","item":"غاز","unit":"أنبوبة","qty":1,"total":300,"paid":300,"k":"gas","p":3,"d":"2026-12-02"},
+                 {"id":"g2","item":"غاز","unit":"أنبوبة","qty":1,"total":350,"paid":350,"k":"gas","p":3,"d":"2026-12-12"},
+                 {"id":"g3","item":"غاز","unit":"أنبوبة","qty":1,"total":400,"paid":400,"k":"gas","p":2,"d":"2026-11-02"}],
+         "gasCylinders":[{"id":"c1","closed":false,"remainingCents":12000},
+                         {"id":"c2","closed":true,"remainingCents":0}]}
+        """
+        let (folded, _) = try closedRaw(json)
+        let months = try XCTUnwrap(folded["months"] as? [[String: Any]])
+        let record = try XCTUnwrap(months.first)
+        XCTAssertEqual(record["gasRemaining"] as? Double ?? -1, 120, accuracy: 0.001,
+                       "the open cylinder's remainder, the same figure ليّا carries")
+        XCTAssertEqual(record["buyGas"] as? Double ?? -1, 650, accuracy: 0.001,
+                       "300 and 350 in this period, not the 400 of the one before")
+    }
+
     /// The findings are written into the month record at the close, with the wording and the day,
     /// because the meals and the payments they came from are cleared.
     func testTheClosedMonthKeepsTheFindingsItHadAtTheClose() throws {
