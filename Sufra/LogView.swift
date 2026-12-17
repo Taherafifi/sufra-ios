@@ -15,7 +15,7 @@ struct LogView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
-                KitKitSection {
+                KitSection {
                     HStack {
                         Text("الشخص")
                             .font(.system(size: 13))
@@ -44,7 +44,7 @@ struct LogView: View {
 
 
                 if days.isEmpty {
-                    KitKitSection {
+                    KitSection {
                         Text(model.doc.log.isEmpty ? "لسه مفيش تعديلات اتسجلت." : "مفيش تعديلات للشخص ده.")
                             .font(.system(size: 13))
                             .foregroundColor(Theme.muted)
