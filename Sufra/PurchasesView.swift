@@ -97,69 +97,18 @@ struct PurchasesView: View {
     /// the chip over the register: 0 is «الكل», 1 is the document's own period
     @State private var periodFilter = 0
 
-
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            List {
-                heroSection
-                if let err = model.error {
-                    StatusCard(.bad, title: "حصلت مشكلة") {
-                        Text(err).foregroundColor(Theme.red)
-                    }
-                    .kitRow()
-                }
-                expiringSection
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHead(title: "المشتريات", trailing: registerTrailing)
-                    if !model.doc.buys.isEmpty {
-                        PillTabs(tabs: ["الكل", "الفترة الحالية"], selected: $periodFilter)
-                            .accessibilityIdentifier("buy.period")
-                    }
-                    if model.buyDays.isEmpty {
-                        EmptyState(line: "مفيش مشتريات مسجلة. اضغط + وسجّل أول فاتورة.")
-                    } else if shownDays.isEmpty {
-                        EmptyState(line: "مفيش مشتريات في الفترة الحالية.")
-                    } else {
-                        ForEach(shownDays, id: \.d) { day in
-                            dayCard(day)
-                        }
-                    }
-                }
-                .kitRow()
-            }
-            .listStyle(.plain)
-            .scrollIndicators(.hidden)
-            .tabBarClearance()
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg)
-            .refreshable {
-                await model.loadInventory()
-                await model.refreshExpiringReceipts()
-                await model.pruneReceipts()
-            }
-            .task { await model.refreshExpiringReceipts() }
-            .accessibilityIdentifier("buy.root")
+            list
         }
         .navigationTitle("المشتريات")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button {
-                    showPrices = true
-                } label: {
-                    Image(systemName: "chart.line.uptrend.xyaxis")
-                }
-                .accessibilityIdentifier("buy.prices")
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    showForm = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityIdentifier("buy.add")
-            }
+            ToolbarItem(placement: .navigationBarLeading) { pricesButton }
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) { addButton }
         }
         .sheet(isPresented: $showForm) {
             BuyFormView()
@@ -177,22 +126,174 @@ struct PurchasesView: View {
             BuyDetailView(buy: buy)
                 .environmentObject(model)
         }
-        .confirmationDialog("تحذف المشتريات دي؟", isPresented: Binding(
-            get: { pendingDelete != nil },
-            set: { if !$0 { pendingDelete = nil } }
-        ), titleVisibility: .visible) {
-            Button("احذف", role: .destructive) {
-                if let b = pendingDelete {
-                    Task { await model.deleteBuy(b) }
-                }
-                pendingDelete = nil
-            }
-            Button("إلغاء", role: .cancel) { pendingDelete = nil }
+        .confirmationDialog("تحذف المشتريات دي؟", isPresented: deleteAsk, titleVisibility: .visible) {
+            deleteButtons
         }
     }
 
+    // MARK: the page
+
+    private var list: some View {
+        List {
+            heroCard
+            errorCard
+            expiringCard
+            registerCard
+        }
+        .listStyle(.plain)
+        .scrollIndicators(.hidden)
+        .tabBarClearance()
+        .scrollContentBackground(.hidden)
+        .background(Theme.bg)
+        .refreshable { await refreshAll() }
+        .task { await model.refreshExpiringReceipts() }
+        .accessibilityIdentifier("buy.root")
+    }
+
+    private func refreshAll() async {
+        await model.loadInventory()
+        await model.refreshExpiringReceipts()
+        await model.pruneReceipts()
+    }
+
+    private var heroCard: some View {
+        PurchasesHeroCard(total: totalText, count: countText, period: periodText, note: heroNote)
+            .kitRow()
+    }
+
+    @ViewBuilder
+    private var errorCard: some View {
+        if let message = model.error {
+            StatusCard(.bad, title: "حصلت مشكلة") {
+                Text(message).foregroundColor(Theme.red)
+            }
+            .kitRow()
+        }
+    }
+
+    @ViewBuilder
+    private var expiringCard: some View {
+        if !expiringRows.isEmpty {
+            ExpiringPhotosCard(photos: expiringRows, onDownload: download)
+                .kitRow()
+        }
+    }
+
+    private var registerCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead(title: "المشتريات", trailing: registerTrailing)
+            periodChips
+            registerBody
+        }
+        .kitRow()
+    }
+
+    @ViewBuilder
+    private var periodChips: some View {
+        if !model.doc.buys.isEmpty {
+            PeriodChips(selection: $periodFilter)
+        }
+    }
+
+    @ViewBuilder
+    private var registerBody: some View {
+        if model.buyDays.isEmpty {
+            EmptyState(line: "مفيش مشتريات مسجلة. اضغط + وسجّل أول فاتورة.")
+        } else if shownDays.isEmpty {
+            EmptyState(line: "مفيش مشتريات في الفترة الحالية.")
+        } else {
+            dayList
+        }
+    }
+
+    private var dayList: some View {
+        ForEach(shownDays, id: \.d) { day in
+            PurchaseDayCard(day: day,
+                            note: { detail(for: $0) },
+                            due: { dueLine(for: $0) },
+                            onOpen: { opened = $0 },
+                            onDelete: { pendingDelete = $0 },
+                            onPhoto: { gallery = $0 })
+        }
+    }
+
+    // MARK: the toolbar
+
+    private var pricesButton: some View {
+        Button {
+            showPrices = true
+        } label: {
+            Image(systemName: "chart.line.uptrend.xyaxis")
+        }
+        .accessibilityIdentifier("buy.prices")
+    }
+
+    private var addButton: some View {
+        Button {
+            showForm = true
+        } label: {
+            Image(systemName: "plus")
+        }
+        .accessibilityIdentifier("buy.add")
+    }
+
+    private var deleteAsk: Binding<Bool> {
+        Binding(get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } })
+    }
+
+    @ViewBuilder
+    private var deleteButtons: some View {
+        Button("احذف", role: .destructive) { confirmDelete() }
+        Button("إلغاء", role: .cancel) { pendingDelete = nil }
+    }
+
+    private func confirmDelete() {
+        guard let buy = pendingDelete else { return }
+        pendingDelete = nil
+        Task { await model.deleteBuy(buy) }
+    }
+
+    // MARK: the figures
+
     private var periodTotal: Double {
         model.doc.buys.filter { $0.per == model.doc.per }.reduce(0.0) { $0 + $1.total }
+    }
+
+    private var allPurchasesTotal: Double {
+        model.doc.buys.reduce(0.0) { $0 + $1.total }
+    }
+
+    private var hasOlderPeriods: Bool {
+        model.doc.buys.contains { $0.per != model.doc.per }
+    }
+
+    private var totalText: String {
+        Theme.number(allPurchasesTotal)
+    }
+
+    private var countText: String {
+        "\(model.doc.buys.count)"
+    }
+
+    private var periodText: String {
+        Theme.number(periodTotal) + " جنيه"
+    }
+
+    /// The sentence under the figures, only when the document carries older periods: it says which
+    /// of the two figures the big one is.
+    private var heroNote: String? {
+        guard hasOlderPeriods else { return nil }
+        return "الرقم الكبير لكل المشتريات على الدفتر. الفترة الحالية لوحدها " + Theme.number(periodTotal) + " جنيه."
+    }
+
+    /// What the section head says on the other side: how many days and how many purchases the
+    /// register under the chips is showing.
+    private var registerTrailing: String? {
+        guard !model.doc.buys.isEmpty else { return nil }
+        let days = shownDays.count
+        let rows = shownDays.reduce(0) { $0 + $1.rows.count }
+        return "\(days) يوم · \(rows) حركة"
     }
 
     /// The register under the chips: every day on the document, or only the rows that belong to
@@ -208,170 +309,41 @@ struct PurchasesView: View {
         }
     }
 
-    private var hasOlderPeriods: Bool {
-        model.doc.buys.contains { $0.per != model.doc.per }
-    }
+    // MARK: the receipt photos
 
-    /// The maroon card: every purchase on the document is the big figure, because the register below
-    /// lists every purchase. The period's own figure sits beside the count, and when the document
-    /// carries older periods a note says which of the two the big figure is.
-    private var allPurchasesTotal: Double {
-        model.doc.buys.reduce(0.0) { $0 + $1.total }
-    }
-
-    private var movementCountText: String {
-        "\(model.doc.buys.count)"
-    }
-
-    private var periodTotalText: String {
-        Theme.number(periodTotal) + " جنيه"
-    }
-
-    private var olderPeriodsNote: String {
-        "الرقم الكبير لكل المشتريات على الدفتر. الفترة الحالية لوحدها " + Theme.number(periodTotal) + " جنيه."
-    }
-
-    /// What the section head says on the other side: how many days and how many purchases the
-    /// register under the chips is showing. Worked out here, not inside the head.
-    private var registerTrailing: String? {
-        guard !model.doc.buys.isEmpty else { return nil }
-        let days = shownDays.count
-        let rows = shownDays.reduce(0) { $0 + $1.rows.count }
-        return "\(days) يوم · \(rows) حركة"
-    }
-
-    private var heroSection: some View {
-        let total = Theme.number(allPurchasesTotal)
-        let count = movementCountText
-        let period = periodTotalText
-        return HeroCard("المشتريات") {
-            HeroFigure(caption: "إجمالي المشتريات المسجلة", value: total, unit: "جنيه")
-                .accessibilityIdentifier("buy.total")
-            GoldRule(width: nil, height: 1)
-            HeroPair(firstCaption: "عدد الحركات", firstValue: count,
-                     secondCaption: "الفترة الحالية", secondValue: period)
-            if hasOlderPeriods {
-                HeroNote(text: olderPeriodsNote)
-            }
+    private var expiringRows: [ExpiringPhoto] {
+        var rows: [ExpiringPhoto] = []
+        for photo in model.expiringReceipts {
+            rows.append(ExpiringPhoto(id: photo.id, title: title(forPhoto: photo.id)))
         }
-        .kitRow()
+        return rows
     }
 
-    /// Names the photos that go within a day and the purchase each belongs to,
-    /// with a way to keep a copy on the phone first.
-    @ViewBuilder
-    private var expiringSection: some View {
-        if !model.expiringReceipts.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHead(title: "صور على وشك المسح", tint: Theme.red, trailing: "\(model.expiringReceipts.count)")
-                WhiteCard {
-                    ForEach(Array(model.expiringReceipts.enumerated()), id: \.element.id) { index, photo in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("صورة فاتورة \(buyName(photo.id)) هتتمسح خلال ٢٤ ساعة")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(Theme.red)
-                            Text("عدّت ٣٠ يوم على رفعها. نزّلها على تليفونك لو محتاجها.")
-                                .font(.system(size: 11))
-                                .foregroundColor(Theme.muted)
-                            Button {
-                                Task {
-                                    if let data = await model.downloadReceipt(photo.id),
-                                       let image = UIImage(data: data) {
-                                        PhotoStore.saveToPhotos(image)
-                                        model.error = "الصورة اتحفظت في صورك."
-                                    } else {
-                                        model.error = "مقدرتش أنزّل الصورة."
-                                    }
-                                }
-                            } label: {
-                                Label("نزّلها على التليفون", systemImage: "arrow.down.circle")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(Theme.terra)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("buy.download." + photo.id)
-                        }
-                        .padding(.vertical, 6)
-                        if index < model.expiringReceipts.count - 1 {
-                            Rectangle().fill(Theme.hairline).frame(height: 1)
-                        }
-                    }
-                }
-            }
-            .kitRow()
-        }
+    private func title(forPhoto id: String) -> String {
+        "صورة فاتورة " + buyName(id) + " هتتمسح خلال ٢٤ ساعة"
     }
 
     private func buyName(_ photoID: String) -> String {
-        for b in model.doc.buys where b.ph.contains(photoID) {
-            return b.item + " · " + b.d
+        for buy in model.doc.buys where buy.ph.contains(photoID) {
+            return buy.item + " · " + buy.d
         }
         return "فاتورة"
     }
 
-    /// One day: its date and its total on the head, then that day's purchases as kit rows.
-    private func dayCard(_ day: BuyDay) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(day.d)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.label)
-                Spacer(minLength: 6)
-                Text(Theme.number(day.total))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.terra)
-                    .environment(\.layoutDirection, .leftToRight)
-                Text("جنيه")
-                    .font(.system(size: 10))
-                    .foregroundColor(Theme.muted)
-            }
-            WhiteCard {
-                ForEach(Array(day.rows.enumerated()), id: \.element.id) { index, b in
-                    row(b)
-                        // the row is a summary line; the whole purchase is a tap away. The receipt
-                        // thumbnail keeps its own tap: it opens the photos full screen.
-                        .contentShape(Rectangle())
-                        .onTapGesture { opened = b }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                pendingDelete = b
-                            } label: {
-                                Label("احذف", systemImage: "trash")
-                            }
-                        }
-                    if index < day.rows.count - 1 {
-                        Rectangle().fill(Theme.hairline).frame(height: 1)
-                    }
-                }
-            }
-        }
-        .padding(.top, 4)
+    private func download(_ id: String) {
+        Task { await savePhoto(id) }
     }
 
-    private func row(_ b: Buy) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center, spacing: 10) {
-                if let first = b.ph.first, let img = PhotoStore.image(first) {
-                    Image(uiImage: img)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 44, height: 44)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .onTapGesture { gallery = b }
-                }
-                KitRow(name: b.item,
-                       note: detail(b),
-                       figure: Theme.number(b.total),
-                       unit: "جنيه",
-                       divider: false)
-            }
-            if let due = dueLine(b) {
-                Text(due)
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.red)
-            }
+    private func savePhoto(_ id: String) async {
+        guard let data = await model.downloadReceipt(id), let image = UIImage(data: data) else {
+            model.error = "مقدرتش أنزّل الصورة."
+            return
         }
+        PhotoStore.saveToPhotos(image)
+        model.error = "الصورة اتحفظت في صورك."
     }
+
+    // MARK: the words on a row
 
     /// The remainder, and only when it is that row's own. The figure stored on the row is what was
     /// unpaid the day it was saved and nothing updates it when the rest is paid later — so the line
@@ -380,29 +352,272 @@ struct PurchasesView: View {
     /// nothing owed to him from before. With two open purchases the supplier's total is true of the
     /// supplier and false of the row he is reading, so the row names the screen that holds the one
     /// true total instead of printing a figure that is not its own.
-    private func dueLine(_ b: Buy) -> String? {
-        guard !b.who.isEmpty, b.paid < b.total - 0.005 else { return nil }
-        let owed = BalanceEngine.debts(model.doc)[b.who] ?? 0
+    private func dueLine(for buy: Buy) -> String? {
+        guard !buy.who.isEmpty, buy.paid < buy.total - 0.005 else { return nil }
+        let owed = BalanceEngine.debts(model.doc)[buy.who] ?? 0
         guard owed > 0.005 else { return nil }
         let open = model.doc.buys.filter {
-            $0.who == b.who && $0.per == b.per && $0.paid < $0.total - 0.005
+            $0.who == buy.who && $0.per == buy.per && $0.paid < $0.total - 0.005
         }
-        let opening = model.doc.supplierDebts.contains { $0.who == b.who && $0.amount > 0.005 }
+        let opening = model.doc.supplierDebts.contains { $0.who == buy.who && $0.amount > 0.005 }
         if open.count == 1 && !opening {
-            return "آجل " + Theme.number(owed) + " لـ " + b.who
+            return "آجل " + Theme.number(owed) + " لـ " + buy.who
         }
-        return "آجل — التفاصيل في الموردين · " + b.who
+        return "آجل — التفاصيل في الموردين · " + buy.who
     }
 
-    private func detail(_ b: Buy) -> String {
-        var parts = ["\(Theme.number(b.qty)) \(b.unit)"]
-        if let c = b.cnt, c > 0 { parts.append("(\(Theme.number(c)) قطعة)") }
-        if b.qty > 0 { parts.append("الوحدة \(Theme.number(b.total / b.qty))") }
-        parts.append(PurchasesEngine.label(b))
-        if !b.cu.isEmpty { parts.append("من عهدة \(b.cu)") }
-        if !b.who.isEmpty { parts.append(b.who) }
-        if b.ph.count > 0 { parts.append("فاتورة \(b.ph.count)") }
+    private func detail(for buy: Buy) -> String {
+        var parts = ["\(Theme.number(buy.qty)) \(buy.unit)"]
+        if let count = buy.cnt, count > 0 { parts.append("(\(Theme.number(count)) قطعة)") }
+        if buy.qty > 0 { parts.append("الوحدة \(Theme.number(buy.total / buy.qty))") }
+        parts.append(PurchasesEngine.label(buy))
+        if !buy.cu.isEmpty { parts.append("من عهدة \(buy.cu)") }
+        if !buy.who.isEmpty { parts.append(buy.who) }
+        if buy.ph.count > 0 { parts.append("فاتورة \(buy.ph.count)") }
         return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - the pieces
+
+/// The maroon card: every purchase on the document as the big figure, the count and the period's
+/// own figure beside it, and the sentence that separates the two when the book has older periods.
+private struct PurchasesHeroCard: View {
+    let total: String
+    let count: String
+    let period: String
+    let note: String?
+
+    var body: some View {
+        HeroCard("المشتريات") {
+            HeroFigure(caption: "إجمالي المشتريات المسجلة", value: total, unit: "جنيه")
+                .accessibilityIdentifier("buy.total")
+            GoldRule(width: nil, height: 1)
+            HeroPair(firstCaption: "عدد الحركات", firstValue: count,
+                     secondCaption: "الفترة الحالية", secondValue: period)
+            if let note {
+                HeroNote(text: note)
+            }
+        }
+    }
+}
+
+private struct PeriodChips: View {
+    @Binding var selection: Int
+
+    var body: some View {
+        PillTabs(tabs: ["الكل", "الفترة الحالية"], selected: $selection)
+            .accessibilityIdentifier("buy.period")
+    }
+}
+
+/// One receipt photo that is about to be cleaned off the server, with its line already written.
+private struct ExpiringPhoto: Identifiable {
+    let id: String
+    let title: String
+}
+
+private struct ExpiringPhotosCard: View {
+    let photos: [ExpiringPhoto]
+    let onDownload: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead(title: "صور على وشك المسح", tint: Theme.red, trailing: countText)
+            WhiteCard { rows }
+        }
+    }
+
+    private var countText: String {
+        "\(photos.count)"
+    }
+
+    private var rows: some View {
+        let last = photos.count - 1
+        return ForEach(Array(photos.enumerated()), id: \.element.id) { index, photo in
+            ExpiringPhotoRow(photo: photo, last: index == last, onDownload: onDownload)
+        }
+    }
+}
+
+private struct ExpiringPhotoRow: View {
+    let photo: ExpiringPhoto
+    let last: Bool
+    let onDownload: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            title
+            hint
+            downloadButton
+            if !last { divider }
+        }
+        .padding(.vertical, 6)
+    }
+
+    private var title: some View {
+        Text(photo.title)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundColor(Theme.red)
+    }
+
+    private var hint: some View {
+        Text("عدّت ٣٠ يوم على رفعها. نزّلها على تليفونك لو محتاجها.")
+            .font(.system(size: 11))
+            .foregroundColor(Theme.muted)
+    }
+
+    private var downloadButton: some View {
+        Button {
+            onDownload(photo.id)
+        } label: {
+            Label("نزّلها على التليفون", systemImage: "arrow.down.circle")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.terra)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("buy.download." + photo.id)
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(Theme.hairline)
+            .frame(height: 1)
+    }
+}
+
+/// One day of the register: its date and its total on the head, then that day's purchases.
+private struct PurchaseDayCard: View {
+    let day: BuyDay
+    let note: (Buy) -> String
+    let due: (Buy) -> String?
+    let onOpen: (Buy) -> Void
+    let onDelete: (Buy) -> Void
+    let onPhoto: (Buy) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            head
+            WhiteCard { rows }
+        }
+        .padding(.top, 4)
+    }
+
+    private var head: some View {
+        HStack(spacing: 6) {
+            Text(day.d)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.label)
+            Spacer(minLength: 6)
+            totalText
+            Text("جنيه")
+                .font(.system(size: 10))
+                .foregroundColor(Theme.muted)
+        }
+    }
+
+    private var totalText: some View {
+        Text(Theme.number(day.total))
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(Theme.terra)
+            .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var rows: some View {
+        let last = day.rows.count - 1
+        return ForEach(Array(day.rows.enumerated()), id: \.element.id) { index, buy in
+            PurchaseRowView(buy: buy,
+                            note: note(buy),
+                            due: due(buy),
+                            thumbnail: thumbnail(for: buy),
+                            last: index == last,
+                            onOpen: onOpen,
+                            onDelete: onDelete,
+                            onPhoto: onPhoto)
+        }
+    }
+
+    private func thumbnail(for buy: Buy) -> UIImage? {
+        guard let first = buy.ph.first else { return nil }
+        return PhotoStore.image(first)
+    }
+}
+
+/// One purchase: the receipt thumbnail if the photo is on this phone, the kit row, and the remainder
+/// line under it when it is that row's own.
+private struct PurchaseRowView: View {
+    let buy: Buy
+    let note: String
+    let due: String?
+    let thumbnail: UIImage?
+    let last: Bool
+    let onOpen: (Buy) -> Void
+    let onDelete: (Buy) -> Void
+    let onPhoto: (Buy) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            tappable
+            if !last { divider }
+        }
+    }
+
+    private var tappable: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 10) {
+                thumb
+                line
+            }
+            dueLine
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { onOpen(buy) }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            deleteButton
+        }
+    }
+
+    @ViewBuilder
+    private var thumb: some View {
+        if let thumbnail {
+            Image(uiImage: thumbnail)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .onTapGesture { onPhoto(buy) }
+        }
+    }
+
+    private var line: some View {
+        KitRow(name: buy.item,
+               note: note,
+               figure: Theme.number(buy.total),
+               unit: "جنيه",
+               divider: false)
+    }
+
+    @ViewBuilder
+    private var dueLine: some View {
+        if let due {
+            Text(due)
+                .font(.system(size: 11))
+                .foregroundColor(Theme.red)
+        }
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            onDelete(buy)
+        } label: {
+            Label("احذف", systemImage: "trash")
+        }
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(Theme.hairline)
+            .frame(height: 1)
     }
 }
 

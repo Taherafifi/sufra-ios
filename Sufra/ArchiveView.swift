@@ -63,49 +63,46 @@ struct ArchiveView: View {
 
     var body: some View {
         ScreenList("archive.root") {
-            HeroCard("الفترة الحالية") {
-                HeroGrid(cells: heroCells)
-            }
-            .kitRow()
-
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHead(title: "الشهور المقفولة", trailing: months.isEmpty ? nil : "\(months.count)")
-                WhiteCard {
-                    if months.isEmpty {
-                        EmptyState(line: "لسه ما اتقفلش أي شهر. بعد أول قفل بيظهر هنا بكل تفاصيله.")
-                    } else {
-                        ForEach(Array(months.enumerated()), id: \.element.id) { index, month in
-                            VStack(alignment: .leading, spacing: 8) {
-                                ArchiveMonthRow(month: month,
-                                                confirming: confirming == month.id,
-                                                onToggle: { Task { await toggle(month) } })
-                            }
-                            .contentShape(Rectangle())
-                            .onTapGesture { opened = month }
-                            if index < months.count - 1 {
-                                Rectangle().fill(Theme.hairline).frame(height: 1)
-                            }
-                        }
-                    }
-                }
-            }
-            .kitRow()
-
-            if let err = model.error {
-                StatusCard(.bad) {
-                    Text(err).foregroundColor(Theme.red)
-                }
-                .kitRow()
-            }
+            heroCard
+            monthsCard
+            errorCard
         }
         .navigationTitle("الأرشيف")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: Binding(get: { opened != nil },
-                                                    set: { if !$0 { opened = nil } })) {
+        .navigationDestination(isPresented: openedAsk) {
             if let month = opened {
                 ArchivedMealsView(per: month.per, label: month.label)
             }
         }
+    }
+
+    private var heroCard: some View {
+        ArchiveHeroCard(cells: heroCells)
+            .kitRow()
+    }
+
+    @ViewBuilder
+    private var monthsCard: some View {
+        ClosedMonthsCard(months: months,
+                         confirming: confirming,
+                         onOpen: { opened = $0 },
+                         onToggle: { month in Task { await toggle(month) } })
+            .kitRow()
+    }
+
+    @ViewBuilder
+    private var errorCard: some View {
+        if let message = model.error {
+            StatusCard(.bad) {
+                Text(message).foregroundColor(Theme.red)
+            }
+            .kitRow()
+        }
+    }
+
+    private var openedAsk: Binding<Bool> {
+        Binding(get: { opened != nil },
+                set: { if !$0 { opened = nil } })
     }
 
     private func toggle(_ month: Month) async {
@@ -127,57 +124,178 @@ struct ArchiveView: View {
     }
 }
 
+// MARK: - the pieces
+
+/// The maroon card: the open period's four figures, handed over finished.
+private struct ArchiveHeroCard: View {
+    let cells: [HeroGrid.Cell]
+
+    var body: some View {
+        HeroCard("الفترة الحالية") {
+            HeroGrid(cells: cells)
+        }
+    }
+}
+
+/// The closed months: the head, then one card holding a row per month.
+private struct ClosedMonthsCard: View {
+    let months: [ArchiveView.Month]
+    let confirming: String?
+    let onOpen: (ArchiveView.Month) -> Void
+    let onToggle: (ArchiveView.Month) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead(title: "الشهور المقفولة", trailing: countText)
+            WhiteCard { rows }
+        }
+    }
+
+    private var countText: String? {
+        guard !months.isEmpty else { return nil }
+        return "\(months.count)"
+    }
+
+    @ViewBuilder
+    private var rows: some View {
+        if months.isEmpty {
+            EmptyState(line: "لسه ما اتقفلش أي شهر. بعد أول قفل بيظهر هنا بكل تفاصيله.")
+        } else {
+            monthRows
+        }
+    }
+
+    private var monthRows: some View {
+        let last = months.count - 1
+        return ForEach(Array(months.enumerated()), id: \.element.id) { index, month in
+            ArchiveMonthRow(month: month,
+                            confirming: confirming == month.id,
+                            last: index == last,
+                            onOpen: onOpen,
+                            onToggle: onToggle)
+        }
+    }
+}
+
 /// One closed month as the archive shows it: its figures, what the audit said at the close, and its
 /// approval. Every decision is worked out in a computed property so the body is a plain layout.
 struct ArchiveMonthRow: View {
     let month: ArchiveView.Month
     let confirming: Bool
-    let onToggle: () -> Void
+    let last: Bool
+    let onOpen: (ArchiveView.Month) -> Void
+    let onToggle: (ArchiveView.Month) -> Void
 
-    private var approvedText: String { month.approved ? "معتمدة" : "غير معتمدة" }
-    private var approvedTint: Color { month.approved ? Theme.green : Theme.muted }
-    private var hasBad: Bool { month.audit.contains { $0.severity == "bad" } }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            figures
+            auditBlock
+            approvedByLine
+            toggleButton
+            if !last { divider }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { onOpen(month) }
+    }
+
+    private var figures: some View {
+        KitRow(name: month.label,
+               note: noteText,
+               figure: Theme.number(month.total),
+               unit: "جنيه",
+               chip: approvedText,
+               chipTint: approvedTint,
+               divider: false)
+    }
+
+    @ViewBuilder
+    private var auditBlock: some View {
+        if month.audit.isEmpty {
+            noAuditLine
+        } else {
+            auditLines
+        }
+    }
+
+    private var noAuditLine: some View {
+        Text("وقت القفل ما كانش فيه ملاحظات.")
+            .font(.system(size: 11))
+            .foregroundColor(Theme.muted)
+    }
+
+    private var auditLines: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SectionHead(title: auditLine, tint: auditTint)
+            auditNotes
+        }
+    }
+
+    private var auditNotes: some View {
+        ForEach(Array(month.audit.enumerated()), id: \.offset) { _, note in
+            ArchiveAuditNote(title: note.title, why: note.why, severity: note.severity)
+        }
+    }
+
+    @ViewBuilder
+    private var approvedByLine: some View {
+        if showsApprover {
+            Text("معتمدة من " + month.approvedBy)
+                .font(.system(size: 10))
+                .foregroundColor(Theme.muted)
+        }
+    }
+
+    @ViewBuilder
+    private var toggleButton: some View {
+        if month.approved {
+            DangerButton(title: toggleTitle, action: toggleAction)
+        } else {
+            SecondaryButton(title: toggleTitle, action: toggleAction)
+        }
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(Theme.hairline)
+            .frame(height: 1)
+    }
+
+    private func toggleAction() {
+        onToggle(month)
+    }
+
+    private var noteText: String {
+        Theme.number(month.meals) + " وجبة · متوسط " + Theme.number(month.average)
+    }
+
+    private var approvedText: String {
+        month.approved ? "معتمدة" : "غير معتمدة"
+    }
+
+    private var approvedTint: Color {
+        month.approved ? Theme.green : Theme.muted
+    }
+
+    private var showsApprover: Bool {
+        month.approved && !month.approvedBy.isEmpty
+    }
+
+    private var hasBad: Bool {
+        month.audit.contains { $0.severity == "bad" }
+    }
+
     private var auditLine: String {
         if month.audit.count == 1 { return "وقت القفل كان فيه ملاحظة واحدة" }
         return "وقت القفل كان فيه \(month.audit.count) ملاحظات"
     }
-    private var auditTint: Color { hasBad ? Theme.red : Theme.muted }
+
+    private var auditTint: Color {
+        hasBad ? Theme.red : Theme.muted
+    }
+
     private var toggleTitle: String {
         if !month.approved { return "اعتماد" }
         return confirming ? "اضغط تاني لفك الاعتماد" : "فك الاعتماد"
-    }
-    private var toggleTint: Color { month.approved ? Theme.red : Theme.terra }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            KitRow(name: month.label,
-                   note: "\(Theme.number(month.meals)) وجبة · متوسط \(Theme.number(month.average))",
-                   figure: Theme.number(month.total),
-                   unit: "جنيه",
-                   chip: approvedText,
-                   chipTint: approvedTint,
-                   divider: false)
-            if month.audit.isEmpty {
-                Text("وقت القفل ما كانش فيه ملاحظات.")
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.muted)
-            } else {
-                SectionHead(title: auditLine, tint: auditTint)
-                ForEach(Array(month.audit.enumerated()), id: \.offset) { _, note in
-                    ArchiveAuditNote(title: note.title, why: note.why, severity: note.severity)
-                }
-            }
-            if month.approved && !month.approvedBy.isEmpty {
-                Text("معتمدة من \(month.approvedBy)")
-                    .font(.system(size: 10))
-                    .foregroundColor(Theme.muted)
-            }
-            if month.approved {
-                DangerButton(title: toggleTitle, action: onToggle)
-            } else {
-                SecondaryButton(title: toggleTitle, action: onToggle)
-            }
-        }
     }
 }
 
@@ -187,17 +305,29 @@ struct ArchiveAuditNote: View {
     let why: String
     let severity: String
 
-    private var tint: Color { severity == "bad" ? Theme.red : Theme.label }
+    private var tint: Color {
+        severity == "bad" ? Theme.red : Theme.label
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("• " + title)
-                .font(.system(size: 11))
-                .foregroundColor(tint)
-            if !why.isEmpty {
-                Text(why)
-                    .font(.system(size: 10)).foregroundColor(Theme.muted)
-            }
+            titleLine
+            whyLine
+        }
+    }
+
+    private var titleLine: some View {
+        Text("• " + title)
+            .font(.system(size: 11))
+            .foregroundColor(tint)
+    }
+
+    @ViewBuilder
+    private var whyLine: some View {
+        if !why.isEmpty {
+            Text(why)
+                .font(.system(size: 10))
+                .foregroundColor(Theme.muted)
         }
     }
 }

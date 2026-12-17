@@ -1,7 +1,12 @@
 import SwiftUI
 
-/// الوجبات: the meals of the period, each with its per-head share, its guests
-/// and where its ingredients came from.
+/// الوجبات: the meals of the period, each with its per-head share, its guests and where its
+/// ingredients came from.
+///
+/// The screen is only placement and state. The card, the saved-meal row, the meal row and the chip
+/// group are each their own small view with plain stored properties. That shape is not tidying: one
+/// body holding the rows, the chips and the swipe menu in a single expression is exactly what the
+/// type checker could not solve in build 13 and build 14, and there is no compiler here to ask.
 struct MealsView: View {
     @EnvironmentObject var model: AppModel
 
@@ -19,131 +24,15 @@ struct MealsView: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            List {
-                summarySection
-                if let err = model.error {
-                    StatusCard(.bad) {
-                        Text(err).foregroundColor(Theme.red)
-                    }
-                    .kitRow()
-                }
-                if !templates.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        SectionHead(title: "وجبات محفوظة", trailing: "\(templates.count)")
-                        WhiteCard {
-                            ForEach(Array(templates.enumerated()), id: \.element.id) { index, template in
-                                Button {
-                                    opened = template
-                                } label: {
-                                    KitRow(name: template.name,
-                                           note: "\(template.ings.count) مكوّن · \(template.eaters.count) أكلوا",
-                                           initial: String(template.name.prefix(1)),
-                                           divider: false)
-                                }
-                                .buttonStyle(.plain)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                    Button(role: .destructive) {
-                                        Task { await removeTemplate(template) }
-                                    } label: {
-                                        Label("امسح القالب", systemImage: "trash")
-                                    }
-                                }
-                                if index < templates.count - 1 {
-                                    Rectangle().fill(Theme.hairline).frame(height: 1)
-                                }
-                            }
-                            Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس المكوّنات.")
-                                .font(.system(size: 11))
-                                .foregroundColor(Theme.muted)
-                        }
-                    }
-                    .kitRow()
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHead(title: "الوجبات", trailing: mealsTrailing)
-                    if !model.doc.meals.isEmpty {
-                        typeChips
-                    }
-                    WhiteCard {
-                        if model.doc.meals.isEmpty {
-                            EmptyState(line: "مفيش وجبات مسجلة. اضغط + وسجّل أول وجبة.")
-                        } else if shownRows.isEmpty {
-                            EmptyState(line: "مفيش وجبات من النوع ده في الفترة دي.")
-                        } else {
-                            ForEach(Array(shownRows.enumerated()), id: \.element.meal.id) { index, row in
-                                VStack(alignment: .leading, spacing: 6) {
-                                    mealRow(row)
-                                }
-                                // a row that shows a meal opens that meal: the swipe menu used to be
-                                // the only road to «تعديل», which meant three taps to fix one line
-                                .contentShape(Rectangle())
-                                .onTapGesture { editing = row.meal }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                    Button(role: .destructive) {
-                                        pendingDelete = row.meal
-                                    } label: {
-                                        Label("احذف", systemImage: "trash")
-                                    }
-                                    Button {
-                                        editing = row.meal
-                                    } label: {
-                                        Label("تعديل", systemImage: "pencil")
-                                    }
-                                    .tint(Theme.terra)
-                                    Button {
-                                        Task { await saveTemplate(row.meal) }
-                                    } label: {
-                                        Label("كقالب", systemImage: "square.on.square")
-                                    }
-                                    .tint(Theme.gold)
-                                    if MealEdit.hasGas(row.meal) {
-                                        Button {
-                                            _ = await model.reverseMealGas(row.meal)
-                                        } label: {
-                                            Label("رجّع توزيع الغاز", systemImage: "arrow.uturn.backward")
-                                        }
-                                        .tint(Theme.red)
-                                    }
-                                }
-                                if index < shownRows.count - 1 {
-                                    Rectangle().fill(Theme.hairline).frame(height: 1)
-                                }
-                            }
-                        }
-                    }
-                }
-                .kitRow()
-            }
-            .listStyle(.plain)
-            .scrollIndicators(.hidden)
-            .tabBarClearance()
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg)
-            .refreshable { await model.loadInventory() }
-            .accessibilityIdentifier("meal.root")
+            list
         }
         .navigationTitle("الوجبات")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    NavigationLink { MealPlanView() } label: { Label("الجدول", systemImage: "calendar") }
-                    NavigationLink { SuggestView() } label: { Label("اقتراح", systemImage: "lightbulb") }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .accessibilityIdentifier("meals.more")
-            }
-        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    showForm = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityIdentifier("meal.add")
-            }
+            ToolbarItem(placement: .topBarTrailing) { moreMenu }
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) { addButton }
         }
         .sheet(isPresented: $showForm) {
             MealFormView()
@@ -157,36 +46,174 @@ struct MealsView: View {
             MealFormView(editing: meal)
                 .environmentObject(model)
         }
-        .confirmationDialog("تحذف الوجبة دي؟", isPresented: Binding(
-            get: { pendingDelete != nil },
-            set: { if !$0 { pendingDelete = nil } }
-        ), titleVisibility: .visible) {
-            Button("احذف", role: .destructive) {
-                if let m = pendingDelete {
-                    Task { await model.deleteMeal(m) }
-                }
-                pendingDelete = nil
-            }
-            Button("إلغاء", role: .cancel) { pendingDelete = nil }
+        .confirmationDialog("تحذف الوجبة دي؟", isPresented: deleteAsk, titleVisibility: .visible) {
+            deleteButtons
         }
     }
 
-    /// The chips row: the first chip is «الكل», then one chip per meal type in the engine's own
-    /// order. It only decides what is drawn; nothing about a meal or a figure changes.
-    private var typeFilter: Binding<Int> {
-        Binding(get: { filter + 1 }, set: { filter = $0 - 1 })
+    // MARK: the page
+
+    private var list: some View {
+        List {
+            summaryCard
+            errorCard
+            savedMeals
+            mealsCard
+        }
+        .listStyle(.plain)
+        .scrollIndicators(.hidden)
+        .tabBarClearance()
+        .scrollContentBackground(.hidden)
+        .background(Theme.bg)
+        .refreshable { await model.loadInventory() }
+        .accessibilityIdentifier("meal.root")
     }
 
-    private var shownRows: [MealRow] {
-        let rows = MealEngine.rows(model.doc)
-        guard filter >= 0, filter < MealEngine.types.count else { return rows }
-        let type = MealEngine.types[filter]
-        return rows.filter { $0.meal.t == type }
+    private var summaryCard: some View {
+        MealsSummaryCard(cost: costText, cells: summaryCells)
+            .kitRow()
     }
 
-    /// The filter chips, built as plain values first: the labels are a list and the selection is one
-    /// binding, so the body hands the type checker finished pieces instead of an expression that
-    /// builds them. The same expression held up build 13.
+    @ViewBuilder
+    private var errorCard: some View {
+        if let message = model.error {
+            StatusCard(.bad) {
+                Text(message).foregroundColor(Theme.red)
+            }
+            .kitRow()
+        }
+    }
+
+    @ViewBuilder
+    private var savedMeals: some View {
+        if !templates.isEmpty {
+            SavedMealsCard(templates: templates,
+                           onOpen: openTemplate,
+                           onDelete: deleteTemplate)
+                .kitRow()
+        }
+    }
+
+    private var mealsCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead(title: "الوجبات", trailing: mealsTrailing)
+            chips
+            WhiteCard { mealsBody }
+        }
+        .kitRow()
+    }
+
+    @ViewBuilder
+    private var chips: some View {
+        if !model.doc.meals.isEmpty {
+            TypeChips(labels: typeLabels, selection: $filter, offset: 1)
+        }
+    }
+
+    @ViewBuilder
+    private var mealsBody: some View {
+        if model.doc.meals.isEmpty {
+            EmptyState(line: "مفيش وجبات مسجلة. اضغط + وسجّل أول وجبة.")
+        } else if shownRows.isEmpty {
+            EmptyState(line: "مفيش وجبات من النوع ده في الفترة دي.")
+        } else {
+            mealRows
+        }
+    }
+
+    private var mealRows: some View {
+        let rows = shownRows
+        let last = rows.count - 1
+        return ForEach(Array(rows.enumerated()), id: \.element.meal.id) { index, row in
+            mealRow(row, last: index == last)
+        }
+    }
+
+    private func mealRow(_ row: MealRow, last: Bool) -> some View {
+        MealCardRow(row: row, note: rowNote(row), last: last)
+            .contentShape(Rectangle())
+            .onTapGesture { editing = row.meal }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                rowActions(row)
+            }
+    }
+
+    @ViewBuilder
+    private func rowActions(_ row: MealRow) -> some View {
+        Button(role: .destructive) {
+            pendingDelete = row.meal
+        } label: {
+            Label("احذف", systemImage: "trash")
+        }
+        Button {
+            editing = row.meal
+        } label: {
+            Label("تعديل", systemImage: "pencil")
+        }
+        .tint(Theme.terra)
+        Button {
+            keepAsTemplate(row.meal)
+        } label: {
+            Label("كقالب", systemImage: "square.on.square")
+        }
+        .tint(Theme.gold)
+        if MealEdit.hasGas(row.meal) {
+            Button {
+                returnGas(row.meal)
+            } label: {
+                Label("رجّع توزيع الغاز", systemImage: "arrow.uturn.backward")
+            }
+            .tint(Theme.red)
+        }
+    }
+
+    // MARK: the toolbar
+
+    private var moreMenu: some View {
+        Menu {
+            NavigationLink { MealPlanView() } label: { Label("الجدول", systemImage: "calendar") }
+            NavigationLink { SuggestView() } label: { Label("اقتراح", systemImage: "lightbulb") }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityIdentifier("meals.more")
+    }
+
+    private var addButton: some View {
+        Button {
+            showForm = true
+        } label: {
+            Image(systemName: "plus")
+        }
+        .accessibilityIdentifier("meal.add")
+    }
+
+    private var deleteAsk: Binding<Bool> {
+        Binding(get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } })
+    }
+
+    @ViewBuilder
+    private var deleteButtons: some View {
+        Button("احذف", role: .destructive) { confirmDelete() }
+        Button("إلغاء", role: .cancel) { pendingDelete = nil }
+    }
+
+    // MARK: the figures and the words
+
+    private var costText: String {
+        Theme.number(MealEngine.summary(model.doc).cost)
+    }
+
+    private var summaryCells: [HeroGrid.Cell] {
+        let summary = MealEngine.summary(model.doc)
+        let meals = HeroGrid.Cell(caption: "عدد الوجبات", value: "\(summary.count)")
+        let portions = HeroGrid.Cell(caption: "الأنصبة", value: Theme.number(summary.portions))
+        let average = HeroGrid.Cell(caption: "متوسط الفرد", value: Theme.number(summary.average))
+        let gas = HeroGrid.Cell(caption: "غاز", value: Theme.number(summary.gas))
+        return [meals, portions, average, gas]
+    }
+
     private var mealsTrailing: String? {
         guard !model.doc.meals.isEmpty else { return nil }
         return "\(model.doc.meals.count)"
@@ -200,46 +227,11 @@ struct MealsView: View {
         return labels
     }
 
-    private var typeChips: some View {
-        let labels = typeLabels
-        let selection = typeFilter
-        return PillTabs(tabs: labels, selected: selection)
-            .accessibilityIdentifier("meal.filter")
-    }
-
-    private var summaryCells: [HeroGrid.Cell] {
-        let summary = MealEngine.summary(model.doc)
-        let meals = HeroGrid.Cell(caption: "عدد الوجبات", value: "\(summary.count)")
-        let portions = HeroGrid.Cell(caption: "الأنصبة", value: Theme.number(summary.portions))
-        let average = HeroGrid.Cell(caption: "متوسط الفرد", value: Theme.number(summary.average))
-        let gas = HeroGrid.Cell(caption: "غاز", value: Theme.number(summary.gas))
-        return [meals, portions, average, gas]
-    }
-
-    private var summarySection: some View {
-        let cost = Theme.number(MealEngine.summary(model.doc).cost)
-        return HeroCard("الفترة") {
-            HeroFigure(caption: "إجمالي الوجبات", value: cost, unit: "جنيه")
-                .accessibilityIdentifier("meal.cost")
-            GoldRule(width: nil, height: 1)
-            HeroGrid(cells: summaryCells)
-        }
-        .kitRow()
-    }
-
-    /// «كقالب»: the dish is kept, so it can be logged again without retyping it. A template of the
-    /// same name is replaced, which is the web app's rule.
-    private func saveTemplate(_ meal: Meal) async {
-        let id = "t" + String(UUID().uuidString.prefix(8))
-        _ = await model.writeDoc("حفظ وجبة كقالب: " + meal.name) { doc in
-            doc = TemplateEngine.saved(doc, from: meal, id: id)
-        }
-    }
-
-    private func removeTemplate(_ template: MealTemplate) async {
-        _ = await model.writeDoc("مسح قالب: " + template.name) { doc in
-            doc = TemplateEngine.removed(doc, id: template.id)
-        }
+    private var shownRows: [MealRow] {
+        let rows = MealEngine.rows(model.doc)
+        guard filter >= 0, filter < MealEngine.types.count else { return rows }
+        let type = MealEngine.types[filter]
+        return rows.filter { $0.meal.t == type }
     }
 
     /// The quiet line under a meal's name: the day, the type, how many portions, and the price a head.
@@ -252,30 +244,233 @@ struct MealsView: View {
         return parts.joined(separator: " · ")
     }
 
-    private func mealRow(_ row: MealRow) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            KitRow(name: row.meal.name,
-                   note: rowNote(row),
-                   figure: Theme.number(row.food),
-                   unit: "جنيه",
-                   chip: row.meal.sub ? "مدعومة" : nil,
-                   chipTint: Theme.gold,
-                   divider: false)
-            if row.gas > 0.005 {
-                AmountRow(label: "غاز على الوجبة", figure: Theme.number(row.gas), unit: "جنيه")
-            }
-            Text("\(MealEngine.ingredientsLine(row.meal)) · \(row.kind)")
-                .font(.system(size: 11))
-                .foregroundColor(Theme.muted)
-            let guests = MealEngine.guestLine(row.meal)
-            if !guests.isEmpty {
-                Text(guests)
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.terra.opacity(0.8))
+    // MARK: what the rows do
+
+    private func openTemplate(_ template: MealTemplate) {
+        opened = template
+    }
+
+    private func deleteTemplate(_ template: MealTemplate) {
+        Task { await removeTemplate(template) }
+    }
+
+    private func keepAsTemplate(_ meal: Meal) {
+        Task { await saveTemplate(meal) }
+    }
+
+    private func returnGas(_ meal: Meal) {
+        Task { _ = await model.reverseMealGas(meal) }
+    }
+
+    private func confirmDelete() {
+        guard let meal = pendingDelete else { return }
+        pendingDelete = nil
+        Task { await model.deleteMeal(meal) }
+    }
+
+    private func saveTemplate(_ meal: Meal) async {
+        let id = "t" + String(UUID().uuidString.prefix(8))
+        _ = await model.writeDoc("حفظ وجبة كقالب: " + meal.name) { doc in
+            doc = TemplateEngine.saved(doc, from: meal, id: id)
+        }
+    }
+
+    private func removeTemplate(_ template: MealTemplate) async {
+        _ = await model.writeDoc("مسح قالب: " + template.name) { doc in
+            doc = TemplateEngine.removed(doc, id: template.id)
+        }
+    }
+}
+
+// MARK: - the pieces
+
+/// The maroon card: one big figure and the four small ones under it, handed over finished.
+private struct MealsSummaryCard: View {
+    let cost: String
+    let cells: [HeroGrid.Cell]
+
+    var body: some View {
+        HeroCard("الفترة") {
+            HeroFigure(caption: "إجمالي الوجبات", value: cost, unit: "جنيه")
+                .accessibilityIdentifier("meal.cost")
+            GoldRule(width: nil, height: 1)
+            HeroGrid(cells: cells)
+        }
+    }
+}
+
+/// The saved meals: one row each, tap to open it as a new meal, swipe to drop the template.
+private struct SavedMealsCard: View {
+    let templates: [MealTemplate]
+    let onOpen: (MealTemplate) -> Void
+    let onDelete: (MealTemplate) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead(title: "وجبات محفوظة", trailing: countText)
+            WhiteCard {
+                rows
+                hint
             }
         }
     }
 
+    private var countText: String { "\(templates.count)" }
+
+    private var rows: some View {
+        let last = templates.count - 1
+        return ForEach(Array(templates.enumerated()), id: \.element.id) { index, template in
+            SavedMealRow(template: template,
+                         last: index == last,
+                         onOpen: onOpen,
+                         onDelete: onDelete)
+        }
+    }
+
+    private var hint: some View {
+        Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس المكوّنات.")
+            .font(.system(size: 11))
+            .foregroundColor(Theme.muted)
+    }
+}
+
+private struct SavedMealRow: View {
+    let template: MealTemplate
+    let last: Bool
+    let onOpen: (MealTemplate) -> Void
+    let onDelete: (MealTemplate) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            openButton
+            if !last {
+                divider
+            }
+        }
+    }
+
+    private var openButton: some View {
+        Button {
+            onOpen(template)
+        } label: {
+            KitRow(name: template.name, note: noteText, initial: initialText, divider: false)
+        }
+        .buttonStyle(.plain)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            deleteButton
+        }
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            onDelete(template)
+        } label: {
+            Label("امسح القالب", systemImage: "trash")
+        }
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(Theme.hairline)
+            .frame(height: 1)
+    }
+
+    private var noteText: String {
+        "\(template.ings.count) مكوّن · \(template.eaters.count) أكلوا"
+    }
+
+    private var initialText: String {
+        String(template.name.prefix(1))
+    }
+}
+
+/// One meal: its name, its figures, its gas if it has any, and the line that says what went into it.
+private struct MealCardRow: View {
+    let row: MealRow
+    let note: String
+    let last: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                header
+                gasLine
+                ingredients
+                guests
+            }
+            .padding(.bottom, last ? 0 : 8)
+            if !last {
+                divider
+            }
+        }
+    }
+
+    private var header: some View {
+        KitRow(name: row.meal.name,
+               note: note,
+               figure: Theme.number(row.food),
+               unit: "جنيه",
+               chip: chipText,
+               chipTint: Theme.gold,
+               divider: false)
+    }
+
+    @ViewBuilder
+    private var gasLine: some View {
+        if row.gas > 0.005 {
+            AmountRow(label: "غاز على الوجبة", figure: Theme.number(row.gas), unit: "جنيه")
+        }
+    }
+
+    private var ingredients: some View {
+        Text(ingredientText)
+            .font(.system(size: 11))
+            .foregroundColor(Theme.muted)
+    }
+
+    @ViewBuilder
+    private var guests: some View {
+        if !guestText.isEmpty {
+            Text(guestText)
+                .font(.system(size: 11))
+                .foregroundColor(Theme.terra.opacity(0.8))
+        }
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(Theme.hairline)
+            .frame(height: 1)
+    }
+
+    private var chipText: String? {
+        row.meal.sub ? "مدعومة" : nil
+    }
+
+    private var ingredientText: String {
+        MealEngine.ingredientsLine(row.meal) + " · " + row.kind
+    }
+
+    private var guestText: String {
+        MealEngine.guestLine(row.meal)
+    }
+}
+
+/// The type chips. `offset` is 1 because «الكل» is the first chip and -1 is the unfiltered state.
+private struct TypeChips: View {
+    let labels: [String]
+    @Binding var selection: Int
+    let offset: Int
+
+    var body: some View {
+        PillTabs(tabs: labels, selected: chipSelection)
+            .accessibilityIdentifier("meal.filter")
+    }
+
+    private var chipSelection: Binding<Int> {
+        Binding(get: { selection + offset },
+                set: { selection = $0 - offset })
+    }
 }
 
 // MARK: - the form
