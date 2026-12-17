@@ -4,9 +4,10 @@ import UniformTypeIdentifiers
 /// الحساب: every officer's account in one place — what he ate, his incidentals, his share
 /// of the supported meals, what he carried over, what he paid, and what is left.
 ///
-/// Gas, incidentals and waste are shared equally over every officer on the books, and a
-/// meal's cost is split over the men who ate it. That is the settled rule, and the header
-/// says it in one line so nobody compares these figures with the old ones and wonders.
+/// Incidentals and waste are shared equally over every officer on the books. A meal's cost is
+/// split over the men who ate it, and the gas that meal burned follows the meal onto those same
+/// men. That is the settled rule, and the header says it in one line so nobody compares these
+/// figures with the old ones and wonders.
 struct AccountsView: View {
     @EnvironmentObject var model: AppModel
 
@@ -332,9 +333,8 @@ private struct StatementSheet: View {
                     } else {
                         ForEach(Array(meals.enumerated()), id: \.offset) { _, meal in
                             HStack {
-                                Text("\(meal.date) · \(meal.name)")
+                                Text(HomeEngine.dayLabel(meal.date) + " · " + meal.name)
                                     .font(.system(size: 12)).foregroundColor(Theme.label)
-                                    .environment(\.layoutDirection, .leftToRight)
                                 Spacer()
                                 Text(Theme.number(meal.amount))
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)

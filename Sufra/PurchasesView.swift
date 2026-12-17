@@ -464,6 +464,15 @@ struct BuyFormView: View {
                     TextField("التاريخ", text: $draft.d)
                         .environment(\.layoutDirection, .leftToRight)
                         .accessibilityIdentifier("buy.date")
+                    if draft.kind == "gas" {
+                        NavigationLink { GasView() } label: {
+                            Text("افتح شاشة الغاز").font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                        }
+                        .accessibilityIdentifier("buy.openGas")
+                        Text("التوزيع على الوجبات بيتم من شاشة الغاز: هي اللي بتخصم من الأنبوبة وتحسب نصيب كل اللي أكل.")
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    }
                 } header: {
                     Text("التصنيف").font(.system(size: 12, weight: .semibold))
                 }

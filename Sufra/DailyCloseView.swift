@@ -125,7 +125,7 @@ struct DailyCloseView: View {
     private var closedSection: some View {
         Section {
             if model.doc.days.isEmpty {
-                Text("لسه ما اتقفلش أي يوم. التقفيل من الشاشة دي جاي في الخطوة الجاية.")
+                Text("لسه ما اتقفلش أي يوم. اقفل يومك من الزرار اللي فوق، وكل يوم تقفله هيتسجل هنا.")
                     .font(.system(size: 13))
                     .foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)

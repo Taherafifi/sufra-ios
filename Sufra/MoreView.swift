@@ -104,7 +104,7 @@ struct MoreView: View {
                      subtitle: (model.member?.displayName ?? "—") + " · " + (model.member?.roleArabic ?? ""),
                      id: "more.account")
                 link(SettingsView(), icon: "slider.horizontal.3", title: "الإعدادات",
-                     subtitle: "أساسي الميس والغاز والنسخة", id: "more.settings")
+                     subtitle: "أساسي الميس والنسخة والتنبيهات", id: "more.settings")
                 link(PrivacyView(), icon: "lock.shield", title: "الخصوصية",
                      subtitle: "اللي بيتخزن وحذف الحساب", id: "more.privacy")
                 link(OpeningBalanceView(), icon: "flag.checkered", title: "رصيد البداية",

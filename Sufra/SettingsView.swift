@@ -74,22 +74,9 @@ struct SettingsView: View {
                     Text("النسخة الاحتياطية").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
                 }
                 .listRowBackground(Theme.card)
-                NavigationLink { TrashView() } label: {
-                    Text("سلة المحذوفات").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
-                }
-                .listRowBackground(Theme.card)
-                NavigationLink { MonthCloseView() } label: {
-                    Text("ابدأ معالج القفل").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
-                }
-                .listRowBackground(Theme.card)
-                NavigationLink { LogView() } label: {
-                    Text("افتح سجل التعديلات").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
-                }
-                .listRowBackground(Theme.card)
-                NavigationLink { GuideView() } label: {
-                    Text("دليل الاستخدام").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
-                }
-                .listRowBackground(Theme.card)
+                Text("السلة والسجل ودليل الاستخدام ومعالج القفل في «المزيد»، عشان كل حاجة ليها باب واحد.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
             } header: {
                 Text("النسخة والصيانة")
             }

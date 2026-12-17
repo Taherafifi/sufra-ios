@@ -145,9 +145,9 @@ struct HandoversView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("\(record.from) ← \(record.to)")
                                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
-                            Text("\(record.date) · اتسلّم \(Theme.number(record.given)) من \(Theme.number(record.expected))")
+                            Text(HomeEngine.dayLabel(record.date) + " · اتسلّم "
+                                 + Theme.number(record.given) + " من " + Theme.number(record.expected))
                                 .font(.system(size: 11)).foregroundColor(Theme.muted)
-                                .environment(\.layoutDirection, .leftToRight)
                             if abs(record.diff) > 0.005 {
                                 Text("فرق \(Theme.number(record.diff)) — \(record.reason)")
                                     .font(.system(size: 11)).foregroundColor(Theme.red)
@@ -278,9 +278,8 @@ struct CustodyHandoverView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("\(record.from) ← \(record.to)")
                                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
-                            Text("\(record.date) · \(Theme.number(record.given))")
+                            Text(HomeEngine.dayLabel(record.date) + " · " + Theme.number(record.given))
                                 .font(.system(size: 11)).foregroundColor(Theme.muted)
-                                .environment(\.layoutDirection, .leftToRight)
                             if abs(record.diff) > 0.005 {
                                 Text("فرق \(Theme.number(record.diff)) — \(record.reason)")
                                     .font(.system(size: 11)).foregroundColor(Theme.red)
