@@ -26,8 +26,8 @@ struct StatementsView: View {
     private var leftWord: String {
         if officers.isEmpty { return "مفيش ضباط." }
         if left.isEmpty { return "كل الكشوف اتبعتت" }
-        if left.count == 1 { return "ضابط واحد لسه ما اتبعتلوش" }
-        return "\(left.count) ضباط لسه ما اتبعتلهم"
+        if left.count == 1 { return "ضابط واحد لسه ما اتبعتش له" }
+        return "\(left.count) ضباط لسه ما اتبعتش لهم"
     }
 
     /// اللوحة: كارت عنابي فيه عدد اللي لسه، وشريط تقدّم «التمت X من N»، وزرار البدء بالترتيب.
@@ -51,6 +51,11 @@ struct StatementsView: View {
                 .padding(.vertical, 9)
                 .background(Capsule().fill(Theme.onPanel))
                 .disabled(busy || left.isEmpty)
+            // اللوحة: السطر تحت الزرار، بيقول إن الترتيب واحد واحد والكشف بيتشارك لوحده
+            Text("هتمشي عليهم واحد واحد، وكل كشف هيتشارك لوحده")
+                .font(.system(size: 10.5))
+                .foregroundColor(Theme.onPanel.opacity(0.8))
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
@@ -207,45 +212,52 @@ struct StatementOfficerRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(name).font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(Theme.label)
-                    Text(phoneLine)
-                        .font(.system(size: 11))
-                        .foregroundColor(phoneTint)
+        HStack(alignment: .center, spacing: 10) {
+            // اللوحة: دايرة بأول حرف من اسمه، فالاسم بيتعرف من بعيد قبل ما يتقرا
+            ZStack {
+                Circle().fill(Theme.sand).frame(width: 34, height: 34)
+                Text(String(name.prefix(1)))
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(Theme.terra)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(name).font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Text(phoneLine)
+                    .font(.system(size: 11))
+                    .foregroundColor(phoneTint)
+                    .environment(\.layoutDirection, .leftToRight)
+                if let stamp {
+                    Text("اتسجل " + stamp)
+                        .font(.system(size: 10)).foregroundColor(Theme.muted)
                         .environment(\.layoutDirection, .leftToRight)
-                    if let stamp {
-                        Text("اتسجل " + stamp)
-                            .font(.system(size: 10)).foregroundColor(Theme.muted)
-                            .environment(\.layoutDirection, .leftToRight)
+                }
+            }
+            Spacer(minLength: 6)
+            // اللوحة: البادج والزرار جنب الاسم على نفس البلوك، مش الزرار تحت الاسم بسطر لوحده
+            VStack(alignment: .trailing, spacing: 6) {
+                Chip(badgeText, tint: badgeTint)
+                HStack(spacing: 8) {
+                    Button(hasFile ? "شارك الكشف" : "جهّز الكشف",
+                           action: hasFile ? onShare : onPrepare)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.onAction)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(Capsule().fill(Theme.action))
+                    // «تم» is only offered while the mark is still missing: a marked row that also
+                    // showed a «تم» button offered to do what had already been done
+                    if canMark && !marked {
+                        Button("تم", action: onMark)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.green)
+                    }
+                    if marked {
+                        Button("ارجّع العلامة", action: onUnmark)
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
                     }
                 }
-                Spacer(minLength: 6)
-                Chip(badgeText, tint: badgeTint)
+                .disabled(busy)
             }
-            HStack(spacing: 10) {
-                Button(hasFile ? "شارك الكشف" : "جهّز الكشف",
-                       action: hasFile ? onShare : onPrepare)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.onAction)
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Capsule().fill(Theme.action))
-                // «تم» is only offered while the mark is still missing: a marked row that also
-                // showed a «تم» button offered to do what had already been done
-                if canMark && !marked {
-                    Button("تم", action: onMark)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Theme.green)
-                }
-                if marked {
-                    Button("ارجّع العلامة", action: onUnmark)
-                        .font(.system(size: 12)).foregroundColor(Theme.muted)
-                }
-                Spacer()
-            }
-            .disabled(busy)
         }
     }
 }
