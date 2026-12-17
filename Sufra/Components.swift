@@ -136,6 +136,12 @@ struct HeroOrnament: View {
                     .position(centre)
             }
         }
+        // The ornament is a shape in a corner, not a run of text, so it is laid out left to right
+        // whatever the page's direction is. Without this the card's RTL mirroring moved the whole
+        // flourish to the other corner: every panel draws the arc in the TOP-LEFT, and every card
+        // in the app was drawing it in the top-right. Fixing it here keeps the text inside the card
+        // reading right to left, which flipping the card's direction would have broken.
+        .environment(\.layoutDirection, .leftToRight)
         .allowsHitTesting(false)
     }
 }

@@ -6,6 +6,7 @@ import SwiftUI
 /// The shortcuts grid's rows. A value carries no activation state, so one tap cannot arm the grid.
 enum HomeRoute: Hashable {
     case dayClose, officers, accounts, collection, cashbook, suppliers, audit, monthClose, trash
+    case tour, monitor
 }
 
 struct HomeView: View {
@@ -122,11 +123,16 @@ struct HomeView: View {
 
     /// جولة سريعة: five steps for the first week, standing at the top of الرئيسية until he has
     /// walked it or skipped it. الدليل opens it again whenever he wants.
+    ///
+    /// A button, not a `NavigationLink`: a link inside a List row draws the row's own disclosure
+    /// chevron at the far edge of the page, outside the white card. That was the stray chevron
+    /// floating to the left of the card on this screen. A button has no disclosure of its own, so
+    /// the only chevron is the one drawn inside the card.
     @ViewBuilder
     private var tourSection: some View {
         if !tourDone {
-            NavigationLink {
-                TourView()
+            Button {
+                picked = .tour
             } label: {
                 WhiteCard {
                     HStack(spacing: 10) {
@@ -228,8 +234,10 @@ struct HomeView: View {
     private func reviewSection(_ s: HomeSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHead(title: "محتاج مراجعة")
-            NavigationLink {
-                MonitorView()
+            // A button for the same reason the tour row is one: a link drew the row's disclosure
+            // chevron outside the card.
+            Button {
+                picked = .monitor
             } label: {
                 WhiteCard {
                     HStack {
@@ -316,6 +324,8 @@ struct HomeView: View {
         case .audit: AuditView()
         case .monthClose: MonthCloseView()
         case .trash: TrashView()
+        case .tour: TourView()
+        case .monitor: MonitorView()
         }
     }
 
