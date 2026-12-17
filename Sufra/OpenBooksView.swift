@@ -61,13 +61,25 @@ struct OpenBooksView: View {
                     Chip(openedText, tint: opened ? Theme.green : Theme.gold)
                     Spacer(minLength: 0)
                 }
+                // اللوحة: الفرق هو الرقم الكبير فوق، والأرقام الأربعة شبكة هادية تحته.
+                Text(gapLabel)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.onPanel.opacity(0.85))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Text(Theme.number(abs(gap)))
+                        .font(.system(size: 40, weight: .heavy))
+                        .foregroundColor(abs(gap) < 0.5 ? Theme.green : Theme.gold)
+                        .environment(\.layoutDirection, .leftToRight)
+                    Text("جنيه").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.gold)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 HeroGrid(cells: [
                     HeroGrid.Cell(caption: "موجود", value: Theme.number(exists)),
                     HeroGrid.Cell(caption: "على الناس", value: Theme.number(onPeople)),
                     HeroGrid.Cell(caption: "اللي دخل الميس", value: Theme.number(intoMays)),
                     HeroGrid.Cell(caption: "حق الميس (الفرق)", value: Theme.number(equity))
                 ])
-                HeroFigure(caption: gapLabel, value: Theme.number(abs(gap)), tint: gapTint, big: false)
             }
             .kitRow()
 
@@ -118,13 +130,21 @@ struct OpenBooksView: View {
             .kitRow()
 
             WhiteCard {
+                // اللوحة: «افتح الحساب» هو الزرار الأساسي الوحيد، والاتنين التانيين أهدى بنفس نصوصهم.
                 PrimaryButton(title: "افتح الحساب", enabled: !opened) { Task { await open() } }
-                PrimaryButton(title: "افتح من صفر (مفيش أرصدة قديمة)", enabled: !opened) {
+                SecondaryButton(title: "افتح من صفر (مفيش أرصدة قديمة)", enabled: !opened) {
                     Task { await openEmpty() }
                 }
-                DangerButton(title: "املا شهر تجريبي (بيانات وهمية)") {
+                Button {
                     confirmDemo = true
+                } label: {
+                    Text("املا شهر تجريبي (بيانات وهمية)")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.red)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
                 }
+                .buttonStyle(.plain)
                 .confirmationDialog("الشهر التجريبي بيتملى في نفس الشهر، وممكن تمسحه بعدها",
                                     isPresented: $confirmDemo, titleVisibility: .visible) {
                     Button("املا شهر تجريبي", role: .destructive) { Task { await fillDemo() } }
