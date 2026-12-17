@@ -56,15 +56,25 @@ enum StatementEngine {
         ]
     }
 
-    /// Every meal he carries a share of, oldest first, with his own amount on it.
+    /// Every meal he carries a share of, oldest first, with his own amount on it — and the guests he
+    /// hosted as a line of their own, the same row صفحة الضابط adds. Without it «وجباته» stops short of
+    /// «أكله» by exactly the guest he hosted, on the one document that leaves the building.
     static func meals(_ doc: BattalionData, officerID: String) -> [MealLine] {
-        doc.meals
-            .filter { $0.eaters.contains(officerID) }
-            .sorted { $0.date < $1.date }
-            .map { meal in
-                let share = meal.sub ? 0 : MealEngine.share(meal, for: officerID)
-                return MealLine(date: meal.date, name: meal.name, amount: share)
+        var out: [MealLine] = []
+        let his = doc.meals.filter { $0.eaters.contains(officerID) }.sorted { $0.date < $1.date }
+        for meal in his {
+            let share = meal.sub ? 0 : MealEngine.share(meal, for: officerID)
+            out.append(MealLine(date: meal.date, name: meal.name, amount: share))
+            if let g = meal.guest, g.mode == "o", g.host == officerID, !meal.sub {
+                let extra = ((MealEngine.guestCost(meal)) * 100).rounded() / 100
+                if extra > 0 {
+                    out.append(MealLine(date: meal.date,
+                                        name: "ضيوف على حسابك (" + NumberText.plain(g.n) + ")",
+                                        amount: extra))
+                }
             }
+        }
+        return out
     }
 
     /// A one-page statement as PDF, ready to hand over or send on WhatsApp.

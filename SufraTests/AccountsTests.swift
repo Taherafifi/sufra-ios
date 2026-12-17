@@ -55,6 +55,28 @@ final class AccountsTests: XCTestCase {
         }
     }
 
+    /// The paper he takes home has to add up on its own: his meals and the guests he hosted reach
+    /// «أكله» exactly, and the parts reach الإجمالي. The statement left the guest row out, so «وجباته»
+    /// stopped short of «أكله» by the guest he hosted — on the document that leaves the building.
+    func testTheStatementCountsTheGuestHeHosted() throws {
+        let d = try doc("""
+        {"per":3,"fee":100,"cash0":1000,
+         "officers":[{"id":"o1","name":"محمود","req":100},{"id":"o2","name":"سيد","req":100}],
+         "meals":[{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":600,
+                   "eaters":["o1","o2"],"g":{"n":2,"mode":"o","host":"o1"}}]}
+        """)
+        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
+        let meals = StatementEngine.meals(d, officerID: "o1")
+        XCTAssertTrue(meals.contains { $0.name.contains("ضيوف") },
+                      "the guest he hosted has his own row: \(meals.map(\.name))")
+        XCTAssertEqual(meals.reduce(0.0) { $0 + $1.amount }, row.own, accuracy: 0.01,
+                       "وجباته reaches أكله, guest included")
+        let lines = StatementEngine.lines(row)
+        let parts = lines.filter { !$0.isTotal }.reduce(0.0) { $0 + $1.value }
+        let total = try XCTUnwrap(lines.first { $0.label == "الإجمالي" })
+        XCTAssertEqual(parts, total.value, accuracy: 0.01, "and the parts reach الإجمالي")
+    }
+
     /// المدفوع is what he paid, not one of the parts that make up الإجمالي. Counting it as a
     /// part adds it to both sides and the statement stops adding up — which is exactly the
     /// twenty pounds this test caught.
