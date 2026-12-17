@@ -606,7 +606,6 @@ struct StatusCard<Content: View>: View {
                 }
                 content
                     .font(.system(size: 12))
-                    .foregroundColor(Theme.label)
             }
             Spacer(minLength: 0)
         }
@@ -617,5 +616,50 @@ struct StatusCard<Content: View>: View {
             RoundedRectangle(cornerRadius: 14)
                 .stroke(tone.colour.opacity(0.28), lineWidth: 1)
         )
+    }
+}
+
+// MARK: - Placing a card on the page
+
+extension View {
+    /// A card sitting on the page inside a `ScreenList`: no row background, no separator, and the
+    /// gap the panels show between one card and the next.
+    func kitRow() -> some View {
+        self
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 5, leading: 14, bottom: 5, trailing: 14))
+    }
+}
+
+/// A sentence inside a maroon card, on its own lighter band: the arithmetic the figure above it
+/// came from, printed where the reader can check it.
+struct HeroNote: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(Theme.onPanel.opacity(0.9))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 9).fill(Theme.onPanel.opacity(0.10)))
+    }
+}
+
+/// A sentence in a cream inset, inside a white card: the equation printed under a total.
+struct InsetNote: View {
+    let text: String
+    var tint: Color = Theme.label
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12.5, weight: .semibold))
+            .foregroundColor(tint)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
     }
 }

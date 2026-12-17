@@ -51,41 +51,26 @@ struct PeopleView: View {
 
     var body: some View {
         ScreenList("people.root") {
-            Section {
-                CardBox {
-                    MoneyLine(label: "إجمالي اللي على الناس",
-                              value: totalOwed, tint: Theme.red, bold: true)
-                    MoneyLine(label: "إجمالي اللي ليهم",
-                              value: totalDue, tint: Theme.green)
-                }
-                .listRowBackground(Theme.card)
+            HeroCard {
+                HeroPair(firstCaption: "إجمالي اللي على الناس",
+                         firstValue: Theme.number(totalOwed),
+                         secondCaption: "إجمالي اللي ليهم",
+                         secondValue: Theme.number(totalDue),
+                         firstTint: Theme.red, secondTint: Theme.green)
             }
+            .kitRow()
 
-            Section {
+            WhiteCard("الأشخاص") {
                 if people.isEmpty {
-                    Text("مفيش أشخاص مسجلين.").font(.system(size: 13)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
+                    EmptyState(line: "مفيش أشخاص مسجلين.")
                 } else {
                     ForEach(people) { person in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text(person.id).font(.system(size: 14, weight: .semibold))
-                                    .foregroundColor(Theme.label)
-                                Spacer()
-                                Text(person.settled ? "مخالص" : Theme.number(person.total))
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundColor(person.settled ? Theme.muted : Theme.red)
-                                    .environment(\.layoutDirection, .leftToRight)
-                            }
-                            HStack(spacing: 12) {
-                                Text("معاه \(Theme.number(person.custody))")
-                                Text("بضاعة \(Theme.number(person.goods))")
-                                Text("حسابه \(Theme.number(person.account))")
-                            }
-                            .font(.system(size: 11))
-                            .foregroundColor(Theme.muted)
-                            .environment(\.layoutDirection, .leftToRight)
-
+                        VStack(alignment: .leading, spacing: 8) {
+                            KitRow(name: person.id,
+                                   note: "معاه \(Theme.number(person.custody)) · بضاعة \(Theme.number(person.goods)) · حسابه \(Theme.number(person.account))",
+                                   figure: person.settled ? "مخالص" : Theme.number(person.total),
+                                   figureTint: person.settled ? Theme.muted : Theme.red,
+                                   divider: false)
                             if settling == person.id {
                                 HStack(spacing: 8) {
                                     Picker("", selection: $kind) {
@@ -110,25 +95,24 @@ struct PeopleView: View {
                                     .foregroundColor(Theme.terra)
                             }
                         }
-                        .listRowBackground(Theme.card)
+                        .padding(.bottom, 8)
                     }
                 }
-            } header: {
-                Text("الأشخاص")
             }
+            .kitRow()
 
             if let err = model.error {
-                Section {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
+                Text(err)
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.red)
+                    .kitRow()
             }
 
-            Section {
-                Text("معاه = العهدة اللي استلمها − اللي رجّعه، والعجز الكاش داخل فيها لأنه مسجّل باسمه. بضاعة = نقص الجرد المسجل باسمه. حسابه = أكله ونثرياته ومرحّله − اللي دفعه.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                    .listRowBackground(Color.clear)
-            }
+            Text("معاه = العهدة اللي استلمها − اللي رجّعه، والعجز الكاش داخل فيها لأنه مسجّل باسمه. بضاعة = نقص الجرد المسجل باسمه. حسابه = أكله ونثرياته ومرحّله − اللي دفعه.")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+                .padding(.horizontal, 4)
+                .kitRow()
         }
         .navigationTitle("حساب الأشخاص")
         .navigationBarTitleDisplayMode(.inline)

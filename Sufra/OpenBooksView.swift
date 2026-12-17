@@ -48,109 +48,95 @@ struct OpenBooksView: View {
 
     var body: some View {
         ScreenList("openbooks.root") {
-            Section {
-                CardBox {
-                    TextLine(label: "الحالة", value: openedText)
-                    MoneyLine(label: "موجود", value: exists)
-                    MoneyLine(label: "على الناس", value: onPeople)
-                    MoneyLine(label: "اللي دخل الميس", value: intoMays)
-                    MoneyLine(label: "حق الميس (الفرق)", value: equity, bold: true)
-                    MoneyLine(label: gapLabel, value: abs(gap), tint: gapTint, bold: true)
+            HeroCard {
+                HStack(spacing: 6) {
+                    Chip(openedText, tint: opened ? Theme.green : Theme.gold)
+                    Spacer(minLength: 0)
                 }
-                .listRowBackground(Theme.card)
+                HeroGrid(cells: [
+                    HeroGrid.Cell(caption: "موجود", value: Theme.number(exists)),
+                    HeroGrid.Cell(caption: "على الناس", value: Theme.number(onPeople)),
+                    HeroGrid.Cell(caption: "اللي دخل الميس", value: Theme.number(intoMays)),
+                    HeroGrid.Cell(caption: "حق الميس (الفرق)", value: Theme.number(equity))
+                ])
+                HeroFigure(caption: gapLabel, value: Theme.number(abs(gap)), tint: gapTint, big: false)
             }
+            .kitRow()
 
-            Section {
-                FieldRow(label: "كاش في الخزنة دلوقتي", text: $cash, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "بضاعة في المخزن (قيمتها)", text: $stock, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "غاز في الأنبوبة (قيمته)", text: $gas, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("الموجود")
+            WhiteCard("الموجود") {
+                LabeledField(label: "كاش في الخزنة دلوقتي", text: $cash, keyboard: .decimalPad)
+                LabeledField(label: "بضاعة في المخزن (قيمتها)", text: $stock, keyboard: .decimalPad)
+                LabeledField(label: "غاز في الأنبوبة (قيمته)", text: $gas, keyboard: .decimalPad)
             }
+            .kitRow()
 
-            Section {
+            WhiteCard("عهدة مع مين") {
                 ForEach(Array(custody.enumerated()), id: \.offset) { _, row in
-                    TextLine(label: (row["name"] as? String) ?? "", value: Theme.number((row["amount"] as? Double) ?? 0))
-                        .listRowBackground(Theme.card)
+                    AmountRow(label: (row["name"] as? String) ?? "",
+                              figure: Theme.number((row["amount"] as? Double) ?? 0))
                 }
-                FieldRow(label: "عهدة مع", text: $custodyName)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "المبلغ", text: $custodyAmount, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                Button("إضافة") { Task { await add("custody", name: custodyName, amount: custodyAmount) } }
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("عهدة مع مين")
+                LabeledField(label: "عهدة مع", text: $custodyName)
+                LabeledField(label: "المبلغ", text: $custodyAmount, keyboard: .decimalPad)
+                SecondaryButton(title: "إضافة") {
+                    Task { await add("custody", name: custodyName, amount: custodyAmount) }
+                }
             }
+            .kitRow()
 
-            Section {
+            WhiteCard("عجز على مين") {
                 ForEach(Array(shortages.enumerated()), id: \.offset) { _, row in
-                    TextLine(label: (row["name"] as? String) ?? "", value: Theme.number((row["amount"] as? Double) ?? 0))
-                        .listRowBackground(Theme.card)
+                    AmountRow(label: (row["name"] as? String) ?? "",
+                              figure: Theme.number((row["amount"] as? Double) ?? 0))
                 }
-                FieldRow(label: "عجز على", text: $shortageName)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                Button("إضافة عجز") { Task { await add("shortage", name: shortageName, amount: shortageAmount) } }
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("عجز على مين")
+                LabeledField(label: "عجز على", text: $shortageName)
+                LabeledField(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad)
+                SecondaryButton(title: "إضافة عجز") {
+                    Task { await add("shortage", name: shortageName, amount: shortageAmount) }
+                }
             }
+            .kitRow()
 
-            Section {
+            WhiteCard("مدين لمين") {
                 ForEach(Array(suppliers.enumerated()), id: \.offset) { _, row in
-                    TextLine(label: (row["name"] as? String) ?? "", value: Theme.number((row["amount"] as? Double) ?? 0))
-                        .listRowBackground(Theme.card)
+                    AmountRow(label: (row["name"] as? String) ?? "",
+                              figure: Theme.number((row["amount"] as? Double) ?? 0))
                 }
-                FieldRow(label: "مدين لـ", text: $supplierName)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                Button("إضافة دين") { Task { await add("supplier", name: supplierName, amount: supplierAmount) } }
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("مدين لمين")
+                LabeledField(label: "مدين لـ", text: $supplierName)
+                LabeledField(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad)
+                SecondaryButton(title: "إضافة دين") {
+                    Task { await add("supplier", name: supplierName, amount: supplierAmount) }
+                }
             }
+            .kitRow()
 
-            Section {
+            WhiteCard {
                 PrimaryButton(title: "افتح الحساب", enabled: !opened) { Task { await open() } }
-                    .listRowBackground(Theme.card)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-                PrimaryButton(title: "افتح من صفر (مفيش أرصدة قديمة)", enabled: !opened) { Task { await openEmpty() } }
-                    .listRowBackground(Theme.card)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 6, trailing: 12))
-                Button(role: .destructive) {
-                    confirmDemo = true
-                } label: {
-                    Text("املا شهر تجريبي (بيانات وهمية)").font(.system(size: 13, weight: .semibold))
+                PrimaryButton(title: "افتح من صفر (مفيش أرصدة قديمة)", enabled: !opened) {
+                    Task { await openEmpty() }
                 }
-                .listRowBackground(Theme.card)
+                DangerButton(title: "املا شهر تجريبي (بيانات وهمية)") {
+                    confirmDemo = true
+                }
                 .confirmationDialog("الشهر التجريبي بيتملى في نفس الشهر، وممكن تمسحه بعدها",
                                     isPresented: $confirmDemo, titleVisibility: .visible) {
                     Button("املا شهر تجريبي", role: .destructive) { Task { await fillDemo() } }
                     Button("إلغاء", role: .cancel) { }
                 }
             }
+            .kitRow()
 
             if let err = model.error {
-                Section {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
+                Text(err)
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.red)
+                    .kitRow()
             }
 
-            Section {
-                Text("حق الميس مش رقم بتحسبه — هو الفرق بين الطرفين. لو الفرق مش صفر بيظهر هنا، ويتسجل مش يتفسر.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                    .listRowBackground(Color.clear)
-            }
+            Text("حق الميس مش رقم بتحسبه — هو الفرق بين الطرفين. لو الفرق مش صفر بيظهر هنا، ويتسجل مش يتفسر.")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+                .padding(.horizontal, 4)
+                .kitRow()
         }
         .navigationTitle("بداية الحساب")
         .navigationBarTitleDisplayMode(.inline)

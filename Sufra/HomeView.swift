@@ -36,35 +36,6 @@ struct HomeView: View {
         HomeEngine.snapshot(model.doc, today: model.today, raw: model.rawDoc)
     }
 
-    /// جولة سريعة: five steps for the first week, standing at the top of الرئيسية until he has
-    /// walked it or skipped it. الدليل opens it again whenever he wants.
-    @ViewBuilder
-    private var tourSection: some View {
-        if !tourDone {
-            Section {
-                NavigationLink {
-                    TourView()
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 15))
-                            .foregroundColor(Theme.terra)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("جولة سريعة").font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(Theme.label)
-                            Text("خمس خطوات لأول أسبوع: الضباط، المشتريات، الوجبة، التحصيل، قفل الشهر.")
-                                .font(.system(size: 11))
-                                .foregroundColor(Theme.muted)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-                .listRowBackground(Theme.card)
-                .accessibilityIdentifier("home.tour")
-            }
-        }
-    }
-
     var body: some View {
         let s = snap
         ZStack {
@@ -137,133 +108,115 @@ struct HomeView: View {
     // MARK: hero
 
     private func heroSection(_ s: HomeSnapshot) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("رصيد الخزنة")
-                    .font(.system(size: 12))
-                    .foregroundColor(Theme.onPanel.opacity(0.85))
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(NumberText.plain(s.cash))
-                        .font(.system(size: 40, weight: .heavy))
-                        .environment(\.layoutDirection, .leftToRight)
-                        .accessibilityIdentifier("home.cash")
-                    Text("جنيه").font(.system(size: 13, weight: .semibold))
-                }
-                .foregroundColor(Theme.onPanel)
-
-                HStack(spacing: 0) {
-                    cell("متبقي على الضباط", s.owedByOfficers)
-                    Divider().frame(height: 34).overlay(Theme.onPanel.opacity(0.25))
-                    cell("مستحقات للموردين", s.supplierDebt)
-                }
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.panel)
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
+        HeroCard {
+            HeroFigure(caption: "رصيد الخزنة", value: NumberText.plain(s.cash), unit: "جنيه")
+                .accessibilityIdentifier("home.cash")
+            GoldRule(width: nil, height: 1)
+            HeroPair(firstCaption: "متبقي على الضباط", firstValue: NumberText.plain(s.owedByOfficers),
+                     secondCaption: "مستحقات للموردين", secondValue: NumberText.plain(s.supplierDebt))
         }
+        .kitRow()
     }
 
-    private func cell(_ label: String, _ value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(label)
-                .font(.system(size: 11))
-                .foregroundColor(Theme.onPanel.opacity(0.8))
-            Text(NumberText.plain(value))
-                .font(.system(size: 16, weight: .bold))
-                .foregroundColor(Theme.onPanel)
-                .environment(\.layoutDirection, .leftToRight)
+    // MARK: tour
+
+    /// جولة سريعة: five steps for the first week, standing at the top of الرئيسية until he has
+    /// walked it or skipped it. الدليل opens it again whenever he wants.
+    @ViewBuilder
+    private var tourSection: some View {
+        if !tourDone {
+            NavigationLink {
+                TourView()
+            } label: {
+                WhiteCard {
+                    HStack(spacing: 10) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 15))
+                            .foregroundColor(Theme.gold)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("جولة سريعة")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(Theme.label)
+                            Text("خمس خطوات لأول أسبوع: الضباط، المشتريات، الوجبة، التحصيل، قفل الشهر.")
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.muted)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.muted)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .kitRow()
+            .accessibilityIdentifier("home.tour")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: today
 
     private func todaySection(_ s: HomeSnapshot) -> some View {
-        Section {
-            Picker("", selection: $mealType) {
-                ForEach(MealEngine.types, id: \.self) { t in
-                    Text(MealEngine.typeLabel(t)).tag(t)
-                }
-            }
-            .pickerStyle(.segmented)
-            .listRowBackground(Theme.card)
-
-            if let meal = HomeEngine.mealOfType(model.doc, today: model.today, type: mealType) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(meal.name).font(.system(size: 15, weight: .semibold))
-                    Text("\(NumberText.plain(FinanceEngine.perHead(meal))) للفرد · \(NumberText.plain(FinanceEngine.portions(meal))) آكل"
-                         + (meal.sub ? " · مدعومة" : ""))
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.muted)
-                    Text("اتسجلت")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(Theme.green)
-                }
-                .padding(.vertical, 4)
-                .listRowBackground(Theme.card)
-            } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("\(MealEngine.typeLabel(mealType)) لسه ما اتسجلش")
-                        .font(.system(size: 15, weight: .semibold))
-                    Text("سجّل الوجبة عشان تتخصم من المخزون وتتحسب على اللي أكل")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.muted)
-                    Button {
-                        showMealForm = true
-                    } label: {
-                        Text("سجّل \(MealEngine.typeLabel(mealType))")
-                            .font(.system(size: 13, weight: .semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(Theme.action)
-                            .foregroundColor(Theme.onAction)
-                            .clipShape(Capsule())
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead(title: HomeEngine.dayHeading(model.today))
+            WhiteCard {
+                Picker("", selection: $mealType) {
+                    ForEach(MealEngine.types, id: \.self) { t in
+                        Text(MealEngine.typeLabel(t)).tag(t)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("home.registerMeal")
                 }
-                .padding(.vertical, 4)
-                .listRowBackground(Theme.card)
-            }
+                .pickerStyle(.segmented)
 
-            HStack {
-                Text("الموجودين").font(.system(size: 13)).foregroundColor(Theme.label)
-                Spacer()
-                Text("\(s.officerCount - awayOfficers.count) من \(s.officerCount)"
-                     + (awayOfficers.isEmpty ? "" : " · \(awayOfficers.count) في إجازة"))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.label)
-                    .environment(\.layoutDirection, .leftToRight)
-            }
-            .listRowBackground(Theme.card)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text("الحضور المتوقع")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.muted)
-                HStack {
-                    Text("\(MealEngine.typeLabel(mealType)) · \(HomeEngine.dayLabel(model.today))")
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.label)
-                        .environment(\.layoutDirection, .leftToRight)
-                    Spacer()
-                    Text("\(expectedIDs.count) من \(s.officerCount)")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(Theme.label)
-                        .environment(\.layoutDirection, .leftToRight)
+                if let meal = HomeEngine.mealOfType(model.doc, today: model.today, type: mealType) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(meal.name).font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Theme.label)
+                        Text("\(NumberText.plain(FinanceEngine.perHead(meal))) للفرد · \(NumberText.plain(FinanceEngine.portions(meal))) آكل"
+                             + (meal.sub ? " · مدعومة" : ""))
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                        Chip("اتسجلت", tint: Theme.green)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("\(MealEngine.typeLabel(mealType)) لسه ما اتسجلش")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Theme.label)
+                        Text("سجّل الوجبة عشان تتخصم من المخزون وتتحسب على اللي أكل")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                        Button {
+                            showMealForm = true
+                        } label: {
+                            Text("سجّل \(MealEngine.typeLabel(mealType))")
+                                .font(.system(size: 13, weight: .semibold))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(Theme.action)
+                                .foregroundColor(Theme.onAction)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("home.registerMeal")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+
+                AmountRow(label: "الموجودين",
+                          figure: "\(s.officerCount - awayOfficers.count) من \(s.officerCount)"
+                              + (awayOfficers.isEmpty ? "" : " · \(awayOfficers.count) في إجازة"))
+
+                SectionHead(title: "الحضور المتوقع")
+                    .padding(.top, 2)
+                AmountRow(label: "\(MealEngine.typeLabel(mealType)) · \(HomeEngine.dayLabel(model.today))",
+                          figure: "\(expectedIDs.count) من \(s.officerCount)")
                 Text(expectedGuests > 0 ? "+\(Theme.number(expectedGuests)) ضيف متوقع" : "مفيش ضيوف")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
             }
-            .listRowBackground(Theme.card)
-        } header: {
-            header(HomeEngine.dayHeading(model.today))
         }
+        .kitRow()
     }
 
     // MARK: review
@@ -273,22 +226,30 @@ struct HomeView: View {
     /// and «2» underneath it. المراقبة is the review — the stock and price warnings are findings in it
     /// now — so this row is the only answer, it counts what that screen holds, and it opens it.
     private func reviewSection(_ s: HomeSnapshot) -> some View {
-        Section {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead(title: "محتاج مراجعة")
             NavigationLink {
                 MonitorView()
             } label: {
-                HStack {
-                    Text("مراجعة البيانات").font(.system(size: 13))
-                    Spacer()
-                    Text(reviewAnswer(s))
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(reviewColor(s))
+                WhiteCard {
+                    HStack {
+                        Text("مراجعة البيانات")
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.label)
+                        Spacer()
+                        Text(reviewAnswer(s))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(reviewColor(s))
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.muted)
+                    }
                 }
             }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("home.monitor")
-        } header: {
-            header("محتاج مراجعة")
         }
+        .kitRow()
     }
 
     private func reviewAnswer(_ s: HomeSnapshot) -> String {
@@ -306,28 +267,26 @@ struct HomeView: View {
     // MARK: shortcuts
 
     private var shortcutsSection: some View {
-        Section {
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                shortcut("تسجيل وجبة") { showMealForm = true }
-                shortcut("تسجيل مشتريات") { showBuyForm = true }
-                gridLink(.dayClose, "تقفيل اليوم", icon: "checkmark.seal", id: "home.dayclose")
-                gridLink(.officers, "الضباط", icon: "person.2", id: "home.officers")
-                gridLink(.accounts, "كشف الحساب", icon: "function", id: "home.accounts")
-                gridLink(.collection, "تحصيل", icon: "tray.and.arrow.down", id: "home.collection")
-                gridLink(.cashbook, "دفتر الخزنة", icon: "book.closed", id: "home.cashbook")
-                gridLink(.suppliers, "الموردين", icon: "shippingbox.and.arrow.backward",
-                         id: "home.suppliers")
-                gridLink(.audit, "مراجعة الأرقام", icon: "checklist", id: "home.audit")
-                gridLink(.monthClose, "قفل الشهر", icon: "lock", id: "home.monthclose")
-                gridLink(.trash, "سلة المحذوفات", icon: "trash", id: "home.trash")
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead(title: "اختصارات")
+            WhiteCard {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                    shortcut("تسجيل وجبة") { showMealForm = true }
+                    shortcut("تسجيل مشتريات") { showBuyForm = true }
+                    gridLink(.dayClose, "تقفيل اليوم", icon: "checkmark.seal", id: "home.dayclose")
+                    gridLink(.officers, "الضباط", icon: "person.2", id: "home.officers")
+                    gridLink(.accounts, "كشف الحساب", icon: "function", id: "home.accounts")
+                    gridLink(.collection, "تحصيل", icon: "tray.and.arrow.down", id: "home.collection")
+                    gridLink(.cashbook, "دفتر الخزنة", icon: "book.closed", id: "home.cashbook")
+                    gridLink(.suppliers, "الموردين", icon: "shippingbox.and.arrow.backward",
+                             id: "home.suppliers")
+                    gridLink(.audit, "مراجعة الأرقام", icon: "checklist", id: "home.audit")
+                    gridLink(.monthClose, "قفل الشهر", icon: "lock", id: "home.monthclose")
+                    gridLink(.trash, "سلة المحذوفات", icon: "trash", id: "home.trash")
+                }
             }
-            .listRowBackground(Theme.card)
-            .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-
-
-        } header: {
-            header("اختصارات")
         }
+        .kitRow()
     }
 
     /// One tile, one route. The grid sits in a single List row, and links sharing a row arm
@@ -390,35 +349,26 @@ struct HomeView: View {
     // MARK: period numbers
 
     private func periodSection(_ s: HomeSnapshot) -> some View {
-        Section {
-            line("قيمة المخزون", NumberText.plain(s.stockValue))
-            line("وجبات الفترة", "\(s.mealsCount)، أكل \(NumberText.plain(s.mealsCost)) جنيه"
-                 + (s.mealsGas > 0.005 ? " · غاز \(NumberText.plain(s.mealsGas))" : ""))
-            // النثريات المستهلكة ÷ عدد الضباط. The label used to say «سعر الوجبة من النثريات»,
-            // the same words النثريات uses for a different figure — المستهلكة ÷ عدد الوجبات —
-            // so the same sentence carried two numbers on two screens.
-            line("نصيب الضابط من النثريات", NumberText.plain(s.rate))
-        } header: {
-            header("أرقام الفترة")
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHead(title: "أرقام الفترة")
+            WhiteCard {
+                AmountRow(label: "قيمة المخزون", figure: NumberText.plain(s.stockValue))
+                AmountRow(label: "وجبات الفترة",
+                          figure: "\(s.mealsCount)، أكل \(NumberText.plain(s.mealsCost)) جنيه"
+                              + (s.mealsGas > 0.005 ? " · غاز \(NumberText.plain(s.mealsGas))" : ""))
+                // النثريات المستهلكة ÷ عدد الضباط. The label used to say «سعر الوجبة من النثريات»,
+                // the same words النثريات uses for a different figure — المستهلكة ÷ عدد الوجبات —
+                // so the same sentence carried two numbers on two screens.
+                AmountRow(label: "نصيب الضابط من النثريات", figure: NumberText.plain(s.rate))
+            }
         }
-    }
-
-    private func line(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(.system(size: 13)).foregroundColor(Theme.label)
-            Spacer()
-            Text(value)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(Theme.label)
-                .environment(\.layoutDirection, .leftToRight)
-        }
-        .listRowBackground(Theme.card)
+        .kitRow()
     }
 
     // MARK: footer
 
     private func footerSection(_ s: HomeSnapshot) -> some View {
-        Section {
+        WhiteCard {
             if s.canUndo {
                 Button {
                     undoAsk = true
@@ -431,24 +381,25 @@ struct HomeView: View {
                     }
                     .foregroundColor(Theme.terra)
                 }
-                .listRowBackground(Theme.card)
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("home.undo")
             }
 
             NavigationLink {
                 PriceHistoryView()
             } label: {
-                Text("تاريخ الأسعار")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.terra)
+                HStack {
+                    Text("تاريخ الأسعار")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                    Spacer()
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.muted)
+                }
             }
-            .listRowBackground(Theme.card)
+            .buttonStyle(.plain)
         }
-    }
-
-    private func header(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundColor(Theme.muted)
+        .kitRow()
     }
 }

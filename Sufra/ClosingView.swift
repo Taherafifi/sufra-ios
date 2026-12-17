@@ -42,127 +42,120 @@ struct ClosingView: View {
 
     var body: some View {
         ScreenList("closing.root") {
-            Section {
-                CardBox("عدّ الخزنة") {
-                    FieldRow(label: "الفلوس الفعلية في الخزنة (بعد العدّ)", text: $counted,
-                             keyboard: .decimalPad, latin: true)
-                    if let countValue {
-                        MoneyLine(label: "المتوقع من الدفتر", value: expectedCash)
-                        let diff = countValue - expectedCash
-                        MoneyLine(label: diff >= 0 ? "زيادة" : "عجز", value: abs(diff),
-                                  tint: diff >= 0 ? Theme.green : Theme.red, bold: true)
-                    }
-                    if let recorded = recordedCount {
-                        TextLine(label: "العدّ المسجّل في تقفيل اليوم", value: Theme.number(recorded))
-                        let dg = recorded - recordedExpected
-                        MoneyLine(label: dg >= 0 ? "زيادة عن الدفتر" : "عجز عن الدفتر",
-                                  value: abs(dg),
-                                  tint: dg >= 0 ? Theme.green : Theme.red)
-                    }
+            WhiteCard("عدّ الخزنة") {
+                LabeledField(label: "الفلوس الفعلية في الخزنة (بعد العدّ)", text: $counted,
+                             keyboard: .decimalPad)
+                if let countValue {
+                    AmountRow(label: "المتوقع من الدفتر", figure: Theme.number(expectedCash))
+                    let diff = countValue - expectedCash
+                    AmountRow(label: diff >= 0 ? "زيادة" : "عجز", figure: Theme.number(abs(diff)),
+                              tint: diff >= 0 ? Theme.green : Theme.red)
                 }
-                .listRowBackground(Theme.card)
+                if let recorded = recordedCount {
+                    AmountRow(label: "العدّ المسجّل في تقفيل اليوم", figure: Theme.number(recorded))
+                    let dg = recorded - recordedExpected
+                    AmountRow(label: dg >= 0 ? "زيادة عن الدفتر" : "عجز عن الدفتر",
+                              figure: Theme.number(abs(dg)),
+                              tint: dg >= 0 ? Theme.green : Theme.red)
+                }
             }
+            .kitRow()
 
-            Section {
-                MoneyLine(label: "اللي اتحصّل من الضباط ودخل الخزنة", value: card.collected, bold: true)
-                    .listRowBackground(Theme.card)
-                Text("أساسي الميس اللي لسه واقف: اللي دفعوه وما أكلوهوش لسه. تصفية اتدفعت بتقفله هو كمان، لأن الفلوس اللي كان بيحتفظ بيها الميس خرجت وقتها.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("أساسي الميس المدفوع فعلاً")
-            }
-
-            Section {
-                ForEach(card.liyya, id: \.label) { line in
-                    MoneyLine(label: line.label, value: line.value)
-                        .listRowBackground(Theme.card)
-                }
-                MoneyLine(label: "الإجمالي", value: card.liyyaTotal, bold: true)
-                    .listRowBackground(Theme.card)
-                ForEach(card.custody, id: \.label) { line in
-                    Text(line.value < 0
-                         ? "الميس مديون لـ \(line.label) \(Theme.number(abs(line.value)))"
-                         : "عهدة مع \(line.label) \(Theme.number(line.value))")
-                        .font(.system(size: 11))
-                        .foregroundColor(line.value < 0 ? Theme.red : Theme.muted)
-                        .listRowBackground(Theme.card)
-                }
-                if card.wasteDistributed > 0.005 {
-                    Text("من اللي على الضباط \(Theme.number(card.wasteDistributed)) هالك موزّع على الوجبات، اتحسب عليهم زي الأكل. الهالك اللي على الميس بيتخصم لوحده تحت.")
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHead(title: "أساسي الميس المدفوع فعلاً")
+                WhiteCard {
+                    AmountRow(label: "اللي اتحصّل من الضباط ودخل الخزنة",
+                              figure: Theme.number(card.collected), total: true)
+                    Text("أساسي الميس اللي لسه واقف: اللي دفعوه وما أكلوهوش لسه. تصفية اتدفعت بتقفله هو كمان، لأن الفلوس اللي كان بيحتفظ بيها الميس خرجت وقتها.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("ليّا")
             }
+            .kitRow()
 
-            Section {
-                ForEach(card.aleyya, id: \.label) { line in
-                    MoneyLine(label: line.label, value: line.value)
-                        .listRowBackground(Theme.card)
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHead(title: "ليّا")
+                WhiteCard {
+                    ForEach(card.liyya, id: \.label) { line in
+                        AmountRow(label: line.label, figure: Theme.number(line.value))
+                    }
+                    AmountRow(label: "الإجمالي", figure: Theme.number(card.liyyaTotal), total: true)
+                    ForEach(card.custody, id: \.label) { line in
+                        Text(line.value < 0
+                             ? "الميس مديون لـ \(line.label) \(Theme.number(abs(line.value)))"
+                             : "عهدة مع \(line.label) \(Theme.number(line.value))")
+                            .font(.system(size: 11))
+                            .foregroundColor(line.value < 0 ? Theme.red : Theme.muted)
+                    }
+                    if card.wasteDistributed > 0.005 {
+                        Text("من اللي على الضباط \(Theme.number(card.wasteDistributed)) هالك موزّع على الوجبات، اتحسب عليهم زي الأكل. الهالك اللي على الميس بيتخصم لوحده تحت.")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                    }
                 }
-                MoneyLine(label: "الإجمالي", value: card.aleyyaTotal, bold: true)
-                    .listRowBackground(Theme.card)
-                MoneyLine(label: "فلوس الميس (ليّا − عليّا)", value: card.mess, bold: true)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("عليّا")
             }
+            .kitRow()
 
-            Section {
-                Text("فلوس الميس = \(Theme.number(card.liyyaTotal)) − \(Theme.number(card.aleyyaTotal)) = \(Theme.number(card.mess))")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.label)
-                    .listRowBackground(Theme.card)
-                MoneyLine(label: "المرحّل من الشهر اللي فات (فلوس الميس)", value: card.carried)
-                    .listRowBackground(Theme.card)
-                MoneyLine(label: "− هالك على الميس", value: card.wasteLoss)
-                    .listRowBackground(Theme.card)
-                MoneyLine(label: "− ضيوف على الميس", value: card.freeGuests)
-                    .listRowBackground(Theme.card)
-                MoneyLine(label: "= أساسي الميس + المرحّل − هالك − ضيوف", value: card.mineTotal, bold: true)
-                    .listRowBackground(Theme.card)
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHead(title: "عليّا")
+                WhiteCard {
+                    ForEach(card.aleyya, id: \.label) { line in
+                        AmountRow(label: line.label, figure: Theme.number(line.value))
+                    }
+                    AmountRow(label: "الإجمالي", figure: Theme.number(card.aleyyaTotal), total: true)
+                }
             }
+            .kitRow()
 
-            Section {
-                Text(equationLine)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.label)
-                    .listRowBackground(Theme.card)
+            HeroCard {
+                HeroFigure(caption: "فلوس الميس (ليّا − عليّا)", value: Theme.number(card.mess))
+                HeroNote(text: "فلوس الميس = ليّا \(Theme.number(card.liyyaTotal)) − عليّا \(Theme.number(card.aleyyaTotal)) = \(Theme.number(card.mess))")
+            }
+            .kitRow()
+
+            WhiteCard {
+                AmountRow(label: "المرحّل من الشهر اللي فات (فلوس الميس)",
+                          figure: Theme.number(card.carried))
+                AmountRow(label: "− هالك على الميس", figure: Theme.number(card.wasteLoss))
+                AmountRow(label: "− ضيوف على الميس", figure: Theme.number(card.freeGuests))
+                AmountRow(label: "= أساسي الميس + المرحّل − هالك − ضيوف",
+                          figure: Theme.number(card.mineTotal), total: true)
+                InsetNote(text: equationLine)
+            }
+            .kitRow()
+
+            StatusCard(card.balances ? .good : .bad) {
                 Text(checkLine)
-                    .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(card.balances ? Theme.green : Theme.red)
-                    .listRowBackground(Theme.card)
-                if card.balances {
+            }
+            .kitRow()
+
+            if card.balances {
+                WhiteCard {
                     Text("ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط قبل أساسي الميس اللي دفعوه، بما فيهم اللي مرحّل عليهم من الشهر اللي فات + اللي على ضابط مشي. «قبل أساسي الميس» مقصودة: اللي دفعه واقف على الناحية التانية في «أساسي الميس اللي دخل الخزنة»، فلو اتخصم هنا كمان يبقى محسوب مرتين. وده غير «متبقى على الضباط» في الرئيسية: هناك السؤال هو اللي لسه بيتحصّل بعد الدفعة المقدّمة. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي لسه واقف + الرصيد المرحّل − الهالك − الضيوف.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
                 }
+                .kitRow()
             }
 
-            Section {
-                PrimaryButton(title: "سجّل عجز الجرد لو في فرق", enabled: countValue != nil) {
-                    Task { await recordShortage() }
-                }
-                .listRowBackground(Theme.card)
-                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+            PrimaryButton(title: "سجّل عجز الجرد لو في فرق", enabled: countValue != nil) {
+                Task { await recordShortage() }
             }
+            .kitRow()
 
             if let err = model.error {
-                Section {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
+                Text(err)
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.red)
+                    .kitRow()
             }
 
-            Section {
-                Text("لو العدّ مختلف، الفرق بيتسجل قيد باسمه (عجز جرد) — يتسجل مش يتفسر.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                    .listRowBackground(Color.clear)
-            }
+            Text("لو العدّ مختلف، الفرق بيتسجل قيد باسمه (عجز جرد) — يتسجل مش يتفسر.")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+                .padding(.horizontal, 4)
+                .kitRow()
         }
         .navigationTitle("التقفيل")
         .navigationBarTitleDisplayMode(.inline)

@@ -46,156 +46,138 @@ struct OpeningBalanceView: View {
 
     var body: some View {
         ScreenList("opening.root") {
-            Section {
-                CardBox {
-                    // the closing card's two sides, in its own order and from its own list
-                    MoneyLine(label: "اللي الميس بيملكه (الطرف الأول)", value: sides.assetsTotal, bold: true)
-                    MoneyLine(label: "اللي دخل الميس (الطرف التاني)", value: sides.sourcesTotal)
-                    // the subtraction written out, so a man can check it against the two rows above
-                    MoneyLine(label: abs(gap) < 0.5
-                              ? "الطرفين متطابقين"
-                              : "في فرق (الطرف الأول − الطرف التاني)",
-                              value: abs(gap), tint: abs(gap) < 0.5 ? Theme.green : Theme.red,
-                              bold: true)
-                    Text("نفس أرقام كارت التقفيل. الطرف التاني = أساسي الميس اللي دخل الخزنة + رصيد مرحّل + ديون الموردين − هالك وتالف − ضيوف على الميس.")
-                        .font(.system(size: 11)).foregroundColor(Theme.muted)
+            HeroCard {
+                HeroPair(firstCaption: "اللي الميس بيملكه (الطرف الأول)",
+                         firstValue: Theme.number(sides.assetsTotal),
+                         secondCaption: "اللي دخل الميس (الطرف التاني)",
+                         secondValue: Theme.number(sides.sourcesTotal))
+                HStack(spacing: 6) {
+                    Chip(abs(gap) < 0.5
+                         ? "الطرفين متطابقين"
+                         : "في فرق \(Theme.number(abs(gap)))",
+                         tint: abs(gap) < 0.5 ? Theme.green : Theme.gold)
+                    Spacer(minLength: 0)
                 }
-                .listRowBackground(Theme.card)
             }
+            .kitRow()
 
-            Section {
-                FieldRow(label: "الكاش اللي في الخزنة دلوقتي", text: $cash,
-                         keyboard: .decimalPad, latin: true, placeholder: Theme.number(model.doc.cash0))
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "غاز مرحّل — عدد الأنابيب", text: $gasCount, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "غاز مرحّل — قيمته", text: $gas, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                Button("حفظ الكاش والغاز") { Task { await saveCash() } }
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(canFixOpening ? Theme.terra : Theme.muted)
-                    .disabled(!canFixOpening)
-                    .listRowBackground(Theme.card)
+            WhiteCard {
+                Text("نفس أرقام كارت التقفيل. الطرف التاني = أساسي الميس اللي دخل الخزنة + رصيد مرحّل + ديون الموردين − هالك وتالف − ضيوف على الميس.")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+            }
+            .kitRow()
+
+            WhiteCard("١. الكاش") {
+                LabeledField(label: "الكاش اللي في الخزنة دلوقتي", text: $cash,
+                             placeholder: Theme.number(model.doc.cash0), keyboard: .decimalPad)
+                LabeledField(label: "غاز مرحّل — عدد الأنابيب", text: $gasCount, keyboard: .decimalPad)
+                LabeledField(label: "غاز مرحّل — قيمته", text: $gas, keyboard: .decimalPad)
+                PrimaryButton(title: "حفظ الكاش والغاز", enabled: canFixOpening) {
+                    Task { await saveCash() }
+                }
                 if !canFixOpening {
                     Text(OpeningRules.reason(cash: parseNumber(cash), gap: gap, locked: openingLocked))
-                        .font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.red)
-                        .listRowBackground(Theme.card)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Theme.red)
                 }
                 Text("ده الكاش اللي في الصندوق بس، من غير الفلوس اللي في إيد حد.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("١. الكاش")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
             }
+            .kitRow()
 
-            Section {
+            WhiteCard("٢. بضاعة في المخزن (\(openingStock.count))") {
                 ForEach(Array(openingStock.enumerated()), id: \.offset) { index, row in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(row.n).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                            Text(row.n)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Theme.label)
                             Text("\(Theme.number(row.q)) \(row.u) × \(Theme.number(row.uv))")
-                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.muted)
                                 .environment(\.layoutDirection, .leftToRight)
                         }
                         Spacer()
                         Text(Theme.number(row.q * row.uv))
-                            .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.label)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.label)
                             .environment(\.layoutDirection, .leftToRight)
                         Button {
                             Task { await removeStock(index) }
                         } label: {
-                            Image(systemName: "trash").font(.system(size: 12)).foregroundColor(Theme.red)
+                            Image(systemName: "trash")
+                                .font(.system(size: 12))
+                                .foregroundColor(Theme.red)
                         }
                         .buttonStyle(.plain)
                     }
-                    .listRowBackground(Theme.card)
                 }
-                TextLine(label: "قيمة البضاعة", value: Theme.number(stockValue) + " جنيه")
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "الصنف", text: $item)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "الوحدة", text: $itemUnit, placeholder: "كيلو")
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "الكمية", text: $itemQty, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "قيمة الوحدة", text: $itemValue, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                Button("إضافة بضاعة") { Task { await addStock() } }
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("٢. بضاعة في المخزن (\(openingStock.count))")
+                AmountRow(label: "قيمة البضاعة", figure: Theme.number(stockValue), unit: "جنيه")
+                LabeledField(label: "الصنف", text: $item)
+                LabeledField(label: "الوحدة", text: $itemUnit, placeholder: "كيلو")
+                LabeledField(label: "الكمية", text: $itemQty, keyboard: .decimalPad)
+                LabeledField(label: "قيمة الوحدة", text: $itemValue, keyboard: .decimalPad)
+                SecondaryButton(title: "إضافة بضاعة") { Task { await addStock() } }
             }
+            .kitRow()
 
-            Section {
+            WhiteCard("٣. فلوس في إيد ناس (\(inHands.count))") {
                 ForEach(Array(inHands.enumerated()), id: \.offset) { _, row in
-                    TextLine(label: row.who, value: Theme.number(row.amount) + " جنيه")
-                        .listRowBackground(Theme.card)
+                    AmountRow(label: row.who, figure: Theme.number(row.amount), unit: "جنيه")
                 }
-                FieldRow(label: "الاسم", text: $person)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "المبلغ", text: $personAmount, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                Button("إضافة") { Task { await addInHands() } }
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                    .listRowBackground(Theme.card)
+                LabeledField(label: "الاسم", text: $person)
+                LabeledField(label: "المبلغ", text: $personAmount, keyboard: .decimalPad)
+                SecondaryButton(title: "إضافة") { Task { await addInHands() } }
                 Text("فلوس كانت مع حد قبل البرنامج: مش استلام عهدة جديد ولا حركة في الخزنة.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("٣. فلوس في إيد ناس (\(inHands.count))")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
             }
+            .kitRow()
 
-            Section {
+            WhiteCard("٤. عجز موجود من قبل (\(shortages.count))") {
                 ForEach(Array(shortages.enumerated()), id: \.offset) { _, row in
-                    TextLine(label: row.from, value: Theme.number(row.total) + " جنيه")
-                        .listRowBackground(Theme.card)
+                    AmountRow(label: row.from, figure: Theme.number(row.total), unit: "جنيه")
                 }
-                FieldRow(label: "الاسم", text: $shortage)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "سببه", text: $shortageWhy)
-                    .listRowBackground(Theme.card)
-                Button("إضافة عجز") { Task { await addShortage() } }
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("٤. عجز موجود من قبل (\(shortages.count))")
+                LabeledField(label: "الاسم", text: $shortage)
+                LabeledField(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad)
+                LabeledField(label: "سببه", text: $shortageWhy)
+                SecondaryButton(title: "إضافة عجز") { Task { await addShortage() } }
             }
+            .kitRow()
 
-            Section {
+            WhiteCard("٥. ديون للموردين من قبل (\(supplierDebts.count))") {
                 ForEach(Array(supplierDebts.enumerated()), id: \.offset) { index, row in
                     HStack {
-                        Text(row.who).font(.system(size: 13)).foregroundColor(Theme.label)
+                        Text(row.who)
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.label)
                         Spacer()
                         Text(Theme.number(row.amount))
-                            .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.label)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.label)
                             .environment(\.layoutDirection, .leftToRight)
                         Button {
                             Task { await removeDebt(index) }
                         } label: {
-                            Image(systemName: "trash").font(.system(size: 12)).foregroundColor(Theme.red)
+                            Image(systemName: "trash")
+                                .font(.system(size: 12))
+                                .foregroundColor(Theme.red)
                         }
                         .buttonStyle(.plain)
                     }
-                    .listRowBackground(Theme.card)
                 }
-                FieldRow(label: "اسم المورد", text: $supplier)
-                    .listRowBackground(Theme.card)
-                FieldRow(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad, latin: true)
-                    .listRowBackground(Theme.card)
-                Button("إضافة دين مورد") { Task { await addDebt() } }
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                    .listRowBackground(Theme.card)
-            } header: {
-                Text("٥. ديون للموردين من قبل (\(supplierDebts.count))")
+                LabeledField(label: "اسم المورد", text: $supplier)
+                LabeledField(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad)
+                SecondaryButton(title: "إضافة دين مورد") { Task { await addDebt() } }
             }
+            .kitRow()
 
-            Section {
+            WhiteCard("٦. فلوس على ضباط من قبل (\(officerDues.count))") {
                 ForEach(Array(officerDues.enumerated()), id: \.offset) { _, row in
-                    TextLine(label: officerName(row.officer), value: Theme.number(row.amount) + " جنيه")
-                        .listRowBackground(Theme.card)
+                    AmountRow(label: officerName(row.officer), figure: Theme.number(row.amount),
+                              unit: "جنيه")
                 }
                 if !model.doc.officers.isEmpty {
                     Picker("الضابط", selection: $officer) {
@@ -203,26 +185,19 @@ struct OpeningBalanceView: View {
                         ForEach(model.doc.officers, id: \.id) { o in Text(o.name).tag(o.id) }
                     }
                     .pickerStyle(.menu)
-                    .listRowBackground(Theme.card)
-                    FieldRow(label: "المبلغ", text: $officerAmount, keyboard: .decimalPad, latin: true)
-                        .listRowBackground(Theme.card)
-                    Button("إضافة مبلغ على ضابط") { Task { await addOfficerDue() } }
-                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                        .listRowBackground(Theme.card)
+                    LabeledField(label: "المبلغ", text: $officerAmount, keyboard: .decimalPad)
+                    SecondaryButton(title: "إضافة مبلغ على ضابط") { Task { await addOfficerDue() } }
                 } else {
-                    Text("ضيف الضباط الأول، وبعدها ترجع هنا.")
-                        .font(.system(size: 11)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
+                    EmptyState(line: "ضيف الضباط الأول، وبعدها ترجع هنا.")
                 }
-            } header: {
-                Text("٦. فلوس على ضباط من قبل (\(officerDues.count))")
             }
+            .kitRow()
 
             if let err = model.error {
-                Section {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
+                Text(err)
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.red)
+                    .kitRow()
             }
         }
         .navigationTitle("رصيد البداية")

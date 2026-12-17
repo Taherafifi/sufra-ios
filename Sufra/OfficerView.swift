@@ -33,16 +33,8 @@ struct OfficerView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 16)
                         }
-                        Button {
+                        DangerButton(title: "خروج") {
                             Task { model.signOut() }
-                        } label: {
-                            Text("خروج")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(Theme.red)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(Theme.card)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                         .padding(.horizontal, 12)
                         .accessibilityIdentifier("officer.signout")
@@ -96,21 +88,16 @@ struct OfficerView: View {
     }
 
     private func hero(_ page: OfficerPage) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        HeroCard {
             HStack(spacing: 8) {
                 if let bat = model.member?.battalionName, !bat.isEmpty {
-                    Text(bat)
-                        .font(.system(size: 11, weight: .bold))
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Theme.onPanel.opacity(0.16))
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    Chip(bat, tint: Theme.gold)
                 }
                 Text("أهلاً \(page.name)")
                     .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(Theme.onPanel)
                 Spacer()
             }
-            .foregroundColor(Theme.onPanel)
 
             Text(OfficerEngine.balanceLabel(page.balance))
                 .font(.system(size: 12.5))
@@ -120,38 +107,33 @@ struct OfficerView: View {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text(Theme.number(abs(page.balance)))
                     .font(.system(size: 44, weight: .heavy))
+                    .foregroundColor(Theme.onPanel)
                     .environment(\.layoutDirection, .leftToRight)
                     .accessibilityIdentifier("officer.balance")
-                Text("جنيه").font(.system(size: 13, weight: .semibold))
+                Text("جنيه").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.gold)
             }
-            .foregroundColor(Theme.onPanel)
 
             Text(OfficerEngine.breakdownLine(page))
-                .font(.system(size: 12.5))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(Theme.onPanel.opacity(0.92))
                 .environment(\.layoutDirection, .leftToRight)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 9).fill(Theme.onPanel.opacity(0.10)))
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panel)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .padding(.horizontal, 12)
         .padding(.top, 8)
     }
 
     private var picker: some View {
-        Picker("", selection: $tab) {
-            Text("الحساب").tag(0)
-            Text("كشفي").tag(1)
-            Text("سداد").tag(2)
-        }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, 12)
-        .accessibilityIdentifier("officer.tabs")
+        PillTabs(tabs: ["الحساب", "كشفي", "سداد"], selected: $tab)
+            .padding(.horizontal, 12)
+            .accessibilityIdentifier("officer.tabs")
     }
 
     private func accountTab(_ page: OfficerPage) -> some View {
-        VStack(spacing: 0) {
+        WhiteCard {
             line("أكلك", page.own)
             line("نثرياتك", page.indirect)
             if abs(page.gas) > 0.004 { line("غازك", page.gas) }
@@ -160,86 +142,42 @@ struct OfficerView: View {
             line("اللي دفعته", -page.paid)
             if abs(page.feePaid) > 0.004 { line("أساسي الميس اللي دفعته", -page.feePaid) }
             if abs(page.takenBack) > 0.004 { line("اللي أخدته وقت التصفية", page.takenBack) }
-            Divider().padding(.vertical, 6)
             line(OfficerEngine.balanceLabel(page.balance), page.balance, bold: true)
         }
-        .padding(14)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding(.horizontal, 12)
     }
 
     private func line(_ label: String, _ value: Double, bold: Bool = false) -> some View {
-        HStack {
-            Text(label)
-                .font(.system(size: bold ? 14 : 13, weight: bold ? .bold : .regular))
-                .foregroundColor(Theme.label)
-            Spacer()
-            Text(Theme.number(value))
-                .font(.system(size: bold ? 15 : 13, weight: bold ? .bold : .medium))
-                .foregroundColor(value < 0 ? Theme.green : Theme.label)
-                .environment(\.layoutDirection, .leftToRight)
-        }
-        .padding(.vertical, 5)
+        AmountRow(label: label, figure: Theme.number(value), total: bold,
+                  tint: value < 0 ? Theme.green : Theme.label)
     }
 
     private func statementTab(_ page: OfficerPage) -> some View {
-        VStack(spacing: 0) {
+        WhiteCard {
             if page.meals.isEmpty {
-                Text("مفيش وجبات مسجلة عليك.")
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 10)
+                EmptyState(line: "مفيش وجبات مسجلة عليك.")
             } else {
                 ForEach(Array(page.meals.enumerated().reversed()), id: \.offset) { _, m in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(m.name)
-                                .font(.system(size: 14, weight: m.isGuest ? .regular : .medium))
-                                .foregroundColor(Theme.label)
-                            Text("\(HomeEngine.dayLabel(m.d)) · \(m.typeLabel)")
-                                .font(.system(size: 11))
-                                .foregroundColor(Theme.muted)
-                        }
-                        Spacer(minLength: 6)
-                        Text(m.amount == 0 ? "مدعومة" : Theme.number(m.amount))
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(m.amount == 0 ? Theme.gold : Theme.label)
-                            .environment(\.layoutDirection, .leftToRight)
-                    }
-                    .padding(.vertical, 7)
-                    Divider()
+                    KitRow(name: m.name,
+                           note: "\(HomeEngine.dayLabel(m.d)) · \(m.typeLabel)",
+                           figure: m.amount == 0 ? "مدعومة" : Theme.number(m.amount),
+                           figureTint: m.amount == 0 ? Theme.gold : Theme.label,
+                           divider: false)
+                    Rectangle().fill(Theme.hairline).frame(height: 1)
                 }
             }
             if !page.custodies.isEmpty {
-                Text("عجز/زيادة عدّ الخزنة")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                SectionHead(title: "عجز/زيادة عدّ الخزنة")
                     .padding(.top, 10)
                 ForEach(Array(page.custodies.enumerated()), id: \.offset) { _, c in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(c.isShort ? "عجز عليك" : "زيادة ليك")
-                                .font(.system(size: 13))
-                            Text(c.d + (c.note.isEmpty ? "" : " · \(c.note)"))
-                                .font(.system(size: 11))
-                                .foregroundColor(Theme.muted)
-                        }
-                        Spacer()
-                        Text(Theme.number(c.amount))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(c.isShort ? Theme.red : Theme.green)
-                            .environment(\.layoutDirection, .leftToRight)
-                    }
-                    .padding(.vertical, 6)
+                    KitRow(name: c.isShort ? "عجز عليك" : "زيادة ليك",
+                           note: c.d + (c.note.isEmpty ? "" : " · \(c.note)"),
+                           figure: Theme.number(c.amount),
+                           figureTint: c.isShort ? Theme.red : Theme.green,
+                           divider: false)
                 }
             }
         }
-        .padding(14)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding(.horizontal, 12)
         .accessibilityIdentifier("officer.statement")
     }
@@ -254,25 +192,12 @@ struct OfficerView: View {
     }
 
     private func paymentsCard(_ page: OfficerPage) -> some View {
-        VStack(spacing: 0) {
+        WhiteCard {
             if page.payments.isEmpty {
-                Text("مفيش دفعات مسجلة.")
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 10)
+                EmptyState(line: "مفيش دفعات مسجلة.")
             } else {
                 ForEach(Array(page.payments.enumerated().reversed()), id: \.offset) { _, p in
-                    HStack {
-                        Text(p.d).font(.system(size: 13)).foregroundColor(Theme.label)
-                        Spacer()
-                        Text(Theme.number(p.amount))
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(Theme.green)
-                            .environment(\.layoutDirection, .leftToRight)
-                    }
-                    .padding(.vertical, 7)
-                    Divider()
+                    AmountRow(label: p.d, figure: Theme.number(p.amount), tint: Theme.green)
                 }
             }
             if let last = page.lastPayment {
@@ -288,9 +213,6 @@ struct OfficerView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 10)
         }
-        .padding(14)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding(.horizontal, 12)
         .accessibilityIdentifier("officer.payments")
     }
