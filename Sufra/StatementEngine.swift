@@ -49,6 +49,9 @@ enum StatementEngine {
             // it the statement's parts could not reach the figure at the bottom, and the paper he
             // takes away is the one that has to agree with the manager's screen
             Line(label: "أساسي الميس اللي دفعه", value: row.feePaid, isTotal: true),
+            // what he took back when his settle was paid, on the same account: without it the parts
+            // and the payments stop short of the figure at the bottom by the payout
+            Line(label: "اللي أخده وقت التصفية", value: row.takenBack, isTotal: true),
             Line(label: row.standing >= 0 ? "المتبقي عليه" : "المتبقي له", value: abs(row.standing), isTotal: true)
         ]
     }

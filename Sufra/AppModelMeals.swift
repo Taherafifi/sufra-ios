@@ -6,6 +6,14 @@ extension AppModel {
     func saveMeal(_ draft: MealDraft) async -> Bool {
         guard session != nil, !battalionID.isEmpty else { return false }
         error = nil
+        // one of the eaters is closed by a paid settle: his account went to zero when the money
+        // moved, so food charged to him now is charged to an account that is no longer open
+        for eater in doc.officers.map({ $0.id }) where draft.eaters.contains(eater) {
+            if let why = SettleEngine.settledProblem(doc, officerID: eater) {
+                error = why
+                return false
+            }
+        }
 
         let name = draft.name.trimmingCharacters(in: .whitespaces)
         let total = draft.total
@@ -101,6 +109,14 @@ extension AppModel {
             return false
         }
         error = nil
+        // one of the eaters is closed by a paid settle: his account went to zero when the money
+        // moved, so food charged to him now is charged to an account that is no longer open
+        for eater in doc.officers.map({ $0.id }) where draft.eaters.contains(eater) {
+            if let why = SettleEngine.settledProblem(doc, officerID: eater) {
+                error = why
+                return false
+            }
+        }
 
         // the same order the row is written in, so the gas shares and the food shares hand their
         // odd piastre to the same man

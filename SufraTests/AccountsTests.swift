@@ -45,8 +45,12 @@ final class AccountsTests: XCTestCase {
             let paid = try XCTUnwrap(lines.first { $0.label == "المدفوع" })
             let fee = try XCTUnwrap(lines.first { $0.label == "أساسي الميس اللي دفعه" })
             XCTAssertEqual(parts, total.value, accuracy: 0.01, "the parts must equal الإجمالي")
-            XCTAssertEqual(total.value - paid.value - fee.value, row.standing, accuracy: 0.01,
-                           "الإجمالي − المدفوع − أساسي الميس اللي دفعه is what is left on the row")
+            // a settled man took money back on the same account, and that line is part of what is
+            // left on the row; for a man who never settled it is zero and changes nothing
+            let taken = lines.first { $0.label == "اللي أخده وقت التصفية" }
+            XCTAssertEqual(total.value - paid.value - fee.value + (taken?.value ?? 0), row.standing,
+                           accuracy: 0.01,
+                           "الإجمالي − المدفوع − أساسي الميس اللي دفعه + اللي أخده is what is left")
         }
     }
 

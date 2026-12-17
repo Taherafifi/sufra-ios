@@ -16,6 +16,9 @@ struct AccountRow {
     let balance: Double
     /// What he paid of his أساسي, from the deposit rows — the same figure الضباط and التصفية use.
     let feePaid: Double
+    /// What the mess paid him back when his settle was paid: the other half of the same account, so
+    /// the columns reach the total instead of stopping short by it.
+    let takenBack: Double
     /// What is standing between him and the mess: his balance less the أساسي he paid, and nothing
     /// at all once a settle was paid and closed his account. الضباط، الحساب and التصفية print this
     /// one figure for one man — it is worked out here and nowhere else.
@@ -399,6 +402,7 @@ enum BalanceEngine {
                                    nc: nc, share: officerShare, opening: opening, paid: paid,
                                    total: total, balance: closed ? 0 : total - paid,
                                    feePaid: FinanceEngine.feePaid(doc, o),
+                                   takenBack: FinanceEngine.settleTakenBack(doc, officerID: o.id),
                                    standing: closed ? 0 : total - paid - FinanceEngine.feePaid(doc, o)))
         }
         return Accounts(count: n, subsTotal: subsTotal, indirectTotal: indirect, portions: portions,

@@ -40,6 +40,8 @@ struct OfficerPage {
     let subsidy: Double
     let opening: Double
     let paid: Double
+    /// What the mess paid him back when his settle was paid.
+    let takenBack: Double
     /// أساسي الميس اللي دفعه فعلاً: a prepayment against what he consumed, so the figure above is
     /// net of it and this line is what makes the breakdown reach that figure.
     let feePaid: Double
@@ -168,6 +170,7 @@ enum OfficerEngine {
                            subsidy: rd(row.share - row.nc),
                            opening: rd(row.opening),
                            paid: rd(row.paid),
+                           takenBack: rd(row.takenBack),
                            feePaid: rd(row.feePaid),
                            meals: meals,
                            payments: payments,
@@ -188,7 +191,7 @@ enum OfficerEngine {
     /// on a number that did not contain it.
     static func breakdownTotal(_ page: OfficerPage) -> Double {
         rd(page.own + page.indirect + page.gas + page.subsidy + page.opening
-           - page.paid - page.feePaid)
+           - page.paid - page.feePaid + page.takenBack)
     }
 
     /// The same parts as one line for the top of his page, so the sentence and the number agree.
@@ -198,6 +201,7 @@ enum OfficerEngine {
         if abs(page.gas) > 0.004 { plus.append("غازك " + Theme.number(page.gas)) }
         if abs(page.subsidy) > 0.004 { plus.append("نصيبك من المدعوم " + Theme.number(page.subsidy)) }
         if abs(page.opening) > 0.004 { plus.append("مرحّل " + Theme.number(page.opening)) }
+        if abs(page.takenBack) > 0.004 { plus.append("اللي أخدته وقت التصفية " + Theme.number(page.takenBack)) }
         let minus = ["اللي دفعته " + Theme.number(page.paid),
                      "أساسي الميس اللي دفعته " + Theme.number(page.feePaid)]
         return plus.joined(separator: " + ") + " − " + minus.joined(separator: " − ")

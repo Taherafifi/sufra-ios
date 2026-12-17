@@ -74,7 +74,42 @@ extension SettleEngine {
 
     /// The movement's own id: one movement per settle, whatever the button does. This is the guard
     /// that makes a second press harmless even if the screen's own check were bypassed.
-    static func movementID(_ settleID: String) -> String { "settle:" + settleID }
+    static func movementID(_ settleID: String) -> String { movementPrefix + settleID }
+
+    /// The prefix every settle movement carries, so any list can tell one from a payment a man handed
+    /// over without knowing which settle wrote it.
+    static let movementPrefix = "settle:"
+    /// What the sheet would say today: his row's standing less the fee he has paid, the same two
+    /// figures `SettleLine.net` is made of. Nil once he is off the roll, because there is no account
+    /// left to compare against.
+    static func liveNet(_ doc: BattalionData, officerID: String) -> Double? {
+        guard let row = BalanceEngine.accounts(doc).rows.first(where: { $0.officerID == officerID })
+        else { return nil }
+        return rd(row.standing - row.feePaid)
+    }
+
+    /// The sentence shown when the account moved after the settle was recorded. The record froze a
+    /// figure; paying it now pays a net the books no longer agree with, so the money leaves the
+    /// drawer for an amount nothing on the account supports any more.
+    static func staleReason(_ doc: BattalionData, _ s: SettleRecord) -> String? {
+        guard !s.paid, let live = liveNet(doc, officerID: s.officer) else { return nil }
+        guard abs(live - s.net) > 0.005 else { return nil }
+        return "الحساب اتغيّر بعد ما التصفية اتسجلت: الصافي دلوقتي " + NumberText.plain(live)
+            + " جنيه، والمسجّل " + NumberText.plain(s.net)
+            + ". الغِ التصفية وسجّلها تاني قبل ما تدفع."
+    }
+
+    /// Why a write about his account is refused once his settle is paid. The settle took his account
+    /// to zero and moved the money; a meal or a payment recorded after that charges or collects for an
+    /// account that is closed, so the till moves and his row stays at zero.
+    static func settledProblem(_ doc: BattalionData, officerID: String) -> String? {
+        guard closedByPaidSettle(doc, officerID: officerID),
+              let o = doc.officers.first(where: { $0.id == officerID }) else { return nil }
+        return o.name + " اتصفّى وحسابه اتقفل، والفلوس اتحركت وقت التصفية. أي أكل أو دفعة تتسجل باسمه "
+            + "دلوقتي بتتحسب على حساب مقفول: الخزنة بتتحرك وحسابه بيفضل صفر. "
+            + "لو لسه فيه حاجة: اقفل الشهر الأول، أو الغِ التصفية وهي «لسه» وسجّلها تاني بعد آخر حركة."
+    }
+
 
     private static func cashFlag(_ row: [String: Any]) -> Bool {
         if let b = row["cash"] as? Bool { return b }

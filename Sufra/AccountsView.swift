@@ -149,7 +149,7 @@ struct AccountsView: View {
                         .foregroundColor(settle.paid ? Theme.green : Theme.terra)
                 }
                 HStack(spacing: 8) {
-                    Text("الإجمالي \(Theme.number(row.total)) · دفع \(Theme.number(row.paid + row.feePaid))")
+                    Text(payLine(row))
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                     Spacer()
                     Button("كشف") { statement = row }
@@ -163,6 +163,14 @@ struct AccountsView: View {
             .padding(.vertical, 3)
             .listRowBackground(Theme.card)
         }
+    }
+
+    /// What he handed over, and what he took back when his settle was paid, so the card says both
+    /// figures instead of leaving the payout out of a line called «دفع».
+    private func payLine(_ row: AccountRow) -> String {
+        var text = "الإجمالي " + Theme.number(row.total) + " · دفع " + Theme.number(row.paid + row.feePaid)
+        if row.takenBack > 0.005 { text += " · أخد " + Theme.number(row.takenBack) }
+        return text
     }
 
     private var table: some View {
@@ -181,7 +189,8 @@ struct AccountsView: View {
                     Text(row.name).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
                     Text(Theme.number(row.own)).frame(width: 56, alignment: .trailing)
                     Text(Theme.number(row.nc)).frame(width: 56, alignment: .trailing)
-                    Text(Theme.number(row.paid + row.feePaid)).frame(width: 56, alignment: .trailing)
+                    Text(Theme.number(row.paid + row.feePaid - row.takenBack))
+                        .frame(width: 56, alignment: .trailing)
                     // what is left after everything he paid, his fee included: the columns then add
                     // up to the figure the card above the table shows for the same man
                     Text(Theme.number(row.standing)).frame(width: 60, alignment: .trailing)
@@ -212,7 +221,11 @@ struct AccountsView: View {
 
     private var payments: some View {
         Section {
-            let list = Array(model.doc.pays.enumerated()).reversed()
+            // a settle's own movement is not a payment: it is the record of a closed account, and
+            // التصفية is where it is undone. Leaving it here offered a delete that must not exist.
+            let list = Array(model.doc.pays.enumerated().filter {
+                !$0.element.id.hasPrefix(SettleEngine.movementPrefix)
+            }).reversed()
             if list.isEmpty {
                 Text("مفيش دفعات.").font(.system(size: 12)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)

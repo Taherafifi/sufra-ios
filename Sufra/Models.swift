@@ -398,6 +398,10 @@ struct BattalionPayload: Decodable {
 // MARK: - Cash side of the document
 
 struct Payment: Decodable {
+    /// The row's own id. A settle writes its movement under «settle:<settle id>», so this is what
+    /// tells a settlement apart from a receipt a man handed over — one is the settle's own record and
+    /// cannot be un-recorded from a list.
+    let id: String
     let officer: String
     /// The officer's name as it was written on the payment. A payment outlives the officer's row:
     /// once he is taken off الضباط the id no longer finds a name, and the line in آخر الدفعات was
@@ -410,9 +414,10 @@ struct Payment: Decodable {
     /// why the money moved, when the row carries a reason: a departure settlement says so
     let why: String
 
-    private enum K: String, CodingKey { case o, n, a, d, r, at, why }
+    private enum K: String, CodingKey { case id, o, n, a, d, r, at, why }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         officer = (try? c.decodeIfPresent(String.self, forKey: .o)) ?? ""
         officerName = (try? c.decodeIfPresent(String.self, forKey: .n)) ?? ""
         amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0

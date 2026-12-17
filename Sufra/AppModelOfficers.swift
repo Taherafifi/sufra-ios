@@ -50,28 +50,35 @@ extension AppModel {
         var officers = docJSON["officers"] as? [[String: Any]] ?? []
         guard let index = officers.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
         let before = (officers[index]["name"] as? String) ?? ""
+        // his settle already took the fee off his account and paid out the rest. Rewriting `dep` and
+        // the cash row here would put money in الخزنة that nobody handed over, and would rewrite the
+        // deposit row his settle was settled against.
+        let closed = SettleEngine.closedByPaidSettle(doc, officerID: id)
         officers[index]["name"] = trimmed
         officers[index]["req"] = (required * 100).rounded() / 100
-        officers[index]["dep"] = (paid * 100).rounded() / 100
+        if !closed { officers[index]["dep"] = (paid * 100).rounded() / 100 }
         officers[index]["ph"] = phone
         docJSON["officers"] = officers
 
         // a fee paid is money in the drawer, so it is a deposit row and not only a number on his
         // row: one row per officer for the open period, adjusted instead of added, so الخزنة،
         // الحساب، الكشف and التصفية all read the same figure
-        var deps = docJSON["deps"] as? [[String: Any]] ?? []
-        deps.removeAll { row in
-            guard (row["o"] as? String) == id else { return false }
-            return (row["cash"] as? Bool) != false && (row["folded"] as? Bool) != true
+        if !closed {
+            var deps = docJSON["deps"] as? [[String: Any]] ?? []
+            deps.removeAll { row in
+                guard (row["o"] as? String) == id else { return false }
+                return (row["cash"] as? Bool) != false && (row["folded"] as? Bool) != true
+            }
+            if paid > 0.005 {
+                deps.append(["o": id, "a": (paid * 100).rounded() / 100, "cash": true,
+                             "folded": false, "d": today])
+            }
+            docJSON["deps"] = deps
         }
-        if paid > 0.005 {
-            deps.append(["o": id, "a": (paid * 100).rounded() / 100, "cash": true,
-                         "folded": false, "d": today])
-        }
-        docJSON["deps"] = deps
         var line = "تعديل بيانات " + trimmed
         if before != trimmed { line += " (كان " + before + ")" }
         line += " — المطلوب \(Theme.number(required))، المدفوع \(Theme.number(paid))"
+        if closed { line += " (المدفوع ما اتغيرش: حسابه مقفول بتصفية مدفوعة)" }
         appendLog(&docJSON, line)
         await push(docJSON, expectedVersion: version)
     }

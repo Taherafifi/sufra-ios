@@ -8,6 +8,12 @@ extension AppModel {
                     id: String = UUID().uuidString) async -> Bool {
         guard session != nil, !battalionID.isEmpty else { return false }
         error = nil
+        // a man closed by a paid settle: his account went to zero when the money moved, so a payment
+        // recorded now collects money for an account that is no longer open
+        if let why = SettleEngine.settledProblem(doc, officerID: officerID) {
+            error = why
+            return false
+        }
         guard !officerID.isEmpty else {
             error = "اختار الضابط"
             return false
@@ -113,6 +119,14 @@ extension AppModel {
         var docJSON = rawDoc
         var pays = docJSON["pays"] as? [[String: Any]] ?? []
         guard index >= 0, index < pays.count else { return }
+        // A settle writes its movement under its own id. Deleting it from a list would move the money
+        // and leave the man closed: the till drops, his account stays at zero, the card opens a gap
+        // and التصفية still says «اتدفع». It is undone from التصفية, not from here.
+        if let rowID = pays[index]["id"] as? String, rowID.hasPrefix(SettleEngine.movementPrefix) {
+            error = "الحركة دي حركة تصفية، مش دفعة. مش بتتحذف من هنا: التصفية اللي اتدفعت ما بترجعش، "
+                + "ولو لسه «لسه» الغيها من «التصفية»."
+            return
+        }
         let officerID = (pays[index]["o"] as? String) ?? ""
         let amount = (pays[index]["a"] as? Double) ?? 0
         pays.remove(at: index)

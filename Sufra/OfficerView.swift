@@ -159,6 +159,7 @@ struct OfficerView: View {
             if abs(page.opening) > 0.004 { line("مرحّل عليك", page.opening) }
             line("اللي دفعته", -page.paid)
             if abs(page.feePaid) > 0.004 { line("أساسي الميس اللي دفعته", -page.feePaid) }
+            if abs(page.takenBack) > 0.004 { line("اللي أخدته وقت التصفية", page.takenBack) }
             Divider().padding(.vertical, 6)
             line(OfficerEngine.balanceLabel(page.balance), page.balance, bold: true)
         }

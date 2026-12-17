@@ -85,6 +85,15 @@ enum FinanceEngine {
     /// (depositsCash), but a fee the officer's settle has already discharged is not income any more —
     /// his meals ate it and the settle paid out what was left. The two figures differ by exactly the
     /// fees of the men whose settles were paid, which is the gap this used to leave on the card.
+    /// What he took back when his settle was paid: the mess paid him the net because his أساسي was
+    /// more than he consumed. It is money out of the drawer on his account, so it is a line of its own
+    /// — without it every column stops short of the total by the payout.
+    static func settleTakenBack(_ doc: BattalionData, officerID: String) -> Double {
+        guard let s = doc.settles.last(where: { $0.officer == officerID && $0.paid }),
+              s.net < -0.005 else { return 0 }
+        return rd(-s.net)
+    }
+
     static func depositsStanding(_ doc: BattalionData) -> Double {
         doc.officers.reduce(0.0) { sum, o in
             if SettleEngine.closedByPaidSettle(doc, officerID: o.id) { return sum }

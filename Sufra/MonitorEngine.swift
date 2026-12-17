@@ -152,7 +152,8 @@ enum MonitorEngine {
         // nothing, and an alert on the day he is added is an alert nobody reads.
         let accounts = BalanceEngine.accounts(doc)
         for o in doc.officers where FinanceEngine.depositOf(doc, o) <= 0.005
-            && doc.meals.contains(where: { $0.eaters.contains(o.id) }) {
+            && doc.meals.contains(where: { $0.eaters.contains(o.id) })
+            && !SettleEngine.closedByPaidSettle(doc, officerID: o.id) {
             let row = accounts.rows.first { $0.officerID == o.id }
             let used = rd((row?.total ?? 0) - (row?.opening ?? 0))
             let fee = FinanceEngine.required(doc, o)
