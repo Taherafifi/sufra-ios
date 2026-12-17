@@ -75,6 +75,11 @@ final class MealEditTests: XCTestCase {
         try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
     }
 
+    /// The engines hand back a document, not JSON text: decode it the way the app does.
+    private func doc(_ raw: [String: Any]) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: JSONSerialization.data(withJSONObject: raw))
+    }
+
     private func meal(_ json: String, id: String) throws -> Meal {
         try XCTUnwrap(try doc(json).meals.first { $0.id == id })
     }

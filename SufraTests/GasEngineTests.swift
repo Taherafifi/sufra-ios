@@ -442,16 +442,4 @@ final class GasEngineTests: XCTestCase {
         XCTAssertTrue(back.waiting)
     }
 
-    /// The other way out: recording that the remainder is gone leaves no figure behind, and
-    /// moves nothing, because the value was already out of the balance.
-    func testZeroingAStrandedCylinderLeavesNoRemainder() throws {
-        let before = try doc(strandedDoc)
-        let after = try decode(GasEngine.zeroed(try raw(strandedDoc), cylinderID: "c9"))
-        XCTAssertTrue(GasEngine.stranded(after).isEmpty)
-        XCTAssertEqual(BalanceEngine.gasBalance(after), BalanceEngine.gasBalance(before),
-                       accuracy: 0.001, "it was already out of the balance, so nothing moves")
-        let zeroed = try XCTUnwrap(after.gasCylinders.first { $0.id == "c9" })
-        XCTAssertEqual(zeroed.remainingCents, 0, accuracy: 0.001)
-        XCTAssertTrue(zeroed.closed, "and it stays closed")
-    }
 }

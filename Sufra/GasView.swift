@@ -68,11 +68,6 @@ struct GasView: View {
                         }
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                         .listRowBackground(Theme.card)
-                        Button("الباقي ده خلص — صفّره") {
-                            Task { _ = await model.zeroStrandedCylinder(item.id) }
-                        }
-                        .font(.system(size: 13)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
                     }
                 } header: {
                     Text("أنبوبة مقفولة وفيها باقي")

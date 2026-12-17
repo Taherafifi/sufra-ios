@@ -110,14 +110,21 @@ enum GasEngine {
     /// to spread.
     static func finished(_ raw: [String: Any], doc: BattalionData, cylinderID: String) -> [String: Any] {
         var out = raw
-        var meals = out["meals"] as? [[String: Any]] ?? []
-        for i in meals.indices where ((meals[i]["gasCylinder"] as? String) ?? "") == cylinderID {
-            meals[i]["gasCylinder"] = ""
-            meals[i].removeValue(forKey: "gasCents")
-            meals[i].removeValue(forKey: "gasShares")
-        }
-        out["meals"] = meals
         var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        let carriesACost = ((cylinders.first { (($0["id"] as? String) ?? "") == cylinderID }?["costCents"]
+            as? NSNumber)?.doubleValue ?? 0) > 0.5
+        // the marks come off the meals only when the cylinder never carried money: taking a charge
+        // off a meal that a cylinder was paid for would leave that cylinder's figures short of its
+        // cost, which is a state the database refuses
+        if !carriesACost {
+            var meals = out["meals"] as? [[String: Any]] ?? []
+            for i in meals.indices where ((meals[i]["gasCylinder"] as? String) ?? "") == cylinderID {
+                meals[i]["gasCylinder"] = ""
+                meals[i].removeValue(forKey: "gasCents")
+                meals[i].removeValue(forKey: "gasShares")
+            }
+            out["meals"] = meals
+        }
         if let i = cylinders.firstIndex(where: { ((($0["id"] as? String) ?? "")) == cylinderID }) {
             cylinders[i]["remainingCents"] = 0
             cylinders[i]["percent"] = 0
@@ -166,8 +173,11 @@ enum GasEngine {
                 + NumberText.plain(amount) + " جنيه) — المبلغ ده مش محسوب في المرحّل."
         }
 
+        /// The one way out, and what it does: the remainder goes back into the gas balance and is
+        /// counted, and the month close keeps refusing until it is handled.
         var fix: String {
-            "افتح الأنبوبة تاني من غاز الأنبوبة لو لسه فيها غاز، أو سجّل إن الباقي خلص لو خلصت فعلًا."
+            "افتحها تاني من «غاز الأنبوبة»: الباقي بيرجع لرصيد الغاز ويتحسب في المرحّل، "
+                + "وقفل الشهر بيفضل واقف لحد ما تتحل."
         }
     }
 
@@ -201,19 +211,6 @@ enum GasEngine {
         if let i = cylinders.firstIndex(where: { (($0["id"] as? String) ?? "") == cylinderID }) {
             cylinders[i]["closed"] = false
             cylinders[i]["waiting"] = anotherOpen
-        }
-        out["gasCylinders"] = cylinders
-        return out
-    }
-
-    /// Records that what was left in a closed cylinder is gone: the remainder is written to zero,
-    /// so the document stops carrying a figure that nothing counts.
-    static func zeroed(_ raw: [String: Any], cylinderID: String) -> [String: Any] {
-        var out = raw
-        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
-        if let i = cylinders.firstIndex(where: { (($0["id"] as? String) ?? "") == cylinderID }) {
-            cylinders[i]["remainingCents"] = 0
-            cylinders[i]["percent"] = 0
         }
         out["gasCylinders"] = cylinders
         return out
