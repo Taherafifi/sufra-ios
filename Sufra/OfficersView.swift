@@ -94,6 +94,11 @@ struct OfficersView: View {
             } onDelete: {
                 Task { await model.deleteOfficer(id: row.id) }
             }
+            // the save error belongs to the attempt: cleared when the sheet opens and when it closes,
+            // so it cannot outlive the form that produced it. The model lives here, in the screen that
+            // presents the sheet — the sheet itself never needed one.
+            .onAppear { model.error = nil }
+            .onDisappear { model.error = nil }
         }
     }
 
@@ -431,10 +436,6 @@ private struct OfficerSheet: View {
                 }
             }
         }
-            // the save error belongs to the attempt, not to the screen behind the sheet: it goes
-            // when the sheet goes, and a fresh sheet never opens on the last one's failure
-            .onAppear { model.error = nil }
-            .onDisappear { model.error = nil }
     }
 
     /// «اللي عليه» or «له»: the direction lives in the label, so the figure never reads as a minus.
