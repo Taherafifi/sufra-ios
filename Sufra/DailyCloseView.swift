@@ -3,6 +3,10 @@ import SwiftUI
 /// تقفيل اليوم: today's cash movement, the drawer total, the balance and the closed
 /// days. Pushed from الرئيسية, which carries the day close as its own screen.
 /// Same numbers as the web app's vday()/ledgerRows()/cash().
+///
+/// The page is the panel's page: a quiet date, the amber card for the meal still open, the maroon
+/// drawer card, one balance card holding الأصول and المصادر under a green all-clear, one card per
+/// movement, then التقفيل as a card with the button outside it.
 struct DailyCloseView: View {
     @EnvironmentObject var model: AppModel
 
@@ -10,16 +14,27 @@ struct DailyCloseView: View {
 
     @State private var countText = ""
     @State private var allocation: [String: String] = [:]
+    @State private var showMealForm = false
+
+    /// The meal types of today already written down, and the first one that is not.
+    private var recordedTypes: Set<String> {
+        Set(model.doc.meals.filter { $0.date == model.today }.map { $0.t })
+    }
+
+    private var openType: String? {
+        MealEngine.types.first { !recordedTypes.contains($0) }
+    }
 
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
-                todaySection
+                dayLine
+                openMealCard
+                cashHero
+                balanceSection
                 movementsSection
                 closeSection
-                balanceSection
-                sourcesSection
                 closedSection
                 if let err = model.error {
                     KitSection {
@@ -27,7 +42,6 @@ struct DailyCloseView: View {
                             .font(.system(size: 13))
                             .foregroundColor(Theme.red)
                     }
-
                 }
             }
             .listStyle(.plain)
@@ -41,98 +55,294 @@ struct DailyCloseView: View {
         }
         .navigationTitle("تقفيل اليوم")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var todaySection: some View {
-        KitSection {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(model.today.isEmpty ? "اليوم" : model.today)
-                    .font(.system(size: 12))
-                    .foregroundColor(Theme.muted)
-                row("دخل النهارده", "+\(Theme.number(lines.inn))", Theme.green)
-                row("خرج النهارده", "−\(Theme.number(lines.out))", Theme.red)
-                Rectangle().fill(Theme.hairline).frame(height: 1)
-                HStack {
-                    Text("الصافي").font(.system(size: 15, weight: .bold))
-                    Spacer()
-                    Text("\(lines.net < 0 ? "−" : "")\(Theme.number(abs(lines.net)))")
-                        .font(.system(size: 17, weight: .bold))
-                        .environment(\.layoutDirection, .leftToRight)
-                        .accessibilityIdentifier("day.net")
-                }
-                .foregroundColor(Theme.label)
-                HStack(alignment: .firstTextBaseline) {
-                    Text("الكاش في الخزنة دلوقتي").font(.system(size: 13))
-                    Spacer()
-                    Text(Theme.number(model.drawerCash))
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundColor(Theme.terra)
-                        .environment(\.layoutDirection, .leftToRight)
-                        .accessibilityIdentifier("day.cash")
-                    Text("جنيه").font(.system(size: 12)).foregroundColor(Theme.muted)
-                }
-            }
-            .padding(.vertical, 6)
-            .listRowBackground(Theme.card)
+        .sheet(isPresented: $showMealForm) {
+            MealFormView().environmentObject(model)
         }
-
     }
 
-    private func row(_ label: String, _ value: String, _ color: Color) -> some View {
-        HStack {
-            Text(label).font(.system(size: 14)).foregroundColor(Theme.label)
-            Spacer()
-            Text(value)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(color)
+    // MARK: the day and the meal still open
+
+    /// «الخميس ١٧ ديسمبر»: the panel puts it under the title, quiet. It used to be the raw ISO date
+    /// inside the first card, which read as a key rather than a day.
+    private var dayLine: some View {
+        HStack(spacing: 0) {
+            Text(model.today.isEmpty ? "اليوم" : HomeEngine.dayLabel(model.today))
+                .font(.system(size: 12))
+                .foregroundColor(Theme.muted)
+            Spacer(minLength: 0)
+        }
+        .kitRow()
+    }
+
+    @ViewBuilder
+    private var openMealCard: some View {
+        if let open = openType {
+            MealNudge(title: "\(MealEngine.typeLabel(open)) النهاردة لسه ما اتسجلش",
+                      note: "سجّله قبل ما تقفل، عشان مفيش حاجة تفوت",
+                      button: "سجّل \(MealEngine.typeLabel(open))",
+                      buttonID: "day.registerMeal") {
+                // the form writes the meal; the day is closed from this screen afterwards
+                showMealForm = true
+            }
+            .kitRow()
+        }
+    }
+
+    // MARK: the drawer
+
+    /// The maroon card: what is in the drawer now, and the day's two sides under it.
+    private var cashHero: some View {
+        HeroCard {
+            HeroFigure(caption: "الكاش في الخزنة دلوقتي", value: Theme.number(model.drawerCash),
+                       unit: "جنيه")
+                .accessibilityIdentifier("day.cash")
+            GoldRule(width: nil, height: 1)
+            HeroPair(firstCaption: "دخل النهاردة", firstValue: inValue,
+                     secondCaption: "الخرج", secondValue: outValue,
+                     firstTint: lines.inn > 0 ? Theme.green : Theme.onPanel,
+                     secondTint: Theme.onPanel)
+        }
+        .kitRow()
+    }
+
+    private var inValue: String {
+        lines.inn > 0 ? "+" + Theme.number(lines.inn) : "مفيش دخل النهاردة"
+    }
+
+    private var outValue: String {
+        lines.out > 0 ? "−" + Theme.number(lines.out) : "مفيش خرج النهاردة"
+    }
+
+    // MARK: the balance
+
+    /// الأصول والمصادر in one card, the way the panel draws it: the all-clear at the top with its
+    /// green tick, the two lists under it, and each list closing on a tan band.
+    private var balanceSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            QuietHead(title: "الميزان")
+            WhiteCard {
+                balanceHead
+                Hairline()
+                Text("تفاصيل الميزان")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text("الأصول")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(Array(model.balance.assets.enumerated()), id: \.offset) { _, line in
+                    balanceRow(line)
+                }
+                AmountRow(label: "إجمالي الأصول", figure: Theme.number(model.balance.assetsTotal),
+                          unit: "جنيه", total: true)
+
+                Text("المصادر")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 4)
+                ForEach(Array(model.balance.sources.enumerated()), id: \.offset) { _, line in
+                    balanceRow(line)
+                }
+                AmountRow(label: "إجمالي المصادر", figure: Theme.number(model.balance.sourcesTotal),
+                          unit: "جنيه", total: true)
+            }
+        }
+        .kitRow()
+    }
+
+    /// The green line at the top of the balance card, or the red one that says what is off.
+    @ViewBuilder
+    private var balanceHead: some View {
+        if abs(model.balance.gap) < 0.5 {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Theme.green))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("الأصول والمصادر متساويين")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.green)
+                    Text(balanceLine)
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityIdentifier("day.balanced")
+        } else {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 15))
+                    .foregroundColor(Theme.red)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("فرق \(Theme.number(abs(model.balance.gap))) جنيه")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.red)
+                    Text("الفرق بين اللي في الإيد واللي المفروض يكون — بيظهر لما العهد أو الهالك مش مسجلين كاملين")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityIdentifier("day.gap")
+        }
+    }
+
+    private var balanceLine: String {
+        let assets = Theme.number(model.balance.assetsTotal)
+        let sources = Theme.number(model.balance.sourcesTotal)
+        return "\(assets) جنيه أصول · \(sources) جنيه مصادر · مفيش فرق"
+    }
+
+    private func balanceRow(_ line: BalanceLine) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(line.label)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.label)
+            Spacer(minLength: 8)
+            Text(Theme.number(line.value))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(line.value < 0 ? Theme.red : Theme.label)
                 .environment(\.layoutDirection, .leftToRight)
         }
+        .padding(.vertical, 3)
     }
 
+    // MARK: the day's movement
+
+    /// One white card per movement, as the panel draws it, with the day's net in the head. The net
+    /// is the one figure the panel leaves out; it is the app's own and the tests read it here.
     private var movementsSection: some View {
-        KitSection("حركة اليوم من دفتر الخزنة") {
+        VStack(alignment: .leading, spacing: 8) {
+            QuietHead(title: "حركة اليوم من دفتر الخزنة", trailing: netText, trailingID: "day.net")
             if lines.rows.isEmpty {
-                Text("مفيش حركة على الخزنة النهارده.")
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.muted)
-                    .listRowBackground(Theme.card)
+                EmptyState(line: "مفيش حركة على الخزنة النهارده.")
             } else {
                 ForEach(Array(lines.rows.suffix(12).reversed().enumerated()), id: \.offset) { _, r in
-                    DayMovementRow(title: r.t, time: timeText(r.at), inflow: r.i, outflow: r.o)
-                        .listRowBackground(Theme.card)
+                    WhiteCard {
+                        DayMovementRow(title: r.t, time: timeText(r.at),
+                                       inflow: r.i, outflow: r.o)
+                    }
                 }
             }
         }
-
+        .kitRow()
     }
 
-    private var closedSection: some View {
-        KitSection("أيام مقفولة") {
-            if model.doc.days.isEmpty {
-                Text("لسه ما اتقفلش أي يوم. اقفل يومك من الزرار اللي فوق، وكل يوم تقفله هيتسجل هنا.")
-                    .font(.system(size: 13))
+    private var netText: String {
+        let sign = lines.net < 0 ? "−" : "+"
+        return "الصافي " + sign + Theme.number(abs(lines.net))
+    }
+
+    // MARK: closing
+
+    /// التقفيل: the card holds the count field and its note, and the button that closes the day
+    /// sits outside it, full width, where the number pad cannot cover it.
+    private var closeSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            QuietHead(title: "التقفيل")
+            WhiteCard {
+                Text("عدّ الخزنة (اختياري)")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text("اكتب المبلغ اللي عدّيته، والفرق هيتحسب لوحده — المتوقع \(Theme.number(model.drawerCash)) جنيه")
+                    .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
-                    .listRowBackground(Theme.card)
-            } else {
-                ForEach(Array(model.doc.days.prefix(10).enumerated()), id: \.offset) { _, d in
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(d.d).font(.system(size: 14, weight: .semibold))
-                            Spacer()
-                            Text("\(d.net < 0 ? "−" : "")\(Theme.number(abs(d.net)))")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(d.net < 0 ? Theme.red : Theme.green)
-                                .environment(\.layoutDirection, .leftToRight)
-                        }
-                        Text(closedDetail(d))
-                            .font(.system(size: 11))
-                            .foregroundColor(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                countField
+                if needsAllocation { allocationBlock }
+                InsetNote(text: "لو مش متأكد: الفرق بين العدّ والدفتر هينب بان هنا قبل التقفيل. سيبها فاضية لو مش عايز تعدّ.")
+                if let rec = model.todayRecord {
+                    Text(closedSummary(rec))
+                        .font(.system(size: 11))
+                        .foregroundColor(abs(rec.dg ?? 0) >= 0.5 ? Theme.red : Theme.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("day.closedSummary")
+                }
+            }
+            Button {
+                Task { await submitClose() }
+            } label: {
+                HStack(spacing: 8) {
+                    if model.closing { ProgressView().tint(Theme.onAction) }
+                    Text(model.todayRecord == nil ? "اقفل اليوم" : "حدّث تقفيل اليوم")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(canClose ? Theme.action : Theme.action.opacity(0.4))
+                .foregroundColor(Theme.onAction)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(!canClose || model.closing)
+            .accessibilityIdentifier("day.close")
+        }
+        .kitRow()
+    }
+
+    private var countField: some View {
+        HStack(spacing: 8) {
+            TextField("المبلغ المعدود", text: $countText)
+                .keyboardType(.decimalPad)
+                .font(.system(size: 15))
+                .foregroundColor(Theme.label)
+                .accessibilityIdentifier("day.count")
+            Text("جنيه")
+                .font(.system(size: 12))
+                .foregroundColor(Theme.muted)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10).stroke(Theme.hairline, lineWidth: 1)
+        )
+    }
+
+    // MARK: closed days
+
+    private var closedSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            QuietHead(title: "أيام مقفولة")
+            WhiteCard {
+                if model.doc.days.isEmpty {
+                    Text("لسه ما اتقفلش أي يوم. اقفل يومك من الزرار اللي فوق، وكل يوم تقفله هيتسجل هنا.")
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    ForEach(Array(model.doc.days.prefix(10).enumerated()), id: \.offset) { index, d in
+                        if index > 0 { Hairline() }
+                        closedRow(d)
                     }
-                    .listRowBackground(Theme.card)
                 }
             }
         }
+        .kitRow()
+    }
 
+    private func closedRow(_ d: DayRecord) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(d.d).font(.system(size: 14, weight: .semibold))
+                Spacer()
+                Text("\(d.net < 0 ? "−" : "")\(Theme.number(abs(d.net)))")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(d.net < 0 ? Theme.red : Theme.green)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            Text(closedDetail(d))
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+        }
+        .padding(.vertical, 4)
     }
 
     private func closedDetail(_ d: DayRecord) -> String {
@@ -188,126 +398,6 @@ extension DailyCloseView {
     var remaining: Double { (abs(deficit) - allocated).rounded(to: 2) }
 
     var canClose: Bool { !needsAllocation || abs(remaining) < 0.005 }
-
-    var balanceSection: some View {
-        KitSection {
-            ForEach(Array(model.balance.assets.enumerated()), id: \.offset) { _, line in
-                balanceRow(line)
-            }
-            HStack {
-                Text("الإجمالي").font(.system(size: 14, weight: .bold))
-                Spacer()
-                Text(Theme.number(model.balance.assetsTotal))
-                    .font(.system(size: 15, weight: .bold))
-                    .environment(\.layoutDirection, .leftToRight)
-            }
-            .listRowBackground(Theme.card2)
-        }
-
-    }
-
-    var sourcesSection: some View {
-        KitSection {
-            ForEach(Array(model.balance.sources.enumerated()), id: \.offset) { _, line in
-                balanceRow(line)
-            }
-            HStack {
-                Text("الإجمالي").font(.system(size: 14, weight: .bold))
-                Spacer()
-                Text(Theme.number(model.balance.sourcesTotal))
-                    .font(.system(size: 15, weight: .bold))
-                    .environment(\.layoutDirection, .leftToRight)
-            }
-            .listRowBackground(Theme.card2)
-
-            if abs(model.balance.gap) < 0.5 {
-                Text("الأصول والمصادر متساويين")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.green)
-                    .listRowBackground(Theme.card)
-                    .accessibilityIdentifier("day.balanced")
-            } else {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("فرق \(Theme.number(abs(model.balance.gap))) جنيه")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(Theme.red)
-                    Text("الفرق بين اللي في الإيد واللي المفروض يكون — بيظهر لما العهد أو الهالك مش مسجلين كاملين")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.muted)
-                }
-                .listRowBackground(Theme.card)
-                .accessibilityIdentifier("day.gap")
-            }
-        }
-
-    }
-
-    func header(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundColor(Theme.muted)
-    }
-
-    func balanceRow(_ line: BalanceLine) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(line.label)
-                .font(.system(size: 13))
-                .foregroundColor(Theme.label)
-            Spacer(minLength: 8)
-            Text(Theme.number(line.value))
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(line.value < 0 ? Theme.red : Theme.label)
-                .environment(\.layoutDirection, .leftToRight)
-        }
-        .listRowBackground(Theme.card)
-    }
-
-    var closeSection: some View {
-        KitSection {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("الفلوس اللي في الخزنة دلوقتي (عدّ — اختياري)")
-                    .font(.system(size: 12))
-                    .foregroundColor(Theme.muted)
-                TextField("سيبها فاضية لو مش عايز تعدّ", text: $countText)
-                    .keyboardType(.decimalPad)
-                    .font(.system(size: 16))
-                    .padding(.vertical, 9)
-                    .padding(.horizontal, 12)
-                    .background(Theme.card2)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .accessibilityIdentifier("day.count")
-
-                if needsAllocation { allocationBlock }
-
-                Button {
-                    Task { await submitClose() }
-                } label: {
-                    HStack(spacing: 8) {
-                        if model.closing { ProgressView().tint(.white) }
-                        Text(model.todayRecord == nil ? "اقفل اليوم" : "حدّث تقفيل اليوم")
-                            .font(.system(size: 16, weight: .semibold))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .background(canClose ? Theme.action : Theme.action.opacity(0.4))
-                    .foregroundColor(Theme.onAction)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-                .disabled(!canClose || model.closing)
-                .accessibilityIdentifier("day.close")
-
-                if let rec = model.todayRecord {
-                    Text(closedSummary(rec))
-                        .font(.system(size: 11))
-                        .foregroundColor(abs(rec.dg ?? 0) >= 0.5 ? Theme.red : Theme.muted)
-                        .accessibilityIdentifier("day.closedSummary")
-                }
-            }
-            .padding(.vertical, 6)
-            .listRowBackground(Theme.card)
-        }
-
-    }
 
     /// The allocation block's two answers, worked out once so the block stays a plain layout.
     private var deficitTitle: String { deficit < 0 ? "عجز" : "زيادة" }

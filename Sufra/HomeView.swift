@@ -211,7 +211,8 @@ struct HomeView: View {
         if let open = openType {
             MealNudge(title: "\(MealEngine.typeLabel(open)) النهاردة لسه ما اتسجلش",
                       note: "سجّله عشان يتخصم من المخزون، ويتحسب على اللي أكل",
-                      button: "سجّل \(MealEngine.typeLabel(open))") {
+                      button: "سجّل \(MealEngine.typeLabel(open))",
+                      buttonID: "home.registerMeal") {
                 showMealForm = true
             }
             .kitRow()
@@ -514,62 +515,7 @@ private struct MealSegments: View {
     }
 }
 
-/// The amber card naming the meal nobody has written down: the icon on the right, the sentence,
-/// and the one small button that writes it on the left.
-private struct MealNudge: View {
-    let title: String
-    let note: String
-    let button: String
-    let action: () -> Void
 
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "info.circle.fill")
-                .font(.system(size: 15))
-                .foregroundColor(Theme.gold)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.label)
-                Text(note)
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.muted)
-            }
-            Spacer(minLength: 6)
-            Button(action: action) {
-                Text(button)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.onAction)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(Capsule().fill(Theme.action))
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("home.registerMeal")
-        }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.gold.opacity(0.10)))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(Theme.gold.opacity(0.30), lineWidth: 1)
-        )
-    }
-}
-
-/// A small quiet title over a group of tiles: no bar, no tint, the way the panel writes
-/// «اختصارات» and «أرقام الفترة».
-private struct QuietHead: View {
-    let title: String
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Text(title)
-                .font(.system(size: 12))
-                .foregroundColor(Theme.muted)
-            Spacer(minLength: 0)
-        }
-    }
-}
 
 /// The icon at the end of a shortcut tile, in its own soft circle.
 private struct TileIcon: View {
@@ -629,11 +575,3 @@ private struct PeriodRow: View {
     }
 }
 
-/// The hairline that closes a band inside a card.
-private struct Hairline: View {
-    var body: some View {
-        Rectangle()
-            .fill(Theme.hairline)
-            .frame(height: 1)
-    }
-}

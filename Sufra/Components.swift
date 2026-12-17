@@ -785,3 +785,84 @@ struct KitSection<Content: View>: View {
         .kitRow()
     }
 }
+
+// MARK: - Quiet head, hairline, meal nudge
+
+/// A group title with no bar and no tint: the panel writes «اختصارات», «أرقام الفترة», «الميزان»
+/// and «التقفيل» this way, and a `SectionHead` with its bar reads as a heading for a screen
+/// rather than for a group of cards. `trailing` carries a small figure on the left when the group
+/// has one to show.
+struct QuietHead: View {
+    let title: String
+    var trailing: String? = nil
+    var trailingID: String? = nil
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 12))
+                .foregroundColor(Theme.muted)
+            Spacer(minLength: 0)
+            if let trailing {
+                Text(trailing)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityIdentifier(trailingID ?? "")
+            }
+        }
+    }
+}
+
+/// The hairline that closes a band inside a card.
+struct Hairline: View {
+    var body: some View {
+        Rectangle()
+            .fill(Theme.hairline)
+            .frame(height: 1)
+    }
+}
+
+/// The amber card that names a meal nobody has written down: the icon on the right, the sentence,
+/// and the one small button that writes it on the left. الرئيسية and تقفيل اليوم both carry it, so
+/// it is drawn once here.
+struct MealNudge: View {
+    let title: String
+    let note: String
+    let button: String
+    var buttonID: String = "meal.nudge"
+    let action: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "info.circle.fill")
+                .font(.system(size: 15))
+                .foregroundColor(Theme.gold)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Text(note)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+            }
+            Spacer(minLength: 6)
+            Button(action: action) {
+                Text(button)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.onAction)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Capsule().fill(Theme.action))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(buttonID)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.gold.opacity(0.10)))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(Theme.gold.opacity(0.30), lineWidth: 1)
+        )
+    }
+}
