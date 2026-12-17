@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -30,6 +31,16 @@ struct RootView: View {
                 }
             } else {
                 SignInView()
+            }
+        }
+        // the lock covers every screen, the chat included. While the app is not in front the
+        // cover stands in for it, so the app switcher's snapshot holds none of the document —
+        // and coming back only removes the cover, it never asks for anything.
+        .overlay {
+            if model.locked {
+                LockScreen()
+            } else if scenePhase != .active {
+                PrivacyCover()
             }
         }
     }

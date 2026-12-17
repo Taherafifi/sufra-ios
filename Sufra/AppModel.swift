@@ -19,6 +19,8 @@ struct ApiError: LocalizedError {
 @MainActor
 final class AppModel: ObservableObject {
     @Published var session: Session?
+    /// the app is locked until Face ID (or the phone's passcode) opens it
+    @Published var locked = false
     @Published var booted = false
     @Published var loading = false
     @Published var error: String?
@@ -39,6 +41,8 @@ final class AppModel: ObservableObject {
     @Published var lastLoaded: Date?
 
     private let base = Config.supabaseURL.absoluteString
+    /// whether the cold-launch lock has been decided in this process
+    private var lockDecided = false
 
     // MARK: boot
 
@@ -151,6 +155,21 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.removeObject(forKey: Self.lockoutKey)
     }
 
+    // MARK: the lock
+
+    /// Face ID locks the app when it is opened cold with a saved session. The decision is made
+    /// once, when the process starts, so coming back from the background never locks it again —
+    /// and an app killed in the background locks when it is opened, because that is a cold launch.
+    func lockOnColdLaunch() {
+        guard !lockDecided else { return }
+        lockDecided = true
+        locked = AppLock.shouldLock(.coldLaunch, hasSession: session != nil)
+    }
+
+    func unlock() {
+        locked = false
+    }
+
     func signIn(email: String, password: String, captcha: String?) async {
         if isLockedOut {
             error = lockoutMessage
@@ -225,6 +244,7 @@ final class AppModel: ObservableObject {
         clearFailures()
         session = nil
         member = nil
+        locked = false
         stock = StockResult(lines: [], totalValue: 0)
         error = nil
     }

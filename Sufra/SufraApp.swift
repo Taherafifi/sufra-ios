@@ -10,7 +10,10 @@ struct SufraApp: App {
                 .environmentObject(model)
                 .environment(\.layoutDirection, .rightToLeft)
                 .tint(Theme.terra)
-                .task { await model.restore() }
+                .task {
+                    await model.restore()
+                    model.lockOnColdLaunch()
+                }
         }
     }
 }

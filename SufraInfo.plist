@@ -20,6 +20,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>فتح سُفرة ببصمة الوش</string>
 	<key>NSCameraUsageDescription</key>
 	<string>بتصوّر فاتورة المشتريات وتحفظها مع الحركة.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
