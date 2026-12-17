@@ -36,7 +36,8 @@ struct TrashView: View {
         return newestFirst.enumerated().compactMap { index, row in
             guard let payload = row["row"] as? [String: Any] else { return nil }
             let kind = (row["kind"] as? String) ?? ""
-            let label = (payload["name"] as? String)
+            let label = (row["label"] as? String)
+                ?? (payload["name"] as? String)
                 ?? (payload["item"] as? String)
                 ?? (payload["title"] as? String)
                 ?? "سطر محذوف"
@@ -110,6 +111,7 @@ struct TrashView: View {
         case "officer": return "ضابط"
         case "meal": return "وجبة"
         case "buy": return "مشتريات"
+        case "spend": return "سداد"
         default: return "سطر"
         }
     }
@@ -117,15 +119,22 @@ struct TrashView: View {
     private func restore(_ item: Item) async {
         _ = await model.writeDoc("استرجاع \(item.label) من السلة") { doc in
             var trash = doc["trash"] as? [[String: Any]] ?? []
-            trash.removeAll { ($0["row"] as? [String: Any]).map { row in
-                (row["name"] as? String) == item.label || (row["item"] as? String) == item.label
-            } ?? false }
+            trash.removeAll { entry in
+                if (entry["id"] as? String) == item.id { return true }
+                return (entry["row"] as? [String: Any]).map { row in
+                    (row["name"] as? String) == item.label || (row["item"] as? String) == item.label
+                } ?? false
+            }
             doc["trash"] = trash
             switch item.kind {
             case "officer":
                 var officers = doc["officers"] as? [[String: Any]] ?? []
                 officers.append(item.row)
                 doc["officers"] = officers
+            case "spend":
+                var spends = doc["sp"] as? [[String: Any]] ?? []
+                spends.append(item.row)
+                doc["sp"] = spends
             default:
                 break
             }

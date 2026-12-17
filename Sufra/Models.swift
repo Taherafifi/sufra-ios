@@ -408,15 +408,17 @@ struct Payment: Decodable {
 }
 
 struct Spend: Decodable {
+    let id: String
     let who: String
     let amount: Double
     let d: String
     let per: Double
     let at: Double?
 
-    private enum K: String, CodingKey { case who, a, d, p, at }
+    private enum K: String, CodingKey { case id, who, a, d, p, at }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
         amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""

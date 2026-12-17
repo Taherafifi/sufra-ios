@@ -19,12 +19,38 @@ enum SpendEngine {
     }
 }
 
+extension SpendEngine {
+
+    /// Why a spend cannot be deleted here, or nil when it can. A row from a closed period belongs
+    /// to that month's record, and the web app refuses it the same way.
+    static func deleteProblem(_ spend: Spend, currentPeriod: Double) -> String? {
+        spend.per == currentPeriod ? nil : "السطر ده من فترة مقفولة، ومينفعش يتمسح من هنا."
+    }
+
+    /// The document with one spend taken out and kept in the trash, so it can be brought back —
+    /// the web app's delSp.
+    static func removed(_ raw: [String: Any], id: String, label: String,
+                        at millis: Double) -> [String: Any] {
+        var out = raw
+        var rows = out["sp"] as? [[String: Any]] ?? []
+        guard let index = rows.firstIndex(where: { (($0["id"] as? String) ?? "") == id })
+        else { return out }
+        let row = rows.remove(at: index)
+        out["sp"] = rows
+        var trash = out["trash"] as? [[String: Any]] ?? []
+        trash.append(["id": id, "kind": "spend", "label": label, "row": row, "at": millis])
+        out["trash"] = trash
+        return out
+    }
+}
+
 struct SpendView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var who = ""
     @State private var amount = ""
     @State private var date = ""
+    @State private var asking: Spend?
 
     private var rows: [Spend] {
         model.doc.spends.sorted { a, b in
@@ -69,6 +95,14 @@ struct SpendView: View {
                             Text(Theme.number(row.amount))
                                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
                                 .environment(\.layoutDirection, .leftToRight)
+                            Button {
+                                asking = row
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(Theme.red)
+                            }
+                            .buttonStyle(.plain)
                         }
                         .listRowBackground(Theme.card)
                     }
@@ -92,6 +126,31 @@ struct SpendView: View {
         }
         .navigationTitle("مصروف")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("تمسح السطر ده؟", isPresented: Binding(
+            get: { asking != nil },
+            set: { if !$0 { asking = nil } }
+        )) {
+            Button("امسح", role: .destructive) { Task { await remove() } }
+            Button("إلغاء", role: .cancel) { asking = nil }
+        } message: {
+            Text("السطر بيروح للسلة، وتقدر ترجّعه من هناك.")
+        }
+    }
+
+    private func remove() async {
+        guard let row = asking else { return }
+        asking = nil
+        if let problem = SpendEngine.deleteProblem(row, currentPeriod: model.doc.per) {
+            model.error = problem
+            return
+        }
+        let label = "سداد " + row.who + " " + Theme.number(row.amount)
+        _ = await model.writeDoc("حذف " + label) { doc in
+            let next = SpendEngine.removed(doc, id: row.id, label: label,
+                                           at: Date().timeIntervalSince1970 * 1000)
+            doc["sp"] = next["sp"] ?? doc["sp"] ?? []
+            doc["trash"] = next["trash"] ?? doc["trash"] ?? []
+        }
     }
 
     private func save() async {

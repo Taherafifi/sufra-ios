@@ -1,0 +1,52 @@
+import XCTest
+@testable import Sufra
+
+/// مصروف: taking a line back out. It goes to the bin so it can be brought back, and a line from a
+/// closed period is not deleted from here — the web app refuses it the same way.
+final class SpendDeleteTests: XCTestCase {
+
+    private let doc: [String: Any] = [
+        "per": 3,
+        "sp": [["id": "s1", "who": "مورد اللحوم", "a": 300.0, "d": "2026-12-10", "p": 3],
+               ["id": "s2", "who": "مورد الأرز", "a": 50.0, "d": "2026-12-11", "p": 3]]
+    ]
+
+    func testOnlyTheNamedLineIsTakenOut() {
+        let after = SpendEngine.removed(doc, id: "s1", label: "سداد مورد اللحوم 300", at: 1000)
+        let rows = after["sp"] as? [[String: Any]] ?? []
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows.first?["id"] as? String, "s2", "the other line is untouched")
+    }
+
+    /// It is not gone for good: the row is kept in the bin with its label, so the trash screen can
+    /// show it and put it back.
+    func testTheLineIsKeptInTheBin() {
+        let after = SpendEngine.removed(doc, id: "s1", label: "سداد مورد اللحوم 300", at: 1000)
+        let trash = after["trash"] as? [[String: Any]] ?? []
+        XCTAssertEqual(trash.count, 1)
+        XCTAssertEqual(trash.first?["kind"] as? String, "spend")
+        XCTAssertEqual(trash.first?["label"] as? String, "سداد مورد اللحوم 300")
+        XCTAssertEqual(trash.first?["id"] as? String, "s1")
+        XCTAssertEqual((trash.first?["row"] as? [String: Any])?["who"] as? String, "مورد اللحوم")
+        XCTAssertEqual((trash.first?["at"] as? NSNumber)?.doubleValue, 1000)
+    }
+
+    /// A line that is not there changes nothing, rather than writing an empty list over the book.
+    func testDeletingALineThatIsNotThereChangesNothing() {
+        let after = SpendEngine.removed(doc, id: "nope", label: "x", at: 1000)
+        XCTAssertEqual((after["sp"] as? [[String: Any]])?.count, 2)
+        XCTAssertNil(after["trash"])
+    }
+
+    /// A line from a closed period is that month's record.
+    func testAClosedPeriodLineCannotBeDeletedHere() throws {
+        let d = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":4,"sp":[{"id":"s1","who":"مورد","a":300,"d":"2026-12-10","p":3},
+                       {"id":"s2","who":"مورد","a":50,"d":"2026-12-11","p":4}]}
+        """.utf8))
+        XCTAssertEqual(d.spends.count, 2)
+        XCTAssertEqual(SpendEngine.deleteProblem(d.spends[0], currentPeriod: d.per),
+                       "السطر ده من فترة مقفولة، ومينفعش يتمسح من هنا.")
+        XCTAssertNil(SpendEngine.deleteProblem(d.spends[1], currentPeriod: d.per))
+    }
+}
