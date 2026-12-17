@@ -183,7 +183,7 @@ extension DailyCloseView {
         return ((c - model.drawerCash) * 100).rounded() / 100
     }
 
-    var needsAllocation: Bool { countValue != nil && abs(deficit) >= 0.5 }
+    var needsAllocation: Bool { countValue != nil && abs(deficit) >= BalanceEngine.countSlack }
 
     var allocated: Double {
         allocation.values.reduce(0.0) { $0 + (Double($1) ?? 0) }

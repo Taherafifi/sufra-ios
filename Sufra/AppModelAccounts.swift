@@ -39,6 +39,14 @@ extension AppModel {
             error = "حسابه خالص، مفيش تصفية تتسجل."
             return false
         }
+        // one settle to a man: his account is closed by it, so a second one would close nothing
+        // and could pay him twice
+        if let existing = SettleEngine.settle(doc, officerID: line.officerID) {
+            error = existing.paid
+                ? "تصفية " + existing.name + " اتدفعت خلاص وحسابه مقفول."
+                : "في تصفية مسجّلة لـ" + existing.name + " لسه ما اتدفعتش — اقفلها الأول."
+            return false
+        }
         let day = date.isEmpty ? today : date
         let why = SettleEngine.reason(name: line.name,
                                       direction: line.net > 0.005 ? .incoming : .outgoing)

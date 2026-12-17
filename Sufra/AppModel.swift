@@ -362,7 +362,7 @@ final class AppModel: ObservableObject {
         let dg = count.map { rd($0 - exp) }
 
         var rows: [(who: String, a: Double)] = []
-        if let dg, abs(dg) > 0.005 {
+        if let dg, abs(dg) >= BalanceEngine.countSlack {
             let allocated = allocation.values.reduce(0.0, +)
             guard abs(abs(dg) - allocated) <= 0.005 else {
                 error = "التوزيع مش مظبوط — الباقي \(Theme.number(abs(abs(dg) - allocated))) جنيه لازم يتوزّع"
@@ -383,11 +383,11 @@ final class AppModel: ObservableObject {
         var days = docJSON["days"] as? [[String: Any]] ?? []
         var custodies = docJSON["cl"] as? [[String: Any]] ?? []
 
-        // any earlier deficit rows for today are replaced, the same way the web app does
-        custodies = custodies.filter { ($0["sg"] as? String) != today }
-
+        // A gap is written only for what the drawer is still off by: this screen and التقفيل both
+        // compare the count against the drawer as it stands, so the same gap recorded twice — in
+        // either order, from either screen — leaves one row and one amount, and no close deletes
+        // a shortage it did not write.
         var after = doc
-        after.custodies = after.custodies.filter { $0.sg != today }
         if let dg, !rows.isEmpty {
             let short = dg < 0
             for r in rows {

@@ -121,7 +121,7 @@ struct AccountsView: View {
                     Spacer()
                     Text(balanceText(row))
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(row.balance > 0.005 ? Theme.red : (row.balance < -0.005 ? Theme.green : Theme.muted))
+                        .foregroundColor(row.standing > 0.005 ? Theme.red : (row.standing < -0.005 ? Theme.green : Theme.muted))
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 HStack(spacing: 10) {
@@ -194,9 +194,11 @@ struct AccountsView: View {
         .listRowBackground(Theme.card)
     }
 
+    /// The one figure for one man: his balance less the fee he paid, and nothing once his settle
+    /// was paid. The same number الضباط and التصفية show, never a second reading of it.
     private func balanceText(_ row: AccountRow) -> String {
-        if abs(row.balance) < 0.5 { return "خالص" }
-        return row.balance > 0 ? "يدفع \(Theme.number(row.balance))" : "ياخد \(Theme.number(-row.balance))"
+        if abs(row.standing) < 0.5 { return "خالص" }
+        return row.standing > 0 ? "يدفع \(Theme.number(row.standing))" : "ياخد \(Theme.number(-row.standing))"
     }
 
     /// Who paid: the name written on the payment first, so the line still reads properly after
@@ -261,7 +263,7 @@ private struct PaySheet: View {
                     }
                 }
                 Section {
-                    Text("الصافي عليه دلوقتي \(Theme.number(row.balance)) جنيه. الدفعة بتتخصم من حسابه في سطره. وتصفية حسابه مع أساسي الميس ليها شاشتها: «تصفية» جنب اسمه.")
+                    Text("الصافي عليه دلوقتي \(Theme.number(row.standing)) جنيه. الدفعة بتتخصم من حسابه في سطره. وتصفية حسابه مع أساسي الميس ليها شاشتها: «تصفية» جنب اسمه.")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
             }

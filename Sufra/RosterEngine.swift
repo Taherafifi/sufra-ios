@@ -86,7 +86,9 @@ enum RosterEngine {
     static func rows(_ doc: BattalionData, today: String) -> [Row] {
         let accounts = BalanceEngine.accounts(doc)
         return doc.officers.map { o in
-            let balance = accounts.rows.first { $0.officerID == o.id }?.balance ?? 0
+            let account = accounts.rows.first { $0.officerID == o.id }
+            let balance = account?.balance ?? 0
+            let standing = account?.standing ?? 0
             let short = shortfall(doc, o)
             let ate = doc.meals.contains { $0.eaters.contains(o.id) }
             let leave = onLeave(doc, officerID: o.id, date: today)
@@ -98,7 +100,7 @@ enum RosterEngine {
                        shortfall: short,
                        overpaid: overpaid(doc, o),
                        balance: balance,
-                       owed: balance - (o.dep ?? 0),
+                       owed: standing,
                        eatsNotPaid: ate && short > 0.005,
                        onLeaveToday: leave != nil,
                        leaveNote: leave?.note ?? "")

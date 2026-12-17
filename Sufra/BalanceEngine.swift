@@ -12,7 +12,12 @@ struct AccountRow {
     let opening: Double
     let paid: Double
     let total: Double
+    /// What he consumed, less what he paid.
     let balance: Double
+    /// What is standing between him and the mess: his balance less the أساسي he paid, and nothing
+    /// at all once a settle was paid and closed his account. الضباط، الحساب and التصفية print this
+    /// one figure for one man — it is worked out here and nowhere else.
+    let standing: Double
 }
 
 /// A sheet presents one officer's row, so the row carries its own identity.
@@ -202,6 +207,11 @@ enum BalanceEngine {
         miscInventory(doc).values.reduce(0.0) { $0 + $1.usedValue }
     }
 
+    /// Half a pound is the slack on a count, the same threshold «مسدّد» uses on an account: under
+    /// it the drawer is taken as agreed. One figure, so the screen and the close cannot disagree
+    /// about whether a count needs allocating.
+    static let countSlack: Double = 0.5
+
     static func miscTotal(_ doc: BattalionData) -> Double { doc.misc + miscUsed(doc) }
 
     static func wasteDistributed(_ doc: BattalionData) -> Double {
@@ -361,12 +371,16 @@ enum BalanceEngine {
             // cylinder
             let nc = (shareByOfficer[o.id] ?? 0) + (wasteByOfficer[o.id] ?? 0) + gas
             let officerShare = (subByOfficer[o.id] ?? 0) + nc
+            // a settle that was paid closes his account: what he consumed and what he paid are
+            // both settled by it, so nothing of his is left standing on any screen
+            let closed = SettleEngine.closedByPaidSettle(doc, officerID: o.id)
             let opening = (doc.open[o.id] ?? 0) + officerDue(doc, o.id)
             let paid = doc.pays.filter { $0.officer == o.id }.reduce(0.0) { $0 + $1.amount }
             let total = (own[o.id] ?? 0) + officerShare + opening
             rows.append(AccountRow(officerID: o.id, name: o.name, own: own[o.id] ?? 0, meals: count, gas: gas,
                                    nc: nc, share: officerShare, opening: opening, paid: paid,
-                                   total: total, balance: total - paid))
+                                   total: total, balance: closed ? 0 : total - paid,
+                                   standing: closed ? 0 : total - paid - (o.dep ?? 0)))
         }
         return Accounts(count: n, subsTotal: subsTotal, indirectTotal: indirect, portions: portions,
                         rate: rate, share: share, rows: rows)

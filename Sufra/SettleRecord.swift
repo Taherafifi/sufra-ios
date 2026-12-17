@@ -143,11 +143,31 @@ extension SettleEngine {
 
     /// Why this officer cannot leave the mess yet, or nil when he can. His account is only closed
     /// when the settle is paid: walking away with it open leaves his balance on nobody.
+    /// Whether he can come off الضباط. Money either way needs a settle that was actually paid —
+    /// including the man who has no settle row at all: deleting him would take his fee out of the
+    /// drawer and leave the month a book he was never settled into.
     static func leavingProblem(_ doc: BattalionData, officerID: String) -> String? {
-        guard let open = doc.settles.first(where: { $0.officer == officerID && !$0.paid })
-        else { return nil }
-        return "عليه تصفية لسه ما اتدفعتش (" + Theme.number(abs(open.net))
-            + " جنيه). اقفل التصفية الأول — «اتدفع» أو «لسه» — وبعدها امسحه."
+        guard let o = doc.officers.first(where: { $0.id == officerID }) else { return nil }
+        if closedByPaidSettle(doc, officerID: officerID) { return nil }
+        if let open = doc.settles.first(where: { $0.officer == officerID && !$0.paid }) {
+            return "عليه تصفية لسه ما اتدفعتش (" + Theme.number(abs(open.net))
+                + " جنيه). اقفل التصفية الأول — «اتدفع» أو «لسه» — وبعدها امسحه."
+        }
+        let balance = BalanceEngine.accounts(doc).rows.first { $0.officerID == officerID }?.balance ?? 0
+        let standing = balance - (o.dep ?? 0)
+        if abs(standing) >= 0.005 {
+            let side = standing > 0 ? "عليه" : "له"
+            return o.name + " لسه بينه وبين الميس " + Theme.number(abs(standing)) + " جنيه " + side
+                + ". اعمل تصفية من «التصفية» وقول إن الفلوس اتحركت، وبعدها امسحه — مش قبل كده."
+        }
+        return nil
+    }
+
+    /// A settle that was paid closes his account: from then on his balance and his fee are both
+    /// settled, so no screen shows a man who has left still owing or still owed, and the sheet
+    /// cannot be opened on him again.
+    static func closedByPaidSettle(_ doc: BattalionData, officerID: String) -> Bool {
+        doc.settles.contains { $0.officer == officerID && $0.paid }
     }
 
     /// The unsettled settles, for the month close and for the officer's own row.

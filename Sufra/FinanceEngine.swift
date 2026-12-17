@@ -46,9 +46,12 @@ enum FinanceEngine {
         return raw > 0 ? rd(raw) : 0
     }
 
+    /// What he actually paid of his أساسي. A missing record is not a payment: reading the asked
+    /// figure here made a man who never paid look settled on المراقبة while الضباط charged him the
+    /// whole fee, and it put money in the drawer that was never received.
     static func depositOf(_ doc: BattalionData, _ o: Officer) -> Double {
-        if let dep = o.dep { return max(0, dep) }
-        return required(doc, o)
+        guard let dep = o.dep else { return 0 }
+        return max(0, dep)
     }
 
     static func depositSum(_ doc: BattalionData, _ id: String, cashOnly: Bool, unfolded: Bool) -> Double {

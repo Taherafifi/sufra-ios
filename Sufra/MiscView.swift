@@ -65,8 +65,8 @@ struct MiscView: View {
                                 Text("المتبقي آخر الشهر")
                                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                                 TextField("فاضي = اتستهلك كله",
-                                          text: Binding(get: { remaining[row.item] ?? Theme.number(row.remaining) },
-                                                        set: { remaining[row.item] = $0 }))
+                                          text: Binding(get: { remaining[row.key] ?? Theme.number(row.remaining) },
+                                                        set: { remaining[row.key] = $0 }))
                                     .keyboardType(.decimalPad)
                                     .textFieldStyle(.roundedBorder)
                                     .frame(width: 90)
@@ -122,14 +122,18 @@ struct MiscView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// Only what he typed is written. A row he never touched keeps the figure it already had —
+    /// the field shows that figure, so saving the screen must not turn it into zero. The field is
+    /// keyed by the row's key, so two items that share a display name stay two rows.
     private func save() async {
         var update: [String: Double] = [:]
         for row in rows {
-            if let text = remaining[row.item], !text.trimmingCharacters(in: .whitespaces).isEmpty {
-                update[row.key] = parseNumber(text)
-            } else {
-                update[row.key] = 0
-            }
+            guard let text = remaining[row.key] else { continue }
+            update[row.key] = text.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : parseNumber(text)
+        }
+        guard !update.isEmpty else {
+            remaining = [:]
+            return
         }
         let ok = await model.writeDoc("تحديث متبقي النثريات (\(update.count) صنف)") { doc in
             var mrem = doc["mrem"] as? [String: Double] ?? [:]

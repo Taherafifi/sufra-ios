@@ -206,6 +206,63 @@ final class SettleRecordTests: XCTestCase {
         }
     }
 
+    /// A settle that was paid closes his account: he reads settled on الضباط, his balance is
+    /// zero on الحساب, and nothing of his is left standing.
+    func testAPaidSettleClosesTheAccount() throws {
+        let (raw, id) = try recorded(owed)
+        let before = try doc(raw)
+        let opening = try XCTUnwrap(BalanceEngine.accounts(before).rows.first)
+        XCTAssertEqual(opening.balance, 350, accuracy: 0.001, "he ate 350")
+        XCTAssertEqual(opening.standing, -400, accuracy: 0.001,
+                       "350 eaten less the 750 fee he paid: he is owed 400")
+        XCTAssertEqual(try XCTUnwrap(RosterEngine.rows(before, today: "").first).owed, -400,
+                       accuracy: 0.001, "and الضباط prints the same figure")
+
+        let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(raw, settleID: id)))
+        let closed = try XCTUnwrap(BalanceEngine.accounts(paid).rows.first)
+        XCTAssertEqual(closed.balance, 0, accuracy: 0.001, "his account is closed, not left at 350")
+        XCTAssertEqual(closed.standing, 0, accuracy: 0.001, "nor at minus 400")
+        let row = try XCTUnwrap(RosterEngine.rows(paid, today: "").first)
+        XCTAssertEqual(row.owed, 0, accuracy: 0.001)
+        XCTAssertEqual(row.status, .settled)
+        XCTAssertTrue(SettleEngine.closedByPaidSettle(paid, officerID: "o1"))
+    }
+
+    /// And he cannot come off الضباط with money still standing between him and the mess, even
+    /// when no settle was ever recorded: deleting him would take his fee out of the drawer.
+    func testAManWithMoneyStandingCannotBeDeletedWithoutAPaidSettle() throws {
+        let raw = try raw(owed)
+        let before = try doc(raw)
+        XCTAssertNotNil(SettleEngine.leavingProblem(before, officerID: "o1"),
+                        "400 is standing and no settle is recorded")
+
+        let (recordedRaw, id) = try recorded(owed)
+        XCTAssertNotNil(SettleEngine.leavingProblem(try doc(recordedRaw), officerID: "o1"),
+                        "recorded but not paid is not settled")
+        let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: id)))
+        XCTAssertNil(SettleEngine.leavingProblem(paid, officerID: "o1"),
+                     "paid, so he can go")
+    }
+
+    /// A man who never paid his أساسي owes the whole of it: a missing record is not a payment,
+    /// and the same reading has to hold on الضباط and on المراقبة.
+    func testAMissingDepositIsNotAPayment() throws {
+        let d = try doc("""
+        {"per":3,"fee":100,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "meals":[{"date":"2026-12-15","name":"غدا","total":50,"eaters":["o1"]}]}
+        """)
+        let officer = try XCTUnwrap(d.officers.first)
+        XCTAssertEqual(FinanceEngine.depositOf(d, officer), 0, accuracy: 0.001,
+                       "nothing paid, so nothing counts as paid")
+        XCTAssertEqual(MonitorEngine.depositShort(d, officer), 100, accuracy: 0.001,
+                       "المراقبة reads the whole fee as short")
+        let row = try XCTUnwrap(RosterEngine.rows(d, today: "").first)
+        XCTAssertEqual(row.shortfall, 100, accuracy: 0.001,
+                       "and الضباط agrees with it")
+        XCTAssertEqual(row.owed, 50, accuracy: 0.001, "what he ate, with no fee paid against it")
+    }
+
     /// The settle rows belong to the month that closed: the new period starts with none, so «لسه»
     /// cannot leak into a book it was not recorded in.
     func testTheCloseClearsTheSettlesFromTheNewPeriod() throws {

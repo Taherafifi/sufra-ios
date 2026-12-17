@@ -182,20 +182,29 @@ struct ClosingView: View {
     /// The count against the book, written down as a custody line: a shortfall is owed by the
     /// Mays, an overage comes back to it. The figure compared is the ledger's own drawer, never
     /// the counted one, or the difference would always be zero.
+    /// One shortage, one row, whichever screen he uses: the figure written is what the drawer is
+    /// still off by, so a second press finds nothing left to record and writes nothing. Under half a
+    /// pound is taken as agreed, the same slack the close uses.
     private func recordShortage() async {
         guard let countValue else { return }
         let diff = countValue - expectedCash
-        guard abs(diff) > 0.005 else { return }
+        guard abs(diff) >= BalanceEngine.countSlack else { return }
         let today = model.today
-        _ = await model.writeDoc("عجز جرد \(Theme.number(abs(diff))) جنيه — العدّ \(Theme.number(countValue)) والمتوقع \(Theme.number(expectedCash))") { doc in
+        let amount = (abs(diff) * 100).rounded() / 100
+        _ = await model.writeDoc("عجز جرد \(Theme.number(amount)) جنيه — العدّ \(Theme.number(countValue)) والمتوقع \(Theme.number(expectedCash))") { doc in
             var cl = doc["cl"] as? [[String: Any]] ?? []
+            var row: [String: Any] = ["id": UUID().uuidString,
+                                      "who": "الميس", "a": amount, "d": today,
+                                      "at": Date().timeIntervalSince1970 * 1000,
+                                      "p": doc["per"] ?? 0, "sg": today]
             if diff < 0 {
-                cl.append(["k": "adv", "who": "الميس", "a": ((-diff) * 100).rounded() / 100,
-                           "d": today, "p": doc["per"] ?? 0, "sg": today, "note": "عجز جرد"])
+                row["k"] = "adv"
+                row["note"] = "عجز جرد"
             } else {
-                cl.append(["k": "ret", "who": "الميس", "a": (diff * 100).rounded() / 100,
-                           "d": today, "p": doc["per"] ?? 0, "note": "زيادة عدّ"])
+                row["k"] = "ret"
+                row["note"] = "زيادة عدّ"
             }
+            cl.append(row)
             doc["cl"] = cl
         }
     }
