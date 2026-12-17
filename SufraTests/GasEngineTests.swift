@@ -10,6 +10,14 @@ final class GasEngineTests: XCTestCase {
         try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
     }
 
+    private func raw(_ json: String) throws -> [String: Any] {
+        try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+    }
+
+    private func decode(_ raw: [String: Any]) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: JSONSerialization.data(withJSONObject: raw))
+    }
+
     /// A cylinder holding 280.00, bought for 350.00, and three meals marked as using it plus one
     /// whose gas is already charged.
     private let fixture = """
@@ -256,5 +264,123 @@ final class GasEngineTests: XCTestCase {
         {"per":3,"gasCylinders":[{"id":"c2","closed":false,"waiting":true,"remainingCents":35000}]}
         """)
         XCTAssertNil(GasSource.active(waitingOnly), "a cylinder waiting its turn is not drawn from")
+    }
+
+    // MARK: «أنبوبة صرف» — a cylinder that cost nothing
+
+    /// The incidentals' free cylinder: cost 0, holding 0, one meal marked as having used it.
+    private let free = """
+    {"per":3,"perStart":"2026-12-01","cash0":1000,
+     "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"}],
+     "gasCylinders":[{"id":"c1","source":"i","costCents":0,"remainingCents":0,"percent":100,
+                      "closed":false,"waiting":false}],
+     "meals":[
+       {"id":"m1","date":"2026-12-02","name":"فطار","total":100,"eaters":["o1","o2"],
+        "gasCylinder":"c1"},
+       {"id":"m2","date":"2026-12-03","name":"غدا","total":150,"eaters":["o1"],"gasCylinder":"c1",
+        "gasCents":0,"gasShares":[]}
+     ]}
+    """
+
+    /// It is finished, not distributed over: the plan is a close at zero, and the paid cylinder's
+    /// «مفيش مبلغ يتوزّع» sentence never applies to it.
+    func testAFreeCylinderIsFinishedAtZeroInsteadOfRefused() throws {
+        let plan = GasEngine.plan(try doc(free), cylinderID: "c1", leftInCylinder: 0)
+        XCTAssertTrue(plan.ok, plan.error)
+        XCTAssertEqual(plan.costCents, 0, "nothing is charged to the meals")
+        XCTAssertEqual(plan.remainingCents, 0)
+        XCTAssertEqual(plan.meals, ["m1"], "the meal still marked and not yet charged")
+        XCTAssertFalse(plan.error.contains("مفيش مبلغ يتوزّع"))
+    }
+
+    /// A leftover typed on it is refused in its own words, never with the sentence about money
+    /// that had nowhere to go: nothing was ever in it.
+    func testALeftoverOnAFreeCylinderGetsItsOwnSentence() throws {
+        let plan = GasEngine.plan(try doc(free), cylinderID: "c1", leftInCylinder: 50)
+        XCTAssertFalse(plan.ok)
+        XCTAssertTrue(plan.error.contains("أنبوبة الصرف"), plan.error)
+        XCTAssertFalse(plan.error.contains("مفيش مبلغ يتوزّع"), plan.error)
+    }
+
+    /// Finishing it closes it at zero, takes the gas mark off the meals that were tagged to it,
+    /// and moves no money: the men's balances, the drawer, the carried figure and the card's own
+    /// equation read the same before and after.
+    func testFinishingAFreeCylinderReleasesTheMealsAndMovesNoMoney() throws {
+        let before = try doc(free)
+        let after = try decode(GasEngine.finished(try raw(free), doc: before, cylinderID: "c1"))
+
+        let cylinder = try XCTUnwrap(after.gasCylinders.first { $0.id == "c1" })
+        XCTAssertTrue(cylinder.closed, "finished, so it stops being the one in use")
+        XCTAssertEqual(cylinder.remainingCents, 0, accuracy: 0.001)
+        XCTAssertEqual(cylinder.percent, 0, accuracy: 0.001)
+        XCTAssertNil(GasSource.active(after))
+
+        XCTAssertTrue(after.meals.allSatisfy { $0.gasCylinder.isEmpty },
+                      "no meal still points at the finished cylinder")
+        XCTAssertTrue(after.meals.allSatisfy { $0.gasCents == nil },
+                      "and none carries a charge from it")
+
+        let a = BalanceEngine.accounts(before), b = BalanceEngine.accounts(after)
+        XCTAssertEqual(a.rows.map { $0.balance }, b.rows.map { $0.balance },
+                       "every officer's balance is untouched")
+        XCTAssertEqual(a.rows.map { $0.nc }, b.rows.map { $0.nc }, "and so is every share")
+        XCTAssertEqual(FinanceEngine.cash(before), FinanceEngine.cash(after), accuracy: 0.001,
+                       "the drawer does not move")
+        let cardBefore = BalanceEngine.closingCard(before, stockValue: StockEngine.compute(before).totalValue,
+                                                   counted: nil)
+        let cardAfter = BalanceEngine.closingCard(after, stockValue: StockEngine.compute(after).totalValue,
+                                                  counted: nil)
+        XCTAssertEqual(cardBefore.carried, cardAfter.carried, accuracy: 0.001,
+                       "the carried figure does not move")
+        XCTAssertEqual(cardBefore.mess, cardAfter.mess, accuracy: 0.001)
+        XCTAssertEqual(BalanceEngine.recon(before, stockValue: StockEngine.compute(before).totalValue).systemDiff,
+                       BalanceEngine.recon(after, stockValue: StockEngine.compute(after).totalValue).systemDiff,
+                       accuracy: 0.001)
+    }
+
+    /// The swap with a paid cylinder waiting: the finished free one is closed, not parked at zero
+    /// waiting for a turn it would never take, and the paid one starts.
+    func testAFinishedFreeCylinderIsClosedByTheSwapNotParkedAtZero() throws {
+        let json = """
+        {"per":3,"perStart":"2026-12-01",
+         "officers":[{"id":"o1","name":"محمود"}],
+         "gasCylinders":[{"id":"c1","source":"i","costCents":0,"remainingCents":0,
+                          "closed":false,"waiting":false},
+                         {"id":"c2","source":"b","costCents":35000,"remainingCents":35000,
+                          "percent":100,"closed":false,"waiting":true}],
+         "meals":[{"id":"m1","date":"2026-12-02","name":"فطار","total":100,"eaters":["o1"],
+                   "gasCylinder":"c1"}]}
+        """
+        let d = try doc(json)
+        let swapped = try decode(try XCTUnwrap(GasEngine.parked(try raw(json), doc: d)))
+
+        let free = try XCTUnwrap(swapped.gasCylinders.first { $0.id == "c1" })
+        XCTAssertTrue(free.closed, "closed, not waiting")
+        XCTAssertFalse(free.waiting)
+        XCTAssertEqual(free.remainingCents, 0, accuracy: 0.001)
+
+        let paid = try XCTUnwrap(swapped.gasCylinders.first { $0.id == "c2" })
+        XCTAssertFalse(paid.waiting, "the paid one is in use now")
+        XCTAssertFalse(paid.closed)
+        XCTAssertEqual(paid.remainingCents, 35000, accuracy: 0.001, "and it keeps its whole value")
+        XCTAssertEqual(GasSource.active(swapped)?.id, "c2")
+        XCTAssertTrue(swapped.meals.allSatisfy { $0.gasCylinder.isEmpty })
+    }
+
+    /// A cylinder that still holds money is parked, not closed: the paid swap is unchanged.
+    func testAPaidCylinderIsStillParkedOnWhatIsLeftInIt() throws {
+        let json = """
+        {"per":3,"gasCylinders":[{"id":"c1","source":"b","costCents":35000,"remainingCents":12000,
+                                  "percent":34,"closed":false,"waiting":false},
+                                 {"id":"c2","source":"b","costCents":35000,"remainingCents":35000,
+                                  "closed":false,"waiting":true}]}
+        """
+        let d = try doc(json)
+        let swapped = try decode(try XCTUnwrap(GasEngine.parked(try raw(json), doc: d)))
+        let old = try XCTUnwrap(swapped.gasCylinders.first { $0.id == "c1" })
+        XCTAssertTrue(old.waiting, "parked with its remainder, as the web app parks it")
+        XCTAssertFalse(old.closed)
+        XCTAssertEqual(old.remainingCents, 12000, accuracy: 0.001)
+        XCTAssertEqual(GasSource.active(swapped)?.id, "c2")
     }
 }

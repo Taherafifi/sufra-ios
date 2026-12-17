@@ -106,22 +106,21 @@ extension AppModel {
             error = problem
             return false
         }
-        guard let open = GasSource.active(doc), let next = GasSource.waiting(doc).first else {
+        guard let open = GasSource.active(doc), let next = GasSource.waiting(doc).first,
+              let swapped = GasEngine.parked(rawDoc, doc: doc) else {
             error = GasEngine.swapProblem(doc) ?? "مفيش تبديل ممكن."
             return false
         }
-        var docJSON = rawDoc
-        var cylinders = docJSON["gasCylinders"] as? [[String: Any]] ?? []
-        for i in cylinders.indices {
-            let id = (cylinders[i]["id"] as? String) ?? ""
-            if id == open.id { cylinders[i]["waiting"] = true }
-            if id == next.id { cylinders[i]["waiting"] = false }
-        }
-        docJSON["gasCylinders"] = cylinders
-        docJSON = GasReminderEngine.resetting(docJSON, doc: doc,
-                                             at: Date().timeIntervalSince1970 * 1000)
-        appendLog(&docJSON, "الأنبوبة " + String(open.id.suffix(4)) + " اتقفلت على "
-                  + Theme.number(open.remainingCents / 100) + " جنيه، وبدأ استخدام " + String(next.id.suffix(4)))
+        var docJSON = GasReminderEngine.resetting(swapped, doc: doc,
+                                                 at: Date().timeIntervalSince1970 * 1000)
+        // a cylinder that holds nothing is closed rather than parked at zero, so it cannot sit
+        // there waiting for a turn it would never take
+        appendLog(&docJSON, open.remainingCents <= 0
+                  ? "الأنبوبة المجانية " + String(open.id.suffix(4)) + " خلصت، وبدأ استخدام "
+                    + String(next.id.suffix(4))
+                  : "الأنبوبة " + String(open.id.suffix(4)) + " اتقفلت على "
+                    + Theme.number(open.remainingCents / 100) + " جنيه، وبدأ استخدام "
+                    + String(next.id.suffix(4)))
         await push(docJSON, expectedVersion: version)
         return error == nil
     }
@@ -136,6 +135,19 @@ extension AppModel {
         guard plan.ok else {
             error = plan.error
             return false
+        }
+
+        // A cylinder that holds nothing — «أنبوبة صرف» — is finished rather than distributed
+        // over: the meals tagged to it lose the gas mark, it closes at zero, and no money moves.
+        if plan.costCents == 0 {
+            let released = doc.meals.filter { $0.gasCylinder == cylinderID }.count
+            var docJSON = GasEngine.finished(rawDoc, doc: doc, cylinderID: cylinderID)
+            docJSON = GasReminderEngine.resetting(docJSON, doc: doc,
+                                                 at: Date().timeIntervalSince1970 * 1000)
+            appendLog(&docJSON, "قفل أنبوبة الغاز المجانية: " + String(released)
+                      + " وجبة اتشال عنها الغاز، ومفيش مبلغ اتوزّع")
+            await push(docJSON, expectedVersion: version)
+            return error == nil
         }
 
         var docJSON = rawDoc

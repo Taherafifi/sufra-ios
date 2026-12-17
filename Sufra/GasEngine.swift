@@ -48,6 +48,11 @@ enum GasEngine {
     /// What a distribution would do, before anything is written.
     /// - Parameters:
     ///   - leftInCylinder: what he says is left in the cylinder now, in pounds.
+    ///
+    /// A cylinder that holds nothing — «أنبوبة صرف», which cost the mess nothing — has no money
+    /// to spread, so its plan is a close at zero and not a refusal. It gets its own sentence when
+    /// a leftover is typed on it, because «مفيش مبلغ يتوزّع» would read as money that went
+    /// missing when nothing was ever charged.
     static func plan(_ doc: BattalionData, cylinderID: String, leftInCylinder: Double) -> Plan {
         func refused(_ why: String) -> Plan {
             Plan(cylinderID: cylinderID, costCents: 0, remainingCents: 0, meals: [],
@@ -63,6 +68,16 @@ enum GasEngine {
         let held = Int(cylinder.remainingCents.rounded())
         let left = Int((leftInCylinder * 100).rounded())
         if left < 0 { return refused("الباقي في الأنبوبة مينفعش يبقى بالسالب.") }
+        // nothing in it: the meals tagged to it are released and it closes, and no money moves
+        if held <= 0 {
+            guard left == 0 else {
+                return refused("أنبوبة الصرف مجانية ومفيش فيها مبلغ، فمفيش باقي يتكتب فيها. "
+                               + "سيبها صفر واقفلها.")
+            }
+            return Plan(cylinderID: cylinderID, costCents: 0, remainingCents: 0,
+                        meals: pending(doc, cylinderID: cylinderID).map { $0.id },
+                        base: 0, extra: 0, error: "")
+        }
         if left > held {
             return refused("الباقي في الأنبوبة دلوقتي "
                            + NumberText.plain(Double(held) / 100) + " جنيه، مش "
@@ -88,6 +103,50 @@ enum GasEngine {
         let count = meals.count
         return Plan(cylinderID: cylinderID, costCents: cost, remainingCents: left,
                     meals: meals.map { $0.id }, base: cost / count, extra: cost % count, error: "")
+    }
+
+    /// Finishes a cylinder that holds nothing: it closes at zero, and every meal tagged to it
+    /// loses the gas mark. No figure is written on any meal, so no money moves — there was none
+    /// to spread.
+    static func finished(_ raw: [String: Any], doc: BattalionData, cylinderID: String) -> [String: Any] {
+        var out = raw
+        var meals = out["meals"] as? [[String: Any]] ?? []
+        for i in meals.indices where ((meals[i]["gasCylinder"] as? String) ?? "") == cylinderID {
+            meals[i]["gasCylinder"] = ""
+            meals[i].removeValue(forKey: "gasCents")
+            meals[i].removeValue(forKey: "gasShares")
+        }
+        out["meals"] = meals
+        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        if let i = cylinders.firstIndex(where: { ((($0["id"] as? String) ?? "")) == cylinderID }) {
+            cylinders[i]["remainingCents"] = 0
+            cylinders[i]["percent"] = 0
+            cylinders[i]["closed"] = true
+            // a finished cylinder has no distribution to take back
+            cylinders[i].removeValue(forKey: "lastAllocation")
+            cylinders[i].removeValue(forKey: "settledPeriod")
+        }
+        out["gasCylinders"] = cylinders
+        return out
+    }
+
+    /// The swap, the web app's own: the cylinder in use is parked on what is left in it and the
+    /// waiting one starts. A cylinder that holds nothing is not parked at zero — parking it would
+    /// leave a free cylinder waiting for a turn it never takes — it is finished and closed.
+    static func parked(_ raw: [String: Any], doc: BattalionData) -> [String: Any]? {
+        guard let open = GasSource.active(doc), let next = GasSource.waiting(doc).first else {
+            return nil
+        }
+        let holdsNothing = open.remainingCents <= 0
+        var out = holdsNothing ? finished(raw, doc: doc, cylinderID: open.id) : raw
+        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        for i in cylinders.indices {
+            let id = (cylinders[i]["id"] as? String) ?? ""
+            if id == open.id && !holdsNothing { cylinders[i]["waiting"] = true }
+            if id == next.id { cylinders[i]["waiting"] = false }
+        }
+        out["gasCylinders"] = cylinders
+        return out
     }
 
     /// Why a waiting cylinder cannot be started now, or nil when it can. The web app refuses with

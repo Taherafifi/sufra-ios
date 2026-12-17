@@ -651,10 +651,18 @@ struct GasCylinder: Decodable {
     /// a cylinder recorded while another one is still in use waits its turn
     let waiting: Bool
     let remainingCents: Double
+    /// what the cylinder cost when it was recorded: 0 for «أنبوبة صرف»
+    let costCents: Double
+    /// "b" bought from المشتريات, "i" recorded from النثريات as a free cylinder
+    let source: String
     /// the period the last distribution was made in, which is what makes it reversible
     let settledPeriod: Double?
     /// the state the last distribution found, so it can be put back
     let lastAllocation: Allocation?
+
+    /// A cylinder that cost the mess nothing and holds nothing: «أنبوبة صرف». Its gas is free,
+    /// so there is no money to spread over the meals — finishing it moves none.
+    var isFree: Bool { costCents <= 0 && remainingCents <= 0 }
 
     /// What a distribution took: the period it happened in, what the cylinder held before it, and
     /// the meals it was spread over.
@@ -674,13 +682,17 @@ struct GasCylinder: Decodable {
         }
     }
 
-    private enum K: String, CodingKey { case id, closed, waiting, remainingCents, settledPeriod, lastAllocation }
+    private enum K: String, CodingKey {
+        case id, closed, waiting, remainingCents, costCents, source, settledPeriod, lastAllocation
+    }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         closed = (try? c.decodeIfPresent(Bool.self, forKey: .closed)) ?? false
         waiting = (try? c.decodeIfPresent(Bool.self, forKey: .waiting)) ?? false
         remainingCents = (try? c.decodeIfPresent(Double.self, forKey: .remainingCents)) ?? 0
+        costCents = (try? c.decodeIfPresent(Double.self, forKey: .costCents)) ?? 0
+        source = (try? c.decodeIfPresent(String.self, forKey: .source)) ?? ""
         settledPeriod = try? c.decodeIfPresent(Double.self, forKey: .settledPeriod)
         lastAllocation = try? c.decodeIfPresent(Allocation.self, forKey: .lastAllocation)
     }

@@ -50,7 +50,26 @@ struct GasView: View {
                 .listRowBackground(Theme.card)
             }
 
-            if cylinder != nil {
+            if let cylinder, cylinder.isFree {
+                Section {
+                    Text("أنبوبة صرف — مجانية: مفيش مبلغ فيها، فمفيش حاجة تتحمّل على الوجبات. "
+                         + "لما تقفلها العلامة بتتشال من الوجبات اللي كانت متعلّمة عليها.")
+                        .font(.system(size: 12)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                    if !waiting.isEmpty {
+                        Text("\(waiting.count) وجبة متعلّم عليها استخدام الغاز وهيتشال عنها لما تقفلها.")
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            .listRowBackground(Theme.card)
+                    }
+                    PrimaryButton(title: busy ? "بيقفل..." : "الأنبوبة خلصت — اقفلها",
+                                  enabled: !busy) {
+                        Task { await closeFreeCylinder() }
+                    }
+                    .listRowBackground(Theme.card)
+                } header: {
+                    Text("قفل أنبوبة الصرف")
+                }
+            } else if cylinder != nil {
                 Section {
                     FieldRow(label: "فاضل كام جنيه في الأنبوبة؟", text: $leftText,
                              keyboard: .decimalPad, latin: true)
@@ -246,6 +265,14 @@ struct GasView: View {
         busy = true
         defer { busy = false }
         _ = await model.distributeGas(cylinderID: cylinder.id, leftInCylinder: left)
+    }
+
+    /// «أنبوبة صرف» holds nothing, so there is nothing to type: it is closed as it stands.
+    private func closeFreeCylinder() async {
+        guard let cylinder else { return }
+        busy = true
+        defer { busy = false }
+        _ = await model.distributeGas(cylinderID: cylinder.id, leftInCylinder: 0)
     }
 
     private func emptyCylinder() async {
