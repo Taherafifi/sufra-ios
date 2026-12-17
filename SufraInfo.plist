@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>فتح سُفرة ببصمة الوش</string>
+	<string>سُفرة بتستخدم بصمة الوش عشان تفتح التطبيق بعد ما تسجّل الدخول، ويبقى حد غيرك ما يشوفش حسابات الميس.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>بتصوّر فاتورة المشتريات وتحفظها مع الحركة.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
