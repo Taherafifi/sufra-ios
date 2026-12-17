@@ -27,15 +27,122 @@ struct SuppliersView: View {
             .sorted { $0.1 > $1.1 }
     }
 
+    /// اللوحة: الإجمالي في كارت عنابي، وتحته سطر بيقول كام مورد ليه فلوس.
+    private var suppliersHero: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("إجمالي المستحق للموردين")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundColor(Theme.onPanel.opacity(0.85))
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(Theme.number(total))
+                    .font(.system(size: 40, weight: .heavy))
+                    .foregroundColor(Theme.onPanel)
+                    .environment(\.layoutDirection, .leftToRight)
+                Text("جنيه").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.gold)
+            }
+            Text(owedWord)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(Theme.onPanel.opacity(0.9))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+    }
+
+    private var owedWord: String {
+        switch owed.count {
+        case 0: return "مفيش مورد ليه فلوس"
+        case 1: return "مورد واحد ليه فلوس"
+        case 2: return "موردين ليهم فلوس"
+        default: return "\(owed.count) موردين ليهم فلوس"
+        }
+    }
+
+    /// آخر حركة على المورد، من اللي في المستند: أحدث شراء أو أحدث سداد، أيهم بعد. مفيش حقل جديد.
+    private func lastMove(_ name: String) -> String {
+        let buys = model.doc.buys.filter { $0.who == name && !$0.d.isEmpty }
+        let pays = model.doc.spends.filter { $0.who == name && $0.k != "settle" && !$0.d.isEmpty }
+        let lastBuy = buys.max { $0.d < $1.d }
+        let lastPay = pays.max { $0.d < $1.d }
+        switch (lastBuy, lastPay) {
+        case (nil, nil):
+            return "مفيش حركة مسجلة"
+        case let (buy?, nil):
+            return "آخر حركة — " + HomeEngine.dayLabel(buy.d) + " · شراء " + Theme.number(buy.total)
+        case let (nil, pay?):
+            return "آخر حركة — " + HomeEngine.dayLabel(pay.d) + " · سداد " + Theme.number(pay.amount)
+        case let (buy?, pay?):
+            if buy.d >= pay.d {
+                return "آخر حركة — " + HomeEngine.dayLabel(buy.d) + " · شراء " + Theme.number(buy.total)
+            }
+            return "آخر حركة — " + HomeEngine.dayLabel(pay.d) + " · سداد " + Theme.number(pay.amount)
+        }
+    }
+
+    /// اللوحة: كل مورد في كارت، وفيه سطر آخر حركة، وزرار «حساب المورد وحركاته» جنب «سداد».
+    private func supplierCard(_ item: (name: String, value: Double)) -> some View {
+        WhiteCard {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.name).font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                    Text(lastMove(item.name)).font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                }
+                Spacer(minLength: 6)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(Theme.number(item.value))
+                        .font(.system(size: 15, weight: .semibold)).foregroundColor(Theme.red)
+                        .environment(\.layoutDirection, .leftToRight)
+                    Text("مستحقة").font(.system(size: 10)).foregroundColor(Theme.muted)
+                }
+            }
+            if paying == item.name {
+                HStack(spacing: 8) {
+                    TextField("المبلغ", text: $amount)
+                        .keyboardType(.decimalPad)
+                        .textFieldStyle(.roundedBorder)
+                    Button("سداد") { Task { await settle(item.name) } }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.onAction)
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(Theme.action).clipShape(Capsule())
+                    Button("إلغاء") { paying = nil }
+                        .font(.system(size: 12)).foregroundColor(Theme.muted)
+                }
+            } else {
+                HStack(spacing: 8) {
+                    Button {
+                        openedSupplier = item.name
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("حساب المورد وحركاته")
+                            Image(systemName: "chevron.left").font(.system(size: 9, weight: .bold))
+                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
+                    }
+                    Button("سداد") {
+                        paying = item.name
+                        amount = Theme.number(item.value)
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.onAction)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(Capsule().fill(Theme.action))
+                }
+            }
+        }
+    }
+
     var body: some View {
         ScreenList("suppliers.root") {
             KitSection {
-                CardBox {
-                    MoneyLine(label: "إجمالي المستحق للموردين", value: total, tint: Theme.red, bold: true)
-                    MoneyLine(label: "عهد مع المسؤولين",
-                              value: custody.reduce(0.0) { $0 + $1.value })
-                }
-                .listRowBackground(Theme.card)
+                suppliersHero
+                    .listRowBackground(Color.clear)
             }
 
 
@@ -45,51 +152,28 @@ struct SuppliersView: View {
                         .listRowBackground(Theme.card)
                 } else {
                     ForEach(owed, id: \.name) { item in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text(item.name).font(.system(size: 14, weight: .semibold))
-                                    .foregroundColor(Theme.label)
-                                Spacer()
-                                Text(Theme.number(item.value))
-                                    .font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.red)
-                                    .environment(\.layoutDirection, .leftToRight)
-                            }
-                            if paying == item.name {
-                                HStack(spacing: 8) {
-                                    TextField("المبلغ", text: $amount)
-                                        .keyboardType(.decimalPad)
-                                        .textFieldStyle(.roundedBorder)
-                                    Button("سداد") { Task { await settle(item.name) } }
-                                        .font(.system(size: 12, weight: .semibold))
-                                        .foregroundColor(Theme.onAction)
-                                        .padding(.horizontal, 12).padding(.vertical, 7)
-                                        .background(Theme.action).clipShape(Capsule())
-                                    Button("إلغاء") { paying = nil }
-                                        .font(.system(size: 12)).foregroundColor(Theme.muted)
-                                }
-                            } else {
-                                Button("سداد") {
-                                    paying = item.name
-                                    amount = Theme.number(item.value)
-                                }
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(Theme.terra)
-                            }
-                        }
-                        // the row is a total; the purchases behind it are a tap away. The «سداد»
-                        // button keeps its own tap, and while a payment is being typed the row
-                        // stays put so the field is not covered by a sheet.
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            if paying == nil { openedSupplier = item.name }
-                        }
-                        .listRowBackground(Theme.card)
+                        supplierCard(item)
+                            .listRowBackground(Color.clear)
                     }
                 }
             }
 
 
             KitSection("العهد مع المسؤولين") {
+                // the hero above carries the suppliers alone, so the custody total keeps its own
+                // line here instead of disappearing with the old two-line box
+                let custodyTotal = custody.reduce(0.0) { $0 + $1.value }
+                if abs(custodyTotal) > 0.005 {
+                    HStack {
+                        Text("إجمالي العهد").font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.label)
+                        Spacer()
+                        Text(Theme.number(custodyTotal)).font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                    .listRowBackground(Theme.card)
+                }
                 if custody.isEmpty {
                     Text("مفيش مستحقات ولا عهد.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
