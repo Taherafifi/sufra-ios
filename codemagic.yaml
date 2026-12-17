@@ -142,10 +142,18 @@ workflows:
           if [ $rc -ne 0 ]; then
             echo "=== COMPILE ERRORS, one per line ==="
             grep -E "error: " test.log | sed 's|.*/Sufra/|Sufra/|' | sort -u | head -60
+            echo "=== FAILED TEST CASES ==="
+            grep -E "Test Case .* failed|error: -\[" test.log | head -40 || true
             echo "=== END OF ERRORS (rc=$rc) ==="
             exit $rc
           fi
           grep -q "TEST SUCCEEDED" test.log || { echo "no TEST SUCCEEDED in the log"; tail -40 test.log; exit 1; }
+          # The counts, so every build says what ran and what was skipped instead of one green word:
+          # a suite line per suite and the run's own «Executed N tests» totals, straight from
+          # xcodebuild. Printing only; the step's pass/fail is still the two greps above.
+          echo "=== UNIT TEST RESULTS ==="
+          grep -E "Test Suite '[^']*' (passed|failed)|Executed [0-9]+ tests?" test.log || true
+          echo "=== END OF UNIT TEST RESULTS ==="
           echo "unit tests passed"
 
       - name: UI tests (non-blocking, needs the test account)
