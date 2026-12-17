@@ -14,7 +14,7 @@ final class MonthCloseTests: XCTestCase {
     /// incidentals on the shelf, gas left in the cylinder, custody out, a supplier owed, a fee
     /// paid in, and a man who walked in already owing 40.
     private let fixture = """
-    {"per":3, "perStart":"2026-12-01", "cash0":1000, "fee":100, "misc":0,
+    {"per":3, "perStart":"2026-12-01", "cash0":1000, "fee":100,
      "officers":[{"id":"o1","name":"محمود","dep":100,"req":100},{"id":"o2","name":"سيد","req":100}],
      "open":{"o1":40},
      "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],

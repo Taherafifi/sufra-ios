@@ -233,7 +233,10 @@ enum BalanceEngine {
     /// about whether a count needs allocating.
     static let countSlack: Double = 0.5
 
-    static func miscTotal(_ doc: BattalionData) -> Double { doc.misc + miscUsed(doc) }
+    /// The period's incidentals: what was actually bought and used. There is no hand-typed figure in
+    /// this any more — the settings screen asked for one, and a number nothing works out is not a cost
+    /// the books can explain.
+    static func miscTotal(_ doc: BattalionData) -> Double { miscUsed(doc) }
 
     static func wasteDistributed(_ doc: BattalionData) -> Double {
         doc.waste.filter { $0.mode == "d" && $0.per == doc.per }.reduce(0.0) { $0 + $1.value }

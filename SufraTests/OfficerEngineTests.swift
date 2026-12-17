@@ -8,7 +8,7 @@ final class OfficerEngineTests: XCTestCase {
 
     private let fixture = """
     {
-      "per": 3, "perStart": "2026-12-01", "cash0": 12000, "fee": 100, "gas": 150, "misc": 80,
+      "per": 3, "perStart": "2026-12-01", "cash0": 12000, "fee": 100, "gas": 150,
       "open": {"o1": 25, "o2": -10},
       "officers": [{"id":"o1","name":"محمود","dep":100,"req":100},
                    {"id":"o2","name":"سيد","req":100},
@@ -19,6 +19,7 @@ final class OfficerEngineTests: XCTestCase {
                {"o":"o2","a":40,"d":"2026-12-15"}],
       "cl": [{"k":"adv","who":"محمود","a":40,"d":"2026-12-15","p":3,"sg":"2026-12-15","by":"مسؤول الميس","note":"عجز عدّ الخزنة"},
              {"k":"adv","who":"محمود","a":120,"d":"2026-12-14","p":3}],
+      "buys": [{"id":"bm","item":"نثريات متنوعة","unit":"قطعه","qty":1,"total":80,"paid":80,"k":"m","p":3,"d":"2026-12-02"}],
       "meals": [
         {"id":"m1","date":"2026-12-15","t":"l","name":"غدا الضباط","total":900,"eaters":["o1","o2","o3"],
          "g":{"n":2,"mode":"c","who":"ضيوف الميس"}},

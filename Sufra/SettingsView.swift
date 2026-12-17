@@ -52,24 +52,6 @@ struct SettingsView: View {
             }
 
             Section {
-                // The hand-typed incidental figure has no input any more: it was a number the app asked
-                // him for instead of working out. A battalion that already carries one keeps it, counted
-                // exactly as before, and this row says so instead of hiding it.
-                if model.doc.misc > 0.005 {
-                    HStack {
-                        Text("نثريات إضافية يدوي")
-                            .font(.system(size: 13)).foregroundColor(Theme.muted)
-                        Spacer()
-                        Text(Theme.number(model.doc.misc))
-                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
-                            .environment(\.layoutDirection, .leftToRight)
-                    }
-                    .listRowBackground(Theme.card)
-                    .accessibilityIdentifier("settings.miscLeftover")
-                    Text("الرقم ده مكتوب بإيده في المستند ومفيش حاجة بتحسبه، ولسه بيتحسب في الخزنة وفي النثريات زي ما هو. مفيش خانة بتعدّله من هنا، ومراجعة الأرقام بتسمّيه.")
-                        .font(.system(size: 11)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
-                }
                 FieldRow(label: "تاريخ النثريات في دفتر الخزنة", text: $miscDate, latin: true, placeholder: model.today)
                     .listRowBackground(Theme.card)
                 Text("لو سيبت تاريخ النثريات فاضي، دفتر الخزنة بيحسب الحركة على أول يوم في الفترة.")

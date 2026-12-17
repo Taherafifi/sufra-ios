@@ -267,6 +267,16 @@ final class AppModel: ObservableObject {
 
     // MARK: data
 
+    /// Somebody else wrote the document after this app read it. The save refused rather than overwrote
+    /// his work, and the screen offers the one thing that fixes it: load the new document.
+    @Published var staleVersion = false
+
+    /// The button behind a stale save: bring the document down and clear the offer.
+    func reloadNow() async {
+        staleVersion = false
+        await loadInventory()
+    }
+
     func loadInventory() async {
         guard var s = session else { return }
         if s.access == "demo" { return }
@@ -503,6 +513,7 @@ final class AppModel: ObservableObject {
                 return
             }
             version = newVersion
+            staleVersion = false
             await loadInventory()
         } catch {
             let message = (error as? ApiError)?.message ?? error.localizedDescription
@@ -512,6 +523,7 @@ final class AppModel: ObservableObject {
                 self.error = refusal
                 return
             }
+            staleVersion = SaveRefusal.isStale(message)
             self.error = SaveRefusal.message(message)
         }
     }

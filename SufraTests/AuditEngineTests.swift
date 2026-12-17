@@ -216,7 +216,9 @@ final class AuditEngineTests: XCTestCase {
         // incidentals, not gas: gas is no longer a typed figure, and the finding is about a
         // pool of incidentals with no meals to spread it over
         let d = try doc("""
-        {"per":3,"misc":150,
+        {"per":3,
+         "buys":[{"id":"b1","item":"صابون","unit":"قطعه","qty":1,"total":150,"paid":150,
+                  "k":"m","p":3,"d":"2026-12-02"}],
          "officers":[{"id":"o1","name":"محمود","ph":"0100"}]}
         """)
         XCTAssertTrue(ids(d).contains("audit:indirect"))

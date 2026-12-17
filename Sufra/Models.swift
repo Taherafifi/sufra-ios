@@ -69,7 +69,6 @@ struct BattalionData: Decodable {
     var carried: Double = 0
     var fee: Double = 0
     var gas: Double = 0
-    var misc: Double = 0
     var pays: [Payment] = []
     /// التصفيات: the settles recorded for the officers who are leaving, paid or still «لسه»
     var settles: [SettleRecord] = []
@@ -101,7 +100,7 @@ struct BattalionData: Decodable {
 
     private enum K: String, CodingKey {
         case ost, buys, used, waste, adj, meals
-        case per, perStart, cash0, ob, fee, gas, misc
+        case per, perStart, cash0, ob, fee, gas
         case pays, sp, cl, officers, deps, offGone, short, days, settle
         case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, hand, log
         case gasD, miscD, att, gasRem
@@ -123,7 +122,6 @@ struct BattalionData: Decodable {
         carried = (try? c.decodeIfPresent(Double.self, forKey: .ob)) ?? 0
         fee = (try? c.decodeIfPresent(Double.self, forKey: .fee)) ?? 0
         gas = (try? c.decodeIfPresent(Double.self, forKey: .gas)) ?? 0
-        misc = (try? c.decodeIfPresent(Double.self, forKey: .misc)) ?? 0
         pays = (try? c.decodeIfPresent([Payment].self, forKey: .pays)) ?? []
         settles = (try? c.decodeIfPresent([SettleRecord].self, forKey: .settle)) ?? []
         spends = (try? c.decodeIfPresent([Spend].self, forKey: .sp)) ?? []

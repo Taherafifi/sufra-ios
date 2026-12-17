@@ -181,7 +181,6 @@ enum FinanceEngine {
             - adv
             + ret
             - spends
-            - doc.misc
             + shortageIn(doc)
     }
 
@@ -263,10 +262,6 @@ enum FinanceEngine {
 
         for c in shortagePayments(doc) where c.per == per {
             rows.append(LedgerRow(d: "", t: "تحصيل عجز استلام من " + c.who, i: c.amount, o: 0, k: 1, at: nil, sg: ""))
-        }
-
-        if doc.misc != 0 {
-            rows.append(LedgerRow(d: doc.miscD.isEmpty ? perFrom : doc.miscD, t: "نثريات يدوية", i: 0, o: doc.misc, k: 3, at: nil, sg: ""))
         }
 
         let first = rows.removeFirst()

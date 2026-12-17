@@ -11,7 +11,7 @@ final class BalanceEngineTests: XCTestCase {
 
     private let fixture = """
     {
-      "per": 3, "perStart": "2026-12-01", "cash0": 12000, "fee": 100, "gas": 150, "misc": 80,
+      "per": 3, "perStart": "2026-12-01", "cash0": 12000, "fee": 100, "gas": 150,
       "open": {"o1": 25, "o2": -10},
       "odebt": [{"who":"مورد اللحوم","a":600}],
       "odue": [{"o":"o2","a":15}],
@@ -23,7 +23,8 @@ final class BalanceEngineTests: XCTestCase {
         {"item":"أرز","unit":"كيلو","qty":25,"total":800,"paid":600,"who":"مورد الأرز","p":3,"d":"2026-12-05"},
         {"item":"لحمة","unit":"كيلو","qty":10,"total":4300,"paid":4300,"p":3,"d":"2026-12-06"},
         {"item":"صابون","unit":"قطعه","qty":5,"total":100,"paid":100,"k":"m","p":3,"d":"2026-12-02"},
-        {"item":"غاز","unit":"أنبوبة","qty":2,"total":300,"paid":300,"k":"gas","p":3,"d":"2026-12-15"}
+        {"item":"غاز","unit":"أنبوبة","qty":2,"total":300,"paid":300,"k":"gas","p":3,"d":"2026-12-15"},
+        {"id":"bm","item":"نثريات متنوعة","unit":"قطعه","qty":1,"total":80,"paid":80,"k":"m","p":3,"d":"2026-12-02"}
       ],
       "sp": [{"who":"مورد الخضار","a":250,"d":"2026-12-15","p":3}],
       "mv": [{"dir":"in","a":150,"why":"فكة","d":"2026-12-15","p":3},{"dir":"out","a":40,"why":"تاكسي","d":"2026-12-15","p":3}],
@@ -243,7 +244,9 @@ final class BalanceEngineTests: XCTestCase {
     /// shares are the pool to the piastre and a printed statement cannot miss it.
     func testTheEqualShareIsHandedOutInWholePiastresWithTheOddOneLast() throws {
         let d = try doc("""
-        {"per":3,"misc":100,
+        {"per":3,
+         "buys":[{"id":"b1","item":"صابون","unit":"قطعه","qty":1,"total":100,"paid":100,
+                  "k":"m","p":3,"d":"2026-12-02"}],
          "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"},{"id":"o3","name":"كريم"}]}
         """)
         let a = BalanceEngine.accounts(d)
@@ -261,7 +264,7 @@ final class BalanceEngineTests: XCTestCase {
     /// it equally would charge the man who ate nothing.
     func testDistributedWasteFollowsTheMealsThatAteIt() throws {
         let d = try doc("""
-        {"per":3,"misc":0,
+        {"per":3,
          "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"},{"id":"o3","name":"كريم"}],
          "waste":[{"item":"أرز","qty":1,"src":"b","v":100,"mode":"d","p":3,"unit":"كيلو"}],
          "meals":[{"date":"2026-12-01","name":"م1","total":60,"eaters":["o1"]},
@@ -303,7 +306,9 @@ final class BalanceEngineTests: XCTestCase {
     /// and the day close's list ends with the last officer on the roll.
     func testTheOddPiastreLandsOnTheLastOfficerInTheDayCloseAndTheMonthClose() throws {
         let d = try doc("""
-        {"per":3,"misc":100,
+        {"per":3,
+         "buys":[{"id":"b1","item":"صابون","unit":"قطعه","qty":1,"total":100,"paid":100,
+                  "k":"m","p":3,"d":"2026-12-02"}],
          "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"},{"id":"o3","name":"كريم"}]}
         """)
         let a = BalanceEngine.accounts(d)

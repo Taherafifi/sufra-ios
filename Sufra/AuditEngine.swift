@@ -227,19 +227,6 @@ enum AuditEngine {
                                place: "المشتريات"))
         }
 
-        // a hand-typed incidental figure left over in the document. The settings screen used to ask for
-        // it; it does not any more, and it is still counted in the drawer, in the incidentals and in the
-        // cost of a portion. It is named so he can see it and decide — it is money in the books with no
-        // source behind it, and leaving it invisible would be the worse fault.
-        if doc.misc > 0.005 || doc.misc < -0.005 {
-            out.append(Finding(id: "audit:manualmisc",
-                               severity: "warn",
-                               title: "نثريات إضافية يدوي " + NumberText.plain(abs(doc.misc)) + " جنيه",
-                               why: "رقم اتكتب بإيده في المستند، مش محسوب من مشتريات ولا من استهلاك، ولسه بيتحسب في الخزنة وفي نثريات الفترة وفي تكلفة النصيب.",
-                               fix: "لو الرقم مش صح، صلّحه في المستند أو رجّع نسخة احتياطية؛ ولو صح سيبه زي ما هو.",
-                               place: "الإعدادات"))
-        }
-
         // the counted drawer against what the books expect
         let recon = BalanceEngine.recon(doc, stockValue: stock.totalValue)
         if let counted = doc.days.first(where: { $0.d == today })?.cnt {

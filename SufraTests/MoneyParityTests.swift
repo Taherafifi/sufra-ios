@@ -36,10 +36,11 @@ final class MoneyParityTests: XCTestCase {
     /// figure. A book whose numbers agree raises nothing, however busy it is.
     func testAWorkingBookRaisesNoDrawerAlarm() throws {
         let busy = try doc("""
-        {"per":3,"cash0":1000,"gas":50,"misc":20,
+        {"per":3,"cash0":1000,"gas":50,
          "officers":[{"id":"o1","name":"محمود","dep":100,"req":100}],
          "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
-         "buys":[{"item":"أرز","unit":"كيلو","qty":10,"total":300,"paid":300,"who":"مورد","p":3,"d":"2026-12-02"}],
+         "buys":[{"item":"أرز","unit":"كيلو","qty":10,"total":300,"paid":300,"who":"مورد","p":3,"d":"2026-12-02"},
+                 {"id":"bm","item":"نثريات متنوعة","unit":"قطعه","qty":1,"total":20,"paid":20,"k":"m","p":3,"d":"2026-12-02"}],
          "meals":[{"date":"2026-12-15","name":"غدا","total":100,"eaters":["o1"],
                    "ings":[{"n":"أرز","s":"b","use":2}]}]}
         """)

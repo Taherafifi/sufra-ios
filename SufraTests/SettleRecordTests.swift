@@ -195,7 +195,9 @@ final class SettleRecordTests: XCTestCase {
     /// divisor, one set of collectors.
     func testBothPoolsSplitOverTheSameMen() throws {
         let d = try doc(try raw("""
-        {"per":3,"fee":0,"cash0":0,"misc":100,
+        {"per":3,"fee":0,"cash0":0,
+         "buys":[{"id":"bm","item":"نثريات متنوعة","unit":"قطعه","qty":1,"total":100,"paid":100,
+                  "k":"m","p":3,"d":"2026-12-02"}],
          "officers":[{"id":"o1","name":"أ"},{"id":"o2","name":"ب"}],
          "meals":[{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":90,"sub":true,
                    "eaters":["o1"],"ings":[]}]}

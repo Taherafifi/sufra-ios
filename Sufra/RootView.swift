@@ -61,26 +61,52 @@ struct RootView: View {
     /// In the simple layout المخزون drops out and المزيد keeps three rows, which is the web's short
     /// nav order.
     private var managerTabs: some View {
-        TabView(selection: $router.tab) {
-            NavigationStack { HomeView() }
-                .tabItem { Label("الرئيسية", systemImage: "house") }
-                .tag(RootTab.home)
-            NavigationStack { PurchasesView() }
-                .tabItem { Label("المشتريات", systemImage: "cart") }
-                .tag(RootTab.purchases)
-            NavigationStack { MealsView() }
-                .tabItem { Label("الوجبات", systemImage: "fork.knife") }
-                .tag(RootTab.meals)
-            if !simple {
-                NavigationStack { InventoryView() }
-                    .tabItem { Label("المخزون", systemImage: "shippingbox") }
-                    .tag(RootTab.stock)
+        VStack(spacing: 0) {
+            staleBanner
+            TabView(selection: $router.tab) {
+                NavigationStack { HomeView() }
+                    .tabItem { Label("الرئيسية", systemImage: "house") }
+                    .tag(RootTab.home)
+                NavigationStack { PurchasesView() }
+                    .tabItem { Label("المشتريات", systemImage: "cart") }
+                    .tag(RootTab.purchases)
+                NavigationStack { MealsView() }
+                    .tabItem { Label("الوجبات", systemImage: "fork.knife") }
+                    .tag(RootTab.meals)
+                if !simple {
+                    NavigationStack { InventoryView() }
+                        .tabItem { Label("المخزون", systemImage: "shippingbox") }
+                        .tag(RootTab.stock)
+                }
+                NavigationStack { MoreView() }
+                    .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
+                    .tag(RootTab.more)
             }
-            NavigationStack { MoreView() }
-                .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
-                .tag(RootTab.more)
+            .environmentObject(router)
         }
-        .environmentObject(router)
+    }
+
+    /// A save was refused because somebody else wrote the document first. The way out is a button,
+    /// not a gesture he has to know: it loads the new document and clears itself.
+    @ViewBuilder private var staleBanner: some View {
+        if model.staleVersion {
+            HStack(spacing: 10) {
+                Text("فيه تعديل جديد من حد تاني")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Spacer()
+                Button("حمّل الجديد") {
+                    Task { await model.reloadNow() }
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.terra)
+                .accessibilityIdentifier("root.staleReload")
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(Theme.gold.opacity(0.18))
+        }
     }
 
     /// The member row could not be fetched. Nothing opens until it can: the manager's screens are
