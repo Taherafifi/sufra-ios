@@ -76,12 +76,33 @@ enum FinanceEngine {
         min(depositOf(doc, o), depositSum(doc, o.id, cashOnly: true, unfolded: true))
     }
 
-    /// The drawer holds what the officers on the books have paid in. A man who has left takes
-    /// his deposit out of this figure with him: his departure settlement is what records the
-    /// money that actually moved, so counting a figure on his old record as well would put a
-    /// pound in the box that nobody handed over.
+    /// The drawer holds what the officers have paid in, read from the document's rows and not from the
+    /// roll. A man who has left keeps his rows in the drawer because the money really did come in, and
+    /// his departure settlement is the row that took it out: reading the roll made his fee leave the
+    /// box a second time, on top of the payout, so paying a settle moved the drawer by the net plus the
+    /// whole fee.
     static func depositsCash(_ doc: BattalionData) -> Double {
-        doc.officers.reduce(0.0) { $0 + depositFolded(doc, $1) }
+        doc.officers.reduce(0.0) { $0 + depositFolded(doc, $1) } + depositsOfDeparted(doc)
+    }
+
+    /// The men with fee money in the drawer who are no longer on the roll, in the order the rows
+    /// appear. A man who left has deposit rows, so there is no `dep` fallback to cap against: the rows
+    /// are the figure.
+    static func departedDepositIDs(_ doc: BattalionData) -> [String] {
+        let onRoll = Set(doc.officers.map { $0.id })
+        var ids: [String] = []
+        for row in doc.deposits where row.cash && !row.folded && row.amount > 0.005 {
+            if onRoll.contains(row.officer) || ids.contains(row.officer) { continue }
+            ids.append(row.officer)
+        }
+        return ids
+    }
+
+    /// The fee money the drawer still holds for those men.
+    static func depositsOfDeparted(_ doc: BattalionData) -> Double {
+        rd(departedDepositIDs(doc).reduce(0.0) {
+            $0 + depositSum(doc, $1, cashOnly: true, unfolded: true)
+        })
     }
 
     /// The fee money that is still a source: the drawer keeps every pound that came in
@@ -189,16 +210,27 @@ enum FinanceEngine {
         // figure applies. An officer who has left keeps his rows in the document, so without the
         // membership check the book would go on showing his deposit after the cash figure let it
         // go, and the drawer alarm would report the difference as a fault.
-        for o in doc.officers {
-            var left = depositFolded(doc, o)
+        // Every fee the drawer holds gets its line, including the men who have left: their rows are
+        // money that came in, the payout is the row that took it out, and the book has to explain the
+        // box or the drawer alarm reports the difference as a fault. Their name comes from the settle
+        // record, since they are not on the roll to be asked.
+        var feeMen: [(id: String, name: String, cap: Double)] = doc.officers.map {
+            (id: $0.id, name: $0.name, cap: depositFolded(doc, $0))
+        }
+        for id in departedDepositIDs(doc) {
+            feeMen.append((id: id, name: officerName(doc, id),
+                           cap: depositSum(doc, id, cashOnly: true, unfolded: true)))
+        }
+        for man in feeMen {
+            var left = man.cap
             if left <= 0 { continue }
-            for r in doc.deposits where r.officer == o.id && r.cash && !r.folded && r.amount > 0 {
+            for r in doc.deposits where r.officer == man.id && r.cash && !r.folded && r.amount > 0 {
                 if left <= 0 { break }
                 let amount = min(max(0, r.amount), left)
                 left -= amount
                 let label = r.kind == "top" ? "تكملة أساسي الميس: " : "أساسي الميس دخل الخزنة: "
                 rows.append(LedgerRow(d: r.d.isEmpty ? perFrom : r.d,
-                                      t: label + o.name,
+                                      t: label + man.name,
                                       i: amount, o: 0, k: 1, at: r.at, sg: ""))
             }
         }

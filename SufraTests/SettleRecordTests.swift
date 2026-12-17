@@ -251,11 +251,11 @@ final class SettleRecordTests: XCTestCase {
         XCTAssertNotNil(SettleEngine.leavingProblem(try doc(recordedRaw), officerID: "o1"),
                         "recorded but not paid is not settled")
         let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: id)))
-        // His fee money is still in the drawer and his deposit rows are the only thing that explains
-        // it, so he cannot be deleted until the close folds them into المرحّل. Paying the settle moved
-        // the drawer by the net and by nothing else.
-        XCTAssertNotNil(SettleEngine.leavingProblem(paid, officerID: "o1"),
-                        "his fee is still counted in the drawer: the close folds it, not the settle")
+        // He leaves by another door: «اتدفع» took him off the roll, so there is no delete to guard and
+        // leavingProblem has nothing to say about a man who is not on the roll any more. What still
+        // holds is the till's rule for a man who has not settled, asserted above.
+        XCTAssertNil(SettleEngine.leavingProblem(paid, officerID: "o1"),
+                     "he is off the roll, so there is nothing left to delete")
         XCTAssertTrue(paid.officers.isEmpty, "he left the roll, so there is nothing to delete")
         XCTAssertEqual(paid.deposits.filter { $0.officer == "o1" }.count, 1,
                        "his deposit row stays in the document, readable, after he has left")
