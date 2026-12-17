@@ -180,7 +180,7 @@ struct OfficerView: View {
                     .padding(.top, 10)
                 ForEach(Array(page.custodies.enumerated()), id: \.offset) { _, c in
                     KitRow(name: c.isShort ? "عجز عليك" : "زيادة ليك",
-                           note: c.d + (c.note.isEmpty ? "" : " · \(c.note)"),
+                           note: HomeEngine.dayLabel(c.d) + (c.note.isEmpty ? "" : " · \(c.note)"),
                            figure: Theme.number(c.amount),
                            figureTint: c.isShort ? Theme.red : Theme.green,
                            divider: false)
@@ -206,7 +206,7 @@ struct OfficerView: View {
                 EmptyState(line: "مفيش دفعات مسجلة.")
             } else {
                 ForEach(Array(page.payments.enumerated().reversed()), id: \.offset) { _, p in
-                    AmountRow(label: p.d, figure: Theme.number(p.amount), tint: Theme.green)
+                    AmountRow(label: HomeEngine.dayLabel(p.d), figure: Theme.number(p.amount), tint: Theme.green)
                 }
             }
             if let last = page.lastPayment {
