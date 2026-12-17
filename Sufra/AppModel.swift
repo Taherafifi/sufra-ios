@@ -459,7 +459,13 @@ final class AppModel: ObservableObject {
 
     func push(_ docJSON: [String: Any], expectedVersion: Int) async {
         guard let s = session else { return }
-        if s.access == "demo" { return }
+        // a demo battalion is a real document, and a write to it lands exactly as it would on the
+        // server: in the document the screens read, with the version moving under it. Nothing is
+        // sent anywhere, and nothing is dropped — a write that cannot be read back says so.
+        if s.access == "demo" {
+            applyDemo(docJSON)
+            return
+        }
         // the guard: a verification build must never write to his real document
         guard Config.mayWrite(battalionID: battalionID) else {
             error = Config.readOnlyNote
@@ -501,6 +507,24 @@ final class AppModel: ObservableObject {
             // a gas refusal is answered with its own figures and the way out, never with the
             // database's own words
             self.error = GasGuard.refusal(message, raw: docJSON) ?? message
+        }
+    }
+
+    /// The demo's own write: the document is replaced by what was just written and the version
+    /// moves, the same two things a server round trip does for a real battalion. A document the app
+    /// cannot read back is refused out loud rather than dropped on the floor.
+    private func applyDemo(_ docJSON: [String: Any]) {
+        do {
+            let data = try JSONSerialization.data(withJSONObject: docJSON)
+            let next = try JSONDecoder().decode(BattalionData.self, from: data)
+            doc = next
+            rawDoc = docJSON
+            stock = StockEngine.compute(next)
+            version += 1
+            error = nil
+            lastLoaded = Date()
+        } catch {
+            self.error = "التعديل مش مقروء في النسخة التجريبية، فما اتسجلش. جرّب تاني."
         }
     }
 
