@@ -49,13 +49,17 @@ def split_args(inner):
     """The top-level arguments of a call's parentheses."""
     if not inner.strip():
         return []
-    args, depth, last = [], 0, 0
+    args, depth, angle, last = [], 0, 0, 0
     for i, ch in enumerate(inner):
         if ch in "([{":
             depth += 1
         elif ch in ")]}":
             depth -= 1
-        elif ch == "," and depth == 0:
+        elif ch == "<" and depth == 0:
+            angle += 1
+        elif ch == ">" and depth == 0 and angle > 0:
+            angle -= 1
+        elif ch == "," and depth == 0 and angle == 0:
             args.append(inner[last:i])
             last = i + 1
     args.append(inner[last:])
@@ -111,9 +115,85 @@ def build_index():
     return decls
 
 
+def enclosing_marks(text):
+    """Where each type's body starts, so a bare call can be attributed to the type it sits in."""
+    return [(m.start(), m.group(1)) for m in
+            re.finditer(r"\b(?:struct|enum|class|extension)\s+([A-Za-z_]\w*)", text)]
+
+
+def owner_at(marks, position):
+    owner = None
+    for pos, name in marks:
+        if pos < position:
+            owner = name
+        else:
+            break
+    return owner
+
+
+def check_bare(path, text, decls, findings):
+    marks = enclosing_marks(text)
+    for m in re.finditer(r"(?<![.\w])([a-z_]\w*)\s*\(", text):
+        name = m.group(1)
+        if name in ("if", "for", "while", "switch", "guard", "return", "catch", "func", "init"):
+            continue
+        # a declaration is not a call: `static func photoID(fromPath path: String)`
+        if re.search(r"\bfunc\s+$", text[max(0, m.start() - 40):m.start()]):
+            continue
+        owner = owner_at(marks, m.start())
+        if not owner:
+            continue
+        overloads = decls.get((owner, name))
+        if not overloads:
+            continue
+        open_paren = text.index("(", m.end() - 1)
+        close = matching(text, open_paren)
+        if close < 0:
+            continue
+        args = split_args(text[open_paren + 1:close])
+        count = len(args)
+        labels = []
+        for a in args:
+            lm = re.match(r"^([A-Za-z_]\w*)\s*:(?!:)", a)
+            labels.append(lm.group(1) if lm else None)
+        ok = False
+        for params in overloads:
+            low = len([p for p in params if not p[1]])
+            high = len(params)
+            trailing = count == high - 1 and bool(params) and params[-1][2]
+            if trailing:
+                # the trailing closure is the last argument, written outside the parentheses
+                params = params[:-1]
+                low = max(0, low - 1)
+                high -= 1
+            if count < low or count > high:
+                continue
+            fits = True
+            for i, label in enumerate(labels):
+                if i >= len(params):
+                    continue
+                declared = params[i][0]
+                if declared == "_":
+                    if label is not None:
+                        fits = False
+                        break
+                elif declared != label:
+                    fits = False
+                    break
+            if fits:
+                ok = True
+                break
+        if not ok:
+            line = text[:m.start()].count("\n") + 1
+            findings.append(f"{path}:{line}: {owner}.{name} called with {count} arguments, "
+                            f"declared {[len([p for p in o if not p[1]]) for o in overloads]}"
+                            f"..{[len(o) for o in overloads]}")
+
+
 def check(path, decls):
     text = mc.clean(Path(path).read_text(encoding="utf-8"))
     findings = []
+    check_bare(path, text, decls, findings)
     for m in re.finditer(r"\b([A-Z][A-Za-z0-9_]*)\.([a-z_]\w*)\s*\(", text):
         owner, name = m.group(1), m.group(2)
         if owner not in OWN_TYPES:
@@ -138,10 +218,12 @@ def check(path, decls):
             # a trailing closure is written outside the parentheses, so a call one argument short
             # of a function whose last parameter is a closure is the same call
             trailing = count == high - 1 and bool(params) and params[-1][2]
-            if count < low or (count > high and not trailing):
-                continue
             if trailing:
                 params = params[:-1]
+                low = max(0, low - 1)
+                high -= 1
+            if count < low or count > high:
+                continue
             fits = True
             for i, label in enumerate(labels):
                 if i >= len(params):

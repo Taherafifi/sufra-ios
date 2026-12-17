@@ -397,7 +397,7 @@ struct ChatView: View {
     /// and lights it for a moment.
     private func jump(to id: Double, proxy: ScrollViewProxy) {
         if messages.contains(where: { $0.id == id }) {
-            light(id, proxy)
+            light(id, proxy: proxy)
             return
         }
         Task {
@@ -406,7 +406,7 @@ struct ChatView: View {
                 messages.append(older)
                 messages.sort { $0.id < $1.id }
             }
-            light(id, proxy)
+            light(id, proxy: proxy)
         }
     }
 
