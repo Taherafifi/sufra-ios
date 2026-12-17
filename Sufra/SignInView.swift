@@ -601,7 +601,11 @@ struct SignInView: View {
         // the two the screen can answer itself: a live code of the other kind
         case .battalion where mode == .join:
             note = "الكود ده كود كتيبة جديدة، استخدم «كتيبة جديدة»."
-        case .deputy, .officer where mode == .newBattalion:
+        // the `where` is on each pattern, not on the last one: written as `.deputy, .officer where
+        // mode == .newBattalion` it bound only to `.officer`, so a deputy's invite code in join mode
+        // was answered with «use join» and never reached the case below that moves the screen on
+        case .deputy where mode == .newBattalion,
+             .officer where mode == .newBattalion:
             note = "الكود ده كود دعوة، استخدم «انضمام بدعوة»."
         // a live code of the right kind: the only three that move the screen on
         case .battalion, .deputy, .officer:
