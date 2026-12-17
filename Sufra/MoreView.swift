@@ -40,6 +40,8 @@ struct MoreView: View {
                      subtitle: "سداد الضباط بإيصال تحويل", id: "more.payrequests")
                 link(MembersView(), icon: "person.badge.key", title: "الدعوات والأعضاء",
                      subtitle: "دعوة الضباط والنواب وفصلهم", id: "more.members")
+                link(StatementsView(), icon: "paperplane", title: "إرسال الكشوف",
+                     subtitle: "كشف كل ضابط وعلامة إنه اتبعت", id: "more.statements")
                 link(IssuesView(), icon: "arrow.up.bin", title: "الصرف",
                      subtitle: issueSubtitle, id: "more.issues")
                 link(SuppliersView(), icon: "shippingbox.and.arrow.backward", title: "الموردين والعهد",
