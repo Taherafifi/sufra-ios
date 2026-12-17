@@ -7,3 +7,4 @@ build.log
 test.log
 shots/
 Sufra.xcodeproj/
+__pycache__/

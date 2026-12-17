@@ -47,7 +47,7 @@ struct OfficerPayView: View {
 
             FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true)
             FieldRow(label: "ملاحظة (اختياري)", text: $note)
-            PhotosPicker(selection: $picked, maxSelectionCount: 1, matching: .images) {
+            PhotosPicker(selection: $picked, matching: .images) {
                 Label(proof.isEmpty ? "ارفع صورة إثبات التحويل" : "الصورة مختارة ✓",
                       systemImage: "paperclip")
             }
