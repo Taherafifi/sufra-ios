@@ -81,7 +81,12 @@ extension AppModel {
         // he pays what he owes at the actual moment of payment: the net is recomputed from the
         // document now and the movement carries that figure, not the one frozen when it was
         // recorded. After this press the settle is paid and never moves again.
-        let paid = SettleEngine.liveNet(doc, officerID: settle.officer) ?? settle.net
+        // no live figure, no payment: falling back to the recorded one would pay a number the
+        // account no longer stands at, and the drawer would move by a figure nothing explains
+        guard let paid = SettleEngine.liveNet(doc, officerID: settle.officer) else {
+            error = "حساب " + settle.name + " مش ظاهر في الضباط، فمفيش رقم أدفع عليه. راجعه الأول."
+            return false
+        }
         guard let next = SettleEngine.markedPaid(rawDoc, settleID: settleID, net: paid) else {
             error = "مفيش تصفية بالرقم ده."
             return false

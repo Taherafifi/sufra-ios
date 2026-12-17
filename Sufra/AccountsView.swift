@@ -141,7 +141,7 @@ struct AccountsView: View {
                         .foregroundColor(custody < 0 ? Theme.red : Theme.muted)
                 }
                 if let settle = SettleEngine.settle(model.doc, officerID: row.officerID) {
-                    Text("تصفية: " + settle.amountText + " · " + settle.stateText)
+                    Text(settleLine(settle))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(settle.paid ? Theme.green : Theme.terra)
                 }
@@ -160,6 +160,18 @@ struct AccountsView: View {
             .padding(.vertical, 3)
             .listRowBackground(Theme.card)
         }
+    }
+
+    /// The settle on his row, at the figure it stands at now. An unpaid one is recomputed, and the
+    /// figure it was recorded on is named beside it, so a row recorded before the numbers moved
+    /// never prints a total that the man's own account contradicts.
+    private func settleLine(_ s: SettleRecord) -> String {
+        let live = SettleEngine.shownNet(model.doc, s)
+        var text = "تصفية: " + SettleEngine.amountText(live) + " · " + s.stateText
+        if !s.paid && abs(live - s.net) > 0.005 {
+            text += " (اتسجلت على " + Theme.number(abs(s.net)) + ")"
+        }
+        return text
     }
 
     /// What he handed over, and what he took back when his settle was paid, so the card says both

@@ -74,7 +74,8 @@ enum OfficerEngine {
         guard let o = doc.officers.first(where: { $0.id == officerID }) else { return [] }
         var out: [String] = []
         if let open = doc.settles.first(where: { $0.officer == officerID && !$0.paid }) {
-            out.append("عليه تصفية مسجلة ولسه ما اتدفعتش: " + NumberText.plain(abs(open.net))
+            let live = SettleEngine.shownNet(doc, open)
+            out.append("عليه تصفية مسجلة ولسه ما اتدفعتش: " + NumberText.plain(abs(live))
                        + " جنيه. اقفلها — «اتدفع» أو «لسه» — وبعدها امسحه.")
         }
         if SettleEngine.closedByPaidSettle(doc, officerID: officerID) {

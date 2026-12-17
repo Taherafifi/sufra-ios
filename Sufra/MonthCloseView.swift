@@ -102,7 +102,9 @@ struct MonthCloseView: View {
                         ok: unpaidSettles.isEmpty,
                         detail: unpaidSettles.isEmpty
                             ? "كل تصفيات الضباط اتدفعت."
-                            : unpaidSettles.map { $0.name + " " + Theme.number(abs($0.net)) + " جنيه" }
+                            : unpaidSettles.map {
+                                $0.name + " " + Theme.number(abs(SettleEngine.shownNet(model.doc, $0))) + " جنيه"
+                              }
                                 .joined(separator: " · ")
                                 + " — افتح «الضباط» وسجّل «اتدفع» أو «لسه»، وإلا الشهر مش هيتقفل."))
         out.append(Step(title: "عدّ الخزنة",

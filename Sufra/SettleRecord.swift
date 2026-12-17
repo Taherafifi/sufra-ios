@@ -46,11 +46,7 @@ struct SettleRecord: Decodable, Identifiable {
 
     /// «اتدفع» or «لسه», the two states the officer's row shows.
     var stateText: String { paid ? "اتدفع ✓" : "لسه" }
-    var amountText: String {
-        if net > 0.005 { return "يدفع " + Theme.number(net) }
-        if net < -0.005 { return "ياخد " + Theme.number(-net) }
-        return "خالص"
-    }
+    var amountText: String { SettleEngine.amountText(net) }
 }
 
 extension SettleEngine {
@@ -83,6 +79,25 @@ extension SettleEngine {
     /// The prefix every settle movement carries, so any list can tell one from a payment a man handed
     /// over without knowing which settle wrote it.
     static let movementPrefix = "settle:"
+    /// «يدفع 653.85» / «ياخد 400» / «خالص»: any figure, signed the way the sheet means it.
+    static func amountText(_ net: Double) -> String {
+        if net > 0.005 { return "يدفع " + Theme.number(net) }
+        if net < -0.005 { return "ياخد " + Theme.number(-net) }
+        return "خالص"
+    }
+
+    /// The figure a screen prints for a settle. An unpaid one follows the numbers: the record holds
+    /// what the sheet said the day it was recorded, and the roster can move after that — a joiner
+    /// re-spreads the pools, a meal lands on him, a payment comes in. A paid one never moves again,
+    /// because the money moved at the figure it was paid at. Recomputed on read rather than on every
+    /// write that can move a net: those writes are meals, gas, waste, joins, openings and payments,
+    /// and a hook on each of them is one missed door away from a stale row, while this reads the same
+    /// engine every other screen reads.
+    static func shownNet(_ doc: BattalionData, _ s: SettleRecord) -> Double {
+        guard !s.paid, let live = liveNet(doc, officerID: s.officer) else { return s.net }
+        return live
+    }
+
     /// What the sheet would say today: his standing, which is what he consumed less what he paid,
     /// less the أساسي he paid — the same figure `SettleLine.net` is made of, worked out once in the
     /// accounts engine. Nil once he is off the roll, because there is no account left to compare
