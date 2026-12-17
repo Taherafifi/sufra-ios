@@ -495,9 +495,21 @@ enum BalanceEngine {
     /// is not «اللي على الضباط»: he is off the roll, and a line with that word has to mean the men who
     /// are on it. His debt gets its own line, named for what it is, and only when there is one.
     private static func departedLine(_ doc: BattalionData) -> [BalanceLine] {
+        var out: [BalanceLine] = []
         let owed = rd(departedOwed(doc))
-        guard abs(owed) > 0.005 else { return [] }
-        return [BalanceLine(label: "اللي على ضابط مشي (دين مسجّل عليه)", value: owed)]
+        if abs(owed) > 0.005 {
+            out.append(BalanceLine(label: "اللي على ضابط مشي (دين مسجّل عليه)", value: owed))
+        }
+        // A man settled out takes his أساسي with him: the settle pays his net, his account less
+        // his fee, so the fee is spent inside the mess on his own food and never comes back out.
+        // Without this line side A drops by exactly his fee the moment he settles — five men
+        // settled alone moved it by −750 every time — and the card reports a shortage that is not
+        // there. The fee stays in the equation, named for what happened to it.
+        let fees = rd(FinanceEngine.depositsOfDeparted(doc))
+        if abs(fees) > 0.005 {
+            out.append(BalanceLine(label: "أساسي ضابط مشي — اتصرف في حسابه", value: fees))
+        }
+        return out
     }
 
     /// Each person's custody balance, the same figure the audit names: money in his hand when
