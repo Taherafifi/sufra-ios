@@ -95,10 +95,9 @@ struct MealsView: View {
     }
 
     private var mealsCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHead(title: "الوجبات", trailing: mealsTrailing)
+        VStack(alignment: .leading, spacing: 10) {
             chips
-            WhiteCard { mealsBody }
+            mealsBody
         }
         .kitRow()
     }
@@ -117,25 +116,59 @@ struct MealsView: View {
         } else if shownRows.isEmpty {
             EmptyState(line: "مفيش وجبات من النوع ده في الفترة دي.")
         } else {
-            mealRows
+            mealDays
         }
     }
 
-    private var mealRows: some View {
-        let rows = shownRows
-        let last = rows.count - 1
-        return ForEach(Array(rows.enumerated()), id: \.element.meal.id) { index, row in
-            mealRow(row, last: index == last)
-        }
-    }
-
-    private func mealRow(_ row: MealRow, last: Bool) -> some View {
-        MealCardRow(row: row, note: rowNote(row), last: last)
-            .contentShape(Rectangle())
-            .onTapGesture { editing = row.meal }
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                rowActions(row)
+    /// The meals grouped by their day, the way the panel draws them: a quiet line with the day and
+    /// what it came to, then one card per meal under it.
+    private var mealDays: some View {
+        ForEach(shownDays) { day in
+            VStack(alignment: .leading, spacing: 8) {
+                dayHead(day.id, rows: day.rows)
+                ForEach(day.rows, id: \.meal.id) { row in
+                    MealCard(row: row, note: rowNote(row), equation: equation(row))
+                        .contentShape(Rectangle())
+                        .onTapGesture { editing = row.meal }
+                        .contextMenu { rowActions(row) }
+                }
             }
+        }
+    }
+
+    private func dayHead(_ date: String, rows: [MealRow]) -> some View {
+        var total = 0.0
+        for row in rows { total += row.total }
+        let word = rows.count == 1 ? "وجبة واحدة" : "\(rows.count) وجبات"
+        let summary = word + " · مجموع اليوم " + Theme.number(total) + " جنيه"
+        return HStack(spacing: 6) {
+            Text(HomeEngine.dayLabel(date))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.label)
+            Spacer(minLength: 6)
+            Text(summary)
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+        }
+    }
+
+    /// The arithmetic the figure on the card came from, printed under it: the food split over the
+    /// portions, so the per-head figure can be checked rather than trusted.
+    private func equation(_ row: MealRow) -> String? {
+        guard row.portions > 0.005 else { return nil }
+        return Theme.number(row.food) + " جنيه ÷ " + Theme.number(row.portions)
+            + " نصيب = " + Theme.number(row.perHead) + " للفرد"
+    }
+
+    /// The meals on the screen, grouped by day in the order the engine gives them.
+    private var shownDays: [MealDay] {
+        var order: [String] = []
+        var byDay: [String: [MealRow]] = [:]
+        for row in shownRows {
+            if byDay[row.meal.date] == nil { order.append(row.meal.date) }
+            byDay[row.meal.date, default: []].append(row)
+        }
+        return order.map { MealDay(id: $0, rows: byDay[$0] ?? []) }
     }
 
     @ViewBuilder
@@ -210,19 +243,7 @@ struct MealsView: View {
         let meals = HeroGrid.Cell(caption: "عدد الوجبات", value: "\(summary.count)")
         let portions = HeroGrid.Cell(caption: "الأنصبة", value: Theme.number(summary.portions))
         let average = HeroGrid.Cell(caption: "متوسط الفرد", value: Theme.number(summary.average))
-        let gas = HeroGrid.Cell(caption: "غاز", value: Theme.number(summary.gas))
-        return [meals, portions, average, gas]
-    }
-
-    /// What the section head says on the other side, the way المشتريات says «٤ يوم · ٤ حركة»: the
-    /// number of meals the list is showing and the portions in them, so a bare number is never left
-    /// standing on its own.
-    private var mealsTrailing: String? {
-        let rows = shownRows
-        guard !rows.isEmpty else { return nil }
-        var portions = 0.0
-        for row in rows { portions += row.portions }
-        return "\(rows.count) وجبة · " + Theme.number(portions) + " نصيب"
+        return [meals, portions, average]
     }
 
     private var typeLabels: [String] {
@@ -300,7 +321,14 @@ private struct MealsSummaryCard: View {
             HeroFigure(caption: "إجمالي الوجبات", value: cost, unit: "جنيه")
                 .accessibilityIdentifier("meal.cost")
             GoldRule(width: nil, height: 1)
-            HeroGrid(cells: cells)
+            // three cells on one line, the way the panel draws them: the meals, their portions and
+            // what a head came to. The gas cell the grid used to carry is not in the panel.
+            HStack(alignment: .top, spacing: 10) {
+                ForEach(cells) { cell in
+                    HeroFigure(caption: cell.caption, value: cell.value, tint: cell.tint, big: false)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
         }
     }
 }
@@ -391,66 +419,67 @@ private struct SavedMealRow: View {
 }
 
 /// One meal: its name, its figures, its gas if it has any, and the line that says what went into it.
-private struct MealCardRow: View {
+/// One day of meals: the date it belongs to and the meals under it.
+private struct MealDay: Identifiable {
+    let id: String
+    let rows: [MealRow]
+}
+
+/// One meal as its own card: the dish and its line, the figure on the other side, the ingredients,
+/// the guests when there are any, the gas when the meal drew one, and the arithmetic under it.
+private struct MealCard: View {
     let row: MealRow
     let note: String
-    let last: Bool
+    let equation: String?
 
     var body: some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                header
-                gasLine
-                ingredients
-                guests
+        WhiteCard {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(row.meal.name)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                    Text(note)
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                }
+                Spacer(minLength: 6)
+                VStack(alignment: .trailing, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(Theme.number(row.food))
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Theme.label)
+                            .environment(\.layoutDirection, .leftToRight)
+                        Text("جنيه")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                    }
+                    if row.meal.sub {
+                        Chip("مدعومة", tint: Theme.terra)
+                    }
+                }
             }
-            .padding(.bottom, last ? 0 : 8)
-            if !last {
-                divider
-            }
-        }
-    }
 
-    private var header: some View {
-        KitRow(name: row.meal.name,
-               note: note,
-               figure: Theme.number(row.food),
-               unit: "جنيه",
-               chip: chipText,
-               chipTint: Theme.gold,
-               divider: false)
-    }
-
-    @ViewBuilder
-    private var gasLine: some View {
-        if row.gas > 0.005 {
-            AmountRow(label: "غاز على الوجبة", figure: Theme.number(row.gas), unit: "جنيه")
-        }
-    }
-
-    private var ingredients: some View {
-        Text(ingredientText)
-            .font(.system(size: 11))
-            .foregroundColor(Theme.muted)
-    }
-
-    @ViewBuilder
-    private var guests: some View {
-        if !guestText.isEmpty {
-            Text(guestText)
+            Text(ingredientText)
                 .font(.system(size: 11))
-                .foregroundColor(Theme.terra.opacity(0.8))
+                .foregroundColor(Theme.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if !guestText.isEmpty {
+                Text(guestText)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.terra.opacity(0.8))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if row.gas > 0.005 {
+                AmountRow(label: "غاز على الوجبة", figure: Theme.number(row.gas), unit: "جنيه")
+            }
+
+            if let equation {
+                InsetNote(text: equation)
+            }
         }
-    }
-
-    private var divider: some View {
-        Rectangle()
-            .fill(Theme.hairline)
-            .frame(height: 1)
-    }
-
-    private var chipText: String? {
-        row.meal.sub ? "مدعومة" : nil
     }
 
     private var ingredientText: String {
