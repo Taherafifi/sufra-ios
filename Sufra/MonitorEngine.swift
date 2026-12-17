@@ -199,6 +199,36 @@ enum MonitorEngine {
                                place: "دفتر الخزنة"))
         }
 
+        // 9. stock that has gone negative, and a price that jumped between two purchases.
+        //
+        // These two were the home screen's own row, counted from their own source, so الرئيسية could
+        // say «تمام» on one line and «2» on the next about the same review. They belong here with
+        // everything else the review holds: one screen, one number, and each one names where it is
+        // fixed — a man with seven officers missing a phone still goes to الضباط, where all seven are.
+        for line in StockEngine.compute(doc).lines where line.qty < -1e-6 {
+            out.append(Finding(id: "stockneg:" + line.name,
+                               severity: "bad",
+                               title: "رصيد " + line.name + " سالب",
+                               why: NumberText.plain(line.qty) + " " + line.unit
+                                   + " — اتصرف أكتر من اللي اتسجل، فالرصيد بقى تحت الصفر.",
+                               fix: "سجّل الجرد الفعلي من «المخزون»، أو كمّل المشتريات اللي ناقصة.",
+                               place: "المخزون"))
+        }
+        for row in PurchasesEngine.priceHistory(doc) where row.points.count >= 2 {
+            let previous = row.points[row.points.count - 2].unitPrice
+            let last = row.points[row.points.count - 1].unitPrice
+            if previous > 0 && last / previous > 1.1 {
+                let pct = Int(((last / previous) - 1) * 100)
+                out.append(Finding(id: "priceup:" + row.item,
+                                   severity: "warn",
+                                   title: "سعر " + row.item + " زاد من " + NumberText.plain(previous)
+                                       + " لـ " + NumberText.plain(last) + " (+" + String(pct) + "%)",
+                                   why: "زيادة " + String(pct) + "% بين آخر مشترى واللي قبله، وده بيفرق في تكلفة كل وجبة.",
+                                   fix: "لو السعر اتغيّر فعلاً سجّل المشترى الجاي بالسعر الجديد، ولو غلط صلّح السعر من «المشتريات».",
+                                   place: "المشتريات"))
+            }
+        }
+
         // the «مراجعة الأرقام» checks the web app also folds into this screen. Each one is its own
         // row, with the man, the figure, the why and the fix: a summary line standing in for them
         // said the program had computed one line twice and disagreed with itself, which is not what

@@ -19,6 +19,11 @@ struct MonitorView: View {
     }
 
     @State private var detail: Finding?
+    /// Where the finding sends him. The sheet closes first and the push happens on dismiss, so the
+    /// two do not fight over the same presentation.
+    @State private var pendingPlace: String?
+    @State private var goTo = ""
+    @State private var showPlace = false
 
     var body: some View {
         ZStack {
@@ -94,6 +99,7 @@ struct MonitorView: View {
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
             .accessibilityIdentifier("monitor.root")
+            .navigationDestination(isPresented: $showPlace) { MonitorDestination(place: goTo) }
         }
         .navigationTitle("المراقبة")
         .navigationBarTitleDisplayMode(.inline)
@@ -117,7 +123,13 @@ struct MonitorView: View {
         .sheet(item: Binding(
             get: { detail.map { DetailBox(finding: $0) } },
             set: { if $0 == nil { detail = nil } }
-        )) { box in
+        ), onDismiss: {
+            if let place = pendingPlace {
+                pendingPlace = nil
+                goTo = place
+                showPlace = true
+            }
+        }) { box in
             NavigationStack {
                 List {
                     Section {
@@ -134,9 +146,23 @@ struct MonitorView: View {
                             .foregroundColor(Theme.terra)
                     }
                     Section("مكانها") {
-                        Text(box.finding.place)
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.label)
+                        // a door, not a label: tapping it closes the sheet and opens the screen the
+                        // finding names, where the fix can actually be made
+                        Button {
+                            pendingPlace = box.finding.place
+                            detail = nil
+                        } label: {
+                            HStack {
+                                Text(box.finding.place)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(Theme.terra)
+                                Spacer()
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundColor(Theme.muted)
+                            }
+                        }
+                        .accessibilityIdentifier("monitor.goplace")
                     }
                     Section {
                         Text(box.finding.severity == "bad" ? "خطأ" : "ملاحظة عادية")

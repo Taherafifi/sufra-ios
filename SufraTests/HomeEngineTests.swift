@@ -148,7 +148,9 @@ final class HomeEngineTests: XCTestCase {
         XCTAssertEqual(s2.undoLabel, "")
     }
 
-    func testAlertsCoverNegativeStockAndAPriceJump() throws {
+    /// The two warnings moved into the review itself, with the screen that fixes each one, so the home
+    /// row and المراقبة are one number and one answer. The rule is the same; only its home moved.
+    func testTheReviewCoversNegativeStockAndAPriceJump() throws {
         let d = try doc("""
         {"per":3,
          "buys":[{"id":"b1","item":"أرز","unit":"كيلو","qty":10,"total":320,"paid":320,"who":"أ","p":3,"d":"2026-12-01"},
@@ -156,9 +158,15 @@ final class HomeEngineTests: XCTestCase {
          "meals":[{"id":"m1","date":"2026-12-06","t":"l","name":"غدا","total":0,"eaters":["o1"],
                    "ings":[{"n":"أرز","s":"b","use":30,"q":30,"p":0}]}]}
         """)
-        let alerts = HomeEngine.alerts(d)
-        XCTAssertTrue(alerts.contains { $0.contains("سعر أرز زاد") }, "price jump missing: \(alerts)")
-        XCTAssertTrue(alerts.contains { $0.contains("سالب") }, "negative stock missing: \(alerts)")
+        let findings = MonitorEngine.findings(d, today: today)
+        let price = findings.first { $0.id.hasPrefix("priceup:") }
+        XCTAssertEqual(price?.place, "المشتريات",
+                       "the price jump names المشتريات, where the price is fixed")
+        XCTAssertTrue(price?.title.contains("سعر أرز زاد") == true, "price jump missing: \(findings.map(\.title))")
+        let stock = findings.first { $0.id.hasPrefix("stockneg:") }
+        XCTAssertEqual(stock?.place, "المخزون",
+                       "the negative stock names المخزون, where the count is corrected")
+        XCTAssertTrue(stock?.title.contains("سالب") == true, "negative stock missing: \(findings.map(\.title))")
     }
 
     func testAuditCountsAreSplitBySeverity() throws {

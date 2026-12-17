@@ -251,43 +251,39 @@ struct HomeView: View {
 
     // MARK: review
 
+    /// One review, one answer. There used to be two rows here: one counted the audit, the other
+    /// counted stock and price alerts from their own source, so the same screen said «تمام» in green
+    /// and «2» underneath it. المراقبة is the review — the stock and price warnings are findings in it
+    /// now — so this row is the only answer, it counts what that screen holds, and it opens it.
     private func reviewSection(_ s: HomeSnapshot) -> some View {
         Section {
-            HStack {
-                Text("تنبيهات المخزون والأسعار").font(.system(size: 13))
-                Spacer()
-                Text(s.alerts.isEmpty ? "تمام" : "\(s.alerts.count)")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(s.alerts.isEmpty ? Theme.green : Theme.red)
-            }
-            .listRowBackground(Theme.card)
-
-            ForEach(Array(s.alerts.prefix(6).enumerated()), id: \.offset) { _, line in
-                HStack(alignment: .top, spacing: 6) {
-                    Circle().fill(Theme.red).frame(width: 6, height: 6).padding(.top, 5)
-                    Text(line).font(.system(size: 12)).foregroundColor(Theme.label)
-                }
-                .listRowBackground(Theme.card)
-            }
-
             NavigationLink {
                 MonitorView()
             } label: {
                 HStack {
                     Text("مراجعة البيانات").font(.system(size: 13))
                     Spacer()
-                    if s.badCount > 0 {
-                        Text("\(s.badCount) خطأ").font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
-                    }
-                    Text(s.badCount == 0 && s.noteCount == 0 ? "تمام" : "\(s.noteCount) ملاحظة")
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.muted)
+                    Text(reviewAnswer(s))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(reviewColor(s))
                 }
             }
             .accessibilityIdentifier("home.monitor")
         } header: {
             header("محتاج مراجعة")
         }
+    }
+
+    private func reviewAnswer(_ s: HomeSnapshot) -> String {
+        if s.badCount > 0 { return "\(s.badCount) خطأ" }
+        if s.noteCount > 0 { return "\(s.noteCount) ملاحظة" }
+        return "تمام"
+    }
+
+    private func reviewColor(_ s: HomeSnapshot) -> Color {
+        if s.badCount > 0 { return Theme.red }
+        if s.noteCount > 0 { return Theme.gold }
+        return Theme.green
     }
 
     // MARK: shortcuts

@@ -21,8 +21,6 @@ struct HomeSnapshot {
     /// audit findings the app can compute, split by severity
     let badCount: Int
     let noteCount: Int
-    /// stock and price warnings
-    let alerts: [String]
     let undoLabel: String
     let canUndo: Bool
 }
@@ -35,7 +33,9 @@ enum HomeEngine {
         let stock = StockEngine.compute(doc)
         let accounts = BalanceEngine.accounts(doc)
         let debts = BalanceEngine.debts(doc)
-        let audit = AuditEngine.findings(doc, today: today)
+        // the review's own list, not the audit's: the home row is a door to المراقبة, and a number
+        // that does not match the screen it opens is the bug this replaced
+        let review = MonitorEngine.findings(doc, today: today)
         let meals = MealEngine.summary(doc)
 
         return HomeSnapshot(
@@ -52,34 +52,11 @@ enum HomeEngine {
             officerCount: doc.officers.count,
             today: today,
             todayMeals: doc.meals.filter { $0.date == today },
-            badCount: audit.filter { $0.severity == "bad" }.count,
-            noteCount: audit.filter { $0.severity != "bad" }.count,
-            alerts: alerts(doc),
+            badCount: review.filter { $0.severity == "bad" }.count,
+            noteCount: review.filter { $0.severity != "bad" }.count,
             undoLabel: UndoStack.labels(raw).last ?? "",
             canUndo: !UndoStack.isEmpty(raw)
         )
-    }
-
-    /// The two stock and price warnings this app can work out on its own:
-    /// an item gone negative, and a price that jumped more than 10% between two
-    /// purchases of the same item. The web app has more alert kinds.
-    static func alerts(_ doc: BattalionData) -> [String] {
-        var out: [String] = []
-
-        for line in StockEngine.compute(doc).lines where line.qty < -1e-6 {
-            out.append("رصيد \(line.name) سالب (\(NumberText.plain(line.qty)) \(line.unit)): اتصرف أكتر من اللي اتسجل")
-        }
-
-        for row in PurchasesEngine.priceHistory(doc) where row.points.count >= 2 {
-            let previous = row.points[row.points.count - 2].unitPrice
-            let last = row.points[row.points.count - 1].unitPrice
-            if previous > 0 && last / previous > 1.1 {
-                let pct = Int(((last / previous) - 1) * 100)
-                out.append("سعر \(row.item) زاد من \(NumberText.plain(previous)) لـ \(NumberText.plain(last)) (+\(pct)%)")
-            }
-        }
-
-        return out
     }
 
     /// Which meal of the day is still unrecorded, the way the web app picks the
