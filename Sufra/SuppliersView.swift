@@ -91,8 +91,9 @@ struct SuppliersView: View {
     }
 
     /// آخر حركة على المورد، من اللي في المستند: أحدث شراء أو أحدث سداد، أيهم بعد. مفيش حقل جديد.
+    /// الشراء الممسوح بيتخطى، زي ما كل حساب بيتخطاه: الصف لسه في المستند بس مش حركة.
     private func lastMove(_ name: String) -> String {
-        let buys = model.doc.buys.filter { $0.who == name && !$0.d.isEmpty }
+        let buys = model.doc.buys.filter { $0.who == name && !$0.d.isEmpty && $0.del == nil }
         let pays = model.doc.spends.filter { $0.who == name && $0.k != "settle" && !$0.d.isEmpty }
         let lastBuy = buys.max { $0.d < $1.d }
         let lastPay = pays.max { $0.d < $1.d }
@@ -108,6 +109,34 @@ struct SuppliersView: View {
                 return "آخر حركة — " + HomeEngine.dayLabel(buy.d) + " · شراء " + Theme.number(buy.total)
             }
             return "آخر حركة — " + HomeEngine.dayLabel(pay.d) + " · سداد " + Theme.number(pay.amount)
+        }
+    }
+
+    /// السطر كامل: الحركة الأخيرة وتاريخها، وبعدها عمر الدين — من أقدم شراء لسه عليه فلوس لحد
+    /// النهاردة، يعني من إمتى الدين واقف. الدين الافتتاحي مالوش تاريخ في المستند (SupplierDebt
+    /// فيه الاسم والمبلغ بس، Models.swift:658-667)، فلو الدين كله افتتاحي مفيش عمر يتحسب ومبنقولش رقم.
+    private func lastMoveLine(_ name: String) -> String {
+        guard let age = debtAgeText(name) else { return lastMove(name) }
+        return lastMove(name) + " · " + age
+    }
+
+    private func debtAgeText(_ name: String) -> String? {
+        let today = DayText.date(model.today) ?? Date()
+        var oldest: Date?
+        for buy in model.doc.buys where buy.who == name && buy.del == nil && !buy.d.isEmpty {
+            guard buy.total - buy.paid > 0.005, let day = DayText.date(buy.d) else { continue }
+            if let current = oldest {
+                if day < current { oldest = day }
+            } else {
+                oldest = day
+            }
+        }
+        guard let oldest else { return nil }
+        let days = Calendar.current.dateComponents([.day], from: oldest, to: today).day ?? 0
+        switch days {
+        case ..<1: return "عمر الدين بدأ النهارده"
+        case 1: return "عمر الدين يوم"
+        default: return "عمر الدين " + Theme.number(Double(days)) + " يوم"
         }
     }
 
@@ -131,7 +160,7 @@ struct SuppliersView: View {
                             .environment(\.layoutDirection, .leftToRight)
                         Text("مستحقة").font(.system(size: 10)).foregroundColor(Theme.muted)
                     }
-                    Text(lastMove(item.name)).font(.system(size: 11))
+                    Text(lastMoveLine(item.name)).font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                 }
                 Spacer(minLength: 0)
