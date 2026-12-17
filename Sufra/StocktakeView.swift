@@ -16,14 +16,15 @@ struct StocktakeView: View {
 
     var body: some View {
         ScreenList("stocktake.root") {
-            Section {
+            KitSection {
                 FieldRow(label: "بحث", text: $search, placeholder: "اسم الصنف")
                     .listRowBackground(Theme.card)
                 MoneyLine(label: "قيمة المخزون", value: StockEngine.compute(model.doc).totalValue, bold: true)
                     .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("الأصناف (\(lines.count))") {
                 if lines.isEmpty {
                     Text("مفيش أصناف. سجّل مشتريات الأول.")
                         .font(.system(size: 13)).foregroundColor(Theme.muted)
@@ -63,22 +64,23 @@ struct StocktakeView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("الأصناف (\(lines.count))")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("الجرد بيثبت الفعلي كرصيد: الفرق بيتسجل تسوية على الصنف. أي عجز في الجرد بيتسجّل بتمنه.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .navigationTitle("جرد موجّه")
         .navigationBarTitleDisplayMode(.inline)

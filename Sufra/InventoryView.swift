@@ -11,7 +11,7 @@ struct InventoryView: View {
                 summary
                 items
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(err)
                                 .font(.system(size: 13))
@@ -23,13 +23,15 @@ struct InventoryView: View {
                             .foregroundColor(Theme.terra)
                         }
                     }
+
                 }
-                Section {
+                KitSection {
                     Text("الرصيد = اللي اتشترى − اللي اتصرف في الوجبات المسجلة. لو الرصيد الفعلي مختلف، الجرد بيعدّله.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .listRowBackground(Color.clear)
                 }
+
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
@@ -71,7 +73,7 @@ struct InventoryView: View {
     }
 
     private var summary: some View {
-        Section {
+        KitSection {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
@@ -111,19 +113,21 @@ struct InventoryView: View {
             .padding(.vertical, 6)
             .listRowBackground(Theme.card)
         }
+
     }
 
     @ViewBuilder
     private var items: some View {
         if model.stock.lines.isEmpty && !model.loading {
-            Section {
+            KitSection {
                 Text("المخزون فاضي. سجّل مشتريات في تبويب «المشتريات».")
                     .font(.system(size: 13))
                     .foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
             }
+
         } else {
-            Section {
+            KitSection("المخزون") {
                 ForEach(model.stock.lines) { line in
                     row(line)
                         // the line is a total; opening it shows the rows that made it
@@ -131,11 +135,8 @@ struct InventoryView: View {
                         .onTapGesture { opened = line }
                         .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("المخزون")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.muted)
             }
+
         }
     }
 

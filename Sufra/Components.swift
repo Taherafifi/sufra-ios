@@ -663,3 +663,28 @@ struct InsetNote: View {
             .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
     }
 }
+
+/// A section in the new shape: the bar-and-title head, then one white card holding its rows.
+/// The rows keep their own words and their own figures; only the container is new, so a screen
+/// already built on `ScreenList` takes the new shape without its content being rewritten.
+struct KitSection<Content: View>: View {
+    private let title: String?
+    private let content: Content
+
+    init(_ title: String? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title {
+                SectionHead(title: title)
+            }
+            WhiteCard {
+                content
+            }
+        }
+        .kitRow()
+    }
+}

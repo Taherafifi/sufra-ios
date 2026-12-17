@@ -38,17 +38,19 @@ struct IssuesView: View {
                 balance
                 log
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                             .listRowBackground(Color.clear)
                     }
+
                 }
-                Section {
+                KitSection {
                     Text("الصرف مبيتحسبش عليه فلوس ومبيدخلش في تكلفة الوجبة. الرصيد = اللي اتصرف − اللي استُخدم في وجبات مصدرها صرف.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .listRowBackground(Color.clear)
                 }
+
             }
             .keyboardDone()
             .listStyle(.plain)
@@ -63,7 +65,7 @@ struct IssuesView: View {
     }
 
     private var form: some View {
-        Section {
+        KitSection("تسجيل صرف") {
             HStack {
                 Text("التاريخ").font(.system(size: 12)).foregroundColor(Theme.muted)
                 TextField(model.today, text: $date)
@@ -164,13 +166,12 @@ struct IssuesView: View {
                     .font(.system(size: 13))
                     .foregroundColor(Theme.muted)
             }
-        } header: {
-            Text("تسجيل صرف")
         }
+
     }
 
     private var balance: some View {
-        Section {
+        KitSection("رصيد الصرف الحالي") {
             if rows.isEmpty {
                 Text("لسه مفيش صرف.").font(.system(size: 12)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
@@ -197,13 +198,12 @@ struct IssuesView: View {
                     .listRowBackground(Theme.card)
                 }
             }
-        } header: {
-            Text("رصيد الصرف الحالي")
         }
+
     }
 
     private var log: some View {
-        Section {
+        KitSection("سجل الصرف (\(issues.count))") {
             if issues.isEmpty {
                 Text("لسه مفيش صرف.").font(.system(size: 12)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
@@ -239,9 +239,8 @@ struct IssuesView: View {
                     }
                 }
             }
-        } header: {
-            Text("سجل الصرف (\(issues.count))")
         }
+
     }
 
     private func submit() {

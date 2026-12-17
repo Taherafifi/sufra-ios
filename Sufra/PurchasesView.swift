@@ -103,21 +103,23 @@ struct PurchasesView: View {
                 summarySection
                 expiringSection
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         Text(err)
                             .font(.system(size: 13))
                             .foregroundColor(Theme.red)
                             .listRowBackground(Theme.card)
                             .accessibilityIdentifier("buy.error")
                     }
+
                 }
                 if model.buyDays.isEmpty {
-                    Section {
+                    KitSection {
                         Text("مفيش مشتريات مسجلة. اضغط + وسجّل أول فاتورة.")
                             .font(.system(size: 13))
                             .foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
                     }
+
                 } else {
                     ForEach(model.buyDays, id: \.d) { day in
                         daySection(day)
@@ -196,7 +198,7 @@ struct PurchasesView: View {
     }
 
     private var summarySection: some View {
-        Section {
+        KitSection {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
                     // the register below lists every purchase on the document, so the total is
@@ -224,6 +226,7 @@ struct PurchasesView: View {
             .padding(.vertical, 6)
             .listRowBackground(Theme.card)
         }
+
     }
 
     /// Names the photos that go within a day and the purchase each belongs to,
@@ -231,7 +234,7 @@ struct PurchasesView: View {
     @ViewBuilder
     private var expiringSection: some View {
         if !model.expiringReceipts.isEmpty {
-            Section {
+            KitSection("صور على وشك المسح") {
                 ForEach(model.expiringReceipts, id: \.id) { photo in
                     VStack(alignment: .leading, spacing: 6) {
                         Text("صورة فاتورة \(buyName(photo.id)) هتتمسح خلال ٢٤ ساعة")
@@ -261,11 +264,8 @@ struct PurchasesView: View {
                     .padding(.vertical, 4)
                     .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("صور على وشك المسح")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.muted)
             }
+
         }
     }
 
@@ -277,7 +277,7 @@ struct PurchasesView: View {
     }
 
     private func daySection(_ day: BuyDay) -> some View {
-        Section {
+        KitSection {
             ForEach(day.rows, id: \.id) { b in
                 row(b)
                     // the row is a summary line; the whole purchase is a tap away. The receipt
@@ -293,18 +293,8 @@ struct PurchasesView: View {
                         }
                     }
             }
-        } header: {
-            HStack {
-                Text(day.d.isEmpty ? "من غير تاريخ" : day.d)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.muted)
-                Spacer()
-                Text("\(day.rows.count) · \(Theme.number(day.total))")
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.muted)
-                    .environment(\.layoutDirection, .leftToRight)
-            }
         }
+
     }
 
     private func row(_ b: Buy) -> some View {
@@ -487,12 +477,13 @@ struct BuyFormView: View {
                 // toolbar above this form, and the same line at the bottom of a long form was a button
                 // that did nothing as far as the man pressing it could tell
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
                             .accessibilityIdentifier("buy.error")
                     }
+
                 }
-                Section {
+                KitSection("الأصناف") {
                     HStack(spacing: 8) {
                         TextField("اشتريت خمسة كيلو طماطم بخمسين جنيه", text: $sentence)
                             .font(.system(size: 12))
@@ -557,11 +548,10 @@ struct BuyFormView: View {
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .accessibilityIdentifier("buy.priceHint")
-                } header: {
-                    Text("الأصناف").font(.system(size: 12, weight: .semibold))
                 }
 
-                Section {
+
+                KitSection("الدفع") {
                     Picker("الدفع", selection: $draft.mode) {
                         ForEach(modes) { Text($0.label).tag($0.id) }
                     }
@@ -579,11 +569,10 @@ struct BuyFormView: View {
                         TextField("اشتريناها من / اللي دفع", text: $draft.who)
                             .accessibilityIdentifier("buy.who")
                     }
-                } header: {
-                    Text("الدفع").font(.system(size: 12, weight: .semibold))
                 }
 
-                Section {
+
+                KitSection("التصنيف") {
                     Picker("النوع", selection: $draft.kind) {
                         ForEach(kinds) { Text($0.label).tag($0.id) }
                     }
@@ -598,11 +587,10 @@ struct BuyFormView: View {
                         Text("التوزيع على الوجبات بيتم من شاشة الغاز: هي اللي بتخصم من الأنبوبة وتحسب نصيب كل اللي أكل.")
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
                     }
-                } header: {
-                    Text("التصنيف").font(.system(size: 12, weight: .semibold))
                 }
 
-                Section {
+
+                KitSection("صورة الفاتورة") {
                     PhotosPicker(selection: $picked, maxSelectionCount: 3, matching: .images) {
                         Label("اختار صور الفاتورة", systemImage: "photo.on.rectangle")
                     }
@@ -642,9 +630,8 @@ struct BuyFormView: View {
                     Text("الحد ٣ صور للفاتورة، وبتتخزن على الموبايل زي ما الويب بيخزنها في المتصفح.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
-                } header: {
-                    Text("صورة الفاتورة").font(.system(size: 12, weight: .semibold))
                 }
+
 
             }
             .keyboardDone()

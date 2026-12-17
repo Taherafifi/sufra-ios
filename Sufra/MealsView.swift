@@ -20,15 +20,16 @@ struct MealsView: View {
             List {
                 summarySection
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         Text(err)
                             .font(.system(size: 13))
                             .foregroundColor(Theme.red)
                             .listRowBackground(Theme.card)
                     }
+
                 }
                 if !templates.isEmpty {
-                    Section {
+                    KitSection("وجبات محفوظة") {
                         ForEach(templates) { template in
                             Button {
                                 opened = template
@@ -55,23 +56,20 @@ struct MealsView: View {
                                 }
                             }
                         }
-                    } header: {
-                        Text("وجبات محفوظة")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(Theme.muted)
-                    } footer: {
-                        Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس المكوّنات.")
-                    }
+Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس المكوّنات.")
+}
+
                 }
                 if model.doc.meals.isEmpty {
-                    Section {
+                    KitSection {
                         Text("مفيش وجبات مسجلة. اضغط + وسجّل أول وجبة.")
                             .font(.system(size: 13))
                             .foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
                     }
+
                 } else {
-                    Section {
+                    KitSection("الوجبات") {
                         ForEach(MealEngine.rows(model.doc), id: \.meal.id) { row in
                             mealRow(row)
                                 // a row that shows a meal opens that meal: the swipe menu used to be
@@ -107,11 +105,8 @@ struct MealsView: View {
                                     }
                                 }
                         }
-                    } header: {
-                        Text("الوجبات")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(Theme.muted)
                     }
+
                 }
             }
             .listStyle(.plain)
@@ -173,7 +168,7 @@ struct MealsView: View {
 
     private var summarySection: some View {
         let s = MealEngine.summary(model.doc)
-        return Section {
+        return KitSection {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("\(s.count) وجبة · \(Theme.number(s.portions)) نصيب")
@@ -194,6 +189,7 @@ struct MealsView: View {
             .padding(.vertical, 6)
             .listRowBackground(Theme.card)
         }
+
     }
 
     /// «كقالب»: the dish is kept, so it can be logged again without retyping it. A template of the
@@ -500,12 +496,13 @@ struct MealFormView: View {
                 // toolbar above this form, and the same line at the bottom of a long form was a button
                 // that did nothing as far as the man pressing it could tell
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
                             .accessibilityIdentifier("meal.error")
                     }
+
                 }
-                Section {
+                KitSection("الوجبة") {
                     TextField("اسم الوجبة", text: $draft.name)
                         .accessibilityIdentifier("meal.name")
                     Picker("النوع", selection: $draft.type) {
@@ -519,11 +516,10 @@ struct MealFormView: View {
                             .font(.system(size: 11))
                             .foregroundColor(Theme.muted)
                     }
-                } header: {
-                    Text("الوجبة").font(.system(size: 12, weight: .semibold))
                 }
 
-                Section {
+
+                KitSection("المكونات") {
                     ForEach($draft.lines) { $line in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
@@ -556,22 +552,20 @@ struct MealFormView: View {
                         TextField("أو اكتب تكلفة الوجبة جاهزة", text: $draft.flatTotal)
                             .keyboardType(.decimalPad)
                     }
-                } header: {
-                    Text("المكونات").font(.system(size: 12, weight: .semibold))
                 }
 
-                Section {
+
+                KitSection("مين أكل") {
                     ForEach(eaterRows) { row in
                         MealEaterRowView(row: row, onToggle: { toggleEater(row) })
                     }
                     Text("\(draft.eaters.count) من \(model.doc.officers.count) ضابط")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
-                } header: {
-                    Text("مين أكل").font(.system(size: 12, weight: .semibold))
                 }
 
-                Section {
+
+                KitSection("الضيوف") {
                     TextField("عدد الضيوف", text: $draft.guestCount)
                         .keyboardType(.numberPad)
                     if draft.guestN > 0 {
@@ -589,11 +583,10 @@ struct MealFormView: View {
                         }
                         TextField("اسم الضيف (اختياري)", text: $draft.guestWho)
                     }
-                } header: {
-                    Text("الضيوف").font(.system(size: 12, weight: .semibold))
                 }
 
-                Section {
+
+                KitSection("الحساب") {
                     HStack {
                         Text("إجمالي التكلفة")
                         Spacer()
@@ -611,11 +604,10 @@ struct MealFormView: View {
                         Text(Theme.number(draft.sub ? subsidyEach : draft.perHead))
                             .environment(\.layoutDirection, .leftToRight)
                     }
-                } header: {
-                    Text("الحساب").font(.system(size: 12, weight: .semibold))
                 }
 
-                Section {
+
+                KitSection("غاز") {
                     if let cylinder = GasSource.active(model.doc) {
                         HStack {
                             Text("غاز من الأنبوبة")
@@ -637,9 +629,8 @@ struct MealFormView: View {
                         Text("مفيش أنبوبة غاز مفتوحة، فمفيش غاز يتحسب على الوجبة دي. سجّل الأنبوبة من المشتريات لو الوجبة استخدمت غاز.")
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
                     }
-                } header: {
-                    Text("غاز").font(.system(size: 12, weight: .semibold))
                 }
+
 
             }
             .keyboardDone()
