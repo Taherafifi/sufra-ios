@@ -11,7 +11,9 @@ struct StockLine: Identifiable {
 
     var value: Double { max(0, qty) * unitCost }
     var pieces: Double? { ratio > 0 ? qty * ratio : nil }
-    var isNegative: Bool { qty < 0.005 }
+    /// Short, not finished. An item drawn down to exactly nothing sits at zero and is simply
+    /// used up; the tolerance is below zero, for rounding, so a zero line is never called short.
+    var isNegative: Bool { qty < -0.005 }
 }
 
 struct StockResult {
