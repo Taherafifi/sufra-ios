@@ -27,9 +27,25 @@ struct DeviceCheckView: View {
                     }
                     .listRowBackground(Theme.card)
                 } else if checks.isEmpty {
-                    Text("ابدأ الفحص: بيجرّب على الجهاز ده الاتصال بالسيرفر، والجلسة، والملف اللي محمّل، وصلاحية الكتابة، والتخزين، والمشاركة، والأرقام بالعربي.")
-                        .font(.system(size: 12)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
+                    // اللوحة: الفحص كارت واحد في النص بأيقونته، والنص زي ما هو حرفيًا بخط مقروء.
+                    VStack(spacing: 12) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 14).fill(Theme.card2)
+                                .frame(width: 64, height: 64)
+                            Image(systemName: "checkmark.rectangle")
+                                .font(.system(size: 26))
+                                .foregroundColor(Theme.terra)
+                        }
+                        Text("ابدأ الفحص: بيجرّب على الجهاز ده الاتصال بالسيرفر، والجلسة، والملف اللي محمّل، وصلاحية الكتابة، والتخزين، والمشاركة، والأرقام بالعربي.")
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.label)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(4)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .listRowBackground(Color.clear)
                 } else {
                     ForEach(checks) { check in
                         DeviceCheckRowView(title: check.title, detail: check.detail, level: check.level)
