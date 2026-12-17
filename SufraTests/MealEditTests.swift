@@ -6,6 +6,18 @@ import XCTest
 /// and an edit that cannot keep the gas shares true is refused and changes nothing.
 final class MealEditTests: XCTestCase {
 
+    /// The eaters go into the row in the officers' own order, so the odd piastre MealEngine.split
+    /// gives the last eater lands on the same man whoever wrote the meal.
+    func testTheEatersAreWrittenInTheRollsOwnOrder() throws {
+        let d = try doc("""
+        {"per":3,"officers":[{"id":"o1","name":"أ"},{"id":"o2","name":"ب"},{"id":"o3","name":"ج"}]}
+        """)
+        XCTAssertEqual(MealWriter.ordered(["o3", "o1", "o2"], officers: d.officers),
+                       ["o1", "o2", "o3"])
+        XCTAssertEqual(MealWriter.ordered(["o9", "o2"], officers: d.officers), ["o2", "o9"],
+                       "an eater who is not on the roll keeps his place at the end")
+    }
+
     private let fixture = """
     {
       "per": 3,

@@ -24,13 +24,24 @@ enum MealWriter {
             }
     }
 
+    /// The eaters in the officers' own order. MealEngine.split hands the odd piastre to the last
+    /// eater, so the order has to be the book's and not the order the form happened to hold — a
+    /// Set, no less: the same meal edited by two people then puts the piastre on the same man.
+    static func ordered(_ eaters: [String], officers: [Officer]) -> [String] {
+        var rank: [String: Int] = [:]
+        for (i, o) in officers.enumerated() { rank[o.id] = i }
+        return eaters.enumerated()
+            .sorted { (rank[$0.element] ?? Int.max, $0.offset) < (rank[$1.element] ?? Int.max, $1.offset) }
+            .map { $0.element }
+    }
+
     /// The row for a meal. `base` is the row being edited, so a field this build does not model
     /// survives the edit; a new meal passes nothing.
     static func row(draft: MealDraft, officers: [Officer], per: Double, id: String,
                     at: Double, today: String, gasCents: Int, gasCylinderID: String,
                     gasShares: [[String: Any]], base: [String: Any] = [:]) -> [String: Any] {
         let name = draft.name.trimmingCharacters(in: .whitespaces)
-        let eaters = Array(draft.eaters)
+        let eaters = ordered(Array(draft.eaters), officers: officers)
         let guests = draft.guestN
 
         var guest: Any = NSNull()

@@ -9,7 +9,9 @@ extension AppModel {
 
         let name = draft.name.trimmingCharacters(in: .whitespaces)
         let total = draft.total
-        let eaters = Array(draft.eaters)
+        // the same order the row is written in, so the gas shares and the food shares hand their
+        // odd piastre to the same man
+        let eaters = MealWriter.ordered(Array(draft.eaters), officers: doc.officers)
         let guests = draft.guestN
 
         if draft.lines.isEmpty && total <= 0 {
@@ -100,7 +102,9 @@ extension AppModel {
         }
         error = nil
 
-        let eaters = Array(draft.eaters)
+        // the same order the row is written in, so the gas shares and the food shares hand their
+        // odd piastre to the same man
+        let eaters = MealWriter.ordered(Array(draft.eaters), officers: doc.officers)
         let guests = draft.guestN
         let gasCents = Int(draft.gasCents)
 
