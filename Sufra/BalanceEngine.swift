@@ -338,11 +338,18 @@ enum BalanceEngine {
     }
 
     static func accounts(_ doc: BattalionData) -> Accounts {
-        // The divisor is the men on the roll. A man who left during the period has no row to
-        // charge, so counting him would charge his share to nobody and show it on the closing
-        // as a gap the size of that share; the men still on the roll carry the whole pool.
+        // The divisor is every man who was on the books for this period, which includes the men
+        // who settled out during it. A settled man's share left with his settle: re-spreading the
+        // pool over whoever is left charges the same money twice, and settling one officer moved
+        // every other officer's debt — the one thing a settle must never do. A man who left
+        // without settling is a different case and is not in this list: his share has no settle to
+        // leave with, so the men still on the roll carry it, as before.
         let roll = doc.officers.map { $0.id }
-        let n = Double(roll.count)
+        let settledOut = doc.settles.filter { $0.paid }.map { $0.officer }
+        // sorted, not in roster order: the odd piastre lands on the same man every time the same
+        // month is read, so a restore cannot move a piastre from one officer to another
+        let periodRoll = (roll + settledOut.filter { id in !roll.contains(id) }).sorted()
+        let n = Double(periodRoll.count)
         let subsTotal = doc.meals.filter { $0.sub }.reduce(0.0) { $0 + $1.total }
         // Gas and incidentals are the Mays's running costs, so they are shared over every
         // officer on the roll, not only over those who ate: a man who ate nothing all month
@@ -352,11 +359,11 @@ enum BalanceEngine {
         let indirect = miscTotal(doc)
         // every equal share is handed out in whole piastres, the odd ones on the last officer,
         // so the shares add up to what was spent and a printed statement cannot miss a piastre
-        let poolShares = BooksEngine.piastreShares(indirect, count: roll.count)
-        let subShares = BooksEngine.piastreShares(subsTotal, count: roll.count)
+        let poolShares = BooksEngine.piastreShares(indirect, count: periodRoll.count)
+        let subShares = BooksEngine.piastreShares(subsTotal, count: periodRoll.count)
         var shareByOfficer: [String: Double] = [:]
         var subByOfficer: [String: Double] = [:]
-        for (i, id) in roll.enumerated() {
+        for (i, id) in periodRoll.enumerated() {
             if i < poolShares.count { shareByOfficer[id] = poolShares[i] }
             if i < subShares.count { subByOfficer[id] = subShares[i] }
         }
@@ -381,7 +388,7 @@ enum BalanceEngine {
         // waste «موزّع على الوجبات» follows the meals that consumed it, not the roll: a man who
         // ate half the eater-meals carries half of it, and a man who ate nothing carries none
         let wasteByOfficer = weightedPiastres(wasteDistributed(doc),
-                                             weights: roll.map { ($0, mealCount[$0] ?? 0) })
+                                             weights: periodRoll.map { ($0, mealCount[$0] ?? 0) })
         let divisor = n
         let rate = divisor != 0 ? indirect / divisor : 0
         let share = n != 0 ? subsTotal / n : 0
@@ -408,8 +415,8 @@ enum BalanceEngine {
                                    takenBack: FinanceEngine.settleTakenBack(doc, officerID: o.id),
                                    standing: closed ? 0 : total - paid - FinanceEngine.feePaid(doc, o)))
         }
-        return Accounts(count: n, subsTotal: subsTotal, indirectTotal: indirect, portions: portions,
-                        rate: rate, share: share, rows: rows)
+        return Accounts(count: Double(roll.count), subsTotal: subsTotal, indirectTotal: indirect,
+                        portions: portions, rate: rate, share: share, rows: rows)
     }
 
     static func debts(_ doc: BattalionData) -> [String: Double] {

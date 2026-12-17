@@ -196,13 +196,15 @@ def departed_owed(d):
 
 def accounts(d):
     roll = [o['id'] for o in d.get('officers', [])]
-    n = len(roll)
+    settled = [s['o'] for s in d.get('settle', []) if s.get('paid')]
+    period = sorted(roll + [x for x in settled if x not in roll])
+    n = len(period)
     subs_total = sum(m.get('total', 0) for m in d.get('meals', []) if m.get('sub'))
     indirect = misc_total(d)
     pool = piastre_shares(indirect, n)
     subs = piastre_shares(subs_total, n)
-    share_by = {roll[i]: pool[i] for i in range(min(len(pool), n))}
-    sub_by = {roll[i]: subs[i] for i in range(min(len(subs), n))}
+    share_by = {period[i]: pool[i] for i in range(min(len(pool), n))}
+    sub_by = {period[i]: subs[i] for i in range(min(len(subs), n))}
     own, meal_count, gas_by = {}, {}, {}
     for m in d.get('meals', []):
         heads, _ = meal_split(m)
@@ -217,7 +219,7 @@ def accounts(d):
     waste_by = {}
     wd = waste_distributed(d)
     cents = int(round(abs(wd) * 100))
-    weights = [(oid, meal_count.get(oid, 0)) for oid in roll]
+    weights = [(oid, meal_count.get(oid, 0)) for oid in period]
     ssum = sum(w for _, w in weights)
     if cents and ssum > 0:
         parts, usedc = [], 0
