@@ -49,4 +49,24 @@ final class SpendDeleteTests: XCTestCase {
                        "السطر ده من فترة مقفولة، ومينفعش يتمسح من هنا.")
         XCTAssertNil(SpendEngine.deleteProblem(d.spends[1], currentPeriod: d.per))
     }
+
+    /// A payment is recorded against a supplier the books already carry, with money still owed on
+    /// him — never against a typed name that owes nothing, which is what turned a spend into a
+    /// «دفعت أكتر من المستحق» finding.
+    func testOnlySuppliersWithMoneyOwedAreOffered() throws {
+        let d = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":3,"odebt":[{"who":"مورد اللحوم","a":600},{"who":"مورد مسدد","a":0}],
+         "buys":[{"item":"أرز","unit":"كيلو","qty":10,"total":350,"paid":100,"who":"مورد الأرز","p":3}]}
+        """.utf8))
+        XCTAssertEqual(SpendEngine.supplierNames(d), ["مورد الأرز", "مورد اللحوم"])
+        XCTAssertFalse(SpendEngine.supplierNames(d).contains("مورد مسدد"),
+                       "a supplier with nothing owed is not offered")
+    }
+
+    /// And the form will not save without one of them, or without an amount.
+    func testAPaymentNeedsASupplierAndAnAmount() {
+        XCTAssertEqual(SpendEngine.payProblem(supplier: "", amount: 300), "اختار المورد الأول")
+        XCTAssertEqual(SpendEngine.payProblem(supplier: "مورد", amount: 0), "اكتب المبلغ")
+        XCTAssertNil(SpendEngine.payProblem(supplier: "مورد", amount: 300))
+    }
 }

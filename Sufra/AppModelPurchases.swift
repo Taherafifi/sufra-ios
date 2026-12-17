@@ -178,3 +178,21 @@ extension AppModel {
         docJSON["log"] = log
     }
 }
+
+extension AppModel {
+
+    /// Registers a supplier's name so a payment can be recorded against him. The debt itself is
+    /// written where it belongs — an unpaid purchase, or an opening debt — so this adds the name
+    /// with nothing owed rather than inventing a figure.
+    func addSupplier(_ name: String) async -> Bool {
+        let clean = name.trimmingCharacters(in: .whitespaces)
+        guard session != nil, !battalionID.isEmpty, !clean.isEmpty else { return false }
+        error = nil
+        if BalanceEngine.debts(doc).keys.contains(where: { $0 == clean }) { return true }
+        return await writeDoc("تسجيل مورد جديد: " + clean) { doc in
+            var rows = doc["odebt"] as? [[String: Any]] ?? []
+            rows.append(["who": clean, "a": 0])
+            doc["odebt"] = rows
+        }
+    }
+}

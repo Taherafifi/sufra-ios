@@ -21,6 +21,23 @@ enum SpendEngine {
 
 extension SpendEngine {
 
+    /// The suppliers he can record a payment against: the names the books already carry, with
+    /// money still owed on them — the web app's own list on its suppliers screen. A name with
+    /// nothing owed is not offered, because paying it would be a payment against no debt.
+    static func supplierNames(_ doc: BattalionData) -> [String] {
+        BalanceEngine.debts(doc)
+            .filter { $0.value > 0.005 }
+            .keys
+            .sorted()
+    }
+
+    /// Why a payment cannot be recorded against this name, or nil when it can.
+    static func payProblem(supplier: String, amount: Double) -> String? {
+        if supplier.trimmingCharacters(in: .whitespaces).isEmpty { return "اختار المورد الأول" }
+        if !(amount > 0.005) { return "اكتب المبلغ" }
+        return nil
+    }
+
     /// Why a spend cannot be deleted here, or nil when it can. A row from a closed period belongs
     /// to that month's record, and the web app refuses it the same way.
     static func deleteProblem(_ spend: Spend, currentPeriod: Double) -> String? {
@@ -48,6 +65,8 @@ struct SpendView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var who = ""
+    @State private var addingSupplier = false
+    @State private var newSupplier = ""
     @State private var amount = ""
     @State private var date = ""
     @State private var asking: Spend?
@@ -59,8 +78,10 @@ struct SpendView: View {
         }
     }
 
+    private var suppliers: [String] { SpendEngine.supplierNames(model.doc) }
+    private var owed: [String: Double] { BalanceEngine.debts(model.doc) }
     private var canSave: Bool {
-        !who.trimmingCharacters(in: .whitespaces).isEmpty && parseNumber(amount) > 0.005
+        SpendEngine.payProblem(supplier: who, amount: parseNumber(amount)) == nil
     }
 
     var body: some View {
@@ -68,8 +89,25 @@ struct SpendView: View {
             Section {
                 FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "اتدفع لمين", text: $who)
+                if suppliers.isEmpty {
+                    Text("مفيش موردين عليهم مستحقات. ضيف مورد الأول.")
+                        .font(.system(size: 12)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                } else {
+                    Picker("اتدفع لمين", selection: $who) {
+                        Text("اختار المورد").tag("")
+                        ForEach(suppliers, id: \.self) { name in
+                            Text(name + " — مستحق " + Theme.number(owed[name] ?? 0)).tag(name)
+                        }
+                    }
                     .listRowBackground(Theme.card)
+                }
+                Button("+ مورد جديد") {
+                    newSupplier = ""
+                    addingSupplier = true
+                }
+                .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                .listRowBackground(Theme.card)
                 FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
                     .listRowBackground(Theme.card)
                 PrimaryButton(title: "سجّل المصروف", enabled: canSave) {
@@ -126,6 +164,13 @@ struct SpendView: View {
         }
         .navigationTitle("مصروف")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("مورد جديد", isPresented: $addingSupplier) {
+            TextField("اسم المورد", text: $newSupplier)
+            Button("ضيف") { Task { await addSupplier() } }
+            Button("إلغاء", role: .cancel) { }
+        } message: {
+            Text("المورد بيتسجل بالاسم، ومستحقاته بتتكتب من المشتريات أو من دين افتتاحي.")
+        }
         .alert("تمسح السطر ده؟", isPresented: Binding(
             get: { asking != nil },
             set: { if !$0 { asking = nil } }
@@ -153,10 +198,22 @@ struct SpendView: View {
         }
     }
 
+    private func addSupplier() async {
+        let name = newSupplier.trimmingCharacters(in: .whitespaces)
+        newSupplier = ""
+        guard !name.isEmpty else { return }
+        if await model.addSupplier(name) {
+            who = name
+        }
+    }
+
     private func save() async {
         let value = parseNumber(amount)
         let name = who.trimmingCharacters(in: .whitespaces)
-        guard value > 0.005, !name.isEmpty else { return }
+        if let problem = SpendEngine.payProblem(supplier: name, amount: value) {
+            model.error = problem
+            return
+        }
         let typed = date.trimmingCharacters(in: .whitespaces)
         let day = typed.isEmpty ? model.today : typed
         let row = SpendEngine.row(who: name, amount: value, date: day,
