@@ -77,12 +77,45 @@ enum LogEngine {
     }
 
     /// Groups the log by day, newest day first, optionally only one author.
-    static func days(_ doc: BattalionData, author: String?, today: Date,
+    /// The kinds of change the log can be filtered by. The kind is read from the sentence the writer
+    /// left: every write in the app starts with its own verb, so the log's own text is the only
+    /// classification the document carries.
+    struct Kind {
+        let id: String
+        let label: String
+        let prefixes: [String]
+    }
+
+    static let kinds: [Kind] = [
+        Kind(id: "buy", label: "مشتريات", prefixes: ["تسجيل مشتريات", "حذف مشتريات", "تعديل مشتريات"]),
+        Kind(id: "spend", label: "مصاريف", prefixes: ["سداد", "مصروف"]),
+        Kind(id: "collect", label: "تحصيل", prefixes: ["تحصيل", "دفعة"]),
+        Kind(id: "meal", label: "وجبات", prefixes: ["وجبة", "تسجيل وجبة", "حذف وجبة", "تعديل وجبة"]),
+        Kind(id: "issue", label: "صرف", prefixes: ["صرف", "تسجيل صرف", "حذف صرف"]),
+        Kind(id: "custody", label: "عهد وتسليم", prefixes: ["عهدة", "تسليم", "رجوع عهدة"]),
+        Kind(id: "settle", label: "تصفية", prefixes: ["تصفية"]),
+        Kind(id: "opening", label: "بداية الحساب", prefixes: ["بداية الحساب", "رصيد البداية", "فتح الحساب"]),
+        Kind(id: "misc", label: "نثريات", prefixes: ["نثريات", "تحديث متبقي"])
+    ]
+
+    /// Which kind a log line belongs to, from the verb it starts with. «other» is its own answer
+    /// rather than a guess, and the menu has no entry for it: a line nobody classified still shows
+    /// under «الكل».
+    static func kindID(of text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        for kind in kinds {
+            for prefix in kind.prefixes where trimmed.hasPrefix(prefix) { return kind.id }
+        }
+        return "other"
+    }
+
+    static func days(_ doc: BattalionData, author: String? = nil, kind: String? = nil, today: Date,
                      calendar: Calendar = .current) -> [LogDay] {
         var order: [Date] = []
         var byDay: [Date: [LogEntry]] = [:]
         for entry in entries(doc) {
             if let author, entry.author != author { continue }
+            if let kind, kindID(of: entry.text) != kind { continue }
             let day = calendar.startOfDay(for: entry.date)
             if byDay[day] == nil { order.append(day) }
             byDay[day, default: []].append(entry)

@@ -5,10 +5,16 @@ import SwiftUI
 struct LogView: View {
     @EnvironmentObject var model: AppModel
 
-    @State private var author: String?
+    /// the kind of change the log is filtered by, nil for «الكل»
+    @State private var kind: String?
 
     private var days: [LogDay] {
-        LogEngine.days(model.doc, author: author, today: Date())
+        LogEngine.days(model.doc, kind: kind, today: Date())
+    }
+
+    private var kindLabel: String {
+        guard let kind else { return "الكل" }
+        return LogEngine.kinds.first { $0.id == kind }?.label ?? "الكل"
     }
 
     var body: some View {
@@ -17,18 +23,18 @@ struct LogView: View {
             List {
                 KitSection {
                     HStack {
-                        Text("الشخص")
+                        Text("التصنيف")
                             .font(.system(size: 13))
                             .foregroundColor(Theme.muted)
                         Spacer()
                         Menu {
-                            Button("الكل") { author = nil }
-                            ForEach(LogEngine.authors(model.doc), id: \.self) { name in
-                                Button(name) { author = name }
+                            Button("الكل") { kind = nil }
+                            ForEach(LogEngine.kinds, id: \.id) { k in
+                                Button(k.label) { kind = k.id }
                             }
                         } label: {
                             HStack(spacing: 4) {
-                                Text(author ?? "الكل")
+                                Text(kindLabel)
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundColor(Theme.onAction)
                                 Image(systemName: "chevron.down")
@@ -39,7 +45,7 @@ struct LogView: View {
                             .padding(.vertical, 7)
                             .background(Capsule().fill(Theme.action))
                         }
-                        .accessibilityIdentifier("log.authorFilter")
+                        .accessibilityIdentifier("log.kindFilter")
                     }
                     .listRowBackground(Theme.card)
                 }
