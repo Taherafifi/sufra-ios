@@ -5,14 +5,19 @@ import XCTest
 /// close card must balance and «مراجعة الأرقام» must show nothing he has to fix — a wall of red he
 /// did not cause teaches him the app is broken. The two العهدة lines are informational and stay.
 ///
-/// The demo document does not pass both checks today, so each assertion is wrapped in
-/// XCTExpectFailure: the suite stays green while the printed report carries every term the card
-/// uses and every finding the review makes, which is what the correction is made from. When the
-/// document is right, set `expectedToFail` to false and this becomes the guard that stops the demo
-/// drifting again.
+/// The document conserves value on its own: every meal is priced against the stock it drew, every
+/// purchase, waste row, custody and shortage is backed by money or goods, and المرحّل is the mess's
+/// own money at the start (cash 12,000 + opening stock 320 + opening gas 150 + opening incidentals
+/// 100 + the cylinder 90 + carried balances 15 + dues 15 + a departed man's debt 75 + the opening
+/// shortage 100 − the supplier debt 600 = 12,265). Nothing is reverse-engineered to make the card
+/// close: if a row stops conserving value, the difference below stops being zero.
+///
+/// The printed report carries every term of the card and every finding the review makes, so a
+/// failure says which term moved. `expectedToFail` stays as the switch for the day the demo needs
+/// diagnosing again.
 final class DemoDataTests: XCTestCase {
 
-    private let expectedToFail = true
+    private let expectedToFail = false
 
     func testTheDemoBookBalances() {
         let d = DemoData.doc()
