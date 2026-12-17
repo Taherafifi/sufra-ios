@@ -40,42 +40,82 @@ struct MonitorView: View {
     @State private var goTo = ""
     @State private var showPlace = false
 
+    /// الكارت العنابي بتاع الملخص: العنوان والعدد في دايرة كهرمانية على الطرف، والجملة تحته.
+    private var attentionCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text("حاجة محتاجة انتباهك")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(Theme.onPanel)
+                Spacer(minLength: 0)
+                ZStack {
+                    Circle().fill(Theme.gold).frame(width: 30, height: 30)
+                    Text("\(findings.count)")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(Theme.panel)
+                }
+            }
+            Text("بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.onPanel.opacity(0.85))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+    }
+
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
-                KitSection {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(findings.isEmpty ? "كل حاجة مظبوطة" : "\(findings.count) حاجة محتاجة انتباهك")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundColor(Theme.label)
-                        Text("بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.")
-                            .font(.system(size: 11))
-                            .foregroundColor(Theme.muted)
-                        if model.canUndo {
-                            Button {
-                                undoAsk = true
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "arrow.uturn.backward")
-                                        .font(.system(size: 11))
-                                    Text("تراجع عن آخر عملية")
-                                        .font(.system(size: 12, weight: .semibold))
-                                }
-                                .foregroundColor(Theme.terra)
+                // اللوحة: اللي محتاج انتباه في كارت عنابي واحد، والعدد في دايرة كهرمانية، والجملة
+                // تحته. الحالة الهادية («كل حاجة مظبوطة») فضلت كارت أبيض، لأن الكارت العنابي
+                // معناه في اللوحة إن فيه حاجة محتاجة انتباه.
+                if findings.isEmpty {
+                    KitSection {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("كل حاجة مظبوطة")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundColor(Theme.label)
+                            Text("بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.")
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.muted)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 4)
+                        .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("monitor.summary")
+                    }
+                } else {
+                    attentionCard
+                        .kitRow()
+                        .accessibilityIdentifier("monitor.summary")
+                }
+
+                if model.canUndo {
+                    KitSection {
+                        Button {
+                            undoAsk = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "arrow.uturn.backward")
+                                    .font(.system(size: 11))
+                                Text("تراجع عن آخر عملية")
+                                    .font(.system(size: 12, weight: .semibold))
                             }
-                            .disabled(running)
-                            .accessibilityIdentifier("monitor.undo")
-                            if !model.lastUndoLabel.isEmpty {
-                                Text(model.lastUndoLabel)
-                                    .font(.system(size: 10))
-                                    .foregroundColor(Theme.muted)
-                            }
+                            .foregroundColor(Theme.terra)
+                        }
+                        .disabled(running)
+                        .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("monitor.undo")
+                        if !model.lastUndoLabel.isEmpty {
+                            Text(model.lastUndoLabel)
+                                .font(.system(size: 10))
+                                .foregroundColor(Theme.muted)
+                                .listRowBackground(Theme.card)
                         }
                     }
-                    .padding(.vertical, 4)
-                    .listRowBackground(Theme.card)
-                    .accessibilityIdentifier("monitor.summary")
                 }
 
 
