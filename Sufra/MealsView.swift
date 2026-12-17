@@ -656,6 +656,10 @@ struct MealFormView: View {
                 if draft.name.isEmpty { draft.name = "وجبة" }
             }
         }
+            // the save error belongs to the attempt, not to the screen behind the sheet: it goes
+            // when the sheet goes, and a fresh sheet never opens on the last one's failure
+            .onAppear { model.error = nil }
+            .onDisappear { model.error = nil }
     }
 
     private func save() async {

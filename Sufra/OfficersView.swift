@@ -431,6 +431,10 @@ private struct OfficerSheet: View {
                 }
             }
         }
+            // the save error belongs to the attempt, not to the screen behind the sheet: it goes
+            // when the sheet goes, and a fresh sheet never opens on the last one's failure
+            .onAppear { model.error = nil }
+            .onDisappear { model.error = nil }
     }
 
     /// «اللي عليه» or «له»: the direction lives in the label, so the figure never reads as a minus.
