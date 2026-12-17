@@ -62,6 +62,7 @@ struct SignInView: View {
     @State private var resetBusy = false
     @FocusState private var focused: Field?
 
+    @State private var showRecovery = false
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
@@ -92,6 +93,10 @@ struct SignInView: View {
             }
         }
         .accessibilityIdentifier("signin.root")
+        .sheet(isPresented: $showRecovery) {
+            NavigationStack { RecoveryView() }
+                .environmentObject(model)
+        }
     }
 
     /// Where the block starts on the screen. It is a fixed gap, not a centring: the card changes
@@ -433,6 +438,18 @@ struct SignInView: View {
                 .disabled(resetBusy)
                 .accessibilityIdentifier("signin.forgot")
             }
+            Button {
+                showRecovery = true
+            } label: {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    Text("دخلت بسؤال الأمان")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("signin.recovery")
             if !resetNote.isEmpty {
                 Text(resetNote)
                     .font(.system(size: 12))

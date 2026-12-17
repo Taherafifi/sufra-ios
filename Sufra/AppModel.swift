@@ -221,6 +221,56 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// صف راجع من recover_key: السؤال والملح والnonce والنص المشفّر، ومن غير أي إيميل ولا user_id.
+    struct RecoveryRow: Identifiable {
+        let id = UUID()
+        let displayName: String
+        let question: String
+        let salt: String
+        let nonce: String
+        let cipher: String
+        let iters: Int
+    }
+
+    /// بيدوّر على الاسم بالظبط بعد التطبيع، والسيرفر بيرجّع صف لكل حساب ليه سؤال أمان.
+    func recoveryLookup(name: String) async -> (rows: [RecoveryRow], problem: String?) {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty else { return ([], "اكتب اسمك زي ما هو في الكتيبة.") }
+        do {
+            let data = try await send(path: "/rest/v1/rpc/recover_key", method: "POST",
+                                      body: ["p_name": n], token: nil)
+            let arr = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []
+            let rows = arr.map { o in
+                RecoveryRow(displayName: (o["display_name"] as? String) ?? "",
+                            question: (o["question"] as? String) ?? "",
+                            salt: (o["salt"] as? String) ?? "",
+                            nonce: (o["nonce"] as? String) ?? "",
+                            cipher: (o["ciphertext"] as? String) ?? "",
+                            iters: (o["iters"] as? Int) ?? Int(SecurityKeyCrypto.iterations))
+            }
+            return (rows, nil)
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            if m.contains("too_many_tries") { return ([], "جرّبت كتير على الاسم ده. استنى ساعة وجرّب تاني.") }
+            if m.contains("name_required") { return ([], "اكتب اسمك زي ما هو في الكتيبة.") }
+            return ([], m.isEmpty ? "مش عارفين نوصل للسيرفر دلوقتي. جرّب تاني." : m)
+        }
+    }
+
+    /// بيفتح النص المشفّر بالجواب، وبيدخل بالإيميل وكلمة السر اللي جوه. nil لو نجح.
+    func recoverSignIn(row: RecoveryRow, answer: String) async -> String? {
+        guard let salt = Data(base64Encoded: row.salt),
+              let key = SecurityKeyCrypto.deriveKey(answer: answer, salt: salt,
+                                                    iterations: Int32(max(100_000, row.iters))),
+              let plain = SecurityKeyCrypto.open(nonce: row.nonce, cipher: row.cipher, key: key),
+              let pair = SecurityKeyCrypto.split(plain) else {
+            return "الجواب مش صح."
+        }
+        await signIn(email: pair.email, password: pair.password, captcha: nil)
+        if session == nil { return error ?? "الدخول ما تمّش. جرّب تاني." }
+        return nil
+    }
+
     /// بيحفظ سؤال الأمان. كلمة السر الحالية بتتأكد الأول، وبعدها (الإيميل + سطر جديد + كلمة السر)
     /// بيتشفّر على الجهاز بمفتاح مشتق من الجواب، والسيرفر بياخد السؤال والملح والnonce والنص
     /// المشفّر بس. بيرجّع nil لو نجح، أو الجملة اللي تتقال.
