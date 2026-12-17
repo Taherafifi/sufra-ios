@@ -109,7 +109,7 @@ final class MealRuleTests: XCTestCase {
         XCTAssertEqual(none.cash + none.free + none.hosted, 0, accuracy: 0.001)
     }
 
-    func testSummaryAverageIsFoodOverPortions() throws {
+    func testSummaryAverageIsFoodAndGasOverPortions() throws {
         let doc = try JSONDecoder().decode(BattalionData.self, from: Data("""
         {"per":3,"meals":[\(cases.joined(separator: ","))]}
         """.utf8))
@@ -118,7 +118,10 @@ final class MealRuleTests: XCTestCase {
         XCTAssertEqual(s.cost, 100 + 32.5 + 92.5 + 42.5 + 17.5, accuracy: 0.001)
         XCTAssertEqual(s.gas, 17.53, accuracy: 0.001)
         XCTAssertEqual(s.portions, 6 + 8 + 7 + 8 + 7, accuracy: 0.001)
-        XCTAssertEqual(s.average, s.cost / s.portions, accuracy: 0.001)
+        // what a head carries: the row adds the gas share to the food share, so the header's
+        // «متوسط الفرد» is (food + gas) ÷ portions. 285 + 17.53 = 302.53 over 36 portions.
+        XCTAssertEqual(s.average, (s.cost + s.gas) / s.portions, accuracy: 0.001)
+        XCTAssertEqual(s.average, 302.53 / 36, accuracy: 0.001)
     }
 
     /// The screen shows food, per-portion and gas as three separate figures, so a

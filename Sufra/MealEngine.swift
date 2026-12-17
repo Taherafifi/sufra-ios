@@ -159,7 +159,7 @@ enum MealEngine {
 
     /// Period totals for the meals header.
     /// count, food cost, gas charged, portions, and the average per portion
-    /// (food ÷ portions, the same rule as a single meal).
+    /// (food and gas over portions, the same figure a head carries on a single meal's row).
     static func summary(_ doc: BattalionData) -> (count: Int, cost: Double, gas: Double,
                                                   portions: Double, average: Double) {
         let food = doc.meals.reduce(0.0) { $0 + foodCost($1) }
