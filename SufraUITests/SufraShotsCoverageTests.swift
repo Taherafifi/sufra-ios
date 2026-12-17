@@ -152,4 +152,122 @@ final class SufraShotsCoverageTests: XCTestCase {
             print("SHOT-COVERAGE-MISSED: \(missed.joined(separator: ", "))")
         }
     }
+
+    /// A tab bar button by its label, or nil when this layout does not have that tab.
+    private func tabButton(_ label: String, in app: XCUIApplication) -> XCUIElement? {
+        let tab = app.tabBars.buttons[label]
+        return tab.waitForExistence(timeout: 20) ? tab : nil
+    }
+
+    /// Back out of a push without assuming which screen we came from.
+    private func popBack(_ app: XCUIApplication) {
+        let navBack = app.navigationBars.buttons.element(boundBy: 0)
+        if navBack.exists && navBack.isHittable {
+            navBack.tap()
+        } else {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5))
+            start.press(forDuration: 0.02, thenDragTo: end,
+                        withVelocity: .fast, thenHoldForDuration: 0.05)
+        }
+        Thread.sleep(forTimeInterval: 1.2)
+    }
+
+    /// Sheets are dismissed by the drag indicator, not by scrolling their content.
+    private func dismissSheet(_ app: XCUIApplication) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88))
+        start.press(forDuration: 0.05, thenDragTo: end,
+                    withVelocity: .fast, thenHoldForDuration: 0.1)
+        Thread.sleep(forTimeInterval: 1.4)
+    }
+
+    /// The pushes that live inside the tabs instead of in المزيد. Same rules as the walk above:
+    /// fixed order, identifiers rather than Arabic labels, and a push that cannot be reached is
+    /// named in SHOT-MISS with the reason instead of being left silent.
+    func test02_TabPushes() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
+        app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
+        app.launchEnvironment["SUFRA_DEMO"] = "1"
+        app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60),
+                      "الرئيسية did not render")
+
+        // المشتريات: the price history sheet behind the chart button.
+        if let purchases = tabButton("المشتريات", in: app) {
+            purchases.tap()
+            _ = app.staticTexts["buy.total"].waitForExistence(timeout: 40)
+            let prices = app.buttons["buy.prices"]
+            if prices.waitForExistence(timeout: 20) {
+                prices.tap()
+                Thread.sleep(forTimeInterval: 1.6)
+                shot(app, "tab-price-history")
+                dismissSheet(app)
+            } else {
+                print("SHOT-MISS: tab-price-history, the buy.prices button is not on المشتريات")
+            }
+        } else {
+            print("SHOT-MISS: tab-price-history, the المشتريات tab is not in the tab bar")
+        }
+        print("SHOT-MISS: tab-buy-detail, purchase rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
+
+        // المخزون: the stocktake push. The stock detail rows have no identifier either.
+        if let stock = tabButton("المخزون", in: app) {
+            stock.tap()
+            _ = app.staticTexts["inventory.total"].waitForExistence(timeout: 40)
+            let stocktake = app.buttons["inventory.stocktake"]
+            if reveal(stocktake, in: app) {
+                stocktake.tap()
+                Thread.sleep(forTimeInterval: 2.0)
+                shot(app, "tab-stocktake")
+                popBack(app)
+            } else {
+                print("SHOT-MISS: tab-stocktake, inventory.stocktake never became tappable")
+            }
+        } else {
+            print("SHOT-MISS: tab-stocktake, the المخزون tab is not in the tab bar, the simple layout drops it")
+        }
+        print("SHOT-MISS: tab-stock-detail, stock rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
+
+        // الوجبات: the meal plan push behind the المزيد menu, then the new-meal form.
+        if let meals = tabButton("الوجبات", in: app) {
+            meals.tap()
+            _ = app.staticTexts["meal.cost"].waitForExistence(timeout: 40)
+
+            let more = app.buttons["meals.more"]
+            if more.waitForExistence(timeout: 20) {
+                more.tap()
+                let plan = app.buttons["الجدول"]
+                if plan.waitForExistence(timeout: 15) {
+                    plan.tap()
+                    Thread.sleep(forTimeInterval: 2.0)
+                    shot(app, "tab-meal-plan")
+                    popBack(app)
+                } else {
+                    print("SHOT-MISS: tab-meal-plan, the الجدول row is not in the meals menu")
+                }
+            } else {
+                print("SHOT-MISS: tab-meal-plan, the meals.more menu is not on الوجبات")
+            }
+
+            let add = app.buttons["meal.add"]
+            if add.waitForExistence(timeout: 20) {
+                add.tap()
+                Thread.sleep(forTimeInterval: 1.8)
+                shot(app, "tab-meal-new")
+                dismissSheet(app)
+            } else {
+                print("SHOT-MISS: tab-meal-new, the meal.add button is not on الوجبات")
+            }
+        } else {
+            print("SHOT-MISS: tab-meal-plan, the الوجبات tab is not in the tab bar")
+        }
+
+        // The officer page, its statement and its payment sheet are photographed by
+        // SufraShotsTests.test03_OfficerPage, which relaunches the app in the officer role.
+        print("SHOT-COVERAGE-NOTE: officer page shots come from SufraShotsTests.test03_OfficerPage")
+    }
 }
