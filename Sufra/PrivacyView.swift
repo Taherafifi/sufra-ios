@@ -7,6 +7,7 @@ struct PrivacyView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var confirming = false
+    @State private var typedWord = ""
 
     private var isOwnerWithMembers: Bool {
         (model.member?.role == "owner") && (model.doc.officers.count > 1)
@@ -34,20 +35,23 @@ struct PrivacyView: View {
 
             Section {
                 if isOwnerWithMembers {
-                    Text("مش هينفع تحذف حسابك وانت مسؤول كتيبة فيها أعضاء. لازم تنقل المسؤولية أو تفصلهم الأول.")
+                    Text(AccountDeletion.ownerRefusal)
                         .font(.system(size: 12)).foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
                 } else {
                     Button(role: .destructive) {
+                        typedWord = ""
                         confirming = true
                     } label: {
                         Text("حذف حسابي").font(.system(size: 14, weight: .semibold))
                     }
                     .listRowBackground(Theme.card)
-                    .confirmationDialog("حذف الحساب نهائي ومفيش رجوع",
-                                        isPresented: $confirming, titleVisibility: .visible) {
-                        Button("احذف حسابي", role: .destructive) { Task { await model.deleteAccount() } }
+                    .alert("حذف الحساب نهائي ومفيش رجوع", isPresented: $confirming) {
+                        TextField(AccountDeletion.word, text: $typedWord)
+                        Button("احذف حسابي", role: .destructive) { Task { await deleteNow() } }
                         Button("إلغاء", role: .cancel) { }
+                    } message: {
+                        Text(AccountDeletion.ask)
                     }
                 }
             } header: {
@@ -63,5 +67,15 @@ struct PrivacyView: View {
         }
         .navigationTitle("الخصوصية")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The word first, then the server. A refusal it sends back — the owner of a battalion with
+    /// members — is shown in its own words and nothing is signed out.
+    private func deleteNow() async {
+        if let problem = AccountDeletion.problem(typed: typedWord) {
+            model.error = problem
+            return
+        }
+        _ = await model.deleteAccount()
     }
 }
