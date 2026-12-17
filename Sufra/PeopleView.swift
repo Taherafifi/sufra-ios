@@ -98,7 +98,6 @@ struct PeopleView: View {
                                     TextField("المبلغ", text: $amount)
                                         .keyboardType(.decimalPad)
                                         .textFieldStyle(.roundedBorder)
-                                        .environment(\.layoutDirection, .leftToRight)
                                     Button("سدّد") { Task { await settle(person) } }
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundColor(.white)

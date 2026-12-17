@@ -275,14 +275,12 @@ private struct PaySheet: View {
                         TextField("0", text: $amount)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
-                            .environment(\.layoutDirection, .leftToRight)
                             .accessibilityIdentifier("accounts.pay.amount")
                     }
                     HStack {
                         Text("التاريخ").font(.system(size: 13)).foregroundColor(Theme.muted)
                         TextField("", text: $date)
                             .multilineTextAlignment(.trailing)
-                            .environment(\.layoutDirection, .leftToRight)
                     }
                 }
                 Section {

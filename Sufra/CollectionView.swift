@@ -53,7 +53,6 @@ struct CollectionView: View {
                                 TextField("0", text: binding(row.officerID))
                                     .keyboardType(.decimalPad)
                                     .multilineTextAlignment(.trailing)
-                                    .environment(\.layoutDirection, .leftToRight)
                                     .frame(width: 110)
                                     .textFieldStyle(.roundedBorder)
                                 Button("كامل") {

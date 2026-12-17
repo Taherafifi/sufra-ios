@@ -484,7 +484,6 @@ struct BuyFormView: View {
                     HStack {
                         TextField("الكمية", text: $draft.qty)
                             .keyboardType(.decimalPad)
-                            .environment(\.layoutDirection, .leftToRight)
                             .accessibilityIdentifier("buy.qty")
                         TextField("الوحدة", text: $draft.unit)
                             .multilineTextAlignment(.trailing)
@@ -492,10 +491,8 @@ struct BuyFormView: View {
                     }
                     TextField("عدد القطع (اختياري)", text: $draft.pieces)
                         .keyboardType(.decimalPad)
-                        .environment(\.layoutDirection, .leftToRight)
                     TextField("الإجمالي", text: $draft.total)
                         .keyboardType(.decimalPad)
-                        .environment(\.layoutDirection, .leftToRight)
                         .accessibilityIdentifier("buy.totalField")
                     Text(priceHint)
                         .font(.system(size: 11))
@@ -512,7 +509,6 @@ struct BuyFormView: View {
                     if draft.mode == "p" {
                         TextField("المبلغ المدفوع", text: $draft.paidPart)
                             .keyboardType(.decimalPad)
-                            .environment(\.layoutDirection, .leftToRight)
                     }
                     if draft.mode != "d" {
                         Picker("تُدفع من", selection: $draft.custody) {
@@ -533,7 +529,6 @@ struct BuyFormView: View {
                         ForEach(kinds) { Text($0.label).tag($0.id) }
                     }
                     TextField("التاريخ", text: $draft.d)
-                        .environment(\.layoutDirection, .leftToRight)
                         .accessibilityIdentifier("buy.date")
                     if draft.kind == "gas" {
                         NavigationLink { GasView() } label: {
@@ -636,7 +631,7 @@ struct BuyFormView: View {
         let q = draft.num(draft.qty), t = draft.num(draft.total), n = draft.num(draft.pieces)
         guard q > 0, t > 0 else { return "اكتب الكمية والسعر" }
         var text = "سعر الـ\(draft.unit.isEmpty ? "وحدة" : draft.unit): \(Theme.number(t / q))"
-        if n > 0 { text += " · سعر القطعة: \(Theme.number(t / n))" }
+        if n > 0 { text += " · سعر القطعة الواحدة: \(Theme.number(t / n))" }
         let p = draft.paid
         if p < t { text += " · آجل: \(Theme.number(t - p))" }
         return text

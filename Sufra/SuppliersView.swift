@@ -57,7 +57,6 @@ struct SuppliersView: View {
                                     TextField("المبلغ", text: $amount)
                                         .keyboardType(.decimalPad)
                                         .textFieldStyle(.roundedBorder)
-                                        .environment(\.layoutDirection, .leftToRight)
                                     Button("سداد") { Task { await settle(item.name) } }
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundColor(.white)

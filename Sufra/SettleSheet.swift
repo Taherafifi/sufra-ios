@@ -231,7 +231,6 @@ struct SettleSheet: View {
                             Text("التاريخ").font(.system(size: 13)).foregroundColor(Theme.muted)
                             TextField(model.today, text: $date)
                                 .multilineTextAlignment(.trailing)
-                                .environment(\.layoutDirection, .leftToRight)
                         }
                     } else {
                         Text("حسابه خالص، مفيش حركة تتسجل.")

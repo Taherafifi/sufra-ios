@@ -68,7 +68,6 @@ struct IssuesView: View {
                 Text("التاريخ").font(.system(size: 12)).foregroundColor(Theme.muted)
                 TextField(model.today, text: $date)
                     .multilineTextAlignment(.trailing)
-                    .environment(\.layoutDirection, .leftToRight)
             }
             HStack {
                 Text("الصنف").font(.system(size: 12)).foregroundColor(Theme.muted)
@@ -130,7 +129,6 @@ struct IssuesView: View {
                 TextField("0", text: $qty)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
-                    .environment(\.layoutDirection, .leftToRight)
                     .accessibilityIdentifier("issues.qty")
             }
             HStack {
@@ -138,7 +136,6 @@ struct IssuesView: View {
                 TextField("", text: $count)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
-                    .environment(\.layoutDirection, .leftToRight)
             }
             Picker("النوع", selection: $kind) {
                 ForEach(kinds, id: \.value) { Text($0.label).tag($0.value) }

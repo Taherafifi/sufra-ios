@@ -320,9 +320,7 @@ private struct AddLeaveSheet: View {
                         }
                     }
                     TextField("من (2026-12-15)", text: $from)
-                        .environment(\.layoutDirection, .leftToRight)
                     TextField("إلى (2026-12-20)", text: $to)
-                        .environment(\.layoutDirection, .leftToRight)
                     TextField("ملاحظة (اختياري)", text: $note)
                 }
             }
@@ -365,15 +363,12 @@ private struct OfficerSheet: View {
                     TextField("الاسم", text: $name)
                     TextField("التليفون (01...)", text: $phone)
                         .keyboardType(.phonePad)
-                        .environment(\.layoutDirection, .leftToRight)
                 }
                 Section("أساسي الميس") {
                     TextField("المطلوب منه", text: $required)
                         .keyboardType(.decimalPad)
-                        .environment(\.layoutDirection, .leftToRight)
                     TextField("اللي دفعه", text: $paid)
                         .keyboardType(.decimalPad)
-                        .environment(\.layoutDirection, .leftToRight)
                     if row.shortfall > 0.005 {
                         Text("ناقص \(Theme.number(row.shortfall)) جنيه من أساسي الميس")
                             .font(.system(size: 12)).foregroundColor(Theme.red)

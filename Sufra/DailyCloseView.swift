@@ -277,7 +277,6 @@ extension DailyCloseView {
                 TextField("سيبها فاضية لو مش عايز تعدّ", text: $countText)
                     .keyboardType(.decimalPad)
                     .font(.system(size: 16))
-                    .environment(\.layoutDirection, .leftToRight)
                     .padding(.vertical, 9)
                     .padding(.horizontal, 12)
                     .background(Theme.card2)

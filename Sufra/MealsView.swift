@@ -499,7 +499,6 @@ struct MealFormView: View {
                         ForEach(types) { Text($0.label).tag($0.id) }
                     }
                     TextField("التاريخ", text: $draft.date)
-                        .environment(\.layoutDirection, .leftToRight)
                         .accessibilityIdentifier("meal.date")
                     Toggle("وجبة مدعومة", isOn: $draft.sub)
                     if draft.sub {
@@ -528,10 +527,8 @@ struct MealFormView: View {
                             HStack {
                                 TextField("الكمية", text: $line.q)
                                     .keyboardType(.decimalPad)
-                                    .environment(\.layoutDirection, .leftToRight)
                                 TextField("سعر الوحدة", text: $line.p)
                                     .keyboardType(.decimalPad)
-                                    .environment(\.layoutDirection, .leftToRight)
                             }
                         }
                     }
@@ -545,7 +542,6 @@ struct MealFormView: View {
                     if draft.lines.isEmpty {
                         TextField("أو اكتب تكلفة الوجبة جاهزة", text: $draft.flatTotal)
                             .keyboardType(.decimalPad)
-                            .environment(\.layoutDirection, .leftToRight)
                     }
                 } header: {
                     Text("المكونات").font(.system(size: 12, weight: .semibold))
@@ -565,7 +561,6 @@ struct MealFormView: View {
                 Section {
                     TextField("عدد الضيوف", text: $draft.guestCount)
                         .keyboardType(.numberPad)
-                        .environment(\.layoutDirection, .leftToRight)
                     if draft.guestN > 0 {
                         Picker("الضيوف", selection: $draft.guestMode) {
                             ForEach(guestModes) { Text($0.label).tag($0.id) }

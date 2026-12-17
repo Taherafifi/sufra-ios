@@ -83,7 +83,6 @@ struct FieldRow: View {
             TextField(placeholder, text: $text)
                 .keyboardType(keyboard)
                 .multilineTextAlignment(.trailing)
-                .environment(\.layoutDirection, latin ? .leftToRight : .rightToLeft)
         }
     }
 }
