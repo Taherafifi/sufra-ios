@@ -488,29 +488,79 @@ struct ComplaintsView: View {
 
     var body: some View {
         ScreenList("complaints.root") {
-            KitSection {
-                Picker("الحالة", selection: $filter) {
-                    Text("الكل").tag("all")
-                    Text("مفتوحة").tag("open")
-                    Text("اتحلت").tag("done")
-                    Text("اترفضت").tag("rejected")
-                    Text("مقفولة").tag("closed")
+            // اللوحة: صف «الحالة» كارت واضح، و«الكل» زرار عنابي باين إنه بيتداس، وقبله قمع.
+            HStack(spacing: 10) {
+                Text("الحالة")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Spacer(minLength: 0)
+                Menu {
+                    ForEach(Self.filters, id: \.0) { f in
+                        Button(f.1) { filter = f.0 }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "line.3.horizontal.decrease")
+                            .font(.system(size: 10, weight: .bold))
+                        Text(filterLabel)
+                            .font(.system(size: 12, weight: .semibold))
+                    }
+                    .foregroundColor(Theme.onPanel)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(Theme.terra))
                 }
-                .pickerStyle(.menu)
-                .listRowBackground(Theme.card)
-                CardBox {
-                    TextLine(label: "شكاوى", value: "\(ChatEngine.complaints(messages).count)")
-                    TextLine(label: "مفتوحة", value: "\(openCount)")
-                }
-                .listRowBackground(Theme.card)
+                .accessibilityIdentifier("complaints.filter")
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
+            .listRowBackground(Color.clear)
 
+            // اللوحة: الرقمين كارت عنابي واحد، عمودين، خط كبير، وخط فاصل بينهم.
+            HStack(spacing: 0) {
+                countCell("شكاوى", totalCount)
+                Rectangle()
+                    .fill(Theme.gold.opacity(0.35))
+                    .frame(width: 1, height: 38)
+                countCell("مفتوحة", openCount)
+            }
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+            .listRowBackground(Color.clear)
+            .accessibilityIdentifier("complaints.counts")
 
-            KitSection("الشكاوى والاعتراضات") {
-                if rows.isEmpty {
-                    Text("مفيش شكاوى في الحالة دي.").font(.system(size: 13)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
-                } else {
+            // اللوحة: عنوان القسم بشرطة عنابي قبله.
+            SectionHead(title: "الشكاوى والاعتراضات", tint: Theme.terra)
+                .padding(.horizontal, 4)
+                .listRowBackground(Color.clear)
+
+            if rows.isEmpty {
+                // اللوحة: كارت بحدود متقطّعة، علامة صح هادية في دايرة، ونص في النص.
+                VStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(Theme.green.opacity(0.14))
+                            .frame(width: 46, height: 46)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundColor(Theme.green)
+                    }
+                    Text("مفيش شكاوى في الحالة دي.")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Theme.label)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 22)
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .stroke(Theme.hairline, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                )
+                .listRowBackground(Color.clear)
+                .accessibilityIdentifier("complaints.empty")
+            } else {
+                KitSection {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                         complaintRow(row)
                     }
@@ -600,6 +650,27 @@ struct ComplaintsView: View {
         }
         .padding(.vertical, 3)
         .listRowBackground(Theme.card)
+    }
+
+    private static let filters: [(String, String)] = [
+        ("all", "الكل"), ("open", "مفتوحة"), ("done", "اتحلت"),
+        ("rejected", "اترفضت"), ("closed", "مقفولة")
+    ]
+    private var filterLabel: String {
+        Self.filters.first { $0.0 == filter }?.1 ?? "الكل"
+    }
+    private var totalCount: Int { ChatEngine.complaints(messages).count }
+
+    private func countCell(_ label: String, _ value: Int) -> some View {
+        VStack(spacing: 6) {
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundColor(Theme.onPanel.opacity(0.82))
+            Text("\(value)")
+                .font(.system(size: 30, weight: .bold))
+                .foregroundColor(Theme.onPanel)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func decide(_ row: Complaint, _ state: ComplaintState) async {
