@@ -19,4 +19,10 @@ enum GasSource {
     static func active(_ doc: BattalionData) -> GasCylinder? {
         doc.gasCylinders.first { !$0.closed && !$0.waiting }
     }
+
+    /// The cylinders bought while another was in use. They keep their whole value and no meal is
+    /// charged to them until one is started.
+    static func waiting(_ doc: BattalionData) -> [GasCylinder] {
+        doc.gasCylinders.filter { !$0.closed && $0.waiting }
+    }
 }

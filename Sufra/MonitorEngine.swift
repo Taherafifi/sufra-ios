@@ -51,6 +51,18 @@ enum MonitorEngine {
                                place: "الوجبات"))
         }
 
+        // more than one cylinder in the period, the web app's own warning with the money in it
+        let gasBuys = doc.buys.filter { $0.k == "gas" && $0.per == doc.per }
+        if gasBuys.count > 1 {
+            let money = gasBuys.reduce(0.0) { $0 + $1.total }
+            out.append(Finding(id: "cylinders",
+                               severity: "warn",
+                               title: "أنبوبة غاز أكتر من مرة في الفترة: \(gasBuys.count) أنبوبة (\(NumberText.plain(money)) جنيه)",
+                               why: "الفترة فيها \(gasBuys.count) أنبوبة غاز مسجلة، وده مش معتاد في شهر واحد — يا إما أنبوبة اتسجلت مرتين، يا إما واحدة بتاعة فترة تانية.",
+                               fix: "راجع سجل الغاز قبل القفل.",
+                               place: "المشتريات"))
+        }
+
         // 2. meals with no money and no ingredients
         let empty = doc.meals.filter { !($0.total > 0.005) && $0.ings.isEmpty }
         if !empty.isEmpty {

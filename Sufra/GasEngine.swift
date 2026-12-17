@@ -57,6 +57,9 @@ enum GasEngine {
             return refused("الأنبوبة دي مش موجودة.")
         }
         if cylinder.closed { return refused("الأنبوبة مقفولة، مفيش حاجة تتوزّع منها.") }
+        // a cylinder waiting its turn is not in use: nothing comes out of it until it is started,
+        // and that is refused here and not only on the screen that offers the button
+        if cylinder.waiting { return refused("الأنبوبة دي مستنية دورها، مش شغالة. ابدأها الأول.") }
         let held = Int(cylinder.remainingCents.rounded())
         let left = Int((leftInCylinder * 100).rounded())
         if left < 0 { return refused("الباقي في الأنبوبة مينفعش يبقى بالسالب.") }
@@ -85,6 +88,20 @@ enum GasEngine {
         let count = meals.count
         return Plan(cylinderID: cylinderID, costCents: cost, remainingCents: left,
                     meals: meals.map { $0.id }, base: cost / count, extra: cost % count, error: "")
+    }
+
+    /// Why a waiting cylinder cannot be started now, or nil when it can. The web app refuses with
+    /// the same sentence while another cylinder is open.
+    static func activationProblem(_ doc: BattalionData) -> String? {
+        GasSource.active(doc) != nil ? "فيه أنبوبة شغالة. اقفلها على الباقي اللي فيها الأول." : nil
+    }
+
+    /// Why the open cylinder cannot be parked on its remainder with the waiting one started, or
+    /// nil when both are there to do it.
+    static func swapProblem(_ doc: BattalionData) -> String? {
+        guard GasSource.active(doc) != nil else { return "مفيش أنبوبة شغالة تقفلها." }
+        guard !GasSource.waiting(doc).isEmpty else { return "مفيش أنبوبة مستنية دورها." }
+        return nil
     }
 
     /// A meal's gas over the men who ate it: whole piastres, the odd one on the last of them.

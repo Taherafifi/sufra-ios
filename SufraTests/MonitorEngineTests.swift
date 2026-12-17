@@ -27,6 +27,28 @@ final class MonitorEngineTests: XCTestCase {
                        "مفيش حاجة محتاجة انتباهك.")
     }
 
+    /// More than one cylinder in the period, in the web app's words and with the money in it.
+    func testMoreThanOneCylinderInThePeriodIsWarned() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "buys":[{"id":"g1","item":"غاز","unit":"أنبوبة","qty":1,"total":300,"paid":300,"k":"gas","p":3,"d":"2026-12-02"},
+                 {"id":"g2","item":"غاز","unit":"أنبوبة","qty":1,"total":350,"paid":350,"k":"gas","p":3,"d":"2026-12-12"}]}
+        """)
+        let findings = MonitorEngine.findings(d, today: today)
+        let hit = try XCTUnwrap(findings.first { $0.id == "cylinders" })
+        XCTAssertEqual(hit.title, "أنبوبة غاز أكتر من مرة في الفترة: 2 أنبوبة (650 جنيه)")
+        XCTAssertEqual(hit.fix, "راجع سجل الغاز قبل القفل.")
+        XCTAssertEqual(hit.severity, "warn")
+
+        let one = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "buys":[{"id":"g1","item":"غاز","unit":"أنبوبة","qty":1,"total":300,"paid":300,"k":"gas","p":3,"d":"2026-12-02"}]}
+        """)
+        XCTAssertFalse(ids(one).contains("cylinders"))
+    }
+
     func testMealTaggedToAClosedCylinder() throws {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-15",

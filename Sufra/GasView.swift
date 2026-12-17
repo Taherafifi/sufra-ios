@@ -10,6 +10,7 @@ struct GasView: View {
     @State private var busy = false
 
     private var cylinder: GasCylinder? { GasSource.active(model.doc) }
+    private var parked: [GasCylinder] { GasSource.waiting(model.doc) }
     private var waiting: [GasEngine.Pending] {
         guard let cylinder else { return [] }
         return GasEngine.pending(model.doc, cylinderID: cylinder.id)
@@ -73,6 +74,47 @@ struct GasView: View {
                         .listRowBackground(Theme.card)
                 } header: {
                     Text("توزيع الغاز")
+                }
+            }
+
+            if !parked.isEmpty {
+                Section {
+                    ForEach(parked, id: \.id) { c in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("مستنية دورها · لسه مقفولة، ومفيش وجبة اتحسب عليها")
+                                .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.label)
+                            Text("فاضل فيها \(Theme.number(c.remainingCents / 100)) جنيه، وباقيها هيفضل على الميس لحد ما تبدأها.")
+                                .font(.system(size: 10)).foregroundColor(Theme.muted)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                    if let problem = GasEngine.activationProblem(model.doc) {
+                        Text(problem)
+                            .font(.system(size: 11)).foregroundColor(Theme.red)
+                            .listRowBackground(Theme.card)
+                        Button("اقفل الشغالة على الباقي وابدأ المستنية") {
+                            Task { _ = await model.parkOpenCylinderAndStartWaiting() }
+                        }
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                        .listRowBackground(Theme.card)
+                    } else if parked.count == 1 {
+                        Button("ابدأ استخدامها") {
+                            Task { _ = await model.activateWaitingCylinder(parked[0].id) }
+                        }
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                        .listRowBackground(Theme.card)
+                    } else {
+                        ForEach(parked, id: \.id) { c in
+                            Button("ابدأ استخدام الأنبوبة \(String(c.id.suffix(4)))") {
+                                Task { _ = await model.activateWaitingCylinder(c.id) }
+                            }
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                            .listRowBackground(Theme.card)
+                        }
+                    }
+                } header: {
+                    Text("أنبوبة مستنية دورها")
                 }
             }
 

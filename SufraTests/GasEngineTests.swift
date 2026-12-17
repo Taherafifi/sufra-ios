@@ -34,6 +34,60 @@ final class GasEngineTests: XCTestCase {
         XCTAssertEqual(waiting.map { $0.eaters.count }, [2, 3, 1])
     }
 
+    // MARK: a cylinder waiting its turn
+
+    private let twoCylinders = """
+    {"per":3,"perStart":"2026-12-01",
+     "officers":[{"id":"o1","name":"محمود"}],
+     "gasCylinders":[{"id":"c1","closed":false,"waiting":false,"remainingCents":12000,"costCents":30000},
+                     {"id":"c2","closed":false,"waiting":true,"remainingCents":30000,"costCents":30000}],
+     "meals":[{"id":"m1","date":"2026-12-02","name":"فطار","total":100,"eaters":["o1"],"gasCylinder":"c2"}]}
+    """
+
+    /// The waiting one is the one the mess draws from, and it keeps its whole value.
+    func testTheOpenCylinderIsTheOneInUseAndTheOtherWaits() throws {
+        let d = try doc(twoCylinders)
+        XCTAssertEqual(GasSource.active(d)?.id, "c1")
+        XCTAssertEqual(GasSource.waiting(d).map { $0.id }, ["c2"])
+        XCTAssertEqual(BalanceEngine.recon(d, stockValue: 0).gasRemaining, 420, accuracy: 0.001,
+                       "both remainders are on ليّا: 120 and the waiting one's full 300")
+    }
+
+    /// Nothing comes out of a waiting cylinder, even if a meal is tagged with it.
+    func testAWatingCylinderCannotBeDistributedFrom() throws {
+        let plan = GasEngine.plan(try doc(twoCylinders), cylinderID: "c2", leftInCylinder: 200)
+        XCTAssertFalse(plan.ok)
+        XCTAssertTrue(plan.error.contains("مستنية"), plan.error)
+    }
+
+    /// Starting the waiting one is refused while another is open, in the web app's words.
+    func testStartingTheWaitingOneIsRefusedWhileAnotherIsOpen() throws {
+        let d = try doc(twoCylinders)
+        XCTAssertEqual(GasEngine.activationProblem(d),
+                       "فيه أنبوبة شغالة. اقفلها على الباقي اللي فيها الأول.")
+        // and with nothing open it can be started
+        let closed = try doc("""
+        {"per":3,"gasCylinders":[{"id":"c1","closed":true,"remainingCents":0},
+                                 {"id":"c2","closed":false,"waiting":true,"remainingCents":30000}]}
+        """)
+        XCTAssertNil(GasEngine.activationProblem(closed))
+        XCTAssertNil(GasSource.active(closed), "it waits until it is started")
+        XCTAssertEqual(GasSource.waiting(closed).map { $0.id }, ["c2"])
+    }
+
+    /// The swap needs both: an open one to park and a waiting one to start.
+    func testTheSwapNeedsAnOpenCylinderAndAWaitingOne() throws {
+        XCTAssertNil(GasEngine.swapProblem(try doc(twoCylinders)))
+        let onlyOpen = try doc("""
+        {"per":3,"gasCylinders":[{"id":"c1","closed":false,"remainingCents":12000}]}
+        """)
+        XCTAssertEqual(GasEngine.swapProblem(onlyOpen), "مفيش أنبوبة مستنية دورها.")
+        let onlyWaiting = try doc("""
+        {"per":3,"gasCylinders":[{"id":"c2","closed":false,"waiting":true,"remainingCents":30000}]}
+        """)
+        XCTAssertEqual(GasEngine.swapProblem(onlyWaiting), "مفيش أنبوبة شغالة تقفلها.")
+    }
+
     // MARK: the plan
 
     /// 280.00 in the cylinder and 200.00 left in it: 80.00 is charged to the three meals, a
