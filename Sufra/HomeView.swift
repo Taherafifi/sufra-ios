@@ -21,6 +21,12 @@ struct HomeView: View {
     /// the tour is offered on الرئيسية until he finishes it or skips it
     @AppStorage(TourEngine.storeKey) private var tourDone = false
 
+    /// The one shortcut route waiting to be pushed. A grid of links inside a single List row is
+    /// one row, and one tap arms the row rather than a tile: the last link in it won every time,
+    /// so «الضباط» landed on «سلة المحذوفات». A button writes one value here and the sheet is
+    /// pushed from that value, which cannot carry a second destination with it.
+    @State private var picked: HomeRoute?
+
     /// Who is on leave today, and who is expected at the meal on screen.
     private var awayOfficers: [Officer] { AttendanceEngine.away(model.doc, model.today) }
     private var expectedIDs: [String] { AttendanceEngine.expected(model.doc, model.today, mealType) }
@@ -79,7 +85,12 @@ struct HomeView: View {
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
             .accessibilityIdentifier("home.root")
-            .navigationDestination(for: HomeRoute.self) { kind in route(kind) }
+            .navigationDestination(isPresented: Binding(
+                get: { picked != nil },
+                set: { if !$0 { picked = nil } }
+            )) {
+                if let picked { route(picked) }
+            }
         }
         .navigationTitle("الرئيسية")
         .toolbar {
@@ -319,15 +330,18 @@ struct HomeView: View {
         }
     }
 
-    /// One row, one route. The grid used to hold nine `NavigationLink { destination }` rows, and a
-    /// List row that holds several destination links arms them together: one tap pushed the whole set
-    /// and the top of the stack was the last row, «سلة المحذوفات», so back walked the grid instead of
-    /// leaving the screen. A value-based link carries no activation state of its own, so one tap is
-    /// one push and back returns to الرئيسية.
+    /// One tile, one route. The grid sits in a single List row, and links sharing a row arm
+    /// together: with `NavigationLink { destination }` a tap pushed the whole set, and with
+    /// `NavigationLink(value:)` it still pushed the set — the row is what gets activated, and the
+    /// last link in it won, so «الضباط» landed on «سلة المحذوفات». A button has no destination of
+    /// its own to arm: it writes one value and the push follows that value alone.
     private func gridLink(_ kind: HomeRoute, _ title: String, icon: String, id: String) -> some View {
-        NavigationLink(value: kind) {
+        Button {
+            picked = kind
+        } label: {
             shortcutLabel(title, icon: icon)
         }
+        .buttonStyle(.plain)
         .accessibilityIdentifier(id)
     }
 
