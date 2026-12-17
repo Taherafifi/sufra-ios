@@ -246,7 +246,7 @@ final class AppModel: ObservableObject {
                             salt: (o["salt"] as? String) ?? "",
                             nonce: (o["nonce"] as? String) ?? "",
                             cipher: (o["ciphertext"] as? String) ?? "",
-                            iters: (o["iters"] as? Int) ?? Int(SecurityKeyCrypto.iterations))
+                            iters: (o["iters"] as? Int) ?? 0)
             }
             return (rows, nil)
         } catch {
@@ -259,15 +259,29 @@ final class AppModel: ObservableObject {
 
     /// بيفتح النص المشفّر بالجواب، وبيدخل بالإيميل وكلمة السر اللي جوه. nil لو نجح.
     func recoverSignIn(row: RecoveryRow, answer: String) async -> String? {
+        // رقم التشفير مش مقروء = عيب عندنا، مش جواب غلط. بنقف هنا بدل ما نتهم جوابه.
+        guard row.iters >= 100_000 else {
+            return "مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد."
+        }
         guard let salt = Data(base64Encoded: row.salt),
               let key = SecurityKeyCrypto.deriveKey(answer: answer, salt: salt,
-                                                    iterations: Int32(max(100_000, row.iters))),
-              let plain = SecurityKeyCrypto.open(nonce: row.nonce, cipher: row.cipher, key: key),
+                                                    iterations: Int32(row.iters)) else {
+            return "مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد."
+        }
+        guard let plain = SecurityKeyCrypto.open(nonce: row.nonce, cipher: row.cipher, key: key),
               let pair = SecurityKeyCrypto.split(plain) else {
             return "الجواب مش صح."
         }
+        // الجواب صح والنص اتفك. لو الدخول اترفض، فكلمة السر اللي جوه بقت قديمة — مش جوابه الغلط.
         await signIn(email: pair.email, password: pair.password, captcha: nil)
-        if session == nil { return error ?? "الدخول ما تمّش. جرّب تاني." }
+        if session == nil {
+            let m = error ?? ""
+            if m.contains("الإيميل أو كلمة السر غلط") {
+                return "الجواب صح، بس كلمة السر اتغيرت بعد ما ظبّطت السؤال. "
+                    + "سجّل دخول بكلمة السر الجديدة، وبعدها ظبّط سؤال الأمان تاني من «حسابي»."
+            }
+            return m.isEmpty ? "الدخول ما تمّش. جرّب تاني." : m
+        }
         return nil
     }
 

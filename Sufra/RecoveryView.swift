@@ -33,7 +33,7 @@ struct RecoveryView: View {
 
                 if searched && rows.isEmpty && note == nil {
                     KitSection {
-                        Text("مفيش حساب بالاسم ده. اتأكد من الاسم زي ما هو مكتوب في الكتيبة.")
+                        Text("مفيش حساب بالاسم ده، أو الحساب ملوش سؤال أمان متسجل. كلّم القائد.")
                             .font(.system(size: 13))
                             .foregroundColor(Theme.muted)
                     }
