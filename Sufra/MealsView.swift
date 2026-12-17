@@ -57,6 +57,7 @@ struct MealsView: View {
         List {
             summaryCard
             errorCard
+            mealNudgeCard
             savedMeals
             mealsCard
         }
@@ -70,8 +71,28 @@ struct MealsView: View {
     }
 
     private var summaryCard: some View {
-        MealsSummaryCard(cost: costText, cells: summaryCells)
+        MealsSummaryCard(cost: costText, caption: summaryCaption, cells: summaryCells)
             .kitRow()
+    }
+
+    /// The meal type of today that is not written down yet, the same rule التقفيل uses.
+    private var openMealType: String? {
+        let recorded = Set(model.doc.meals.filter { $0.date == model.today }.map { $0.t })
+        return MealEngine.types.first { !recorded.contains($0) }
+    }
+
+    /// اللوحة: كارت تنبيه بالوجبة اللي لسه ما اتسجلتش النهاردة، وزرار بيفتح الفورم عليها.
+    @ViewBuilder
+    private var mealNudgeCard: some View {
+        if let open = openMealType {
+            MealNudge(title: "\(MealEngine.typeLabel(open)) النهاردة لسه ما اتسجلش",
+                      note: "سجّله عشان تكلفته ما تفوتش على الميس",
+                      button: "سجّل \(MealEngine.typeLabel(open)) ",
+                      buttonID: "meal.nudge") {
+                showForm = true
+            }
+            .kitRow()
+        }
     }
 
     @ViewBuilder
@@ -144,7 +165,7 @@ struct MealsView: View {
         var total = 0.0
         for row in rows { total += row.total }
         let word = rows.count == 1 ? "وجبة واحدة" : "\(rows.count) وجبات"
-        let summary = word + " · مجموع اليوم " + Theme.number(total) + " جنيه"
+        let summary = word + " · " + Theme.number(total) + " جنيه"
         return HStack(spacing: 6) {
             Text(HomeEngine.dayLabel(date))
                 .font(.system(size: 12, weight: .semibold))
@@ -236,10 +257,18 @@ struct MealsView: View {
 
     private var summaryCells: [HeroGrid.Cell] {
         let summary = MealEngine.summary(model.doc)
-        let meals = HeroGrid.Cell(caption: "عدد الوجبات", value: "\(summary.count)")
-        let portions = HeroGrid.Cell(caption: "الأنصبة", value: Theme.number(summary.portions))
+        let food = HeroGrid.Cell(caption: "الأكل", value: Theme.number(summary.cost))
+        let gas = HeroGrid.Cell(caption: "غاز", value: Theme.number(summary.gas))
         let average = HeroGrid.Cell(caption: "متوسط الفرد", value: Theme.number(summary.average))
-        return [meals, portions, average]
+        return [food, gas, average]
+    }
+
+    /// «تكلفة الوجبات الكاملة · 7 وجبات · 30 نصيب»: the caption the panel puts above the figure,
+    /// so the count and the shares are read as one line instead of taking two of the three cells.
+    private var summaryCaption: String {
+        let summary = MealEngine.summary(model.doc)
+        let meals = summary.count == 1 ? "وجبة واحدة" : "\(summary.count) وجبات"
+        return "تكلفة الوجبات الكاملة · " + meals + " · " + MealEngine.portionsText(summary.portions)
     }
 
     private var typeLabels: [String] {
@@ -261,7 +290,7 @@ struct MealsView: View {
     /// day is on the header above and the type is the chip beside the name, so neither is repeated
     /// here, and the per-head figure is the green one on the other side of the row.
     private func rowNote(_ row: MealRow, units: [String: String]) -> String {
-        var parts: [String] = [Theme.number(row.portions) + " نصيب"]
+        var parts: [String] = [MealEngine.portionsText(row.portions)]
         parts.append(MealEngine.ingredientsLine(row.meal, units: units))
         return parts.joined(separator: " · ")
     }
@@ -331,11 +360,12 @@ struct MealsView: View {
 /// The maroon card: one big figure and the four small ones under it, handed over finished.
 private struct MealsSummaryCard: View {
     let cost: String
+    let caption: String
     let cells: [HeroGrid.Cell]
 
     var body: some View {
-        HeroCard("الفترة") {
-            HeroFigure(caption: "إجمالي الوجبات", value: cost, unit: "جنيه")
+        HeroCard {
+            HeroFigure(caption: caption, value: cost, unit: "جنيه")
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("meal.cost")
             GoldRule(width: nil, height: 1)
