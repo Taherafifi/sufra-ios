@@ -194,6 +194,24 @@ final class MonthCloseTests: XCTestCase {
         XCTAssertEqual(try decode(after).per, 4, accuracy: 0.001)
     }
 
+    /// A book saved before cylinders carried ids and before meals carried `gasCylinder`: both
+    /// sides decode to the empty string, and an empty id must not count as a match, or every
+    /// such meal would look like it was waiting on the open cylinder and the close would be
+    /// refused for gas nobody ever marked.
+    func testAMealWithNoCylinderMarkedDoesNotBlockTheClose() throws {
+        let json = """
+        {"per":3,"perStart":"2026-12-01","cash0":0,
+         "officers":[{"id":"o1","name":"محمود"}],
+         "gasCylinders":[{"closed":false,"remainingCents":30000}],
+         "meals":[{"id":"m1","date":"2026-12-02","total":100,"eaters":["o1"]},
+                  {"id":"m2","date":"2026-12-03","total":100,"eaters":["o1"]}]}
+        """
+        let d = try doc(json)
+        XCTAssertTrue(MonthCloseEngine.pendingGas(d).isEmpty, "no meal says it used gas")
+        XCTAssertNil(MonthCloseEngine.closeProblem(d))
+        XCTAssertNotNil(MonthCloseEngine.fold(try raw(json), doc: d, today: today, label: "شهر 3"))
+    }
+
     /// A meal still pointing at a cylinder that is finished, or one waiting its turn, is not
     /// waiting on anything: the web counts only the active cylinder's meals.
     func testAMealOnACylinderNotInUseDoesNotBlockTheClose() throws {

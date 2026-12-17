@@ -17,9 +17,16 @@ enum MonthCloseEngine {
     /// over them yet: the web app's gasUses(gasActive()) (index.html:1157). Only the cylinder in
     /// use counts — a meal still pointing at a finished or waiting cylinder is not waiting on
     /// anything.
+    ///
+    /// Both sides have to carry an id. A cylinder saved before the app wrote ids, and a meal
+    /// recorded before it wrote `gasCylinder`, both decode to the empty string, and comparing the
+    /// two would put every such meal on the open cylinder and refuse the close with a count of
+    /// meals that were never marked for gas at all.
     static func pendingGas(_ doc: BattalionData) -> [Meal] {
-        guard let active = GasSource.active(doc) else { return [] }
-        return doc.meals.filter { $0.gasCylinder == active.id && $0.gasCents == nil }
+        guard let active = GasSource.active(doc), !active.id.isEmpty else { return [] }
+        return doc.meals.filter {
+            !$0.gasCylinder.isEmpty && $0.gasCylinder == active.id && $0.gasCents == nil
+        }
     }
 
     /// Why the month cannot be closed, or nil when it can, in the web app's own words
