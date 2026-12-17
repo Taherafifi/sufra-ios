@@ -141,6 +141,19 @@ extension SettleEngine {
         return out
     }
 
+    /// The document with an unpaid settle taken off it, and nothing else touched. Recording one on
+    /// the wrong man used to leave «المبلغ اتحرك» as its only exit, which declares a movement that
+    /// never happened. A paid settle cannot be cancelled here: its money already moved.
+    static func cancelled(_ raw: [String: Any], settleID: String) -> [String: Any]? {
+        var out = raw
+        var rows = out[storeKey] as? [[String: Any]] ?? []
+        guard let index = rows.firstIndex(where: { text($0, "id") == settleID }) else { return nil }
+        guard !flag(rows[index]) else { return nil }
+        rows.remove(at: index)
+        out[storeKey] = rows
+        return out
+    }
+
     /// Why this officer cannot leave the mess yet, or nil when he can. His account is only closed
     /// when the settle is paid: walking away with it open leaves his balance on nobody.
     /// Whether he can come off الضباط. Money either way needs a settle that was actually paid —

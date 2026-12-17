@@ -72,10 +72,11 @@ enum GasGuard {
         return out
     }
 
-    /// NOT WIRED IN. The document with every extra live cylinder parked as waiting. It is here for
-    /// the day the database counts only the active cylinder: today it counts every cylinder with
-    /// closed == false, `waiting` included, so this state is exactly what gas_multiple_open refuses.
-    /// A waiting cylinder keeps its whole value in the gas balance, so nothing would be lost.
+    /// NOT WIRED IN. The document with every extra live cylinder parked as waiting. The database
+    /// counts a cylinder as open only when `closed` is not true AND `waiting` is not true, so
+    /// parking, buying a second and reopening a stranded one are all states it accepts — a waiting
+    /// cylinder keeps its whole value in the gas balance and no money moves. This stays unwired
+    /// because the screens let him park a cylinder himself, not because the rule forbids it.
     static func parked(_ raw: [String: Any]) -> (doc: [String: Any], ids: [String]) {
         var out = raw
         var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []

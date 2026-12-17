@@ -126,19 +126,10 @@ struct OfficerView: View {
             }
             .foregroundColor(Color(hex: 0xFFF6EE))
 
-            Text("أكلك \(Theme.number(page.own)) + نثرياتك \(Theme.number(page.indirect))"
-                 + (abs(page.gas) > 0.004 ? " + غازك \(Theme.number(page.gas))" : "")
-                 + (abs(page.opening) > 0.004 ? " + مرحّل \(Theme.number(page.opening))" : "")
-                 + " − اللي دفعته \(Theme.number(page.paid))")
+            Text(OfficerEngine.breakdownLine(page))
                 .font(.system(size: 12.5))
                 .foregroundColor(Color(hex: 0xFFF6EE).opacity(0.92))
                 .environment(\.layoutDirection, .leftToRight)
-
-            if abs(page.subsidy) > 0.004 {
-                Text("منها \(Theme.number(page.subsidy)) نصيبك من الوجبات المدعومة")
-                    .font(.system(size: 11))
-                    .foregroundColor(Color(hex: 0xFFF6EE).opacity(0.75))
-            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,6 +158,7 @@ struct OfficerView: View {
             if abs(page.subsidy) > 0.004 { line("نصيبك من المدعوم", page.subsidy) }
             if abs(page.opening) > 0.004 { line("مرحّل عليك", page.opening) }
             line("اللي دفعته", -page.paid)
+            if abs(page.feePaid) > 0.004 { line("أساسي الميس اللي دفعته", -page.feePaid) }
             Divider().padding(.vertical, 6)
             line(OfficerEngine.balanceLabel(page.balance), page.balance, bold: true)
         }

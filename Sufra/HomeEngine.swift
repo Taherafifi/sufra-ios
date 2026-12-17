@@ -40,7 +40,9 @@ enum HomeEngine {
 
         return HomeSnapshot(
             cash: rd(FinanceEngine.cash(doc)),
-            owedByOfficers: rd(accounts.rows.reduce(0.0) { $0 + max(0, $1.balance) }),
+            // his standing figure, the one التحصيل collects on: the gross balance counted the fee a
+            // man had already paid as money he still owes
+            owedByOfficers: rd(accounts.rows.reduce(0.0) { $0 + max(0, $1.standing) }),
             supplierDebt: rd(debts.values.reduce(0.0) { $0 + max(0, $1) }),
             stockValue: rd(stock.totalValue),
             mealsCount: meals.count,

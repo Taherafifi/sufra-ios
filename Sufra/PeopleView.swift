@@ -31,7 +31,9 @@ struct PeopleView: View {
 
         return names.map { name in
             let officer = model.doc.officers.first { $0.name == name }
-            let account = officer.flatMap { o in accounts.rows.first { $0.officerID == o.id }?.balance } ?? 0
+            let account = officer.flatMap { o in
+                accounts.rows.first { $0.officerID == o.id }?.standing
+            } ?? 0
             let goods = model.doc.shortages
                 .filter { $0.from == name }
                 .reduce(0.0) { $0 + BalanceEngine.shortageRemaining($1) }

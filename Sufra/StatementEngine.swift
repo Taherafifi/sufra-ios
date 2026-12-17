@@ -25,8 +25,8 @@ enum StatementEngine {
         var due = 0.0
         var credit = 0.0
         for row in accounts.rows {
-            if row.balance > 0 { due += row.balance }
-            if row.balance < 0 { credit += -row.balance }
+            if row.standing > 0 { due += row.standing }
+            if row.standing < 0 { credit += -row.standing }
         }
         return (due, credit)
     }
@@ -45,7 +45,11 @@ enum StatementEngine {
             // المدفوع is a summary line, not one of the parts: the parts above add up to
             // الإجمالي, and the balance is what is left after this is taken off it
             Line(label: "المدفوع", value: row.paid, isTotal: true),
-            Line(label: row.balance >= 0 ? "المتبقي عليه" : "المتبقي له", value: abs(row.balance), isTotal: true)
+            // the fee is a prepayment against what he consumed, so it is a line of its own: without
+            // it the statement's parts could not reach the figure at the bottom, and the paper he
+            // takes away is the one that has to agree with the manager's screen
+            Line(label: "أساسي الميس اللي دفعه", value: row.feePaid, isTotal: true),
+            Line(label: row.standing >= 0 ? "المتبقي عليه" : "المتبقي له", value: abs(row.standing), isTotal: true)
         ]
     }
 

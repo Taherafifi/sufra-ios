@@ -64,12 +64,15 @@ final class MonthCloseTests: XCTestCase {
         XCTAssertEqual(b.rows.count, 2)
         XCTAssertEqual(a.rows.count, 2)
         for (was, now) in zip(b.rows, a.rows) {
-            XCTAssertEqual(now.opening, was.balance, accuracy: 0.001, "\(was.name): carried as he stands")
-            XCTAssertEqual(now.balance, was.balance, accuracy: 0.001, "\(was.name): and nothing else charged yet")
+            // his standing figure: the fee he paid is inside المرحّل with the cash, so carrying the
+            // gross balance would charge him that fee a second time next month
+            XCTAssertEqual(now.opening, was.standing, accuracy: 0.001, "\(was.name): carried as he stands")
+            XCTAssertEqual(now.balance, was.standing, accuracy: 0.001, "\(was.name): and nothing else charged yet")
             XCTAssertEqual(now.own, 0, accuracy: 0.001, "the month's meals are gone")
             XCTAssertEqual(now.paid, 0, accuracy: 0.001, "and so are its payments")
         }
         XCTAssertEqual(b.rows[0].balance, 270, accuracy: 0.001, "200 for the meal, 30 of incidentals, and the 40 he walked in owing")
+        XCTAssertEqual(b.rows[0].standing, 170, accuracy: 0.001, "less the 100 of أساسي he paid")
         XCTAssertEqual(b.rows[1].balance, 230, accuracy: 0.001)
     }
 
@@ -113,17 +116,18 @@ final class MonthCloseTests: XCTestCase {
     // MARK: - the rule he set
 
     /// The rule: after a close, ليّا minus عليّا is أساسي الميس plus المرحّل minus الهالك minus
-    /// الضيوف, and the difference is zero. On this book that is 1,270 either way.
+    /// الضيوف, and the difference is zero. On this book that is 1,170 either way: the fee money is
+    /// inside المرحّل now, so أساسي الميس reads zero and nothing is paid out at the close.
     func testTheCardBalancesAtZeroAfterAClose() throws {
         let (before, after) = try closed(fixture)
         let was = card(before)
         let now = card(after)
         XCTAssertEqual(now.carried, was.mess, accuracy: 0.001, "المرحّل is فلوس الميس at the close")
-        XCTAssertEqual(now.carried, 1270, accuracy: 0.001)
-        XCTAssertEqual(now.liyyaTotal, 1570, accuracy: 0.001, "cash 580 + goods 240 + incidentals 40 + gas 90 + custody 120 + owed 500")
+        XCTAssertEqual(now.carried, 1170, accuracy: 0.001)
+        XCTAssertEqual(now.liyyaTotal, 1470, accuracy: 0.001, "cash 580 + goods 240 + incidentals 40 + gas 90 + custody 120 + owed 400")
         XCTAssertEqual(now.aleyyaTotal, 300, accuracy: 0.001)
-        XCTAssertEqual(now.mess, 1270, accuracy: 0.001, "ليّا − عليّا, less the 300 the suppliers are owed")
-        XCTAssertEqual(now.mineTotal, 1270, accuracy: 0.001, "أساسي الميس 0 + المرحّل 1270 − هالك 0 − ضيوف 0")
+        XCTAssertEqual(now.mess, 1170, accuracy: 0.001, "ليّا − عليّا, less the 300 the suppliers are owed")
+        XCTAssertEqual(now.mineTotal, 1170, accuracy: 0.001, "أساسي الميس 0 + المرحّل 1170 − هالك 0 − ضيوف 0")
         XCTAssertTrue(now.balances, "the card's own check line passes")
     }
 
@@ -142,11 +146,14 @@ final class MonthCloseTests: XCTestCase {
     func testWhatTheMenCarriedInStaysOnLiyya() throws {
         let (before, after) = try closed(fixture)
         let r = BalanceEngine.recon(after, stockValue: StockEngine.compute(after).totalValue)
-        XCTAssertEqual(r.owed, 500, accuracy: 0.001, "270 and 230, both carried")
-        XCTAssertEqual(r.owed, BalanceEngine.recon(before, stockValue: 0).owed, accuracy: 0.001,
-                       "the close moves no man's debt")
+        XCTAssertEqual(r.owed, 400, accuracy: 0.001, "170 and 230, both carried")
+        // what stands is what the close carries: his balance less the fee he already paid, because
+        // that fee is inside المرحّل now and charging it again would be charging it twice
+        XCTAssertEqual(r.owed,
+                       BalanceEngine.accounts(before).rows.reduce(0.0) { $0 + $1.standing },
+                       accuracy: 0.001, "the close moves no man's debt")
         let line = try XCTUnwrap(card(after).liyya.first { $0.label.contains("اللي على الضباط") })
-        XCTAssertEqual(line.value, 500, accuracy: 0.001)
+        XCTAssertEqual(line.value, 400, accuracy: 0.001)
         XCTAssertTrue(line.label.contains("المرحّل"), "and the label says it holds the carried balances")
     }
 

@@ -81,6 +81,17 @@ enum FinanceEngine {
         doc.officers.reduce(0.0) { $0 + depositFolded(doc, $1) }
     }
 
+    /// The fee money that is still a source: the drawer keeps every pound that came in
+    /// (depositsCash), but a fee the officer's settle has already discharged is not income any more —
+    /// his meals ate it and the settle paid out what was left. The two figures differ by exactly the
+    /// fees of the men whose settles were paid, which is the gap this used to leave on the card.
+    static func depositsStanding(_ doc: BattalionData) -> Double {
+        doc.officers.reduce(0.0) { sum, o in
+            if SettleEngine.closedByPaidSettle(doc, officerID: o.id) { return sum }
+            return sum + depositFolded(doc, o)
+        }
+    }
+
     // MARK: meals
 
     static func portions(_ m: Meal) -> Double {

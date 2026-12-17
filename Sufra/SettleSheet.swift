@@ -139,6 +139,7 @@ struct SettleSheet: View {
     @State private var date = ""
     @State private var busy = false
     @State private var note = ""
+    @State private var confirmCancel = false
 
     private var line: SettleLine {
         let officer = model.doc.officers.first { $0.id == row.officerID }
@@ -193,6 +194,16 @@ struct SettleSheet: View {
                 Section {
                     if let record {
                         SettleStateRows(record: record)
+                        // the honest way out of a settle recorded on the wrong man: take the row
+                        // back. «المبلغ اتحرك» stays the answer only for money that moved.
+                        if !record.paid {
+                            Button(role: .destructive) {
+                                confirmCancel = true
+                            } label: {
+                                Text("إلغاء التصفية").font(.system(size: 13, weight: .semibold))
+                            }
+                            .accessibilityIdentifier("settle.cancel")
+                        }
                     } else if abs(line.net) > 0.005 {
                         HStack {
                             Text("المبلغ").font(.system(size: 13)).foregroundColor(Theme.muted)
@@ -223,6 +234,14 @@ struct SettleSheet: View {
             }
             .navigationTitle("تصفية")
             .navigationBarTitleDisplayMode(.inline)
+            .alert("إلغاء التصفية؟", isPresented: $confirmCancel) {
+                Button("إلغاء التصفية", role: .destructive) {
+                    Task { if let rec = record { await cancelSettle(rec) } }
+                }
+                Button("رجوع", role: .cancel) { }
+            } message: {
+                Text("هيتشال سطر التصفية وبس. مفيش فلوس اتحركت، فمفيش حاجة ترجع.")
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
                 if let record, !record.paid {
@@ -266,6 +285,18 @@ struct SettleSheet: View {
             note = "التصفية اتسجلت ولسه ما اتدفعتش. الخزنة ما اتحركتش. لما المبلغ يتحرك اضغط «المبلغ اتحرك»."
         } else {
             note = model.error ?? "التصفية ما اتسجلتش."
+        }
+    }
+
+    /// Taking back a settle that has not been paid. Nothing moves, so nothing is undone.
+    private func cancelSettle(_ record: SettleRecord) async {
+        busy = true
+        defer { busy = false }
+        note = ""
+        if await model.cancelSettle(record.id) {
+            note = "التصفية اتلغت. حسابه رجع زي ما كان، والفلوس ما اتحركتش."
+        } else {
+            note = model.error ?? "التصفية ما اتلغتش."
         }
     }
 

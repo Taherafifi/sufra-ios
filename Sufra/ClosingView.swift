@@ -60,6 +60,9 @@ struct ClosingView: View {
             Section {
                 MoneyLine(label: "اللي اتحصّل من الضباط ودخل الخزنة", value: card.collected, bold: true)
                     .listRowBackground(Theme.card)
+                Text("أساسي الميس اللي لسه واقف: اللي دفعوه وما أكلوهوش لسه. تصفية اتدفعت بتقفله هو كمان، لأن الفلوس اللي كان بيحتفظ بيها الميس خرجت وقتها.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
             } header: {
                 Text("أساسي الميس المدفوع فعلاً")
             }
@@ -127,7 +130,7 @@ struct ClosingView: View {
                     .foregroundColor(card.balances ? Theme.green : Theme.red)
                     .listRowBackground(Theme.card)
                 if card.balances {
-                    Text("ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط، بما فيهم اللي مرحّل عليهم من الشهر اللي فات. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي دخل الخزنة + الرصيد المرحّل − الهالك − الضيوف.")
+                    Text("ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط، بما فيهم اللي مرحّل عليهم من الشهر اللي فات. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي لسه واقف + الرصيد المرحّل − الهالك − الضيوف.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)

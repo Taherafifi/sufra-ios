@@ -59,12 +59,15 @@ enum RosterEngine {
         o.req ?? doc.fee
     }
 
+    /// What he still owes of his own أساسي, from the same figure الضباط prints as «دفع». Reading
+    /// the officer row's stored `dep` here instead let a man show «دفع 100» and «ناقص 100» on the
+    /// same line, and kept المراقبة quiet about it.
     static func shortfall(_ doc: BattalionData, _ o: Officer) -> Double {
-        max(0, required(doc, o) - (o.dep ?? 0))
+        max(0, required(doc, o) - FinanceEngine.feePaid(doc, o))
     }
 
     static func overpaid(_ doc: BattalionData, _ o: Officer) -> Double {
-        max(0, (o.dep ?? 0) - required(doc, o))
+        max(0, FinanceEngine.feePaid(doc, o) - required(doc, o))
     }
 
     /// Anyone's deposit shortfall, added up: the screen shows it, and a negative figure

@@ -29,7 +29,9 @@ final class DemoDataTests: XCTestCase {
     }
 
     func testTheDemoReviewIsClean() {
-        let findings = AuditEngine.findings(DemoData.doc(), today: "2026-12-20")
+        // the day the app itself calls today: the review's drawer check only reads a day record
+        // whose date is today, so any other date audits a demo with its closed day left out
+        let findings = AuditEngine.findings(DemoData.doc(), today: DemoData.today)
         // the custody lines are the mess owing a man for what he paid out of his pocket: true of
         // this demo, and informational. Everything else is a fault the manager did not cause.
         let blocking = findings.filter { !$0.id.hasPrefix("audit:custody:") }

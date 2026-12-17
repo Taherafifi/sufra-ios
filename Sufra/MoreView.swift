@@ -188,7 +188,7 @@ struct MoreView: View {
 
     private var collectionSubtitle: String {
         let accounts = BalanceEngine.accounts(model.doc)
-        let due = accounts.rows.reduce(0.0) { $0 + max(0, $1.balance) }
+        let due = accounts.rows.reduce(0.0) { $0 + max(0, $1.standing) }
         return due > 0.005 ? "متبقي \(Theme.number(due)) على الضباط" : "مفيش متبقي"
     }
 

@@ -62,9 +62,9 @@ struct AccountsView: View {
         .navigationTitle("الحساب")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $paying) { row in
-            PaySheet(row: row) { amount, date in
-                Task { await model.payOfficer(officerID: row.officerID, amount: amount,
-                                              date: date, receivedBy: "الخزنة") }
+            PaySheet(row: row) { amount, date, id in
+                await model.payOfficer(officerID: row.officerID, amount: amount,
+                                       date: date, receivedBy: "الخزنة", id: id)
             }
         }
         .sheet(item: $settling) { row in
@@ -182,7 +182,9 @@ struct AccountsView: View {
                     Text(Theme.number(row.own)).frame(width: 56, alignment: .trailing)
                     Text(Theme.number(row.nc)).frame(width: 56, alignment: .trailing)
                     Text(Theme.number(row.paid + row.feePaid)).frame(width: 56, alignment: .trailing)
-                    Text(Theme.number(row.balance)).frame(width: 60, alignment: .trailing)
+                    // what is left after everything he paid, his fee included: the columns then add
+                    // up to the figure the card above the table shows for the same man
+                    Text(Theme.number(row.standing)).frame(width: 60, alignment: .trailing)
                 }
                 .font(.system(size: 12))
                 .foregroundColor(Theme.label)
@@ -238,10 +240,18 @@ struct AccountsView: View {
 private struct PaySheet: View {
     @Environment(\.dismiss) private var dismiss
     let row: AccountRow
-    let onSave: (Double, String) -> Void
+    let onSave: (Double, String, String) async -> Bool
 
     @State private var amount = ""
     @State private var date = ""
+    @State private var busy = false
+    /// One key for this sheet: the row it writes carries it, so a second press cannot record the
+    /// same payment twice even if the first write is still in flight.
+    @State private var payID = "pay:" + UUID().uuidString
+
+    private var value: Double {
+        Double(amount.replacingOccurrences(of: ",", with: "")) ?? 0
+    }
 
     var body: some View {
         NavigationStack {
@@ -272,14 +282,20 @@ private struct PaySheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("حفظ") {
-                        onSave(Double(amount.replacingOccurrences(of: ",", with: "")) ?? 0, date)
-                        dismiss()
-                    }
-                    .disabled((Double(amount.replacingOccurrences(of: ",", with: "")) ?? 0) <= 0)
+                    Button(busy ? "بيحفظ..." : "حفظ") { Task { await submit() } }
+                        .disabled(busy || value <= 0)
                 }
             }
         }
+    }
+
+    /// One press, one row. The flag is set before the first await, so a second tap on the same
+    /// button finds it set and returns instead of writing the payment again.
+    private func submit() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        if await onSave(value, date, payID) { dismiss() }
     }
 }
 

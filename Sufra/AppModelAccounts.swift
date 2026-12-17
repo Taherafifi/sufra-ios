@@ -4,7 +4,8 @@ extension AppModel {
 
     /// A payment against an officer's account. Every payment names its officer, because
     /// the balance it reduces lives on his row and nowhere else.
-    func payOfficer(officerID: String, amount: Double, date: String, receivedBy: String) async -> Bool {
+    func payOfficer(officerID: String, amount: Double, date: String, receivedBy: String,
+                    id: String = UUID().uuidString) async -> Bool {
         guard session != nil, !battalionID.isEmpty else { return false }
         error = nil
         guard !officerID.isEmpty else {
@@ -18,10 +19,12 @@ extension AppModel {
         let name = doc.officers.first { $0.id == officerID }?.name ?? officerID
         let row = SettleEngine.paymentRow(officerID: officerID, name: name, amount: amount,
                                           date: date.isEmpty ? today : date,
-                                          receivedBy: receivedBy)
+                                          receivedBy: receivedBy, id: id)
 
         var docJSON = rawDoc
         var pays = docJSON["pays"] as? [[String: Any]] ?? []
+        // the same key twice is the same payment: a double tap cannot record it twice
+        if pays.contains(where: { ($0["id"] as? String) == id }) { return true }
         pays.append(row)
         docJSON["pays"] = pays
         appendLog(&docJSON, "دفعة من \(name) \(Theme.number(amount)) جنيه"
@@ -76,6 +79,30 @@ extension AppModel {
         var docJSON = next
         appendLog(&docJSON, "تصفية " + settle.name + " اتدفعت: "
                   + Theme.number(abs(settle.net)) + " جنيه")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// Taking back a settle that was recorded by mistake, while it is still «لسه». Nothing else
+    /// changes: no money moved, so there is nothing to move back.
+    func cancelSettle(_ settleID: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        guard let settle = doc.settles.first(where: { $0.id == settleID }) else {
+            error = "مفيش تصفية بالرقم ده."
+            return false
+        }
+        guard !settle.paid else {
+            error = "التصفية دي اتدفعت والفلوس اتحركت، فمينفعش تتلغي. صلّح اللي فيها من «الحساب»."
+            return false
+        }
+        guard let next = SettleEngine.cancelled(rawDoc, settleID: settleID) else {
+            error = "التصفية ما اتلغتش. جرّب تاني."
+            return false
+        }
+        var docJSON = next
+        appendLog(&docJSON, "إلغاء تصفية " + settle.name + " " + Theme.number(abs(settle.net))
+                  + " جنيه (لسه، والفلوس ما اتحركتش)")
         await push(docJSON, expectedVersion: version)
         return error == nil
     }

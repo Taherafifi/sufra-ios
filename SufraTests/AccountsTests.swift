@@ -23,8 +23,10 @@ final class AccountsTests: XCTestCase {
     func testTotalsOnlyCountWhatIsActuallyOwed() throws {
         let accounts = BalanceEngine.accounts(try doc(fixture))
         let totals = StatementEngine.totals(accounts)
-        let due = accounts.rows.reduce(0.0) { $0 + max(0, $1.balance) }
-        let credit = accounts.rows.reduce(0.0) { $0 + max(0, -$1.balance) }
+        // standing, not balance: the fee a man already paid is his money held by the mess, so what
+        // he still owes is his balance less that fee — the figure التحصيل collects on
+        let due = accounts.rows.reduce(0.0) { $0 + max(0, $1.standing) }
+        let credit = accounts.rows.reduce(0.0) { $0 + max(0, -$1.standing) }
         XCTAssertEqual(totals.due, due, accuracy: 0.001)
         XCTAssertEqual(totals.credit, credit, accuracy: 0.001)
         XCTAssertGreaterThan(totals.due, 0, "someone owes something in this fixture")
@@ -38,9 +40,10 @@ final class AccountsTests: XCTestCase {
             let parts = lines.filter { !$0.isTotal }.reduce(0.0) { $0 + $1.value }
             let total = try XCTUnwrap(lines.first { $0.label == "الإجمالي" })
             let paid = try XCTUnwrap(lines.first { $0.label == "المدفوع" })
+            let fee = try XCTUnwrap(lines.first { $0.label == "أساسي الميس اللي دفعه" })
             XCTAssertEqual(parts, total.value, accuracy: 0.01, "the parts must equal الإجمالي")
-            XCTAssertEqual(total.value - paid.value, row.balance, accuracy: 0.01,
-                           "الإجمالي − المدفوع is the balance on the row")
+            XCTAssertEqual(total.value - paid.value - fee.value, row.standing, accuracy: 0.01,
+                           "الإجمالي − المدفوع − أساسي الميس اللي دفعه is what is left on the row")
         }
     }
 
@@ -63,8 +66,8 @@ final class AccountsTests: XCTestCase {
         let accounts = BalanceEngine.accounts(try doc(fixture))
         let row = try XCTUnwrap(accounts.rows.first { $0.officerID == "o1" })
         let last = try XCTUnwrap(StatementEngine.lines(row).last)
-        XCTAssertEqual(last.label, row.balance >= 0 ? "المتبقي عليه" : "المتبقي له")
-        XCTAssertEqual(last.value, abs(row.balance), accuracy: 0.01)
+        XCTAssertEqual(last.label, row.standing >= 0 ? "المتبقي عليه" : "المتبقي له")
+        XCTAssertEqual(last.value, abs(row.standing), accuracy: 0.01)
     }
 
     func testHisMealsCarryHisOwnShareOldestFirst() throws {

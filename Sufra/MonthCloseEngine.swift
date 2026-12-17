@@ -63,7 +63,9 @@ enum MonthCloseEngine {
         // Each man's opening is written to the piastre, so المرحّل is worked out from the same
         // rounded figures: carrying a figure that disagrees with what was written would leave the
         // new month a piastre or two out on every man.
-        let openings = accounts.rows.map { (id: $0.officerID, balance: rd($0.balance)) }
+        // his standing figure, not his gross balance: the fee he paid is folded into المرحّل with
+        // the cash, so carrying the gross one would charge him the fee a second time next month
+        let openings = accounts.rows.map { (id: $0.officerID, balance: rd($0.standing)) }
         let owedCarried = rd(openings.reduce(0.0) { $0 + $1.balance } + rd(BalanceEngine.departedOwed(doc)))
         let carried = rd(cash + r.stockValue + r.miscRemaining + r.gasRemaining
                          + r.custodyHeld + r.shortagesOwed + owedCarried - r.supplierDebt)

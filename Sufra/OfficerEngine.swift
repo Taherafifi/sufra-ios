@@ -40,6 +40,9 @@ struct OfficerPage {
     let subsidy: Double
     let opening: Double
     let paid: Double
+    /// أساسي الميس اللي دفعه فعلاً: a prepayment against what he consumed, so the figure above is
+    /// net of it and this line is what makes the breakdown reach that figure.
+    let feePaid: Double
     let meals: [OfficerMealRow]
     let payments: [OfficerPaymentRow]
     let custodies: [OfficerCustodyRow]
@@ -72,7 +75,19 @@ enum OfficerEngine {
             out.append("عليه تصفية مسجلة ولسه ما اتدفعتش: " + NumberText.plain(abs(open.net))
                        + " جنيه. اقفلها — «اتدفع» أو «لسه» — وبعدها امسحه.")
         }
-        if SettleEngine.closedByPaidSettle(doc, officerID: officerID) { return out }
+        if SettleEngine.closedByPaidSettle(doc, officerID: officerID) {
+            // his fee money is still in the drawer and his deposit rows are the only thing that
+            // accounts for it: deleting him takes the fee out of the box with no movement behind
+            // it, which is how the drawer went negative after a settle was paid
+            let inDrawer = FinanceEngine.depositFolded(doc, o)
+            if inDrawer > 0.005 {
+                out.append("أساسي الميس اللي دفعه " + NumberText.plain(inDrawer)
+                           + " جنيه لسه محسوب في الخزنة، وسطور إيداعه هي اللي بتفسّره. لو شلته، الخزنة "
+                           + "هتقل بالمبلغ ده من غير أي حركة. اقفل الشهر الأول — وقتها الفلوس بتتطوى في "
+                           + "المرحّل — وبعدها امسحه.")
+            }
+            return out
+        }
         var money: [String] = []
         let fee = FinanceEngine.feePaid(doc, o)
         if fee > 0.005 {
@@ -144,13 +159,14 @@ enum OfficerEngine {
             .sorted { $0.d > $1.d }
 
         return OfficerPage(name: name,
-                           balance: rd(row.balance),
+                           balance: rd(row.standing),
                            own: rd(row.own),
                            indirect: rd(row.incidentals),
                            gas: rd(row.gas),
                            subsidy: rd(row.share - row.nc),
                            opening: rd(row.opening),
                            paid: rd(row.paid),
+                           feePaid: rd(row.feePaid),
                            meals: meals,
                            payments: payments,
                            custodies: custodies,
@@ -164,11 +180,24 @@ enum OfficerEngine {
         return "حسابك خالص"
     }
 
-    /// The breakdown the web app prints under the balance:
-    /// أكلك + نثرياتك + مرحّل − اللي دفعته.
-    /// Note: this leaves out the subsidised-meal share, exactly like the web app,
-    /// so it can differ from the balance when the period has supported meals.
+    /// The breakdown under the balance: أكلك + نثرياتك + غازك + نصيبك من المدعوم + مرحّل − اللي
+    /// دفعته − أساسي الميس اللي دفعته. Every part is here, so the total is the figure above it. The
+    /// subsidised share used to be left out of the sum and printed as «منها», which read as a note
+    /// on a number that did not contain it.
     static func breakdownTotal(_ page: OfficerPage) -> Double {
-        rd(page.own + page.indirect + page.gas + page.opening - page.paid)
+        rd(page.own + page.indirect + page.gas + page.subsidy + page.opening
+           - page.paid - page.feePaid)
+    }
+
+    /// The same parts as one line for the top of his page, so the sentence and the number agree.
+    static func breakdownLine(_ page: OfficerPage) -> String {
+        var plus = ["أكلك " + Theme.number(page.own),
+                    "نثرياتك " + Theme.number(page.indirect)]
+        if abs(page.gas) > 0.004 { plus.append("غازك " + Theme.number(page.gas)) }
+        if abs(page.subsidy) > 0.004 { plus.append("نصيبك من المدعوم " + Theme.number(page.subsidy)) }
+        if abs(page.opening) > 0.004 { plus.append("مرحّل " + Theme.number(page.opening)) }
+        let minus = ["اللي دفعته " + Theme.number(page.paid),
+                     "أساسي الميس اللي دفعته " + Theme.number(page.feePaid)]
+        return plus.joined(separator: " + ") + " − " + minus.joined(separator: " − ")
     }
 }

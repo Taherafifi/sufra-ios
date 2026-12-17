@@ -63,15 +63,19 @@ final class OfficerEngineTests: XCTestCase {
         XCTAssertEqual(page.name, "محمود")
         // acc() over this exact fixture, with the equal share split over the three officers on
         // the roll and handed out in whole piastres: bal 339.99, own 255, nc 26.66
-        XCTAssertEqual(page.balance, 339.99, accuracy: 0.01)
+        // his standing figure: 339.99 of consumption less the 100 of أساسي he paid
+        XCTAssertEqual(page.balance, 239.99, accuracy: 0.01)
         XCTAssertEqual(page.own, 255, accuracy: 0.01)
         XCTAssertEqual(page.indirect, 26.66, accuracy: 0.01)   // 80 of incidentals over the three on the roll, no gas: the typed gas figure is gone
         XCTAssertEqual(page.gas, 0, accuracy: 0.01, "no cylinder gas on his meals in this fixture")
         XCTAssertEqual(page.subsidy, 133.33, accuracy: 0.01)   // 400 of supported meals over the same three
         XCTAssertEqual(page.opening, 25, accuracy: 0.01)
         XCTAssertEqual(page.paid, 100, accuracy: 0.01)
-        // the web app's own breakdown line: أكلك + نثرياتك + غازك + مرحّل − اللي دفعته
-        XCTAssertEqual(OfficerEngine.breakdownTotal(page), 206.66, accuracy: 0.01)
+        // every part of the breakdown, the subsidised share and the fee included, so the line
+        // reaches the figure printed above it: 255 + 26.66 + 133.33 + 25 − 100 − 100
+        XCTAssertEqual(OfficerEngine.breakdownTotal(page), 239.99, accuracy: 0.01)
+        XCTAssertEqual(OfficerEngine.breakdownTotal(page), page.balance, accuracy: 0.01,
+                       "the breakdown and the number it sits under are the same figure")
         XCTAssertEqual(OfficerEngine.balanceLabel(page.balance), "المتبقي عليك")
     }
 

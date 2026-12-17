@@ -44,13 +44,19 @@ struct OpeningBalanceView: View {
         // already in the stock above, so counting the debt as an asset showed the gap twice
     }
     private var maisBase: Double { FinanceEngine.depositsCash(model.doc) }
-    private var gap: Double { maisBase - assets }
+    private var supplierDebtTotal: Double { supplierDebts.reduce(0.0) { $0 + $1.amount } }
+    /// What came in, less what the opening holds. Goods bought on credit are in the stock above and
+    /// the debt for them is money the mess owes, so the debt is added to the money that came in:
+    /// without it an opening with any credit purchase could never be saved, and the gap it showed
+    /// was the debt itself.
+    private var gap: Double { maisBase + supplierDebtTotal - assets }
 
     var body: some View {
         ScreenList("opening.root") {
             Section {
                 CardBox {
                     MoneyLine(label: "أساسي الميس اللي دخل الخزنة", value: maisBase)
+                    MoneyLine(label: "بضاعة اتاخدت بالآجل (مستحق للموردين)", value: supplierDebtTotal)
                     MoneyLine(label: "إجمالي أصول البداية", value: assets, bold: true)
                     MoneyLine(label: abs(gap) < 0.5 ? "الخزنة ومعادلة التقفيل متطابقين" : "في فرق",
                               value: abs(gap), tint: abs(gap) < 0.5 ? Theme.green : Theme.red, bold: true)

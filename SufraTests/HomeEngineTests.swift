@@ -107,7 +107,7 @@ final class HomeEngineTests: XCTestCase {
         // owed: only positive balances, the way the web adds them up
         let accounts = BalanceEngine.accounts(d)
         XCTAssertEqual(s.owedByOfficers,
-                       (accounts.rows.reduce(0.0) { $0 + max(0, $1.balance) } * 100).rounded() / 100,
+                       (accounts.rows.reduce(0.0) { $0 + max(0, $1.standing) } * 100).rounded() / 100,
                        accuracy: 0.01)
         // suppliers: only positive debts
         let debts = BalanceEngine.debts(d)

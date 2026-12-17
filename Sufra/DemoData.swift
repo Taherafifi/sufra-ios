@@ -21,7 +21,7 @@ enum DemoData {
     /// payments, stock, indirect costs, a supplier debt and a log.
     static let document = """
     {
-      "per": 3, "perStart": "2026-12-01", "cash0": 12000, "fee": 100, "gas": 150, "misc": 80,
+      "per": 3, "perStart": "2026-12-01", "cash0": 12000, "ob": 13093.5, "fee": 100, "gas": 150, "misc": 80,
       "open": {"o1": 25, "o2": -10},
       "odebt": [{"who":"مورد اللحوم","a":600}],
       "odue": [{"o":"o2","a":15}],
@@ -43,8 +43,7 @@ enum DemoData {
       "cl": [{"k":"adv","who":"محمود","a":120,"d":"2026-12-15","p":3,"by":"طاهر","note":"عهدة مشتريات"},
              {"k":"ret","who":"سيد","a":60,"d":"2026-12-15","p":3},
              {"k":"tr","who":"محمود","to":"سيد","a":30,"d":"2026-12-14","p":3}],
-      "short": [{"from":"عسكري الصالة","total":100,"pays":[{"a":30,"p":3}],"got":[{"v":20}]},
-               {"from":"محمود","total":40,"pays":[],"got":[]}],
+      "short": [{"from":"عسكري الصالة","total":100,"pays":[{"a":30,"p":3}],"got":[{"v":20}]}],
       "ogas": [{"q":1,"uv":150}],
       "gasCylinders": [{"id":"c1","closed":false,"waiting":false,"remainingCents":9000,
                         "costCents":9000,"source":"b"}],
@@ -62,8 +61,8 @@ enum DemoData {
         {"id":"m4","date":"2026-12-12","t":"l","name":"عزومة","total":200,"eaters":["o2"],"g":{"n":1,"mode":"o","host":"o2"}}
       ],
       "days": [
-        {"d":"2026-12-15","at":1766000000000,"inn":2000,"out":1900,"net":100,"cash":6940,"gap":12523.5,
-         "n":6,"cnt":6900,"exp":6940,"dg":-40,"by":"طاهر","sgs":[{"who":"محمود","a":40}],"sys":0}
+        {"d":"2026-12-15","at":1766000000000,"inn":2000,"out":1900,"net":100,"cash":7050,"gap":0,
+         "n":6,"cnt":7050,"exp":7050,"dg":0,"by":"طاهر","sgs":[],"sys":0}
       ],
       "ost":[{"n":"أرز","u":"كيلو","q":10,"uv":32,"d":"2026-12-01"}],
       "used":{"أرز":3},

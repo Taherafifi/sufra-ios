@@ -477,9 +477,10 @@ final class AppModel: ObservableObject {
         // the figures and the way out — unless the document was already in that state when it was
         // loaded, in which case blocking the write would leave him with no way out at all.
         //
-        // Nothing is parked and nothing is repaired here: the database counts every cylinder with
-        // closed == false as open, `waiting` included, so parking a second live one as waiting is
-        // the very state it refuses. The cylinders are written exactly as the screens left them.
+        // Nothing is parked and nothing is repaired here: the database counts a cylinder as open
+        // only when `closed` is not true AND `waiting` is not true, so a second cylinder parked as
+        // waiting, a bought one and a stranded one reopened are all states it accepts. The cylinders
+        // are written exactly as the screens left them.
         if GasGuard.breaks(rawDoc).isEmpty, let broken = GasGuard.breaks(docJSON).first {
             error = broken.text
             return

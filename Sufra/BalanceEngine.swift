@@ -61,7 +61,10 @@ struct BalanceSides {
 /// between the two, which is the mess's own money, and finally whether that difference is
 /// the same as what came in plus what last month carried.
 struct ClosingCard {
-    /// أساسي الميس المدفوع فعلاً: the deposits that actually reached the drawer
+    /// أساسي الميس المدفوع فعلاً: the deposits that actually reached the drawer and are still
+    /// standing. A settle that was paid discharges it, so it stops counting here — the cash it
+    /// turned into has already left the drawer by then, and a source that outlived its money is
+    /// what opened the card's gap by the whole fee.
     let collected: Double
     let liyya: [BalanceLine]
     let liyyaTotal: Double
@@ -99,6 +102,7 @@ struct Recon {
     /// own line — the two still add up to `owed`, so the column keeps balancing.
     let owedGross: Double
     let owedCredit: Double
+
     let supplierDebt: Double
     let depositsInDrawer: Double
     let carried: Double
@@ -431,7 +435,10 @@ enum BalanceEngine {
         let supplier = debts(doc).values.reduce(0.0) { $0 + max(0, $1) }
         let misc = miscInventory(doc).values.reduce(0.0) { $0 + $1.remainingValue }
 
-        let base = FinanceEngine.depositsCash(doc)
+        // the fee money still standing: a paid settle discharges the fee with the rest of the
+        // account, and the cash it turned into has left the drawer, so a source that kept counting
+        // it outlived its own money and opened the card's gap by its whole amount
+        let base = FinanceEngine.depositsStanding(doc)
         // what the last month close carried in, not a zero: without it the sources side is
         // short by the carried amount after the first close, and a real gap looks legitimate
         let carried = rd(doc.carried)
@@ -470,11 +477,10 @@ enum BalanceEngine {
     }
 
     /// التقفيل as the card he reads it on: ليّا is everything the mess holds and is owed,
-    /// عليّا is what it owes the suppliers, and the difference is the mess's own money. It
-    /// has to come to the same figure as what the officers actually paid in, plus what last
-    /// month carried, less what was lost as waste or eaten by guests the mess paid for. Every
-    /// one of those terms is carried on the card so the screen can print it, never apply it
-    /// quietly.
+    /// عليّا is what it owes the suppliers, and the difference is the mess's own money. It has to
+    /// come to the same figure as what the officers actually paid in and is still standing, plus what
+    /// last month carried, less what was lost as waste or eaten by guests the mess paid for. Every
+    /// one of those terms is carried on the card so the screen can print it, never apply it quietly.
     static func closingCard(_ doc: BattalionData, stockValue: Double, counted: Double?) -> ClosingCard {
         let s = sides(doc, stockValue: stockValue, counted: counted)
         let r = recon(doc, stockValue: stockValue)

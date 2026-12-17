@@ -10,9 +10,16 @@ struct CollectionView: View {
     @State private var receivedBy = "الخزنة"
     @State private var date = ""
     @State private var saved = 0.0
+    @State private var savedCount = 0
+    /// set before the first await, so a second tap on the same button cannot record the collection
+    /// twice: it finds the flag up and returns
+    @State private var busy = false
 
     private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
-    private var totalDue: Double { accounts.rows.reduce(0.0) { $0 + max(0, $1.balance) } }
+    /// what is still standing between him and the mess: his balance less the fee he already paid.
+    /// Collecting on the gross balance filled the box of a man in credit and turned his 400 credit
+    /// into a 50 debt when it was saved.
+    private var totalDue: Double { accounts.rows.reduce(0.0) { $0 + max(0, $1.standing) } }
     private var typed: Double { amounts.values.reduce(0.0) { $0 + parseNumber($1) } }
 
     var body: some View {
@@ -39,7 +46,7 @@ struct CollectionView: View {
                                 Spacer()
                                 Text(status(row))
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(row.balance > 0.005 ? Theme.red : Theme.muted)
+                                    .foregroundColor(row.standing > 0.005 ? Theme.red : Theme.muted)
                                     .environment(\.layoutDirection, .leftToRight)
                             }
                             HStack(spacing: 8) {
@@ -50,7 +57,7 @@ struct CollectionView: View {
                                     .frame(width: 110)
                                     .textFieldStyle(.roundedBorder)
                                 Button("كامل") {
-                                    amounts[row.officerID] = Theme.number(max(0, row.balance))
+                                    amounts[row.officerID] = Theme.number(max(0, row.standing))
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.terra)
@@ -66,8 +73,8 @@ struct CollectionView: View {
 
             Section {
                 Button("املا الكل بالمتبقي") {
-                    for row in accounts.rows where row.balance > 0.005 {
-                        amounts[row.officerID] = Theme.number(row.balance)
+                    for row in accounts.rows where row.standing > 0.005 {
+                        amounts[row.officerID] = Theme.number(row.standing)
                     }
                 }
                 .font(.system(size: 13, weight: .semibold))
@@ -79,7 +86,7 @@ struct CollectionView: View {
                 FieldRow(label: "تاريخ التحصيل", text: $date, latin: true, placeholder: model.today)
                     .listRowBackground(Theme.card)
 
-                PrimaryButton(title: "تسجيل التحصيل", enabled: typed > 0.005) {
+                PrimaryButton(title: "تسجيل التحصيل", enabled: typed > 0.005 && !busy) {
                     Task { await save() }
                 }
                 .listRowBackground(Theme.card)
@@ -92,6 +99,16 @@ struct CollectionView: View {
                 Section {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
+                }
+            }
+
+            if saved > 0.005 {
+                Section {
+                    Text("اتسجل ✓ — " + Theme.number(saved) + " جنيه من " + String(savedCount)
+                         + " ضابط. الخزنة اتحركت بالمبلغ ده، والدفعات اتخصمت من سطورهم.")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.green)
+                        .listRowBackground(Theme.card)
                 }
             }
 
@@ -110,8 +127,8 @@ struct CollectionView: View {
     }
 
     private func status(_ row: AccountRow) -> String {
-        if abs(row.balance) < 0.5 { return "خالص" }
-        return row.balance > 0 ? "عليه \(Theme.number(row.balance))" : "له \(Theme.number(-row.balance))"
+        if abs(row.standing) < 0.5 { return "خالص" }
+        return row.standing > 0 ? "عليه \(Theme.number(row.standing))" : "له \(Theme.number(-row.standing))"
     }
 
     private func save() async {
@@ -121,7 +138,13 @@ struct CollectionView: View {
             let amount = parseNumber(value)
             return amount > 0.005 ? (key, amount) : nil
         }
-        guard !pairs.isEmpty else { return }
+        guard !pairs.isEmpty, !busy else { return }
+        busy = true
+        defer { busy = false }
+        saved = 0
+        // one key for this collection: every row it writes carries it, so the same collection
+        // cannot be written twice
+        let batch = UUID().uuidString
         var lines: [String] = []
         for pair in pairs {
             let name = model.doc.officers.first { $0.id == pair.0 }?.name ?? pair.0
@@ -137,12 +160,14 @@ struct CollectionView: View {
             for row in named {
                 pays.append(SettleEngine.paymentRow(officerID: row.id, name: row.name,
                                                     amount: row.amount, date: day,
-                                                    receivedBy: receiver))
+                                                    receivedBy: receiver,
+                                                    id: "collect:" + batch + ":" + row.id))
             }
             doc["pays"] = pays
         }
         if ok {
             saved = total
+            savedCount = pairs.count
             amounts = [:]
         }
     }

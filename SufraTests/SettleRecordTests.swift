@@ -240,8 +240,47 @@ final class SettleRecordTests: XCTestCase {
         XCTAssertNotNil(SettleEngine.leavingProblem(try doc(recordedRaw), officerID: "o1"),
                         "recorded but not paid is not settled")
         let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: id)))
-        XCTAssertNil(SettleEngine.leavingProblem(paid, officerID: "o1"),
-                     "paid, so he can go")
+        // his fee money is still counted in the drawer and his deposit rows are the only thing that
+        // explains it: deleting him now would take it out of the box with no movement behind it
+        XCTAssertNotNil(SettleEngine.leavingProblem(paid, officerID: "o1"),
+                        "the fee he paid is still in the drawer")
+
+        // once the month is closed the fee money is inside المرحّل, so his deposit holds nothing in
+        // the drawer and he can go
+        let folded = try doc(try raw("""
+        {"per":3,"fee":750,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":750}],
+         "deps":[{"o":"o1","a":750,"cash":true,"folded":true,"d":"2026-12-02"}],
+         "settle":[{"id":"s1","o":"o1","n":"محمود","net":-400,"feePaid":750,
+                    "feeProrated":750,"paid":true,"d":"2026-12-20"}]}
+        """))
+        XCTAssertNil(SettleEngine.leavingProblem(folded, officerID: "o1"),
+                     "the fee is in المرحّل, so nothing of his is left in the drawer")
+    }
+
+    /// Paying a settle closes his account and moves money out of the drawer at the same moment, and
+    /// the card has to keep saying the same thing about the mess's own money. The fee he paid is his
+    /// money held by the mess, so it stands on عليّا and falls as he eats; the settle pays out what
+    /// is left of it. Counting the fee as a source instead opened a gap the size of the fee, and
+    /// deleting him afterwards drove the drawer negative.
+    func testPayingASettleDoesNotOpenAGapOnTheCard() throws {
+        let (recordedRaw, id) = try recorded(owed)
+        let open = try doc(recordedRaw)
+        let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: id)))
+        let before = BalanceEngine.closingCard(open, stockValue: StockEngine.compute(open).totalValue,
+                                               counted: nil)
+        let after = BalanceEngine.closingCard(paid, stockValue: StockEngine.compute(paid).totalValue,
+                                              counted: nil)
+
+        XCTAssertEqual(after.difference, before.difference, accuracy: 0.001,
+                       "paying a settle does not change the mess's own money")
+        XCTAssertEqual(after.collected, 0, accuracy: 0.001,
+                       "the fee is discharged with the account, so it stops counting as a source")
+        XCTAssertEqual(after.liyyaTotal, before.liyyaTotal - before.collected, accuracy: 0.001,
+                       "what ليّا lost is exactly the fee the settle discharged: his balance and the "
+                       + "payout together")
+        XCTAssertEqual(after.mineTotal, before.mineTotal - before.collected, accuracy: 0.001,
+                       "and the sources side lost the same figure, so the gap did not open")
     }
 
     /// A man who never paid his أساسي owes the whole of it: a missing record is not a payment,
