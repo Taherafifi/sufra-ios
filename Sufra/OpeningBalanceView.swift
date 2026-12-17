@@ -47,10 +47,26 @@ struct OpeningBalanceView: View {
     var body: some View {
         ScreenList("opening.root") {
             HeroCard {
-                HeroPair(firstCaption: "اللي الميس بيملكه (الطرف الأول)",
-                         firstValue: Theme.number(sides.assetsTotal),
-                         secondCaption: "اللي دخل الميس (الطرف التاني)",
-                         secondValue: Theme.number(sides.sourcesTotal))
+                // اللوحة: تلات سطور — آخر تحديث، وإجمالي الموجود في الخزنة، واللي في الصندوق
+                HStack {
+                    Text("آخر تحديث").font(.system(size: 11.5)).foregroundColor(Theme.onPanel.opacity(0.85))
+                    Spacer(minLength: 8)
+                    Text(openingStamp).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.onPanel)
+                }
+                HStack {
+                    Text("إجمالي الموجود في الخزنة").font(.system(size: 11.5)).foregroundColor(Theme.onPanel.opacity(0.85))
+                    Spacer(minLength: 8)
+                    Text(Theme.number(sides.assetsTotal) + " جنيه")
+                        .font(.system(size: 18, weight: .heavy)).foregroundColor(Theme.gold)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                HStack {
+                    Text("في الصندوق").font(.system(size: 11.5)).foregroundColor(Theme.onPanel.opacity(0.85))
+                    Spacer(minLength: 8)
+                    Text(Theme.number(model.doc.cash0) + " جنيه")
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.onPanel)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
                 HStack(spacing: 6) {
                     Chip(abs(gap) < 0.5
                          ? "الطرفين متطابقين"
@@ -71,6 +87,11 @@ struct OpeningBalanceView: View {
             WhiteCard("١. الكاش") {
                 LabeledField(label: "الكاش اللي في الخزنة دلوقتي", text: $cash,
                              placeholder: Theme.number(model.doc.cash0), keyboard: .decimalPad)
+                // اللوحة: مبلغ مقدّم بعدد أيامه وقيمته، ونقدية آخر الشهر. المستند مابيحفظش
+                // المبلغ المقدّم ولا أيامه، فالسطرين بيتطبعوا فاضيين ومش بيكتبوا حاجة
+                AmountRow(label: "مبلغ مقدّم — عدد الأيام", figure: "—")
+                AmountRow(label: "مبلغ مقدّم — القيمة", figure: "—")
+                AmountRow(label: "نقدية آخر الشهر", figure: Theme.number(model.doc.cash0), unit: "جنيه")
                 LabeledField(label: "غاز مرحّل — عدد الأنابيب", text: $gasCount, keyboard: .decimalPad)
                 LabeledField(label: "غاز مرحّل — قيمته", text: $gas, keyboard: .decimalPad)
                 PrimaryButton(title: "حفظ الكاش والغاز", enabled: canFixOpening) {
@@ -186,7 +207,7 @@ struct OpeningBalanceView: View {
                     }
                     .pickerStyle(.menu)
                     LabeledField(label: "المبلغ", text: $officerAmount, keyboard: .decimalPad)
-                    SecondaryButton(title: "إضافة مبلغ على ضابط") { Task { await addOfficerDue() } }
+                    SecondaryButton(title: "إضافة فلوس على ضابط") { Task { await addOfficerDue() } }
                 } else {
                     EmptyState(line: "ضيف الضباط الأول، وبعدها ترجع هنا.")
                 }
@@ -218,6 +239,10 @@ struct OpeningBalanceView: View {
     }
 
     /// His name, or a plain label: never the raw id, and never an empty space where a name goes.
+    /// آخر تحديث لرصيد البداية. المستند مابيحفظش وقت لتعديل الرصيد، فالسطر بيقول «—» بدل تاريخ
+    /// مخترع.
+    private var openingStamp: String { "—" }
+
     private func officerName(_ id: String) -> String {
         let name = model.doc.officers.first { $0.id == id }?.name ?? ""
         return name.isEmpty ? "ضابط مش في القايمة" : name

@@ -15,6 +15,9 @@ struct OpenBooksView: View {
     @State private var shortageAmount = ""
     @State private var supplierName = ""
     @State private var supplierAmount = ""
+    /// القسم الخامس في اللوحة: فلوس على ضباط من قبل، بتتكتب في نفس مكان «رصيد البداية»
+    @State private var dueOfficer = ""
+    @State private var dueAmount = ""
     @State private var confirmDemo = false
 
     private var books: [String: Any] { model.rawDoc["books"] as? [String: Any] ?? [:] }
@@ -61,25 +64,15 @@ struct OpenBooksView: View {
                     Chip(openedText, tint: opened ? Theme.green : Theme.gold)
                     Spacer(minLength: 0)
                 }
-                // اللوحة: الفرق هو الرقم الكبير فوق، والأرقام الأربعة شبكة هادية تحته.
+                // اللوحة: الحالة فوق، وبعدها سطور مسمّاة كل واحد جنب رقمه، وآخرهم «صافي» بلون دهبي
+                heroRow("موجود", Theme.number(exists))
+                heroRow("على الناس", Theme.number(onPeople))
+                heroRow("اللي دخل الميس", Theme.number(intoMays))
+                heroRow("صافي", Theme.number(equity), gold: true)
                 Text(gapLabel)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 11))
                     .foregroundColor(Theme.onPanel.opacity(0.85))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(alignment: .firstTextBaseline, spacing: 7) {
-                    Text(Theme.number(abs(gap)))
-                        .font(.system(size: 40, weight: .heavy))
-                        .foregroundColor(abs(gap) < 0.5 ? Theme.green : Theme.gold)
-                        .environment(\.layoutDirection, .leftToRight)
-                    Text("جنيه").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.gold)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                HeroGrid(cells: [
-                    HeroGrid.Cell(caption: "موجود", value: Theme.number(exists)),
-                    HeroGrid.Cell(caption: "على الناس", value: Theme.number(onPeople)),
-                    HeroGrid.Cell(caption: "اللي دخل الميس", value: Theme.number(intoMays)),
-                    HeroGrid.Cell(caption: "حق الميس (الفرق)", value: Theme.number(equity))
-                ])
             }
             .kitRow()
 
@@ -129,6 +122,29 @@ struct OpenBooksView: View {
             }
             .kitRow()
 
+            WhiteCard("فلوس على ضباط من قبل") {
+                // نفس المكان اللي «رصيد البداية» بيكتب فيه (odue): الحساب بيفتح برصيد كل ضابط
+                ForEach(model.doc.officerDues, id: \.officer) { row in
+                    AmountRow(label: officerName(row.officer), figure: Theme.number(row.amount))
+                }
+                if !model.doc.officers.isEmpty {
+                    Picker("الضابط", selection: $dueOfficer) {
+                        Text("اختار").tag("")
+                        ForEach(model.doc.officers, id: \.id) { o in Text(o.name).tag(o.id) }
+                    }
+                    .pickerStyle(.menu)
+                    LabeledField(label: "المبلغ", text: $dueAmount, keyboard: .decimalPad)
+                    SecondaryButton(title: "إضافة فلوس على ضابط") {
+                        Task { await addOfficerDue() }
+                    }
+                } else {
+                    Text("ضيف الضباط الأول.")
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.muted)
+                }
+            }
+            .kitRow()
+
             WhiteCard {
                 // اللوحة: «افتح الحساب» هو الزرار الأساسي الوحيد، والاتنين التانيين أهدى بنفس نصوصهم.
                 PrimaryButton(title: "افتح الحساب", enabled: !opened) { Task { await open() } }
@@ -168,6 +184,40 @@ struct OpenBooksView: View {
         }
         .navigationTitle("بداية الحساب")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func officerName(_ id: String) -> String {
+        let name = model.doc.officers.first { $0.id == id }?.name ?? ""
+        return name.isEmpty ? "ضابط مش في القايمة" : name
+    }
+
+    /// فلوس على ضابط من قبل: نفس حقل odue اللي «رصيد البداية» بيكتب فيه
+    private func addOfficerDue() async {
+        let amount = parseNumber(dueAmount)
+        guard !dueOfficer.isEmpty, amount > 0 else { return }
+        let ok = await model.writeDoc("بداية الحساب: على \(officerName(dueOfficer))") { doc in
+            var rows = doc["odue"] as? [[String: Any]] ?? []
+            rows.append(["o": dueOfficer, "a": amount, "d": DayText.today()])
+            doc["odue"] = rows
+        }
+        if ok {
+            dueOfficer = ""
+            dueAmount = ""
+        }
+    }
+
+    /// سطر في هيرو «بداية الحساب»: الاسم على اليمين والرقم على الشمال، والسطر الأخير دهبي.
+    private func heroRow(_ label: String, _ value: String, gold: Bool = false) -> some View {
+        HStack {
+            Text(label)
+                .font(.system(size: 11.5))
+                .foregroundColor(Theme.onPanel.opacity(0.85))
+            Spacer(minLength: 8)
+            Text(value)
+                .font(.system(size: gold ? 16 : 13, weight: .semibold))
+                .foregroundColor(gold ? Theme.gold : Theme.onPanel)
+                .environment(\.layoutDirection, .leftToRight)
+        }
     }
 
     private func add(_ key: String, name: String, amount: String) async {
