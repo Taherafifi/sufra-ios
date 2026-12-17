@@ -120,9 +120,10 @@ enum Reminders {
                                   hour: clamp(reminder.hour, 0, 23),
                                   minute: clamp(reminder.minute, 0, 59))
         case .stockReview:
-            return DateComponents(weekday: clamp(reminder.weekday, 1, 7),
-                                  hour: clamp(reminder.hour, 0, 23),
-                                  minute: clamp(reminder.minute, 0, 59))
+            // calendar order: hour and minute come before weekday in DateComponents' initialiser
+            return DateComponents(hour: clamp(reminder.hour, 0, 23),
+                                  minute: clamp(reminder.minute, 0, 59),
+                                  weekday: clamp(reminder.weekday, 1, 7))
         case .free:
             return DateComponents(hour: clamp(reminder.hour, 0, 23),
                                   minute: clamp(reminder.minute, 0, 59))
