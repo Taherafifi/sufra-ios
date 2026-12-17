@@ -15,7 +15,7 @@ struct PrivacyView: View {
 
     var body: some View {
         ScreenList("privacy.root") {
-            Section {
+            KitSection {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("اللي بيتخزن")
                         .font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
@@ -33,7 +33,8 @@ struct PrivacyView: View {
                 .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("الحساب") {
                 if isOwnerWithMembers {
                     Text(AccountDeletion.ownerRefusal)
                         .font(.system(size: 12)).foregroundColor(Theme.red)
@@ -54,15 +55,15 @@ struct PrivacyView: View {
                         Text(AccountDeletion.ask)
                     }
                 }
-            } header: {
-                Text("الحساب")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("الخصوصية")

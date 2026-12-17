@@ -63,13 +63,14 @@ struct MembersView: View {
     var body: some View {
         ScreenList("members.root") {
             if isDemo {
-                Section {
+                KitSection {
                     Text("دي شاشة الدعوات زي ما بتظهر مع كتيبة حقيقية — الدعوات بتبعت لما تسجل دخول بكتيبتك.")
                         .font(.system(size: 12)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
                 }
+
             }
-            Section {
+            KitSection("الضباط والدعوات") {
                 ForEach(officerRows) { row in
                     OfficerInviteRowView(row: row,
                                          busy: busy,
@@ -78,14 +79,12 @@ struct MembersView: View {
                                          onRevoke: { Task { await revoke(row.code) } })
                     .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("الضباط والدعوات")
-            } footer: {
-                Text(InvitesEngine.expiryNote)
-            }
+Text(InvitesEngine.expiryNote)
+}
+
 
             if !admins.isEmpty {
-                Section {
+                KitSection("المسؤولون") {
                     ForEach(adminRows) { row in
                         AdminMemberRowView(row: row, onRemove: { askRemove(row) })
                             .listRowBackground(Theme.card)
@@ -116,23 +115,24 @@ struct MembersView: View {
                         .disabled(busy || deputyName.trimmingCharacters(in: .whitespaces).isEmpty)
                         .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text("المسؤولون")
                 }
+
             }
 
             if !note.isEmpty {
-                Section {
+                KitSection {
                     Text(note).font(.system(size: 12)).foregroundColor(Theme.terra)
                         .listRowBackground(Theme.card)
                 }
+
             }
 
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
             if admin {
@@ -157,7 +157,7 @@ struct MembersView: View {
 
     @ViewBuilder
     private var adminSection: some View {
-        Section {
+        KitSection("لوحة الأدمن — الأكواد") {
             ForEach(codes) { code in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -187,11 +187,10 @@ struct MembersView: View {
             Button("كوّد كتيبة جديدة") { Task { await makeCode() } }
                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                 .listRowBackground(Theme.card)
-        } header: {
-            Text("لوحة الأدمن — الأكواد")
         }
 
-        Section {
+
+        KitSection("الكتائب (\(battalions.count))") {
             ForEach(battalions) { b in
                 HStack {
                     Text(b.name).font(.system(size: 13)).foregroundColor(Theme.label)
@@ -200,11 +199,9 @@ struct MembersView: View {
                 }
                 .listRowBackground(Theme.card)
             }
-        } header: {
-            Text("الكتائب (\(battalions.count))")
-        } footer: {
-            Text("بتشوف الأسماء والأعداد بس، مش بيانات الميس.")
-        }
+Text("بتشوف الأسماء والأعداد بس، مش بيانات الميس.")
+}
+
     }
 
     private func load() async {

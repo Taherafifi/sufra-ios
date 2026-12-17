@@ -113,7 +113,7 @@ struct HandoversView: View {
 
     var body: some View {
         ScreenList("handovers.root") {
-            Section {
+            KitSection {
                 CardBox {
                     TextLine(label: "المسؤول الحالي", value: currentHolder)
                     if from.isEmpty {
@@ -127,7 +127,8 @@ struct HandoversView: View {
                 .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("تسليم جديد") {
                 if model.doc.officers.count < 2 {
                     Text("لازم ضابطين على الأقل.").font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
@@ -165,11 +166,10 @@ struct HandoversView: View {
                 }
                 .listRowBackground(Theme.card)
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            } header: {
-                Text("تسليم جديد")
             }
 
-            Section {
+
+            KitSection("سجل التسليمات") {
                 if records.isEmpty {
                     Text("لسه مفيش تسليمات.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -189,15 +189,15 @@ struct HandoversView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("سجل التسليمات")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("التسليم")
@@ -266,7 +266,7 @@ struct CustodyHandoverView: View {
 
     var body: some View {
         ScreenList("custodyhandover.root") {
-            Section {
+            KitSection("تسليم من شخص") {
                 Picker("المسلِّم", selection: $from) {
                     Text("اختار").tag("")
                     ForEach(model.doc.officers, id: \.id) { o in Text(o.name).tag(o.name) }
@@ -303,11 +303,10 @@ struct CustodyHandoverView: View {
                 }
                 .listRowBackground(Theme.card)
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            } header: {
-                Text("تسليم من شخص")
             }
 
-            Section {
+
+            KitSection("السجل") {
                 if records.isEmpty {
                     Text("لسه مفيش تسليمات.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -326,15 +325,15 @@ struct CustodyHandoverView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("السجل")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("تسليم ميس")

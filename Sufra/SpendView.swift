@@ -103,7 +103,7 @@ struct SpendView: View {
 
     var body: some View {
         ScreenList("spend.root") {
-            Section {
+            KitSection("مصروف جديد") {
                 FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
                 Picker("اتدفع لمين", selection: $who) {
@@ -138,11 +138,10 @@ struct SpendView: View {
                 }
                 .listRowBackground(Theme.card)
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            } header: {
-                Text("مصروف جديد")
             }
 
-            Section {
+
+            KitSection("المصاريف المسجلة") {
                 if rows.isEmpty {
                     Text("لسه مفيش مصاريف مسجلة.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -169,22 +168,23 @@ struct SpendView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("المصاريف المسجلة")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، صاحب أنبوبة) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .navigationTitle("مصروف")
         .navigationBarTitleDisplayMode(.inline)

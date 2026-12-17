@@ -23,7 +23,7 @@ struct SettingsView: View {
 
     var body: some View {
         ScreenList("settings.root") {
-            Section {
+            KitSection("طريقة العرض") {
                 Toggle(isOn: $simple) {
                     Text("الوضع المبسّط").font(.system(size: 13))
                 }
@@ -33,11 +33,10 @@ struct SettingsView: View {
                 Text(AppMode.summary(simple: simple))
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
-            } header: {
-                Text("طريقة العرض")
             }
 
-            Section {
+
+            KitSection("البيانات الأساسية") {
                 FieldRow(label: "اسم اللي ماسك الميس", text: $maisName)
                     .listRowBackground(Theme.card)
                 FieldRow(label: "رقم واتساب المسؤول", text: $whatsapp, keyboard: .phonePad, latin: true)
@@ -46,25 +45,24 @@ struct SettingsView: View {
                     .listRowBackground(Theme.card)
                 FieldRow(label: "رصيد الخزنة الافتتاحي", text: $cash0, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
-            } header: {
-                Text("البيانات الأساسية")
             }
 
-            Section {
+
+            KitSection("النثريات") {
                 Text("مفيش خانة للغاز: الغاز بيتوزّع من الأنبوبة على الوجبات اللي استخدمته. ولو دفعت غاز من غير أنبوبة، سجّله من شاشة «مصروف» في المزيد.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
-            } header: {
-                Text("النثريات")
             }
 
-            Section {
+
+            KitSection {
                 PrimaryButton(title: "حفظ") { Task { await save() } }
                     .listRowBackground(Theme.card)
                     .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
             }
 
-            Section {
+
+            KitSection("التنبيهات") {
                 NavigationLink { RemindersView() } label: {
                     Text("التنبيهات").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
                 }
@@ -72,11 +70,10 @@ struct SettingsView: View {
                 Text("تنبيهات الموبايل: قفل الشهر، جرد المخزن، وتنبيه من عندك. بترن من الموبايل نفسه حتى لو التطبيق مقفول.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
-            } header: {
-                Text("التنبيهات")
             }
 
-            Section {
+
+            KitSection("النسخة والصيانة") {
                 FieldRow(label: "فكّرني بالنسخة كل (أيام)", text: $backupDays, keyboard: .numberPad, latin: true)
                     .listRowBackground(Theme.card)
                 NavigationLink { BackupView() } label: {
@@ -86,22 +83,23 @@ struct SettingsView: View {
                 Text("السلة والسجل ودليل الاستخدام ومعالج القفل في «المزيد»، عشان كل حاجة ليها باب واحد.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
-            } header: {
-                Text("النسخة والصيانة")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("تغيير أساسي الميس مش بيغيّر اللي دفعوه، بس بيحدد المطلوب من كل ضابط ليه رقمه الخاص.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .navigationTitle("الإعدادات")
         .navigationBarTitleDisplayMode(.inline)
@@ -146,7 +144,7 @@ struct BackupView: View {
 
     var body: some View {
         ScreenList("backup.root") {
-            Section {
+            KitSection("النسخة الحالية") {
                 Text(json.isEmpty ? "مفيش نسخة." : "\(json.count) حرف")
                     .font(.system(size: 12)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
@@ -154,11 +152,10 @@ struct BackupView: View {
                     Text("مشاركة النسخة").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
                 }
                 .listRowBackground(Theme.card)
-            } header: {
-                Text("النسخة الحالية")
             }
 
-            Section {
+
+            KitSection("استرجاع") {
                 TextEditor(text: $pasted)
                     .frame(minHeight: 140)
                     .font(.system(size: 11))
@@ -175,15 +172,15 @@ struct BackupView: View {
                     Button("استرجع", role: .destructive) { Task { await restore() } }
                     Button("إلغاء", role: .cancel) { }
                 }
-            } header: {
-                Text("استرجاع")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("النسخة الاحتياطية")

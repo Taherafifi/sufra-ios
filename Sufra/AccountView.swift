@@ -13,7 +13,7 @@ struct AccountView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
-                Section {
+                KitSection("الحساب") {
                     HStack {
                         Text("الاسم").font(.system(size: 13)).foregroundColor(Theme.muted)
                         Spacer()
@@ -35,15 +35,12 @@ struct AccountView: View {
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(Theme.label)
                     }
-                } header: {
-                    Text("الحساب")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Theme.muted)
                 }
+
                 .listRowBackground(Theme.card)
 
                 if isOfficer || OfficerEngine.officerID(model.doc, member: model.member) != nil {
-                    Section {
+                    KitSection {
                         NavigationLink {
                             OfficerView()
                         } label: {
@@ -58,10 +55,11 @@ struct AccountView: View {
                         }
                         .accessibilityIdentifier("account.statement")
                     }
+
                     .listRowBackground(Theme.card)
                 }
 
-                Section {
+                KitSection {
                     Button {
                         askSignOut = true
                     } label: {
@@ -74,16 +72,16 @@ struct AccountView: View {
                         .foregroundColor(Theme.red)
                     }
                     .accessibilityIdentifier("account.signOut")
-                } footer: {
-                    Text("الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.")
+Text("الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
-                }
+}
+
                 .listRowBackground(Theme.card)
 
                 // which build he is testing: read from the bundle, so it cannot disagree with the
                 // binary that is running
-                Section {
+                KitSection {
                     HStack {
                         Text("نسخة البرنامج")
                             .font(.system(size: 12)).foregroundColor(Theme.muted)
@@ -94,6 +92,7 @@ struct AccountView: View {
                             .accessibilityIdentifier("account.version")
                     }
                 }
+
                 .listRowBackground(Theme.card)
             }
             .listStyle(.plain)
