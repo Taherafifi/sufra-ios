@@ -29,6 +29,10 @@ enum Theme {
     static let onPanel = pair(0xFFF6EE, 0xF7E9E2)
 
     static let gold = pair(0xC9A227, 0xE2C25A)
+    /// The capsule behind the selected tab, and the ink of the ones that are not: a warm sand and a
+    /// warm taupe, so the bar reads as part of the paper rather than a system control.
+    static let sand = pair(0xF1E4D6, 0x2A2329)
+    static let taupe = pair(0x8A7A6F, 0xA79E9A)
     static let green = pair(0x34C759, 0x3DD66A)
     static let red = pair(0xFF3B30, 0xFF6B60)
 

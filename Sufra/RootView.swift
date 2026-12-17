@@ -97,26 +97,36 @@ struct RootView: View {
     private var managerTabs: some View {
         VStack(spacing: 0) {
             staleBanner
-            TabView(selection: $router.tab) {
-                NavigationStack { HomeView() }
-                    .tabItem { Label("الرئيسية", systemImage: "house") }
-                    .tag(RootTab.home)
-                NavigationStack { PurchasesView() }
-                    .tabItem { Label("المشتريات", systemImage: "cart") }
-                    .tag(RootTab.purchases)
-                NavigationStack { MealsView() }
-                    .tabItem { Label("الوجبات", systemImage: "fork.knife") }
-                    .tag(RootTab.meals)
-                if !simple {
-                    NavigationStack { InventoryView() }
-                        .tabItem { Label("المخزون", systemImage: "shippingbox") }
-                        .tag(RootTab.stock)
+            ZStack(alignment: .bottom) {
+                TabView(selection: $router.tab) {
+                    NavigationStack { HomeView() }
+                        .toolbar(.hidden, for: .tabBar)
+                        .tabItem { Label("الرئيسية", systemImage: "house") }
+                        .tag(RootTab.home)
+                    NavigationStack { PurchasesView() }
+                        .toolbar(.hidden, for: .tabBar)
+                        .tabItem { Label("المشتريات", systemImage: "cart") }
+                        .tag(RootTab.purchases)
+                    NavigationStack { MealsView() }
+                        .toolbar(.hidden, for: .tabBar)
+                        .tabItem { Label("الوجبات", systemImage: "fork.knife") }
+                        .tag(RootTab.meals)
+                    if !simple {
+                        NavigationStack { InventoryView() }
+                            .toolbar(.hidden, for: .tabBar)
+                            .tabItem { Label("المخزون", systemImage: "shippingbox") }
+                            .tag(RootTab.stock)
+                    }
+                    NavigationStack { MoreView() }
+                        .toolbar(.hidden, for: .tabBar)
+                        .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
+                        .tag(RootTab.more)
                 }
-                NavigationStack { MoreView() }
-                    .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
-                    .tag(RootTab.more)
+                .environmentObject(router)
+                // الشريط المرسوم بدل شريط النظام: كبسولة معتمة، أيقونات مخططة عنابي، وكبسولة رملية
+                // حوالين الأيقونة والاسم للتاب المفتوح. شريط النظام بيتخفي في كل تاب فوق.
+                DesignedTabBar(selection: $router.tab, simple: simple)
             }
-            .environmentObject(router)
         }
     }
 
