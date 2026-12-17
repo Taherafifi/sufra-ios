@@ -9,6 +9,8 @@ struct OfficersView: View {
     @State private var showAdd = false
     @State private var showLeave = false
     @State private var editing: RosterEngine.Row?
+    @State private var restoreID = ""
+    @State private var confirmRestore = false
 
     private var rows: [RosterEngine.Row] {
         RosterEngine.rows(model.doc, today: model.today)
@@ -36,6 +38,7 @@ struct OfficersView: View {
                     }
                     leaves
                 }
+                departed
                 if let err = model.error {
                     Section {
                         Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
@@ -55,6 +58,14 @@ struct OfficersView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .accessibilityIdentifier("officers.root")
+            .alert("رجّعه للضباط؟", isPresented: $confirmRestore) {
+                Button("رجّعه للضباط") {
+                    Task { _ = await model.restoreSettle(restoreID) }
+                }
+                Button("رجوع", role: .cancel) { }
+            } message: {
+                Text("هيرجع على القايمة ببياناته وحسابه زي ما كان، والفلوس اللي اتحركت في التصفية هتتشال من الخزنة. بعد قفل الشهر مفيش رجوع.")
+            }
         }
         .navigationTitle("الضباط")
         .navigationBarTitleDisplayMode(.inline)
@@ -171,6 +182,41 @@ struct OfficersView: View {
         case .settled: return Theme.green
         case .due: return Theme.red
         case .credit: return Theme.terra
+        }
+    }
+
+    /// The men who left: off the roll, and still readable. One line each, and the way back until the
+    /// month closes — the same door the settle sheet offers, so a press by mistake is not final.
+    @ViewBuilder private var departed: some View {
+        let gone = model.doc.settles.filter { $0.paid }
+        if !gone.isEmpty {
+            Section("اللي سابوا الميس (\(gone.count))") {
+                ForEach(gone) { settle in
+                    HStack {
+                        NavigationLink {
+                            DepartedView(settle: settle)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(settle.name)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(Theme.label)
+                                Text("خرج " + settle.d + " — الصافي "
+                                     + Theme.number(abs(settle.net)) + " جنيه")
+                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            }
+                        }
+                        Spacer()
+                        Button("رجّعه") {
+                            restoreID = settle.id
+                            confirmRestore = true
+                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .buttonStyle(.plain)
+                        .foregroundColor(Theme.terra)
+                    }
+                    .listRowBackground(Theme.card)
+                }
+            }
         }
     }
 

@@ -84,7 +84,32 @@ extension AppModel {
         }
         var docJSON = next
         appendLog(&docJSON, "تصفية " + settle.name + " اتدفعت: "
-                  + Theme.number(abs(settle.net)) + " جنيه")
+                  + Theme.number(abs(settle.net)) + " جنيه — خرج من الضباط")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// The way back from a press by mistake, until the month closes: he returns to the roll exactly as
+    /// he was, the settle's movements come out of the ledger and the record goes. After the close
+    /// there is no way back, and the screen says so before the press.
+    func restoreSettle(_ settleID: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        guard let settle = doc.settles.first(where: { $0.id == settleID }) else {
+            error = "مفيش تصفية بالرقم ده."
+            return false
+        }
+        if let why = SettleEngine.restoreProblem(rawDoc, settleID: settleID) {
+            error = why
+            return false
+        }
+        guard let next = SettleEngine.restored(rawDoc, settleID: settleID) else {
+            error = "ما رجعش. جرّب تاني."
+            return false
+        }
+        var docJSON = next
+        appendLog(&docJSON, "رجوع " + settle.name + " للضباط — التصفية اللي اتدفعت اتلغت، "
+                  + Theme.number(abs(settle.net)) + " جنيه رجعوا زي ما كانوا")
         await push(docJSON, expectedVersion: version)
         return error == nil
     }

@@ -26,7 +26,10 @@ enum FinanceEngine {
     static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
 
     static func officerName(_ doc: BattalionData, _ id: String) -> String {
-        doc.officers.first(where: { $0.id == id })?.name ?? ""
+        if let o = doc.officers.first(where: { $0.id == id }) { return o.name }
+        // a man who left keeps his name on his settle record, so his rows still print a name instead
+        // of a bare figure
+        return doc.settles.last(where: { $0.officer == id })?.name ?? ""
     }
 
     // MARK: officer deposits

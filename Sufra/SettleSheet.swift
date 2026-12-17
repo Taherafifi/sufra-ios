@@ -140,6 +140,8 @@ struct SettleSheet: View {
     @State private var busy = false
     @State private var note = ""
     @State private var confirmCancel = false
+    @State private var confirmPaid = false
+    @State private var confirmRestore = false
 
     private var line: SettleLine {
         let officer = model.doc.officers.first { $0.id == row.officerID }
@@ -203,6 +205,17 @@ struct SettleSheet: View {
                                 Text("إلغاء التصفية").font(.system(size: 13, weight: .semibold))
                             }
                             .accessibilityIdentifier("settle.cancel")
+                        } else {
+                            // the way back from a press by mistake: his row is on the record, so he
+                            // comes back exactly as he was — until the month closes
+                            Button(role: .destructive) {
+                                confirmRestore = true
+                            } label: {
+                                Text("رجّعه للضباط").font(.system(size: 13, weight: .semibold))
+                            }
+                            .accessibilityIdentifier("settle.restore")
+                            Text("الرجوع متاح لحد ما الشهر يتقفل. بعد القفل مفيش رجوع.")
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
                         }
                     } else if abs(line.net) > 0.005 {
                         HStack {
@@ -234,6 +247,22 @@ struct SettleSheet: View {
             }
             .navigationTitle("تصفية")
             .navigationBarTitleDisplayMode(.inline)
+            .alert("المبلغ اتحرك؟", isPresented: $confirmPaid) {
+                Button("المبلغ اتحرك") {
+                    Task { if let rec = record { await markPaid(rec) } }
+                }
+                Button("رجوع", role: .cancel) { }
+            } message: {
+                Text("هيتكتب خروج الفلوس من الخزنة، وهو هيخرج من الضباط ومن كل شاشة بتتعامل معاه، وبياناته تفضل في الدفاتر للقراءة بس. الرجوع متاح لحد ما الشهر يتقفل، وبعد القفل مفيش رجوع.")
+            }
+            .alert("رجّعه للضباط؟", isPresented: $confirmRestore) {
+                Button("رجّعه للضباط") {
+                    Task { if let rec = record { await restore(rec) } }
+                }
+                Button("رجوع", role: .cancel) { }
+            } message: {
+                Text("هيرجع على القايمة ببياناته وحسابه زي ما كان، والفلوس اللي اتحركت في التصفية هتتشال من الخزنة. بعد قفل الشهر مفيش رجوع.")
+            }
             .alert("إلغاء التصفية؟", isPresented: $confirmCancel) {
                 Button("إلغاء التصفية", role: .destructive) {
                     Task { if let rec = record { await cancelSettle(rec) } }
@@ -246,7 +275,7 @@ struct SettleSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
                 if let record, !record.paid {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(busy ? "بيسجّل..." : "المبلغ اتحرك") { Task { await markPaid(record) } }
+                        Button(busy ? "بيسجّل..." : "المبلغ اتحرك") { confirmPaid = true }
                             .disabled(busy)
                     }
                 } else if record == nil, abs(line.net) > 0.005 {
@@ -300,13 +329,25 @@ struct SettleSheet: View {
         }
     }
 
+    /// Putting him back on the roll from a press by mistake, before the month closes.
+    private func restore(_ record: SettleRecord) async {
+        busy = true
+        defer { busy = false }
+        note = ""
+        if await model.restoreSettle(record.id) {
+            note = "رجع على القايمة ببياناته وحسابه زي ما كان، والفلوس رجعت زي ما كانت."
+        } else {
+            note = model.error ?? "ما رجعش."
+        }
+    }
+
     /// The answer that the money moved: the movement is written against the settle's own id, once.
     private func markPaid(_ record: SettleRecord) async {
         busy = true
         defer { busy = false }
         note = ""
         if await model.confirmSettlePaid(record.id) {
-            note = "اتدفعت، والخزنة اتحركت. تقدر تشيله من «الضباط» دلوقتي."
+            note = "اتدفعت، والخزنة اتحركت، وهو خرج من الضباط. تقدر ترجّعه من هنا لحد ما الشهر يتقفل."
         } else {
             note = model.error ?? "ما اتسجلتش إن المبلغ اتحرك."
         }

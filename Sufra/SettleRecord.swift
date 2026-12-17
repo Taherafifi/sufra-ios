@@ -21,9 +21,12 @@ struct SettleRecord: Decodable, Identifiable {
     let d: String
     /// why the money moved, printed on the movement and in the log
     let why: String
+    /// His officer row as it was when «اتدفع» took him off the roll: the way back from a press by
+    /// mistake, and what lets his account still be read after he has left.
+    let snapshot: Officer?
 
     private enum K: String, CodingKey {
-        case id, o, n, net, feePaid, feeProrated, at, paid, d, why
+        case id, o, n, net, feePaid, feeProrated, at, paid, d, why, row
     }
 
     init(from decoder: Decoder) throws {
@@ -38,6 +41,7 @@ struct SettleRecord: Decodable, Identifiable {
         paid = (try? c.decodeIfPresent(Bool.self, forKey: .paid)) ?? false
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+        snapshot = try? c.decodeIfPresent(Officer.self, forKey: .row)
     }
 
     /// «اتدفع» or «لسه», the two states the officer's row shows.
@@ -86,6 +90,44 @@ extension SettleEngine {
         guard let row = BalanceEngine.accounts(doc).rows.first(where: { $0.officerID == officerID })
         else { return nil }
         return rd(row.standing - row.feePaid)
+    }
+
+    /// Why a paid settle cannot be undone, or nil when it can. The money moved and he left the roll,
+    /// so the way back is the record's own copy of his row — and only until the month closes.
+    static func restoreProblem(_ raw: [String: Any], settleID: String) -> String? {
+        guard let s = (raw[storeKey] as? [[String: Any]] ?? [])
+            .first(where: { text($0, "id") == settleID }) else {
+            return "مفيش تصفية بالرقم ده."
+        }
+        if let closed = MonthCloseEngine.closedMonth(raw), closed.at > number(s, "at") {
+            return "الشهر اتقفل بعد التصفية دي، فمفيش رجوع بعد القفل. اللي حصل اتقفل في الدفاتر."
+        }
+        if (raw["officers"] as? [[String: Any]] ?? []).contains(where: { text($0, "id") == text(s, "o") }) {
+            return "هو على القايمة أصلاً."
+        }
+        guard s["row"] is [String: Any] else {
+            return "مفيش نسخة محفوظة من بياناته، فمش هقدر أرجّعه زي ما كان."
+        }
+        return nil
+    }
+
+    /// Putting him back: his row returns to the roll as it was, the settle's movements come out of the
+    /// ledger and the record goes. Nothing is approximated — either all of it comes back or nothing moves.
+    static func restored(_ raw: [String: Any], settleID: String) -> [String: Any]? {
+        guard restoreProblem(raw, settleID: settleID) == nil else { return nil }
+        var out = raw
+        var rows = out[storeKey] as? [[String: Any]] ?? []
+        guard let index = rows.firstIndex(where: { text($0, "id") == settleID }),
+              let snapshot = rows[index]["row"] as? [String: Any] else { return nil }
+        let movement = movementID(settleID)
+        out["pays"] = (out["pays"] as? [[String: Any]] ?? []).filter { text($0, "id") != movement }
+        out["sp"] = (out["sp"] as? [[String: Any]] ?? []).filter { text($0, "id") != movement }
+        var roll = out["officers"] as? [[String: Any]] ?? []
+        roll.append(snapshot)
+        out["officers"] = roll
+        rows.remove(at: index)
+        out[storeKey] = rows
+        return out
     }
 
     /// The sentence shown when the account moved after the settle was recorded. The record froze a
@@ -202,6 +244,17 @@ extension SettleEngine {
         rows[index]["paid"] = true
         rows[index]["mv"] = movement
         out[storeKey] = rows
+        // «اتدفع» is him leaving: the settle took his account to zero and the money moved, so he comes
+        // off الضباط and off every screen that acts on a man. His row is kept on the record itself,
+        // which is what «رجّعه» puts back, and his meals, deposits, payments and statement keep his
+        // name through this record.
+        var roll = out["officers"] as? [[String: Any]] ?? []
+        if let seat = roll.firstIndex(where: { text($0, "id") == text(row, "o") }) {
+            rows[index]["row"] = roll[seat]
+            out[storeKey] = rows
+            roll.remove(at: seat)
+            out["officers"] = roll
+        }
         // His deposit rows are left exactly as they are. Folding them here — and lifting the money
         // into cash0 so the cash figure would not move — made the drawer stop explaining itself: the
         // line «أساسي الميس دخل الخزنة: محمود 750» vanished from the book and «رصيد افتتاحي (مرحّل)»

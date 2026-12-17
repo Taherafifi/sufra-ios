@@ -213,9 +213,9 @@ final class SettleRecordTests: XCTestCase {
         }
     }
 
-    /// A settle that was paid closes his account: he reads settled on الضباط, his balance is
-    /// zero on الحساب, and nothing of his is left standing.
-    func testAPaidSettleClosesTheAccount() throws {
+    /// A settle that was paid takes him off the roll: he is not an officer of this mess any more, and
+    /// his record keeps what he was owed and what he paid — which is also the way back.
+    func testAPaidSettleTakesHimOffTheRoll() throws {
         let (raw, id) = try recorded(owed)
         let before = try doc(raw)
         let opening = try XCTUnwrap(BalanceEngine.accounts(before).rows.first)
@@ -226,13 +226,17 @@ final class SettleRecordTests: XCTestCase {
                        accuracy: 0.001, "and الضباط prints the same figure")
 
         let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(raw, settleID: id)))
-        let closed = try XCTUnwrap(BalanceEngine.accounts(paid).rows.first)
-        XCTAssertEqual(closed.balance, 0, accuracy: 0.001, "his account is closed, not left at 350")
-        XCTAssertEqual(closed.standing, 0, accuracy: 0.001, "nor at minus 400")
-        let row = try XCTUnwrap(RosterEngine.rows(paid, today: "").first)
-        XCTAssertEqual(row.owed, 0, accuracy: 0.001)
-        XCTAssertEqual(row.status, .settled)
-        XCTAssertTrue(SettleEngine.closedByPaidSettle(paid, officerID: "o1"))
+        XCTAssertTrue(paid.officers.isEmpty, "«اتدفع» is him leaving: he is off الضباط")
+        XCTAssertTrue(BalanceEngine.accounts(paid).rows.isEmpty, "and off الحساب")
+        XCTAssertTrue(RosterEngine.rows(paid, today: "").isEmpty, "no row for him on the roll")
+        XCTAssertTrue(SettleEngine.closedByPaidSettle(paid, officerID: "o1"),
+                      "his record still says the settle was paid")
+        let record = try XCTUnwrap(paid.settles.first)
+        XCTAssertEqual(record.net, -400, accuracy: 0.001, "and what it was worth when he left")
+        XCTAssertEqual(try XCTUnwrap(record.snapshot).name, "محمود",
+                       "his row is kept on the record, which is the way back")
+        XCTAssertEqual(FinanceEngine.officerName(paid, "o1"), "محمود",
+                       "his rows still print a name after he has left")
     }
 
     /// And he cannot come off الضباط with money still standing between him and the mess, even
@@ -252,9 +256,9 @@ final class SettleRecordTests: XCTestCase {
         // the drawer by the net and by nothing else.
         XCTAssertNotNil(SettleEngine.leavingProblem(paid, officerID: "o1"),
                         "his fee is still counted in the drawer: the close folds it, not the settle")
-        let hisRow = try XCTUnwrap(paid.officers.first { $0.id == "o1" })
-        XCTAssertEqual(FinanceEngine.depositFolded(paid, hisRow), 750, accuracy: 0.001,
-                       "and the drawer still holds it")
+        XCTAssertTrue(paid.officers.isEmpty, "he left the roll, so there is nothing to delete")
+        XCTAssertEqual(paid.deposits.filter { $0.officer == "o1" }.count, 1,
+                       "his deposit row stays in the document, readable, after he has left")
         XCTAssertEqual(FinanceEngine.cash(before) - FinanceEngine.cash(paid), 400, accuracy: 0.001,
                        "the settle moved the drawer by the net and nothing else")
     }
