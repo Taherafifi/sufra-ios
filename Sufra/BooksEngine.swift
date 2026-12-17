@@ -288,6 +288,53 @@ enum BooksEngine {
         }
     }
 
+    /// The same split, weighted by the days each man was in the mess: a man who joined on the 15th
+    /// of a 31-day month takes his days of a full share, and whatever his days do not cover stays
+    /// with the men who were there all month, split equally between them. A full share is the
+    /// amount over the men on the books, so the weights only move money between them and the shares
+    /// still add up to the amount exactly.
+    ///
+    /// Every weight of one is the plain split, piastre for piastre, so a month with nobody joining
+    /// reads exactly as it did before this rule existed.
+    static func weightedPiastreShares(_ amount: Double, ids: [String],
+                                      weights: [String: Double]) -> [String: Double] {
+        guard !ids.isEmpty else { return [:] }
+        let full = ids.filter { (weights[$0] ?? 1) >= 0.9999 }
+        if full.count == ids.count { return splitByID(amount, ids: ids) }
+        let sign: Double = amount < 0 ? -1 : 1
+        let cents = Int((abs(amount) * 100).rounded())
+        let share = Double(cents) / Double(ids.count)
+        var out: [String: Int] = [:]
+        var used = 0
+        for id in ids {
+            let c = Int((share * min(max(weights[id] ?? 1, 0), 1)).rounded(.down))
+            out[id] = c
+            used += c
+        }
+        // what their days did not cover goes back to the men who were there all month
+        let holders = full.isEmpty ? ids : full
+        var rest = cents - used
+        if rest > 0 {
+            let each = rest / holders.count
+            if each > 0 {
+                for id in holders { out[id, default: 0] += each }
+                rest -= each * holders.count
+            }
+            if rest > 0 { out[holders[holders.count - 1], default: 0] += rest }
+        }
+        return out.reduce(into: [String: Double]()) { acc, pair in
+            acc[pair.key] = Double(pair.value) / 100 * sign
+        }
+    }
+
+    /// The plain split as a dictionary keyed by officer id, same order and same odd-piastre rule.
+    static func splitByID(_ amount: Double, ids: [String]) -> [String: Double] {
+        let shares = piastreShares(amount, count: ids.count)
+        var out: [String: Double] = [:]
+        for (i, id) in ids.enumerated() where i < shares.count { out[id] = shares[i] }
+        return out
+    }
+
     /// One movement turned into its two sides, exactly the way the web app's bkBuild does it.
     static func build(_ key: String, _ input: Input) -> Built {
         let v = rd(input.amount)

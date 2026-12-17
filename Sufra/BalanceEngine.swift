@@ -357,16 +357,25 @@ enum BalanceEngine {
         // that was distributed over the meals follow the men who ate them. There is no typed
         // gas figure: gas reaches the men through the cylinder and the meals that used it.
         let indirect = miscTotal(doc)
-        // every equal share is handed out in whole piastres, the odd ones on the last officer,
-        // so the shares add up to what was spent and a printed statement cannot miss a piastre
-        let poolShares = BooksEngine.piastreShares(indirect, count: periodRoll.count)
-        let subShares = BooksEngine.piastreShares(subsTotal, count: periodRoll.count)
-        var shareByOfficer: [String: Double] = [:]
-        var subByOfficer: [String: Double] = [:]
-        for (i, id) in periodRoll.enumerated() {
-            if i < poolShares.count { shareByOfficer[id] = poolShares[i] }
-            if i < subShares.count { subByOfficer[id] = subShares[i] }
+        // A share of a monthly-average pool is a full share times the days he was here: the man who
+        // joined on the 15th takes 17/31 of one, and what his days do not cover stays with the men
+        // who were there all month. A man with no join date weighs one, so an older month reads
+        // exactly as it did. His own meals, their gas and the waste over the meals still follow what
+        // he actually ate — this is only the pools that are spread by the month.
+        let weights: [String: Double] = periodRoll.reduce(into: [String: Double]()) { acc, id in
+            let settled = doc.settles.first(where: { $0.officer == id && $0.paid })
+            if let o = doc.officers.first(where: { $0.id == id }) {
+                acc[id] = JoinDate.weight(doc, o)
+            } else if let row = settled?.snapshot ?? nil {
+                acc[id] = JoinDate.weight(doc, row)
+            } else {
+                acc[id] = 1
+            }
         }
+        // every share is handed out in whole piastres, the odd ones on the last officer, so the
+        // shares add up to what was spent and a printed statement cannot miss a piastre
+        let shareByOfficer = BooksEngine.weightedPiastreShares(indirect, ids: periodRoll, weights: weights)
+        let subByOfficer = BooksEngine.weightedPiastreShares(subsTotal, ids: periodRoll, weights: weights)
 
         var own: [String: Double] = [:]
         var mealCount: [String: Double] = [:]
