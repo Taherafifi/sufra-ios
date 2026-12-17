@@ -137,9 +137,7 @@ struct DeviceCheckView: View {
                             level: "ok"))
 
         // 8. the build itself
-        let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "؟"
-        let build = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "؟"
-        checks.append(Check(id: "build", title: "نسخة البرنامج", detail: version + " (" + build + ")", level: "ok"))
+        checks.append(Check(id: "build", title: "نسخة البرنامج", detail: AppVersion.line, level: "ok"))
 
         running = false
     }

@@ -80,6 +80,21 @@ struct AccountView: View {
                         .foregroundColor(Theme.muted)
                 }
                 .listRowBackground(Theme.card)
+
+                // which build he is testing: read from the bundle, so it cannot disagree with the
+                // binary that is running
+                Section {
+                    HStack {
+                        Text("نسخة البرنامج")
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                        Spacer()
+                        Text(AppVersion.line)
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                            .environment(\.layoutDirection, .leftToRight)
+                            .accessibilityIdentifier("account.version")
+                    }
+                }
+                .listRowBackground(Theme.card)
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
