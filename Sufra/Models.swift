@@ -495,6 +495,10 @@ struct Officer: Decodable {
     }
 }
 
+/// An officer is named by his own id everywhere he is listed, so a list of them can be
+/// drawn without carrying a second identity.
+extension Officer: Identifiable {}
+
 struct Deposit: Decodable {
     let officer: String
     let amount: Double
