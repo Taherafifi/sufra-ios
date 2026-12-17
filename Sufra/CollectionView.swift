@@ -46,8 +46,7 @@ struct CollectionView: View {
             }
 
 
-            KitSection("الضباط") {
-                if accounts.rows.isEmpty {
+            KitSection("الضباط") {                if accounts.rows.isEmpty {
                     Text("ضيف الضباط الأول.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
                 } else {
@@ -82,6 +81,24 @@ struct CollectionView: View {
             }
 
 
+            // اللوحة: تحذير الكسر — الكاش مش بيتدفع بالفرش، فالكسور بتتسمّى بأصحابها قبل التسجيل
+            if let fractionWarning {
+                KitSection {
+                    Text(fractionWarning)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Theme.gold, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                        )
+                        .listRowBackground(Color.clear)
+                }
+            }
+
+
             // اللوحة: شريط تحذير تحت القايمة لما اللي اتكتب مش مكمّل الإجمالي.
             if typed > 0.005, abs(totalDue - typed) > 0.005 {
                 KitSection {
@@ -101,8 +118,32 @@ struct CollectionView: View {
 
 
             KitSection("التسجيل") {
-                FieldRow(label: "الفلوس استلمها مين؟", text: $receivedBy)
-                    .listRowBackground(Theme.card)
+                // اللوحة: «الفلوس استلمها مين؟» تشيب «الخزنة» بيتختار منه، مش خانة كتابة
+                HStack {
+                    Text("الفلوس استلمها مين؟")
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.label)
+                    Spacer()
+                    Menu {
+                        ForEach(receiverOptions, id: \.self) { name in
+                            Button(name) { receivedBy = name }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(receivedBy.isEmpty ? "الخزنة" : receivedBy)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Theme.onAction)
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(Theme.onAction)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(Theme.action))
+                    }
+                    .accessibilityIdentifier("collect.receiver")
+                }
+                .listRowBackground(Theme.card)
                 // the day the money came in, printed the way every other date in the app prints:
                 // the ISO string is what the document stores, and it never reaches the screen. The
                 // row reads «الخميس ١٧ ديسمبر», and the picker opens under it on a tap.
@@ -225,6 +266,35 @@ struct CollectionView: View {
                 + (empty > 0 ? "، و\(empty) ضابط خانته فاضية" : "") + "."
         }
         return "اللي اتكتب زيادة " + Theme.number(-gap) + " جنيه عن المتبقي على الضباط."
+    }
+
+    /// Who took the money: the drawer, or one of the officers by name. The panel draws it as a chip
+    /// with «الخزنة» already on it, so the common case is one tap and nothing typed.
+    private var receiverOptions: [String] {
+        var names = ["الخزنة"]
+        for name in model.doc.officers.map(\.name) where !name.isEmpty && !names.contains(name) {
+            names.append(name)
+        }
+        return names
+    }
+
+    /// Officers whose remaining carries a fraction of a pound. Cash does not pay a piastre, so the
+    /// fraction is a decision to take before the collection is recorded; the panel names the men and
+    /// the figures. Nothing is offset here — this only says what is standing.
+    private var fractionWarning: String? {
+        let rows = accounts.rows.filter {
+            $0.standing > 0.005 && abs($0.standing - $0.standing.rounded()) > 0.005
+        }
+        guard !rows.isEmpty else { return nil }
+        let figures = rows.map { $0.name + " " + Theme.number($0.standing) }.joined(separator: " و")
+        let word: String
+        switch rows.count {
+        case 1: word = "مبلغ واحد بكسر"
+        case 2: word = "مبلغين بكسر"
+        default: word = "\(rows.count) مبالغ بكسر"
+        }
+        return "في " + word + ": " + figures
+            + ". الكاش مش بيتدفع بالفرش، فمحتاجين قرار تفريغ قبل التحصيل."
     }
 
     private func binding(_ id: String) -> Binding<String> {
