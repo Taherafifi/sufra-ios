@@ -186,9 +186,12 @@ enum MonitorEngine {
             let total = rd(short.reduce(0.0) { $0 + depositShort(doc, $1) })
             out.append(Finding(id: "depshort",
                                severity: "warn",
-                               title: "أساسي الميس ناقص على " + officersWord(short.count)
+                               // the total is everything short on the roll, not a remainder after
+                               // the men named one by one: its label says so, so it cannot be read
+                               // as "and this much more"
+                               title: "إجمالي أساسي الميس الناقص على " + officersWord(short.count)
                                    + " (\(NumberText.plain(total)) جنيه)",
-                               why: "الضباط دول لسه ما دفعوش أساسي الميس كامل، والفرق ده مستحق عليهم.",
+                               why: "ده الإجمالي الناقص على الضباط كلهم: اللي دفع جزء واللي ما دفعش حاجة. الفرق ده مستحق عليهم.",
                                fix: "سجّل اللي دفعه كل واحد.",
                                place: "الضباط"))
         }
