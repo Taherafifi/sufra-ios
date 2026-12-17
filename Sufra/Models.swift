@@ -300,6 +300,10 @@ struct Meal: Decodable {
     /// gas already taken off a cylinder for this meal, in piastres
     let gasCents: Double?
     let gasCylinder: String
+    /// The period the meal was booked in, as `MealWriter` writes it under `p`. 0 means the row was
+    /// written before the period was recorded, which is «unknown»: nothing to re-book, so the edit
+    /// is not refused.
+    let per: Double
 
     struct Guest: Decodable {
         let n: Double
@@ -329,7 +333,7 @@ struct Meal: Decodable {
     }
 
     private enum K: String, CodingKey {
-        case id, ings, date, t, name, total, sub, eaters, g, at, gasShares, gasCents, gasCylinder
+        case id, ings, date, t, name, total, sub, eaters, g, at, gasShares, gasCents, gasCylinder, p
     }
 
     init(from decoder: Decoder) throws {
@@ -347,6 +351,7 @@ struct Meal: Decodable {
         guest = try? c.decodeIfPresent(Guest.self, forKey: .g)
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
         gasShares = (try? c.decodeIfPresent([GasShare].self, forKey: .gasShares)) ?? []
+        per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
     }
 }
 

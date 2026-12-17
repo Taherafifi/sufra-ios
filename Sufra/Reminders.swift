@@ -200,7 +200,7 @@ enum Reminders {
         case .stockReview:
             return "كل \(weekdayName(reminder.weekday)) · \(time)"
         case .free:
-            return once ? "مرة واحدة · \(time)" : "كل يوم · \(time)"
+            return reminder.once ? "مرة واحدة · \(time)" : "كل يوم · \(time)"
         }
     }
 
