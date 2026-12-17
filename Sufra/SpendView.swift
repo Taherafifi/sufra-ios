@@ -157,8 +157,24 @@ struct SpendView: View {
 
             KitSection("المصاريف المسجلة") {
                 if rows.isEmpty {
-                    Text("لسه مفيش مصاريف مسجلة.").font(.system(size: 13)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
+                    // اللوحة: دايرة متقطّعة والنص جواها، مش سطر رمادي
+                    VStack(spacing: 10) {
+                        ZStack {
+                            Circle()
+                                .stroke(Theme.hairline, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                                .frame(width: 52, height: 52)
+                            Image(systemName: "doc.text")
+                                .font(.system(size: 17))
+                                .foregroundColor(Theme.muted.opacity(0.7))
+                        }
+                        Text("لسه مفيش مصاريف مسجلة.")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(Theme.label)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+                    .listRowBackground(Theme.card)
+                    .accessibilityIdentifier("spend.empty")
                 } else {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                         HStack {
@@ -194,7 +210,7 @@ struct SpendView: View {
             }
 
             KitSection {
-                Text("المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، صاحب أنبوبة) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.")
+                Text("المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، بتاع تلاجات) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
