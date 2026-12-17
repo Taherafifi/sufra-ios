@@ -67,36 +67,38 @@ struct HeroCard<Content: View>: View {
     }
 }
 
-/// The design's gold ornament: one large circle whose edge sweeps across the card's corner, its
-/// inside washed faintly with gold, that edge drawn as a thin gold line and a soft band just outside
-/// it. The geometry is measured off the design panel: the circle's top touches the card's top edge
-/// at 0.38 of the width, and the same circle crosses the side edge at 0.68 of the height. Those two
-/// facts give the radius from the card's own size, so a wide card and a short one both draw the arc
-/// the panel draws.
+/// The design's gold ornament: a corner flourish, and nothing more.
+///
+/// One circle whose centre sits outside the card, up and to the left of the top-left corner, so the
+/// part of it that lands on the card is a single arc that crosses the top edge 0.42 of the way along
+/// and the side edge 0.62 of the way down, bulging toward the bottom-right. The wash is the corner
+/// inside that arc, and a second, fainter line runs parallel to it, just outside, toward the middle
+/// of the card. The numbers are measured off the design panel; the radius is solved from them, so a
+/// wider or shorter card draws the same corner rather than a bigger circle.
 struct HeroOrnament: View {
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width
             let height = max(geo.size.height, 1)
-            let radius = max((0.1444 * width * width + 0.4624 * height * height) / (1.36 * height), 60)
-            let centre = CGPoint(x: width * 0.38, y: radius)
+            // the centre, mirrored outside the top-left corner: 0.10 of the width to the left, and
+            // as far above the top edge as puts the same circle through both crossing points
+            let left = width * 0.10
+            let up = max((0.1764 * width * width + 0.84 * width * left - 0.3844 * height * height)
+                         / (1.24 * height), height * 0.10)
+            let radius = hypot(0.42 * width + left, up)
+            let centre = CGPoint(x: -left, y: -up)
             ZStack {
                 Circle()
                     .fill(Theme.gold.opacity(0.07))
                     .frame(width: radius * 2, height: radius * 2)
                     .position(centre)
                 Circle()
-                    .stroke(Theme.gold.opacity(0.05), lineWidth: 12)
-                    .frame(width: radius * 2, height: radius * 2)
-                    .position(centre)
-                Circle()
                     .stroke(Theme.gold.opacity(0.34), lineWidth: 1)
                     .frame(width: radius * 2, height: radius * 2)
                     .position(centre)
-                // the panel draws a second, fainter line just outside the first
                 Circle()
                     .stroke(Theme.gold.opacity(0.13), lineWidth: 1)
-                    .frame(width: radius * 2.09, height: radius * 2.09)
+                    .frame(width: (radius + 9) * 2, height: (radius + 9) * 2)
                     .position(centre)
             }
         }
