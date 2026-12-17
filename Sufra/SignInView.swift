@@ -33,13 +33,18 @@ struct SignInView: View {
         }
     }
 
-    private enum Field { case code, email, password, battalion, name }
+    private enum Field { case code, email, emailAgain, password, passwordAgain, battalion, name }
 
     @State private var mode: Mode = .signIn
     @State private var step = 1
     @State private var code = ""
     @State private var email = ""
     @State private var password = ""
+    /// The second copy of each, typed again at signup. A mistyped address at signup is an account
+    /// nobody can open, and it costs the battalion a code to find out, so the two have to agree
+    /// before anything is sent.
+    @State private var emailAgain = ""
+    @State private var passwordAgain = ""
     @State private var battalionName = ""
     @State private var myName = ""
     @State private var reveal = false
@@ -131,7 +136,9 @@ struct SignInView: View {
             } else {
                 codeLine
                 emailField
+                emailAgainField
                 passwordField
+                passwordAgainField
                 if mode == .newBattalion {
                     plainField(label: "اسم الكتيبة", text: $battalionName, placeholder: "اسم الكتيبة",
                                focus: .battalion)
@@ -159,6 +166,8 @@ struct SignInView: View {
                     mode = Mode(rawValue: raw) ?? .signIn
                     step = 1
                     code = ""
+                    emailAgain = ""
+                    passwordAgain = ""
                     note = ""
                     resetNote = ""
                     model.error = nil
@@ -288,6 +297,85 @@ struct SignInView: View {
         }
     }
 
+    /// The address typed a second time. It is compared without case and without the spaces a paste
+    /// brings, because that is how the server reads an address; nothing else is folded.
+    private var emailAgainField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("الإيميل تاني")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.muted)
+            HStack(spacing: 8) {
+                TextField("name@example.com", text: $emailAgain)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled(true)
+                    .focused($focused, equals: .emailAgain)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityIdentifier("signin.emailAgain")
+                Image(systemName: "envelope")
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.muted)
+            }
+            .font(.system(size: 16))
+            .foregroundColor(Theme.label)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.hairline, lineWidth: 1))
+            if emailAgainMismatch {
+                Text("الإيميلين مش زي بعض — اتأكد من الإيميل فوق")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.red)
+                    .accessibilityIdentifier("signin.emailMismatch")
+            }
+        }
+    }
+
+    /// The password typed a second time. It has no reveal control of its own on purpose: a reveal
+    /// that could copy one field into the other would defeat the point of typing it twice.
+    private var passwordAgainField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("كلمة السر تاني")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.muted)
+            HStack(spacing: 8) {
+                Image(systemName: "lock")
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.muted)
+                SecureField("••••••••", text: $passwordAgain)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled(true)
+                    .focused($focused, equals: .passwordAgain)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityIdentifier("signin.passwordAgain")
+            }
+            .font(.system(size: 16))
+            .foregroundColor(Theme.label)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.hairline, lineWidth: 1))
+            if passwordAgainMismatch {
+                Text("كلمتي السر مش زي بعض — اتأكد من كلمة السر فوق")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.red)
+                    .accessibilityIdentifier("signin.passwordMismatch")
+            }
+        }
+    }
+
+    /// Only an address that has been typed twice and differs is called a mismatch: an empty second
+    /// field is not an error yet, it is a field he has not reached.
+    private var emailAgainMismatch: Bool {
+        let a = email.trimmingCharacters(in: .whitespaces).lowercased()
+        let b = emailAgain.trimmingCharacters(in: .whitespaces).lowercased()
+        return !a.isEmpty && !b.isEmpty && a != b
+    }
+
+    private var passwordAgainMismatch: Bool {
+        !password.isEmpty && !passwordAgain.isEmpty && password != passwordAgain
+    }
+
     private func plainField(label: String, text: Binding<String>, placeholder: String,
                             focus: Field) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -406,6 +494,8 @@ struct SignInView: View {
             return !code.trimmingCharacters(in: .whitespaces).isEmpty && codeProblem == nil
         }
         let base = !email.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty
+            && !emailAgain.trimmingCharacters(in: .whitespaces).isEmpty && !passwordAgain.isEmpty
+            && !emailAgainMismatch && !passwordAgainMismatch
         if mode == .newBattalion {
             return base && !battalionName.trimmingCharacters(in: .whitespaces).isEmpty
                 && !myName.trimmingCharacters(in: .whitespaces).isEmpty
