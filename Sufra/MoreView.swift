@@ -4,6 +4,19 @@ import SwiftUI
 /// the spec groups them so every screen has one home and people learn where it lives.
 /// Keeping this a real screen (instead of a sixth tab) means the tab bar never collapses
 /// into iOS's automatic «More» list, and every pushed screen keeps the native back gesture.
+/// One row, one route.
+///
+/// Every row here used to be its own `NavigationLink { destination }`, and a list arms all of them
+/// at once: one tap pushed the whole screen's worth of screens, so الضباط، الحساب and تقفيل اليوم
+/// could not be reached at all and the back stack had to be popped nine deep. A value-based route
+/// registered once pushes the row that was tapped and nothing else.
+enum MoreRoute: Hashable {
+    case officers, accounts, handovers, collection, misc, people, custody, cashbook,
+         movement, spend, requests, members, statements, issues, suppliers, tasks,
+         archive, monthClose, closing, monitor, log, audit, references, guide, device,
+         complaints, account, settings, privacy, opening, openBooks
+}
+
 struct MoreView: View {
     @EnvironmentObject var model: AppModel
 
@@ -20,8 +33,50 @@ struct MoreView: View {
             }
             appearance
         }
+        .navigationDestination(for: MoreRoute.self) { route in
+            destination(route)
+        }
         .navigationTitle("المزيد")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The screen a route names. One place, so a row cannot open something the switch does not
+    /// know about.
+    @ViewBuilder
+    private func destination(_ route: MoreRoute) -> some View {
+        switch route {
+        case .officers: OfficersView()
+        case .accounts: AccountsView()
+        case .handovers: HandoversView()
+        case .collection: CollectionView()
+        case .misc: MiscView()
+        case .people: PeopleView()
+        case .custody: CustodyHandoverView()
+        case .cashbook: CashBookView()
+        case .movement: NewMovementView()
+        case .spend: SpendView()
+        case .requests: PaymentRequestsView()
+        case .members: MembersView()
+        case .statements: StatementsView()
+        case .issues: IssuesView()
+        case .suppliers: SuppliersView()
+        case .tasks: TasksView()
+        case .archive: ArchiveView()
+        case .monthClose: MonthCloseView()
+        case .closing: ClosingView()
+        case .monitor: MonitorView()
+        case .log: LogView()
+        case .audit: AuditView()
+        case .references: ReferencesView()
+        case .guide: GuideView()
+        case .device: DeviceCheckView()
+        case .complaints: ComplaintsView()
+        case .account: AccountView()
+        case .settings: SettingsView()
+        case .privacy: PrivacyView()
+        case .opening: OpeningBalanceView()
+        case .openBooks: OpenBooksView()
+        }
     }
 
     /// المظهر: three options, and the one he picks is the one the app opens with next time.
@@ -48,9 +103,9 @@ struct MoreView: View {
     @ViewBuilder
     private var simpleLinks: some View {
         Section {
-            link(AccountsView(), icon: "function", title: "الحساب",
+            link(.accounts, icon: "function", title: "الحساب",
                  subtitle: accountsSubtitle, id: "more.accounts")
-            link(CollectionView(), icon: "tray.and.arrow.down", title: "التحصيل",
+            link(.collection, icon: "tray.and.arrow.down", title: "التحصيل",
                  subtitle: collectionSubtitle, id: "more.collection")
         } header: {
             header("الأساسي")
@@ -58,7 +113,7 @@ struct MoreView: View {
         .listRowBackground(Theme.card)
 
         Section {
-            link(SettingsView(), icon: "slider.horizontal.3", title: "الإعدادات",
+            link(.settings, icon: "slider.horizontal.3", title: "الإعدادات",
                  subtitle: "أساسي الميس والنسخة وطريقة العرض والتنبيهات", id: "more.settings")
         } header: {
             header("الإعدادات")
@@ -76,19 +131,19 @@ struct MoreView: View {
     @ViewBuilder
     private var fullLinks: some View {
         Section {
-            link(OfficersView(), icon: "person.2", title: "الضباط",
+            link(.officers, icon: "person.2", title: "الضباط",
                  subtitle: rosterSubtitle, id: "more.officers")
-            link(AccountsView(), icon: "function", title: "الحساب",
+            link(.accounts, icon: "function", title: "الحساب",
                  subtitle: accountsSubtitle, id: "more.accounts")
-            link(HandoversView(), icon: "arrow.left.arrow.right", title: "التسليم",
+            link(.handovers, icon: "arrow.left.arrow.right", title: "التسليم",
                  subtitle: "تسليم الميس من ضابط لضابط", id: "more.handovers")
-            link(CollectionView(), icon: "tray.and.arrow.down", title: "التحصيل",
+            link(.collection, icon: "tray.and.arrow.down", title: "التحصيل",
                  subtitle: collectionSubtitle, id: "more.collection")
-            link(MiscView(), icon: "bag", title: "النثريات",
+            link(.misc, icon: "bag", title: "النثريات",
                  subtitle: "المتاح والمتبقي والمستهلك", id: "more.misc")
-            link(PeopleView(), icon: "person.text.rectangle", title: "حساب الأشخاص",
+            link(.people, icon: "person.text.rectangle", title: "حساب الأشخاص",
                  subtitle: "معاه، عليه، وعجزه", id: "more.people")
-            link(CustodyHandoverView(), icon: "hand.raised", title: "تسليم ميس",
+            link(.custody, icon: "hand.raised", title: "تسليم ميس",
                  subtitle: "تسليم اللي في إيدك لحد تاني", id: "more.custodyhandover")
         } header: {
             header("فلوس الضباط والحسابات")
@@ -96,23 +151,23 @@ struct MoreView: View {
         .listRowBackground(Theme.card)
 
         Section {
-            link(CashBookView(), icon: "book.closed", title: "دفتر الخزنة",
+            link(.cashbook, icon: "book.closed", title: "دفتر الخزنة",
                  subtitle: "الحركة والرصيد بعد كل سطر", id: "more.cashbook")
-            link(NewMovementView(), icon: "plus.square.on.square", title: "حركة جديدة",
+            link(.movement, icon: "plus.square.on.square", title: "حركة جديدة",
                  subtitle: "قيد بطرفين", id: "more.movement")
-            link(SpendView(), icon: "banknote", title: "مصروف",
+            link(.spend, icon: "banknote", title: "مصروف",
                  subtitle: "فلوس خارجة من الخزنة", id: "more.spend")
-            link(PaymentRequestsView(), icon: "checkmark.seal", title: "طلبات السداد",
+            link(.requests, icon: "checkmark.seal", title: "طلبات السداد",
                  subtitle: "سداد الضباط بإيصال تحويل", id: "more.payrequests")
-            link(MembersView(), icon: "person.badge.key", title: "الدعوات والأعضاء",
+            link(.members, icon: "person.badge.key", title: "الدعوات والأعضاء",
                  subtitle: "دعوة الضباط والنواب وفصلهم", id: "more.members")
-            link(StatementsView(), icon: "paperplane", title: "إرسال الكشوف",
+            link(.statements, icon: "paperplane", title: "إرسال الكشوف",
                  subtitle: "كشف كل ضابط وعلامة إنه اتبعت", id: "more.statements")
-            link(IssuesView(), icon: "arrow.up.bin", title: "الصرف",
+            link(.issues, icon: "arrow.up.bin", title: "الصرف",
                  subtitle: issueSubtitle, id: "more.issues")
-            link(SuppliersView(), icon: "shippingbox.and.arrow.backward", title: "الموردين والعهد",
+            link(.suppliers, icon: "shippingbox.and.arrow.backward", title: "الموردين والعهد",
                  subtitle: suppliersSubtitle, id: "more.suppliers")
-            link(TasksView(), icon: "wrench.and.screwdriver", title: "المهمات",
+            link(.tasks, icon: "wrench.and.screwdriver", title: "المهمات",
                  subtitle: "أجهزة وأدوات وحالتها", id: "more.tasks")
         } header: {
             header("الخزنة والحركات")
@@ -120,11 +175,11 @@ struct MoreView: View {
         .listRowBackground(Theme.card)
 
         Section {
-            link(ArchiveView(), icon: "archivebox", title: "الأرشيف",
+            link(.archive, icon: "archivebox", title: "الأرشيف",
                  subtitle: "الشهور المقفولة واعتمادها", id: "more.archive")
-            link(MonthCloseView(), icon: "lock", title: "قفل الشهر",
+            link(.monthClose, icon: "lock", title: "قفل الشهر",
                  subtitle: "معالج القفل بالترتيب", id: "more.monthclose")
-            link(ClosingView(), icon: "equal.circle", title: "التقفيل",
+            link(.closing, icon: "equal.circle", title: "التقفيل",
                  subtitle: "فين راح كل جنيه", id: "more.closing")
         } header: {
             header("الشهر والتقفيل")
@@ -132,19 +187,19 @@ struct MoreView: View {
         .listRowBackground(Theme.card)
 
         Section {
-            link(MonitorView(), icon: "checkmark.shield", title: "المراقبة",
+            link(.monitor, icon: "checkmark.shield", title: "المراقبة",
                  subtitle: monitorSubtitle, id: "more.monitor")
-            link(LogView(), icon: "clock.arrow.circlepath", title: "السجل",
+            link(.log, icon: "clock.arrow.circlepath", title: "السجل",
                  subtitle: "مين عمل إيه وامتى", id: "more.log")
-            link(AuditView(), icon: "checklist", title: "مراجعة الأرقام",
+            link(.audit, icon: "checklist", title: "مراجعة الأرقام",
                  subtitle: "البرنامج بيراجع أرقامه", id: "more.audit")
-            link(ReferencesView(), icon: "book.pages", title: "المراجع",
+            link(.references, icon: "book.pages", title: "المراجع",
                  subtitle: "قواعد بتلف على كل البيانات", id: "more.references")
-            link(GuideView(), icon: "questionmark.circle", title: "الدليل",
+            link(.guide, icon: "questionmark.circle", title: "الدليل",
                  subtitle: "شرح الشاشات والقواعد", id: "more.guide")
-            link(DeviceCheckView(), icon: "iphone.gen2", title: "فحص الجهاز",
+            link(.device, icon: "iphone.gen2", title: "فحص الجهاز",
                  subtitle: "التخزين والصور والمشاركة", id: "more.devicecheck")
-            link(ComplaintsView(), icon: "exclamationmark.bubble", title: "سجل الشكاوى",
+            link(.complaints, icon: "exclamationmark.bubble", title: "سجل الشكاوى",
                  subtitle: "الشكاوى والاعتراضات وردودها", id: "more.complaints")
         } header: {
             header("المراقبة والصحة")
@@ -166,16 +221,16 @@ struct MoreView: View {
                     .font(.system(size: 11))
                     .foregroundColor(Theme.red)
             }
-            link(AccountView(), icon: "person.crop.circle", title: "حسابي",
+            link(.account, icon: "person.crop.circle", title: "حسابي",
                  subtitle: (model.member?.displayName ?? "—") + " · " + (model.member?.roleArabic ?? ""),
                  id: "more.account")
-            link(SettingsView(), icon: "slider.horizontal.3", title: "الإعدادات",
+            link(.settings, icon: "slider.horizontal.3", title: "الإعدادات",
                  subtitle: "أساسي الميس والنسخة وطريقة العرض والتنبيهات", id: "more.settings")
-            link(PrivacyView(), icon: "lock.shield", title: "الخصوصية",
+            link(.privacy, icon: "lock.shield", title: "الخصوصية",
                  subtitle: "اللي بيتخزن وحذف الحساب", id: "more.privacy")
-            link(OpeningBalanceView(), icon: "flag.checkered", title: "رصيد البداية",
+            link(.opening, icon: "flag.checkered", title: "رصيد البداية",
                  subtitle: "اللي موجود فعلاً النهاردة", id: "more.opening")
-            link(OpenBooksView(), icon: "books.vertical", title: "بداية الحساب",
+            link(.openBooks, icon: "books.vertical", title: "بداية الحساب",
                  subtitle: "فتح الكتب بقيد مزدوج", id: "more.openbooks")
         } header: {
             header("الإعدادات والبداية")
@@ -183,9 +238,9 @@ struct MoreView: View {
         .listRowBackground(Theme.card)
     }
 
-    private func link<Destination: View>(_ destination: Destination, icon: String,
-                                         title: String, subtitle: String, id: String) -> some View {
-        NavigationLink { destination } label: {
+    private func link(_ route: MoreRoute, icon: String,
+                      title: String, subtitle: String, id: String) -> some View {
+        NavigationLink(value: route) {
             row(icon: icon, title: title, subtitle: subtitle)
         }
         .accessibilityIdentifier(id)

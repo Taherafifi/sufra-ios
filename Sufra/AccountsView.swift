@@ -90,7 +90,7 @@ struct AccountsView: View {
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
                 HStack(spacing: 14) {
-                    Text("سعر الفرد: \(Theme.number(accounts.rate))")
+                    Text("نصيب الفرد من النثريات: \(Theme.number(accounts.rate))")
                     Text("وجبات مسجلة: \(Theme.number(accounts.portions)) نصيب")
                     Text("مدعوم: \(Theme.number(accounts.subsTotal))")
                 }

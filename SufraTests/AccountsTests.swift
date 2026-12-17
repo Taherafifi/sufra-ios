@@ -131,9 +131,11 @@ final class AccountsTests: XCTestCase {
         let accounts = BalanceEngine.accounts(try doc(fixture))
         let row = try XCTUnwrap(accounts.rows.first)
         let data = StatementEngine.pdf(name: row.name, battalion: "الكتيبة",
+                                       phone: "01001234567",
                                        row: row,
                                        meals: StatementEngine.meals(try doc(fixture), officerID: row.officerID),
-                                       today: "2026-12-16")
+                                       today: "2026-12-16",
+                                       periodFrom: "2026-12-01")
         XCTAssertGreaterThan(data.count, 400, "an empty PDF would be a few hundred bytes at most")
         XCTAssertEqual(String(data: data.prefix(5), encoding: .ascii), "%PDF-")
     }

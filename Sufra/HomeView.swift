@@ -380,7 +380,10 @@ struct HomeView: View {
             line("قيمة المخزون", NumberText.plain(s.stockValue))
             line("وجبات الفترة", "\(s.mealsCount)، أكل \(NumberText.plain(s.mealsCost)) جنيه"
                  + (s.mealsGas > 0.005 ? " · غاز \(NumberText.plain(s.mealsGas))" : ""))
-            line("سعر الوجبة من النثريات", NumberText.plain(s.rate))
+            // النثريات المستهلكة ÷ عدد الضباط. The label used to say «سعر الوجبة من النثريات»,
+            // the same words النثريات uses for a different figure — المستهلكة ÷ عدد الوجبات —
+            // so the same sentence carried two numbers on two screens.
+            line("نصيب الضابط من النثريات", NumberText.plain(s.rate))
         } header: {
             header("أرقام الفترة")
         }

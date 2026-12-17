@@ -91,20 +91,42 @@ def parse_params(params):
     return out
 
 
+def type_ranges(text):
+    """[(body start, body end, name)] for every type the file declares, nested ones included."""
+    out = []
+    for m in re.finditer(r"\b(?:struct|enum|class|extension)\s+([A-Za-z_]\w*)", text):
+        brace = text.find("{", m.end())
+        if brace < 0:
+            continue
+        close = matching(text, brace)
+        if close < 0:
+            continue
+        out.append((brace, close, m.group(1)))
+    return out
+
+
+def owner_of(ranges, position):
+    """The innermost type whose body holds this position.
+
+    The nearest declaration above is not the owner: a type that declares a nested struct or enum
+    puts that nested name between its own opening and the functions below it, so every function
+    after `struct Cell` was filed under `Cell`. That is how a changed signature on StatementEngine
+    went unseen, and how a legal call was reported as a fault on a type that has no such member.
+    """
+    best = None
+    for start, end, name in ranges:
+        if start < position < end and (best is None or start > best[0]):
+            best = (start, name)
+    return best[1] if best else None
+
+
 def build_index():
     decls = {}
     for path in sorted(glob.glob("Sufra/*.swift")):
         text = mc.clean(Path(path).read_text(encoding="utf-8"))
-        # the type each func belongs to: the nearest `struct|enum|class|extension Name` above it
-        marks = [(m.start(), m.group(1)) for m in
-                 re.finditer(r"\b(?:struct|enum|class|extension)\s+([A-Za-z_]\w*)", text)]
+        ranges = type_ranges(text)
         for m in re.finditer(r"\bfunc\s+([A-Za-z_]\w*)\s*(?:<[^>]*>)?\s*\(", text):
-            owner = None
-            for pos, name in marks:
-                if pos < m.start():
-                    owner = name
-                else:
-                    break
+            owner = owner_of(ranges, m.start())
             if not owner:
                 continue
             open_paren = text.index("(", m.end() - 1)
@@ -171,6 +193,7 @@ def labels_fit(labels, params):
 
 def check_bare(path, text, decls, findings):
     marks = enclosing_marks(text)
+    ranges = type_ranges(text)
     for m in re.finditer(r"(?<![.\w])([a-z_]\w*)\s*\(", text):
         name = m.group(1)
         if name in ("if", "for", "while", "switch", "guard", "return", "catch", "func", "init"):
@@ -178,7 +201,7 @@ def check_bare(path, text, decls, findings):
         # a declaration is not a call: `static func photoID(fromPath path: String)`
         if re.search(r"\bfunc\s+$", text[max(0, m.start() - 40):m.start()]):
             continue
-        owner = owner_at(marks, m.start())
+        owner = owner_of(ranges, m.start())
         if not owner:
             continue
         overloads = decls.get((owner, name))
@@ -263,7 +286,9 @@ def check(path, decls):
 
 def main(argv):
     decls = build_index()
-    files = argv[1:] or sorted(glob.glob("Sufra/*.swift"))
+    # the tests are callers too: a signature that changed and a test that still calls the old
+    # shape is a compile break, and it is the one this checker used to walk past
+    files = argv[1:] or sorted(glob.glob("Sufra/*.swift") + glob.glob("SufraTests/*.swift"))
     findings = []
     for f in files:
         findings.extend(check(f, decls))

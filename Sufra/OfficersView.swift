@@ -3,6 +3,27 @@ import SwiftUI
 /// الضباط: who is on the books, what the Mays asks of each man, what he paid, and where
 /// his account stands. An officer on leave stays on the list and is marked, and a man who
 /// eats but has not paid his mais is marked in red.
+/// A departed officer's row is one route too: the same `NavigationLink { }` inside a ForEach armed
+/// every row at once.
+enum DepartedRoute: Hashable {
+    case settle(String)
+}
+
+/// Where a departed officer's route lands. A modifier rather than a closure inside the screen's
+/// body: the body has one closure to spend and the list needs it.
+private struct DepartedRoutes: ViewModifier {
+    let settles: [SettleRecord]
+
+    func body(content: Content) -> some View {
+        content.navigationDestination(for: DepartedRoute.self) { route in
+            if case .settle(let id) = route,
+               let record = settles.first(where: { $0.id == id }) {
+                DepartedView(settle: record)
+            }
+        }
+    }
+}
+
 struct OfficersView: View {
     @EnvironmentObject var model: AppModel
 
@@ -68,6 +89,7 @@ struct OfficersView: View {
                 Text("هيرجع على القايمة ببياناته وحسابه زي ما كان، والفلوس اللي اتحركت في التصفية هتتشال من الخزنة. بعد قفل الشهر مفيش رجوع.")
             }
         }
+        .modifier(DepartedRoutes(settles: model.doc.settles))
         .navigationTitle("الضباط")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -199,9 +221,7 @@ struct OfficersView: View {
             Section("اللي سابوا الميس (\(gone.count))") {
                 ForEach(gone) { settle in
                     HStack {
-                        NavigationLink {
-                            DepartedView(settle: settle)
-                        } label: {
+                        NavigationLink(value: DepartedRoute.settle(settle.id)) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(settle.name)
                                     .font(.system(size: 13, weight: .semibold))

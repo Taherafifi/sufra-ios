@@ -13,7 +13,8 @@ struct HomeSnapshot {
     let mealsCost: Double
     /// gas charged to meals, kept apart from the per-portion figure
     let mealsGas: Double
-    /// price of one portion from the indirect costs (acc().rate)
+    /// His share of the incidentals: what was consumed over the men on the roll (acc().rate).
+    /// Not a price of a meal — النثريات prints that one, consumed over the meals logged.
     let rate: Double
     let officerCount: Int
     let today: String
