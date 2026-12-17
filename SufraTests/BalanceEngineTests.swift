@@ -138,10 +138,29 @@ final class BalanceEngineTests: XCTestCase {
     func testBalanceSides() throws {
         let d = try doc()
         let s = BalanceEngine.sides(d, stockValue: StockEngine.compute(d).totalValue, counted: nil)
-        // seven asset lines, plus the credit side of the officer column: the label says what they
-        // owe, so the gross figure is its own line and the men in credit are another
-        XCTAssertEqual(s.assets.count, 8)
-        XCTAssertEqual(s.sources.count, 5)
+        // The lines ليّا is made of, in the order the card prints them: the six the mess holds, the
+        // officers' whole balances before their fees (the label says so, because the fees stand on
+        // the sources side of the same card), the credit side of that column, and the debt of a man
+        // who has left, which is named for what it is rather than folded into «اللي على الضباط».
+        // Named one by one, so a line added or dropped cannot pass or fail on a bare count.
+        XCTAssertEqual(s.assets.map(\.label), [
+            "كاش في الخزنة (المسجّل في الدفتر)",
+            "بضاعة في المخزن",
+            "نثريات متبقية",
+            "غاز متبقي في الأنبوبة",
+            "عهد بره الخزنة",
+            "عجز مستحق على العساكر",
+            "اللي على الضباط قبل أساسي الميس اللي دفعوه (أكلهم ونثرياتهم والمرحّل)",
+            "أرصدة ليهم عند الميس",
+            "اللي على ضابط مشي (دين مسجّل عليه)"
+        ])
+        XCTAssertEqual(s.sources.map(\.label), [
+            "أساسي الميس اللي دخل الخزنة",
+            "رصيد مرحّل من الشهر اللي فات (فلوس الميس)",
+            "ديون الموردين (بضاعة اتدفعتش)",
+            "− هالك وتالف",
+            "− ضيوف على الميس"
+        ])
         XCTAssertEqual(s.assetsTotal, 12788.5, accuracy: 0.01)
         XCTAssertEqual(s.sourcesTotal, 245, accuracy: 0.01)
         XCTAssertEqual(s.gap, 12543.5, accuracy: 0.01)
