@@ -10,12 +10,19 @@ struct AuditView: View {
 
     var body: some View {
         ScreenList("audit.root") {
-            KitSection {
-                CardBox {
-                    TextLine(label: "الفحص", value: findings.isEmpty ? "كل الأرقام متسقة (\(checks) فحص)" : "اختلاف من \(findings.count) فحص")
-                }
-                .listRowBackground(Theme.card)
+            // اللوحة: نتيجة الفحص كارت عنابي واحد باين من أول نظرة.
+            VStack(alignment: .leading, spacing: 6) {
+                Text("الفحص")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Theme.onPanel.opacity(0.85))
+                Text(findings.isEmpty ? "كل الأرقام متسقة (\(checks) فحص)" : "اختلاف من \(findings.count) فحص")
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundColor(Theme.onPanel)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+            .listRowBackground(Color.clear)
 
 
             KitSection("الفحص") {
@@ -24,14 +31,8 @@ struct AuditView: View {
                         .listRowBackground(Theme.card)
                 } else {
                     ForEach(findings, id: \.id) { finding in
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(finding.title)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(finding.severity == "bad" ? Theme.red : Theme.terra)
-                            Text(finding.why).font(.system(size: 11)).foregroundColor(Theme.muted)
-                            Text("مكانها: \(finding.place)").font(.system(size: 10)).foregroundColor(Theme.muted)
-                        }
-                        .listRowBackground(Theme.card)
+                        findingCard(finding)
+                            .listRowBackground(Color.clear)
                     }
                 }
             }
@@ -39,6 +40,32 @@ struct AuditView: View {
         }
         .navigationTitle("مراجعة الأرقام")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// اللوحة: كل اختلاف كارت لوحده بحافة كهرمانية، و«مكانها» شارة صغيرة بتقول تروح فين.
+    private func findingCard(_ finding: Finding) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(finding.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(finding.severity == "bad" ? Theme.red : Theme.label)
+                Text(finding.why)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Chip("مكانها: " + finding.place, tint: Theme.gold)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))
+        .overlay(alignment: .trailing) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(Theme.gold)
+                .frame(width: 3)
+                .padding(.vertical, 10)
+        }
     }
 
     private var checks: Int {
