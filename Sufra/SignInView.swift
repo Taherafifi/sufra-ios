@@ -45,6 +45,10 @@ struct SignInView: View {
     @State private var reveal = false
     @State private var busy = false
     @State private var note = ""
+    /// «نسيت كلمة السر»: its own answer, kept on the card under the password field
+    @State private var resetNote = ""
+    @State private var resetSent = false
+    @State private var resetBusy = false
     @FocusState private var focused: Field?
 
     var body: some View {
@@ -99,6 +103,7 @@ struct SignInView: View {
             if mode == .signIn {
                 emailField
                 passwordField
+                forgotLine
             } else if step == 1 {
                 codeField
                 if let problem = codeProblem {
@@ -136,6 +141,7 @@ struct SignInView: View {
                     step = 1
                     code = ""
                     note = ""
+                    resetNote = ""
                     model.error = nil
                 })
     }
@@ -278,6 +284,60 @@ struct SignInView: View {
                 .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.hairline, lineWidth: 1))
         }
+    }
+
+    // MARK: نسيت كلمة السر
+
+    /// The web gate's own line, in the same place and the same words: a quiet control under the
+    /// password field, and the answer written here on the card rather than thrown at the top of
+    /// the screen. The sentence for a sent mail never says whether the address is registered.
+    private var forgotLine: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                Button {
+                    Task { await sendReset() }
+                } label: {
+                    HStack(spacing: 5) {
+                        if resetBusy {
+                            ProgressView().controlSize(.mini).tint(Theme.terra)
+                        }
+                        Text("نسيت كلمة السر؟")
+                            .font(.system(size: 12, weight: .semibold))
+                    }
+                    .foregroundColor(resetBusy ? Theme.muted : Theme.terra)
+                }
+                .buttonStyle(.plain)
+                .disabled(resetBusy)
+                .accessibilityIdentifier("signin.forgot")
+            }
+            if !resetNote.isEmpty {
+                Text(resetNote)
+                    .font(.system(size: 12))
+                    .foregroundColor(resetSent ? Theme.green : Theme.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 9)
+                        .fill((resetSent ? Theme.green : Theme.red).opacity(0.08)))
+                    .accessibilityIdentifier("signin.resetNote")
+            }
+        }
+    }
+
+    private func sendReset() async {
+        guard !resetBusy else { return }
+        resetBusy = true
+        resetNote = ""
+        focused = nil
+        if let problem = await model.sendPasswordReset(email: email) {
+            resetSent = false
+            resetNote = problem
+        } else {
+            resetSent = true
+            resetNote = "لو الإيميل مسجّل هتوصلك رسالة فيها رابط تغيير كلمة السر (بص في السبام/Junk)."
+        }
+        resetBusy = false
     }
 
     private func problemLine(_ text: String) -> some View {

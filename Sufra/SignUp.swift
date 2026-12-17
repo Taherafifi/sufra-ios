@@ -144,6 +144,24 @@ extension AppModel {
         }
     }
 
+    /// «نسيت كلمة السر»: the same call the web gate's fpw() makes, with the same words back. The
+    /// emailed link points at the web app's own page, which already carries the reset screen; this
+    /// app registers no URL scheme, so a link that came back into the app would open nothing.
+    func sendPasswordReset(email address: String) async -> String? {
+        let email = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !email.isEmpty else { return "اكتب الإيميل الأول وبعدها اضغط «نسيت كلمة السر»." }
+        let back = "https://sufra-mis.pages.dev/"
+        let encoded = back.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? back
+        do {
+            let (status, data) = try await post("/auth/v1/recover?redirect_to=" + encoded,
+                                                body: ["email": email], token: nil)
+            if status < 400 { return nil }
+            return Self.signUpMessage(String(data: data, encoding: .utf8) ?? "")
+        } catch {
+            return (error as? ApiError)?.message ?? "مفيش اتصال بالإنترنت. جرّب تاني."
+        }
+    }
+
     /// The server's own words, turned into a sentence he can act on. Anything unrecognised is
     /// passed through rather than swallowed: a refusal he cannot read is worse than an English one.
     static func signUpMessage(_ raw: String) -> String {
