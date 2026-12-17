@@ -127,7 +127,7 @@ struct MealsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 dayHead(day.id, rows: day.rows)
                 ForEach(day.rows, id: \.meal.id) { row in
-                    MealCard(row: row, note: rowNote(row))
+                    MealCard(row: row, note: rowNote(row), arithmetic: arithmetic(row))
                         .contentShape(Rectangle())
                         .onTapGesture { editing = row.meal }
                         .contextMenu { rowActions(row) }
@@ -253,15 +253,39 @@ struct MealsView: View {
         return rows.filter { $0.meal.t == type }
     }
 
-    /// The quiet line under a meal's name: the day, the type, how many portions, and the price a head.
+    /// The quiet line under a meal's name: the shares, then the ingredients with their units. The
+    /// day is on the header above and the type is the chip beside the name, so neither is repeated
+    /// here, and the per-head figure is the green one on the other side of the row.
     private func rowNote(_ row: MealRow) -> String {
-        var parts: [String] = []
-        parts.append(HomeEngine.dayLabel(row.meal.date))
-        parts.append(MealEngine.typeLabel(row.meal.t))
-        parts.append(Theme.number(row.portions) + " نصيب")
-        parts.append("للفرد " + Theme.number(row.totalPerHead))
+        var parts: [String] = [Theme.number(row.portions) + " نصيب"]
+        parts.append(MealEngine.ingredientsLine(row.meal, units: unitsByItem))
         return parts.joined(separator: " · ")
     }
+
+    /// The arithmetic the row's figures came from, as one thin line under a divider. Same wording
+    /// as the panel, so the split can be checked without leaving the list; the bordered strip it
+    /// used to sit in is what made the card tall.
+    private func arithmetic(_ row: MealRow) -> String? {
+        guard row.total > 0.005 else { return nil }
+        let food = Theme.number(row.food)
+        let gas = Theme.number(row.gas)
+        if row.gas > 0.005, row.portions > 0.005 {
+            return "أكل " + food + " + غاز " + gas + " = " + Theme.number(row.total)
+                + " · للفرد " + Theme.number(row.food / row.portions)
+                + " أكتر و" + Theme.number(row.gas / row.portions) + " غاز"
+        }
+        if row.gas > 0.005 {
+            return "أكل " + food + " + غاز " + gas + " = " + Theme.number(row.total)
+        }
+        if row.portions > 0.005 {
+            return "أكل " + food + " ÷ " + Theme.number(row.portions)
+                + " نصيب = " + Theme.number(row.food / row.portions) + " للفرد"
+        }
+        return "أكل " + food + " = " + Theme.number(row.total)
+    }
+
+    /// The units of the store's items, worked out once for the whole list.
+    private var unitsByItem: [String: String] { MealEngine.unitsByItem(model.doc) }
 
     // MARK: what the rows do
 
@@ -423,10 +447,11 @@ private struct MealDay: Identifiable {
 private struct MealCard: View {
     let row: MealRow
     let note: String
+    let arithmetic: String?
 
-    /// Three lines, the way the panel draws a meal: the name with its badge, one quiet line, and the
-    /// figure. The ingredients, the gas and the guest's cash are on تفاصيل الوجبة — the list is for
-    /// finding the meal, not for reading its arithmetic, and this is what lets six meals sit on a
+    /// The panel's row, at a phone's scale: the name with its type chip, one quiet line, the total
+    /// and the per-head figure in green, then the arithmetic as a thin line under a divider. The
+    /// guest's cash and the gas lines live on تفاصيل الوجبة; this is what lets six meals sit on a
     /// screen instead of three.
     var body: some View {
         WhiteCard {
@@ -436,6 +461,7 @@ private struct MealCard: View {
                         Text(row.meal.name)
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(Theme.label)
+                        Chip(MealEngine.typeLabel(row.meal.t), tint: Theme.gold)
                         if row.meal.sub {
                             Chip("مدعومة", tint: Theme.terra)
                         }
@@ -445,15 +471,32 @@ private struct MealCard: View {
                         .foregroundColor(Theme.muted)
                 }
                 Spacer(minLength: 6)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(Theme.number(row.total))
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(Theme.label)
-                        .environment(\.layoutDirection, .leftToRight)
-                    Text("جنيه")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.muted)
+                VStack(alignment: .trailing, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(Theme.number(row.total))
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Theme.label)
+                            .environment(\.layoutDirection, .leftToRight)
+                        Text("جنيه")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                    }
+                    if !row.meal.sub {
+                        Text("للفرد " + Theme.number(row.totalPerHead))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(Theme.green)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
                 }
+            }
+            if let arithmetic {
+                Rectangle()
+                    .fill(Theme.hairline)
+                    .frame(height: 1)
+                Text(arithmetic)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

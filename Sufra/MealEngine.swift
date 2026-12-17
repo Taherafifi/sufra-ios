@@ -169,6 +169,30 @@ enum MealEngine {
         return (doc.meals.count, food, gas, portions, average)
     }
 
+    /// The unit an item is measured in, from the store's own lines: the quiet line on a meal row
+    /// says «رز ٤ كيلو», not «رز ٤». A piece stays «قطعة», and an item the store does not carry
+    /// prints its figure with no unit rather than a made-up one.
+    static func unitsByItem(_ doc: BattalionData) -> [String: String] {
+        var out: [String: String] = [:]
+        for line in StockEngine.compute(doc).lines where out[line.name] == nil {
+            out[line.name] = line.unit
+        }
+        for buy in doc.buys where out[buy.item] == nil && !buy.unit.isEmpty {
+            out[buy.item] = buy.unit
+        }
+        return out
+    }
+
+    /// The same line with the units in it, for the list row.
+    static func ingredientsLine(_ m: Meal, units: [String: String]) -> String {
+        guard !m.ings.isEmpty else { return "تكلفة جاهزة" }
+        return m.ings.map { i in
+            let qty = i.use ?? i.q ?? 0
+            let unit = i.b == "c" ? " قطعة" : (units[i.n].map { " " + $0 } ?? "")
+            return i.n + " " + NumberText.plain(qty) + unit
+        }.joined(separator: " · ")
+    }
+
     /// Ingredients written on the meal, as one readable line.
     static func ingredientsLine(_ m: Meal) -> String {
         if m.ings.isEmpty { return "تكلفة جاهزة" }
