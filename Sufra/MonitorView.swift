@@ -5,10 +5,25 @@ import SwiftUI
 /// be taken back.
 struct MonitorView: View {
     @EnvironmentObject var model: AppModel
+    /// The tab bar is the app's own map of where he is, so a place that is a tab switches it instead
+    /// of pushing the same screen inside الرئيسية.
+    @EnvironmentObject private var router: TabRouter
+    @AppStorage(AppMode.storeKey) private var simple = false
 
     @State private var plan: MonitorPlan?
     @State private var undoAsk = false
     @State private var running = false
+
+    /// The place as a tab, when the screen he knows by that name is one. المخزون drops out of the
+    /// simple layout, so there it is pushed like the rest.
+    private func tab(for place: String) -> RootTab? {
+        switch place {
+        case "الوجبات": return .meals
+        case "المشتريات": return .purchases
+        case "المخزون": return simple ? nil : .stock
+        default: return nil
+        }
+    }
 
     private var findings: [Finding] {
         MonitorEngine.findings(model.doc, today: model.today)
@@ -149,7 +164,11 @@ struct MonitorView: View {
                         // a door, not a label: tapping it closes the sheet and opens the screen the
                         // finding names, where the fix can actually be made
                         Button {
-                            pendingPlace = box.finding.place
+                            if let target = tab(for: box.finding.place) {
+                                router.tab = target
+                            } else {
+                                pendingPlace = box.finding.place
+                            }
                             detail = nil
                         } label: {
                             HStack {

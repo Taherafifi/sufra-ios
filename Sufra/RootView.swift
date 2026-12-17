@@ -8,6 +8,10 @@ struct RootView: View {
     /// are الرئيسية والوجبات والمشتريات والمزيد، وجوّه المزيد الحساب والتحصيل.
     @AppStorage(AppMode.storeKey) private var simple = false
 
+    /// The tab selection, exposed to the screens: a finding that names الوجبات has to show الوجبات,
+    /// with the tab bar saying so.
+    @StateObject private var router = TabRouter()
+
     /// The gate itself is a pure function so it can be tested: see RootGate.
     private var gate: RootGate.Screen {
         RootGate.screen(hasSession: model.session != nil,
@@ -57,20 +61,26 @@ struct RootView: View {
     /// In the simple layout المخزون drops out and المزيد keeps three rows, which is the web's short
     /// nav order.
     private var managerTabs: some View {
-        TabView {
+        TabView(selection: $router.tab) {
             NavigationStack { HomeView() }
                 .tabItem { Label("الرئيسية", systemImage: "house") }
+                .tag(RootTab.home)
             NavigationStack { PurchasesView() }
                 .tabItem { Label("المشتريات", systemImage: "cart") }
+                .tag(RootTab.purchases)
             NavigationStack { MealsView() }
                 .tabItem { Label("الوجبات", systemImage: "fork.knife") }
+                .tag(RootTab.meals)
             if !simple {
                 NavigationStack { InventoryView() }
                     .tabItem { Label("المخزون", systemImage: "shippingbox") }
+                    .tag(RootTab.stock)
             }
             NavigationStack { MoreView() }
                 .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
+                .tag(RootTab.more)
         }
+        .environmentObject(router)
     }
 
     /// The member row could not be fetched. Nothing opens until it can: the manager's screens are
