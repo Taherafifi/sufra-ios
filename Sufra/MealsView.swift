@@ -60,12 +60,9 @@ struct MealsView: View {
                     .kitRow()
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHead(title: "الوجبات",
-                                trailing: model.doc.meals.isEmpty ? nil : "\(model.doc.meals.count)")
+                    SectionHead(title: "الوجبات", trailing: mealsTrailing)
                     if !model.doc.meals.isEmpty {
-                        PillTabs(tabs: ["الكل"] + MealEngine.types.map { MealEngine.typeLabel($0) },
-                                 selected: typeFilter)
-                            .accessibilityIdentifier("meal.filter")
+                        typeChips
                     }
                     WhiteCard {
                         if model.doc.meals.isEmpty {
@@ -187,18 +184,45 @@ struct MealsView: View {
         return rows.filter { $0.meal.t == type }
     }
 
+    /// The filter chips, built as plain values first: the labels are a list and the selection is one
+    /// binding, so the body hands the type checker finished pieces instead of an expression that
+    /// builds them. The same expression held up build 13.
+    private var mealsTrailing: String? {
+        guard !model.doc.meals.isEmpty else { return nil }
+        return "\(model.doc.meals.count)"
+    }
+
+    private var typeLabels: [String] {
+        var labels: [String] = ["الكل"]
+        for type in MealEngine.types {
+            labels.append(MealEngine.typeLabel(type))
+        }
+        return labels
+    }
+
+    private var typeChips: some View {
+        let labels = typeLabels
+        let selection = typeFilter
+        return PillTabs(tabs: labels, selected: selection)
+            .accessibilityIdentifier("meal.filter")
+    }
+
+    private var summaryCells: [HeroGrid.Cell] {
+        let summary = MealEngine.summary(model.doc)
+        let meals = HeroGrid.Cell(caption: "عدد الوجبات", value: "\(summary.count)")
+        let portions = HeroGrid.Cell(caption: "الأنصبة", value: Theme.number(summary.portions))
+        let average = HeroGrid.Cell(caption: "متوسط الفرد", value: Theme.number(summary.average))
+        let gas = HeroGrid.Cell(caption: "غاز", value: Theme.number(summary.gas))
+        return [meals, portions, average, gas]
+    }
+
     private var summarySection: some View {
-        let s = MealEngine.summary(model.doc)
+        let cost = Theme.number(MealEngine.summary(model.doc).cost)
         return HeroCard("الفترة") {
-            HeroFigure(caption: "إجمالي الوجبات", value: Theme.number(s.cost), unit: "جنيه")
+            HeroFigure(caption: "إجمالي الوجبات", value: cost, unit: "جنيه")
                 .accessibilityIdentifier("meal.cost")
             GoldRule(width: nil, height: 1)
-            HeroGrid(cells: [
-                HeroGrid.Cell(caption: "عدد الوجبات", value: "\(s.count)"),
-                HeroGrid.Cell(caption: "الأنصبة", value: Theme.number(s.portions)),
-                HeroGrid.Cell(caption: "متوسط الفرد", value: Theme.number(s.average)),
-                HeroGrid.Cell(caption: "غاز", value: Theme.number(s.gas))
-            ])
+            HeroGrid(cells: summaryCells)
         }
         .kitRow()
     }
@@ -218,11 +242,20 @@ struct MealsView: View {
         }
     }
 
+    /// The quiet line under a meal's name: the day, the type, how many portions, and the price a head.
+    private func rowNote(_ row: MealRow) -> String {
+        var parts: [String] = []
+        parts.append(HomeEngine.dayLabel(row.meal.date))
+        parts.append(MealEngine.typeLabel(row.meal.t))
+        parts.append(Theme.number(row.portions) + " نصيب")
+        parts.append("للفرد " + Theme.number(row.perHead))
+        return parts.joined(separator: " · ")
+    }
+
     private func mealRow(_ row: MealRow) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             KitRow(name: row.meal.name,
-                   note: HomeEngine.dayLabel(row.meal.date) + " · " + MealEngine.typeLabel(row.meal.t)
-                       + " · " + Theme.number(row.portions) + " نصيب · للفرد " + Theme.number(row.perHead),
+                   note: rowNote(row),
                    figure: Theme.number(row.food),
                    unit: "جنيه",
                    chip: row.meal.sub ? "مدعومة" : nil,

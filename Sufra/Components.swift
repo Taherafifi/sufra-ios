@@ -84,16 +84,25 @@ struct HeroOrnament: View {
         GeometryReader { geo in
             let width = geo.size.width
             let height = max(geo.size.height, 1)
+            // the two points the panel's arc passes through
             let topX = 0.38 * width
             let sideY = 0.62 * height
-            let mid = CGPoint(x: topX / 2, y: sideY / 2)
-            let nx = sideY
-            let ny = topX
-            let length = max(hypot(nx, ny), 1)
-            let corner = CGPoint(x: 0.08 * width, y: 0.10 * height)
-            let step = ((corner.x - mid.x) * nx + (corner.y - mid.y) * ny) / length
-            let centre = CGPoint(x: mid.x + step * nx / length, y: mid.y + step * ny / length)
-            let radius = hypot(topX - centre.x, centre.y)
+            // the perpendicular bisector of those two points, as a direction
+            let midX = topX / 2
+            let midY = sideY / 2
+            let spanX = sideY
+            let spanY = topX
+            let length = max(hypot(spanX, spanY), 1)
+            // how far along that bisector the corner point sits: the centre nearest the corner
+            let cornerX = 0.08 * width
+            let cornerY = 0.10 * height
+            let alongX = (cornerX - midX) * spanX
+            let alongY = (cornerY - midY) * spanY
+            let along = (alongX + alongY) / length
+            let centreX = midX + along * spanX / length
+            let centreY = midY + along * spanY / length
+            let centre = CGPoint(x: centreX, y: centreY)
+            let radius = hypot(topX - centreX, centreY)
             ZStack {
                 // the soft shape behind, down and to the right of the arc
                 Circle()

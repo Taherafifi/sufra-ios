@@ -51,15 +51,20 @@ struct ArchiveView: View {
         return (meals, summary.cost, summary.average, meals > 0 ? misc / Double(meals) : 0)
     }
 
+    /// The four figures of the open period, finished before the card is built.
+    private var heroCells: [HeroGrid.Cell] {
+        let now = current
+        let meals = HeroGrid.Cell(caption: "عدد الوجبات", value: "\(now.meals)")
+        let total = HeroGrid.Cell(caption: "إجمالي الجنيهات", value: Theme.number(now.total))
+        let average = HeroGrid.Cell(caption: "متوسط الفرد", value: Theme.number(now.average))
+        let misc = HeroGrid.Cell(caption: "نثريات للوجبة", value: Theme.number(now.miscPerMeal))
+        return [meals, total, average, misc]
+    }
+
     var body: some View {
         ScreenList("archive.root") {
             HeroCard("الفترة الحالية") {
-                HeroGrid(cells: [
-                    HeroGrid.Cell(caption: "عدد الوجبات", value: "\(current.meals)"),
-                    HeroGrid.Cell(caption: "إجمالي الجنيهات", value: Theme.number(current.total)),
-                    HeroGrid.Cell(caption: "متوسط الفرد", value: Theme.number(current.average)),
-                    HeroGrid.Cell(caption: "نثريات للوجبة", value: Theme.number(current.miscPerMeal))
-                ])
+                HeroGrid(cells: heroCells)
             }
             .kitRow()
 

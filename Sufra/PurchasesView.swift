@@ -111,8 +111,7 @@ struct PurchasesView: View {
                 }
                 expiringSection
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHead(title: "المشتريات",
-                                trailing: model.doc.buys.isEmpty ? nil : "\(shownDays.count) يوم · \(shownDays.reduce(0) { $0 + $1.rows.count }) حركة")
+                    SectionHead(title: "المشتريات", trailing: registerTrailing)
                     if !model.doc.buys.isEmpty {
                         PillTabs(tabs: ["الكل", "الفترة الحالية"], selected: $periodFilter)
                             .accessibilityIdentifier("buy.period")
@@ -216,19 +215,43 @@ struct PurchasesView: View {
     /// The maroon card: every purchase on the document is the big figure, because the register below
     /// lists every purchase. The period's own figure sits beside the count, and when the document
     /// carries older periods a note says which of the two the big figure is.
+    private var allPurchasesTotal: Double {
+        model.doc.buys.reduce(0.0) { $0 + $1.total }
+    }
+
+    private var movementCountText: String {
+        "\(model.doc.buys.count)"
+    }
+
+    private var periodTotalText: String {
+        Theme.number(periodTotal) + " جنيه"
+    }
+
+    private var olderPeriodsNote: String {
+        "الرقم الكبير لكل المشتريات على الدفتر. الفترة الحالية لوحدها " + Theme.number(periodTotal) + " جنيه."
+    }
+
+    /// What the section head says on the other side: how many days and how many purchases the
+    /// register under the chips is showing. Worked out here, not inside the head.
+    private var registerTrailing: String? {
+        guard !model.doc.buys.isEmpty else { return nil }
+        let days = shownDays.count
+        let rows = shownDays.reduce(0) { $0 + $1.rows.count }
+        return "\(days) يوم · \(rows) حركة"
+    }
+
     private var heroSection: some View {
-        HeroCard("المشتريات") {
-            HeroFigure(caption: "إجمالي المشتريات المسجلة",
-                       value: Theme.number(model.doc.buys.reduce(0.0) { $0 + $1.total }),
-                       unit: "جنيه")
+        let total = Theme.number(allPurchasesTotal)
+        let count = movementCountText
+        let period = periodTotalText
+        return HeroCard("المشتريات") {
+            HeroFigure(caption: "إجمالي المشتريات المسجلة", value: total, unit: "جنيه")
                 .accessibilityIdentifier("buy.total")
             GoldRule(width: nil, height: 1)
-            HeroPair(firstCaption: "عدد الحركات",
-                     firstValue: "\(model.doc.buys.count)",
-                     secondCaption: "الفترة الحالية",
-                     secondValue: Theme.number(periodTotal) + " جنيه")
+            HeroPair(firstCaption: "عدد الحركات", firstValue: count,
+                     secondCaption: "الفترة الحالية", secondValue: period)
             if hasOlderPeriods {
-                HeroNote(text: "الرقم الكبير لكل المشتريات على الدفتر. الفترة الحالية لوحدها " + Theme.number(periodTotal) + " جنيه.")
+                HeroNote(text: olderPeriodsNote)
             }
         }
         .kitRow()
