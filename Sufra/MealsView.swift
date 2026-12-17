@@ -9,6 +9,8 @@ struct MealsView: View {
     @State private var pendingDelete: Meal?
     /// the template being opened as a new meal
     @State private var opened: MealTemplate?
+    /// the meal being edited
+    @State private var editing: Meal?
 
     private var templates: [MealTemplate] { TemplateEngine.all(model.rawDoc) }
 
@@ -80,11 +82,17 @@ struct MealsView: View {
                                         Label("احذف", systemImage: "trash")
                                     }
                                     Button {
+                                        editing = row.meal
+                                    } label: {
+                                        Label("تعديل", systemImage: "pencil")
+                                    }
+                                    .tint(Theme.terra)
+                                    Button {
                                         Task { await saveTemplate(row.meal) }
                                     } label: {
                                         Label("كقالب", systemImage: "square.on.square")
                                     }
-                                    .tint(Theme.terra)
+                                    .tint(Theme.gold)
                                 }
                         }
                     } header: {
@@ -131,6 +139,10 @@ struct MealsView: View {
         }
         .sheet(item: $opened) { template in
             MealFormView(template: template)
+                .environmentObject(model)
+        }
+        .sheet(item: $editing) { meal in
+            MealFormView(editing: meal)
                 .environmentObject(model)
         }
         .confirmationDialog("تحذف الوجبة دي؟", isPresented: Binding(
@@ -209,7 +221,8 @@ struct MealsView: View {
                     }
                 }
             }
-            Text("\(row.meal.date) · \(MealEngine.typeLabel(row.meal.t)) · \(Theme.number(row.portions)) نصيب · للفرد \(Theme.number(row.perHead))")
+            Text(HomeEngine.dayLabel(row.meal.date) + " · " + MealEngine.typeLabel(row.meal.t)
+                 + " · " + Theme.number(row.portions) + " نصيب · للفرد " + Theme.number(row.perHead))
                 .font(.system(size: 11))
                 .foregroundColor(Theme.muted)
             Text("\(MealEngine.ingredientsLine(row.meal)) · \(row.kind)")
@@ -229,6 +242,40 @@ struct MealsView: View {
 // MARK: - the form
 
 struct MealDraft {
+    init() {}
+
+    /// The form opened on a meal that already exists: every field comes back the way it was
+    /// written, so an edit starts from the meal and not from an empty page.
+    init(meal: Meal) {
+        date = meal.date
+        type = meal.t
+        name = meal.name
+        eaters = Set(meal.eaters)
+        sub = meal.sub
+        if let guest = meal.guest {
+            guestCount = guest.n > 0 ? NumberText.plain(guest.n) : ""
+            guestMode = guest.mode.isEmpty ? "f" : guest.mode
+            host = guest.host
+            guestWho = guest.who
+        }
+        if let cents = meal.gasCents, cents > 0 {
+            gasAmount = NumberText.plain(cents / 100)
+        }
+        lines = meal.ings.map { ing in
+            var line = Line()
+            line.n = ing.n
+            let qty = ing.use ?? ing.q ?? 0
+            line.q = qty > 0 ? NumberText.plain(qty) : ""
+            line.p = ing.p > 0 ? NumberText.plain(ing.p) : ""
+            line.s = ing.s.isEmpty ? "b" : ing.s
+            line.pieces = ing.b == "c"
+            return line
+        }
+        if meal.ings.isEmpty {
+            flatTotal = NumberText.plain(meal.total)
+        }
+    }
+
     var date = ""
     var type = "l"
     var name = ""
@@ -294,11 +341,14 @@ struct MealFormView: View {
 
     /// when the form is opened from a saved dish, the dish it fills itself from
     private let template: MealTemplate?
+    /// when the form is opened on a meal that exists, the meal it edits
+    private let editing: Meal?
 
     /// written out because the draft is private: the generated memberwise initializer would be
     /// private too, and MealsView could not open the form with a dish.
-    init(template: MealTemplate? = nil) {
+    init(template: MealTemplate? = nil, editing: Meal? = nil) {
         self.template = template
+        self.editing = editing
     }
 
     @State private var draft = MealDraft()
@@ -312,6 +362,18 @@ struct MealFormView: View {
     private let guestModes = [Choice(id: "f", label: "ضيوف مش تابعين لحد"),
                               Choice(id: "c", label: "الضيف بيدفع كاش"),
                               Choice(id: "o", label: "على ضابط (المضيف)")]
+
+    /// A form opened to edit fills from that meal; one opened from a saved dish fills from the
+    /// dish; a new one stays empty.
+    private func fill() {
+        guard !filled else { return }
+        if let editing {
+            filled = true
+            draft = MealDraft(meal: editing)
+            return
+        }
+        fillFromTemplate()
+    }
 
     /// A saved dish fills the form once: its name, its type, who ate it, and its ingredient
     /// lines. The date, the guests and the gas stay empty — a template is the dish, not the day.
@@ -518,14 +580,14 @@ struct MealFormView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("وجبة جديدة")
+            .navigationTitle(editing == nil ? "وجبة جديدة" : "تعديل وجبة")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("إلغاء") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(saving ? "بيحفظ..." : "سجّل") {
+                    Button(saving ? "بيحفظ..." : (editing == nil ? "سجّل" : "احفظ")) {
                         Task { await save() }
                     }
                     .disabled(saving)
@@ -533,7 +595,7 @@ struct MealFormView: View {
                 }
             }
             .onAppear {
-                fillFromTemplate()
+                fill()
                 if draft.date.isEmpty { draft.date = model.today }
                 if draft.name.isEmpty { draft.name = "وجبة" }
             }
@@ -543,7 +605,12 @@ struct MealFormView: View {
     private func save() async {
         saving = true
         defer { saving = false }
-        let ok = await model.saveMeal(draft)
+        let ok: Bool
+        if let editing {
+            ok = await model.updateMeal(editing, draft: draft)
+        } else {
+            ok = await model.saveMeal(draft)
+        }
         if ok { dismiss() }
     }
 }

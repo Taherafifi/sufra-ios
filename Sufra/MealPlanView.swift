@@ -127,6 +127,9 @@ struct MealDetailsSheet: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let meal: Meal
+    /// the meal opened for editing from this sheet, which is also how a chat's meal card gets
+    /// «تعديل الوجبة»
+    @State private var editing = false
 
     private func officer(_ id: String) -> String {
         model.doc.officers.first { $0.id == id }?.name ?? id
@@ -223,10 +226,19 @@ struct MealDetailsSheet: View {
             .navigationTitle("تفاصيل الوجبة")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("تعديل الوجبة") { editing = true }
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                        .accessibilityIdentifier("meal.edit")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("إغلاق") { dismiss() }
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                 }
+            }
+            .sheet(isPresented: $editing) {
+                MealFormView(editing: meal)
+                    .environmentObject(model)
             }
         }
     }

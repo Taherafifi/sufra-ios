@@ -46,51 +46,16 @@ extension AppModel {
             gasCylinderID = cylinder.id
         }
 
-        let ings: [[String: Any]] = draft.lines
-            .filter { !$0.n.trimmingCharacters(in: .whitespaces).isEmpty && draft.num($0.q) > 0 }
-            .map { line in
-                let q = draft.num(line.q)
-                var row: [String: Any] = [
-                    "n": line.n.trimmingCharacters(in: .whitespaces),
-                    "s": line.s,
-                    "q": q,
-                    "p": draft.num(line.p),
-                    "use": q
-                ]
-                if line.pieces { row["b"] = "c" }
-                return row
-            }
-
-        var guest: Any = NSNull()
-        if guests > 0 {
-            guest = [
-                "n": guests,
-                "mode": draft.guestMode,
-                "host": draft.guestMode == "o" ? draft.host : "",
-                "who": draft.guestWho.trimmingCharacters(in: .whitespaces)
-            ]
-        }
-
         let gasShares: [[String: Any]] = gasCents > 0
             ? GasEngine.shares(cents: gasCents, eaters: eaters).map { ["id": $0.id, "cents": $0.cents] }
             : []
-        var row: [String: Any] = [
-            "id": "m" + String(UUID().uuidString.prefix(8)),
-            "date": draft.date.isEmpty ? today : draft.date,
-            "t": draft.type,
-            "name": name.isEmpty ? "وجبة" : name,
-            "total": (total * 100).rounded() / 100,
-            "ings": ings,
-            "sub": draft.sub,
-            "eaters": eaters,
-            "en": eaters.map { id in doc.officers.first { $0.id == id }?.name ?? "" },
-            "g": guest,
-            "at": Date().timeIntervalSince1970 * 1000,
-            "gasShares": gasShares,
-            "gasCylinder": gasCylinderID,
-            "p": doc.per
-        ]
-        if gasCents > 0 { row["gasCents"] = gasCents }
+        let row = MealWriter.row(draft: draft, officers: doc.officers, per: doc.per,
+                                 id: "m" + String(UUID().uuidString.prefix(8)),
+                                 at: Date().timeIntervalSince1970 * 1000,
+                                 today: today,
+                                 gasCents: gasCents,
+                                 gasCylinderID: gasCylinderID,
+                                 gasShares: gasShares)
 
         var docJSON = rawDoc
         var meals = docJSON["meals"] as? [[String: Any]] ?? []
@@ -119,6 +84,85 @@ extension AppModel {
         logLine += ")"
         appendLog(&docJSON, logLine)
 
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// Edits a meal in place: the row keeps its id and every field this build does not model, and
+    /// the gas it holds is re-split and the cylinder moved by exactly the difference. A meal whose
+    /// gas was already distributed cannot have its eaters changed or its gas removed, because that
+    /// would leave a share on a man no longer in the meal; the edit is refused with the reason.
+    func updateMeal(_ meal: Meal, draft: MealDraft) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        guard Config.mayWrite(battalionID: battalionID) else {
+            error = Config.readOnlyNote
+            return false
+        }
+        error = nil
+
+        let eaters = Array(draft.eaters)
+        let guests = draft.guestN
+        let gasCents = Int(draft.gasCents)
+
+        if draft.lines.isEmpty && draft.total <= 0 {
+            error = "اكتب مكونات الوجبة أو تكلفتها"
+            return false
+        }
+        if eaters.isEmpty && guests == 0 {
+            error = "اختار مين أكل، أو حدد عدد الضيوف"
+            return false
+        }
+        if guests > 0 && draft.guestMode == "o" && draft.host.isEmpty {
+            error = "اختار الضابط المضيف"
+            return false
+        }
+        if let problem = MealEdit.problem(existing: meal, gasCents: gasCents, eaters: eaters) {
+            error = problem
+            return false
+        }
+
+        var gasCylinderID = meal.gasCylinder
+        if gasCents > 0 && gasCylinderID.isEmpty {
+            guard let cylinder = GasSource.active(doc) else {
+                error = "مفيش أنبوبة غاز مفتوحة. سجّل الأنبوبة من المشتريات الأول."
+                return false
+            }
+            gasCylinderID = cylinder.id
+        }
+
+        // the cylinder gives up the difference and nothing else, so the books never draw a
+        // piastre twice for the same gas
+        let delta = MealEdit.gasDelta(existing: meal, gasCents: gasCents)
+        if delta > 0 {
+            guard let cylinder = doc.gasCylinders.first(where: { $0.id == gasCylinderID }) else {
+                error = "مفيش أنبوبة الغاز اللي كانت على الوجبة دي."
+                return false
+            }
+            guard Double(delta) <= cylinder.remainingCents + 0.5 else {
+                error = "الباقي في الأنبوبة " + Theme.number(cylinder.remainingCents / 100)
+                    + " جنيه بس، مش " + Theme.number(Double(delta) / 100)
+                return false
+            }
+        }
+
+        let gasShares: [[String: Any]] = gasCents > 0
+            ? GasEngine.shares(cents: gasCents, eaters: eaters).map { ["id": $0.id, "cents": $0.cents] }
+            : []
+        let base = (rawDoc["meals"] as? [[String: Any]] ?? [])
+            .first { (($0["id"] as? String) ?? "") == meal.id } ?? [:]
+        let at = (base["at"] as? NSNumber)?.doubleValue ?? Date().timeIntervalSince1970 * 1000
+        let row = MealWriter.row(draft: draft, officers: doc.officers, per: doc.per,
+                                 id: meal.id,
+                                 at: at,
+                                 today: today,
+                                 gasCents: gasCents,
+                                 gasCylinderID: gasCents > 0 ? gasCylinderID : "",
+                                 gasShares: gasShares,
+                                 base: base)
+        let cylinderToMove = meal.gasCylinder.isEmpty ? gasCylinderID : meal.gasCylinder
+        var docJSON = MealEdit.applied(rawDoc, row: row, cylinderID: cylinderToMove, gasDelta: delta)
+        appendLog(&docJSON, "تعديل وجبة " + meal.name + " " + meal.date
+                  + " (" + Theme.number(draft.total) + " جنيه)")
         await push(docJSON, expectedVersion: version)
         return error == nil
     }
