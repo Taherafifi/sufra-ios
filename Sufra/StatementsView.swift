@@ -19,16 +19,70 @@ struct StatementsView: View {
     private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
     private var sent: [String: String] { StatementsEngine.sent(model.rawDoc) }
     private var left: [Officer] { StatementsEngine.left(officers: officers, sent: sent) }
+    private var markedCount: Int { max(0, officers.count - left.count) }
+    private var doneFraction: Double {
+        officers.isEmpty ? 0 : min(1, max(0, Double(markedCount) / Double(officers.count)))
+    }
+    private var leftWord: String {
+        if officers.isEmpty { return "مفيش ضباط." }
+        if left.isEmpty { return "كل الكشوف اتبعتت" }
+        if left.count == 1 { return "ضابط واحد لسه ما اتبعتلوش" }
+        return "\(left.count) ضباط لسه ما اتبعتلهم"
+    }
+
+    /// اللوحة: كارت عنابي فيه عدد اللي لسه، وشريط تقدّم «التمت X من N»، وزرار البدء بالترتيب.
+    private var statementsHero: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(leftWord)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundColor(Theme.onPanel)
+            Text("جهّز كشف كل ضابط وشاركه، وبعدها علّم عليه «تم».")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.onPanel.opacity(0.85))
+            ProgressView(value: doneFraction)
+                .tint(Theme.gold)
+            Text("التمت \(markedCount) من \(officers.count)")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(Theme.onPanel.opacity(0.9))
+            Button("ابدأ الإرسال بالترتيب") { startInOrder() }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Theme.panel)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 9)
+                .background(Capsule().fill(Theme.onPanel))
+                .disabled(busy || left.isEmpty)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+    }
+
+    /// «ابدأ الإرسال بالترتيب»: the first officer still unsent, prepared and handed to the share
+    /// sheet — the same two steps his row does, in the order the list is in. It marks nobody: the
+    /// mark still comes from the row, after the share really went out.
+    private func startInOrder() {
+        guard let next = officers.first(where: { sent[$0.id] == nil }) else {
+            note = "كل الكشوف اتبعتت."
+            return
+        }
+        makeFile(next)
+        share(next)
+    }
 
     var body: some View {
         ScreenList("statements.root") {
-            KitSection("الكشوف") {
-                Text(StatementsEngine.headline(officers: officers, sent: sent))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(left.isEmpty ? Theme.green : Theme.terra)
-                    .listRowBackground(Theme.card)
+            KitSection {
+                statementsHero
+                    .listRowBackground(Color.clear)
+            }
+
+
+            KitSection {
 Text("جهّز الكشف، شاركه من هنا، وبعدها «تم». العلامة دي اللي قفل الشهر بيقراها، فمفيش علامة من غير مشاركة.")
-}
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            }
 
 
             KitSection("الضباط") {
@@ -139,42 +193,45 @@ struct StatementOfficerRow: View {
     /// One row, one state. Before this the row could offer a green «تم» beside the word «لسه»,
     /// which reads as the screen contradicting itself: a statement that has been shared is not
     /// «لسه», it is waiting for its mark.
-    private var statusText: String {
-        if let stamp { return "اتبعت " + stamp }
+    /// اللوحة: بادج حالة لكل ضابط، «ما اتبعتلوش» أو «اتبعت»، وزرار «جهّز الكشف» عنابي.
+    private var badgeText: String {
+        if marked { return "اتبعت" }
         if canMark { return "اتشارك — محتاج تسجيل" }
-        return "لسه"
+        return "ما اتبعتلوش"
     }
 
-    private var statusTint: Color {
+    private var badgeTint: Color {
         if marked { return Theme.green }
         if canMark { return Theme.gold }
         return Theme.muted
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Text(name).font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Theme.label)
-                Spacer()
-                Text(statusText)
-                    .font(.system(size: 11)).foregroundColor(statusTint)
-                    .environment(\.layoutDirection, marked ? .leftToRight : .rightToLeft)
-            }
-            Text(phoneLine)
-                .font(.system(size: 11))
-                .foregroundColor(phoneTint)
-                .environment(\.layoutDirection, .leftToRight)
-            HStack(spacing: 12) {
-                if hasFile {
-                    Button("شارك الكشف", action: onShare)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Theme.terra)
-                } else {
-                    Button("جهّز الكشف", action: onPrepare)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Theme.terra)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(name).font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                    Text(phoneLine)
+                        .font(.system(size: 11))
+                        .foregroundColor(phoneTint)
+                        .environment(\.layoutDirection, .leftToRight)
+                    if let stamp {
+                        Text("اتسجل " + stamp)
+                            .font(.system(size: 10)).foregroundColor(Theme.muted)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
                 }
+                Spacer(minLength: 6)
+                Chip(badgeText, tint: badgeTint)
+            }
+            HStack(spacing: 10) {
+                Button(hasFile ? "شارك الكشف" : "جهّز الكشف",
+                       action: hasFile ? onShare : onPrepare)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.onAction)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Capsule().fill(Theme.action))
                 // «تم» is only offered while the mark is still missing: a marked row that also
                 // showed a «تم» button offered to do what had already been done
                 if canMark && !marked {
