@@ -94,8 +94,10 @@ struct PurchasesView: View {
     @State private var pendingDelete: Buy?
     @State private var opened: Buy?
     @State private var gallery: Buy?
-    /// the chip over the register: 0 is «الكل», 1 is the document's own period
-    @State private var periodFilter = 0
+    /// the segments over the register: 0 is «الكل», 1 «نقدي», 2 «آجل»
+    @State private var payFilter = 0
+    /// what he typed in the search pill
+    @State private var search = ""
 
     var body: some View {
         ZStack {
@@ -157,7 +159,9 @@ struct PurchasesView: View {
     }
 
     private var heroCard: some View {
-        PurchasesHeroCard(total: totalText, count: countText, period: periodText, note: heroNote)
+        PurchasesHeroCard(total: totalText, caption: heroCaption,
+                          paid: Theme.number(paidTotal), unpaid: Theme.number(unpaidTotal),
+                          note: heroNote)
             .kitRow()
     }
 
@@ -180,19 +184,13 @@ struct PurchasesView: View {
     }
 
     private var registerCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHead(title: "المشتريات", trailing: registerTrailing)
-            periodChips
+        VStack(alignment: .leading, spacing: 10) {
+            SearchField(text: $search, placeholder: "دوّر على صنف أو فاتورة...")
+                .accessibilityIdentifier("buy.search")
+            PaySegments(selection: $payFilter)
             registerBody
         }
         .kitRow()
-    }
-
-    @ViewBuilder
-    private var periodChips: some View {
-        if !model.doc.buys.isEmpty {
-            PeriodChips(selection: $periodFilter)
-        }
     }
 
     @ViewBuilder
@@ -200,7 +198,7 @@ struct PurchasesView: View {
         if model.buyDays.isEmpty {
             EmptyState(line: "مفيش مشتريات مسجلة. اضغط + وسجّل أول فاتورة.")
         } else if shownDays.isEmpty {
-            EmptyState(line: "مفيش مشتريات في الفترة الحالية.")
+            EmptyState(line: "مفيش مشتريات بالفلتر ده.")
         } else {
             dayList
         }
@@ -208,7 +206,7 @@ struct PurchasesView: View {
 
     private var dayList: some View {
         ForEach(shownDays, id: \.d) { day in
-            PurchaseDayCard(day: day,
+            PurchaseDayGroup(day: day,
                             note: { detail(for: $0) },
                             due: { dueLine(for: $0) },
                             onOpen: { opened = $0 },
@@ -256,6 +254,21 @@ struct PurchasesView: View {
 
     // MARK: the figures
 
+    /// What is still owed on the book, and what has been paid against it.
+    private var unpaidTotal: Double {
+        model.doc.buys.reduce(0.0) { $0 + max(0, $1.total - max(0, $1.paid)) }
+    }
+
+    private var paidTotal: Double {
+        model.doc.buys.reduce(0.0) { $0 + min($1.total, max(0, $1.paid)) }
+    }
+
+    private var heroCaption: String {
+        let n = model.doc.buys.count
+        let word = n == 1 ? "حركة واحدة" : "\(n) حركات"
+        return "إجمالي المشتريات المسجلة · " + word
+    }
+
     private var periodTotal: Double {
         model.doc.buys.filter { $0.per == model.doc.per }.reduce(0.0) { $0 + $1.total }
     }
@@ -272,14 +285,6 @@ struct PurchasesView: View {
         Theme.number(allPurchasesTotal)
     }
 
-    private var countText: String {
-        "\(model.doc.buys.count)"
-    }
-
-    private var periodText: String {
-        Theme.number(periodTotal) + " جنيه"
-    }
-
     /// The sentence under the figures, only when the document carries older periods: it says which
     /// of the two figures the big one is.
     private var heroNote: String? {
@@ -287,22 +292,21 @@ struct PurchasesView: View {
         return "الرقم الكبير لكل المشتريات على الدفتر. الفترة الحالية لوحدها " + Theme.number(periodTotal) + " جنيه."
     }
 
-    /// What the section head says on the other side: how many days and how many purchases the
-    /// register under the chips is showing.
-    private var registerTrailing: String? {
-        guard !model.doc.buys.isEmpty else { return nil }
-        let days = shownDays.count
-        let rows = shownDays.reduce(0) { $0 + $1.rows.count }
-        return "\(days) يوم · \(rows) حركة"
-    }
-
     /// The register under the chips: every day on the document, or only the rows that belong to
     /// the document's own period. A day's head total is the total of the rows it is showing, so a
     /// filtered day never prints a figure from a row it has hidden.
     private var shownDays: [BuyDay] {
-        guard periodFilter == 1 else { return model.buyDays }
+        let q = search.trimmingCharacters(in: .whitespaces)
         return model.buyDays.compactMap { day in
-            let rows = day.rows.filter { $0.per == model.doc.per }
+            var rows = day.rows
+            if payFilter == 1 { rows = rows.filter { $0.paid >= $0.total - 0.005 } }
+            if payFilter == 2 { rows = rows.filter { $0.paid < $0.total - 0.005 } }
+            if !q.isEmpty {
+                rows = rows.filter {
+                    $0.item.localizedCaseInsensitiveContains(q)
+                        || $0.who.localizedCaseInsensitiveContains(q)
+                }
+            }
             guard !rows.isEmpty else { return nil }
             return BuyDay(d: day.d, rows: rows,
                           total: PurchasesEngine.rd(rows.reduce(0.0) { $0 + $1.total }))
@@ -384,17 +388,36 @@ struct PurchasesView: View {
 /// own figure beside it, and the sentence that separates the two when the book has older periods.
 private struct PurchasesHeroCard: View {
     let total: String
-    let count: String
-    let period: String
+    let caption: String
+    let paid: String
+    let unpaid: String
     let note: String?
 
     var body: some View {
-        HeroCard("المشتريات") {
-            HeroFigure(caption: "إجمالي المشتريات المسجلة", value: total, unit: "جنيه")
-                .accessibilityIdentifier("buy.total")
+        HeroCard {
+            HStack(spacing: 0) {
+                Text(caption)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.onPanel.opacity(0.8))
+                Spacer(minLength: 0)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(total)
+                    .font(.system(size: 38, weight: .heavy))
+                    .foregroundColor(Theme.onPanel)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityIdentifier("buy.total")
+                Text("جنيه")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.gold)
+                Spacer(minLength: 0)
+            }
             GoldRule(width: nil, height: 1)
-            HeroPair(firstCaption: "عدد الحركات", firstValue: count,
-                     secondCaption: "الفترة الحالية", secondValue: period)
+            HeroPair(firstCaption: "اللي ما اتدفعش", firstValue: unpaid,
+                     secondCaption: "اللي اتدفع", secondValue: paid,
+                     firstTint: Theme.onPanel, secondTint: Theme.green)
             if let note {
                 HeroNote(text: note)
             }
@@ -402,12 +425,33 @@ private struct PurchasesHeroCard: View {
     }
 }
 
-private struct PeriodChips: View {
+/// The three ways to read the register: everything, what was paid on the spot, what is owed.
+private struct PaySegments: View {
     @Binding var selection: Int
+    private let tabs = ["الكل", "نقدي", "آجل"]
 
     var body: some View {
-        PillTabs(tabs: ["الكل", "الفترة الحالية"], selected: $selection)
-            .accessibilityIdentifier("buy.period")
+        HStack(spacing: 2) {
+            ForEach(tabs.indices, id: \.self) { index in
+                Button {
+                    selection = index
+                } label: {
+                    Text(tabs[index])
+                        .font(.system(size: 13, weight: selection == index ? .semibold : .regular))
+                        .foregroundColor(selection == index ? Theme.label : Theme.muted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(selection == index ? Theme.card : Color.clear)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card2))
+        .accessibilityIdentifier("buy.period")
     }
 }
 
@@ -487,7 +531,9 @@ private struct ExpiringPhotoRow: View {
 }
 
 /// One day of the register: its date and its total on the head, then that day's purchases.
-private struct PurchaseDayCard: View {
+/// One day of the register: a quiet line carrying the day and its total, then one card per
+/// purchase, the way the panel draws it.
+private struct PurchaseDayGroup: View {
     let day: BuyDay
     let note: (Buy) -> String
     let due: (Buy) -> String?
@@ -496,45 +542,36 @@ private struct PurchaseDayCard: View {
     let onPhoto: (Buy) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             head
-            WhiteCard { rows }
+            ForEach(day.rows) { buy in
+                PurchaseCard(buy: buy,
+                             note: note(buy),
+                             due: due(buy),
+                             thumbnail: thumbnail(for: buy),
+                             onOpen: onOpen,
+                             onDelete: onDelete,
+                             onPhoto: onPhoto)
+            }
         }
-        .padding(.top, 4)
     }
 
+    /// «الأربعاء ٩ ديسمبر» on the right, and what the day comes to in a quiet line on the left.
     private var head: some View {
         HStack(spacing: 6) {
-            Text(day.d)
+            Text(HomeEngine.dayLabel(day.d))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(Theme.label)
             Spacer(minLength: 6)
-            totalText
-            Text("جنيه")
-                .font(.system(size: 10))
+            Text(summary)
+                .font(.system(size: 11))
                 .foregroundColor(Theme.muted)
         }
     }
 
-    private var totalText: some View {
-        Text(Theme.number(day.total))
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundColor(Theme.terra)
-            .environment(\.layoutDirection, .leftToRight)
-    }
-
-    private var rows: some View {
-        let last = day.rows.count - 1
-        return ForEach(Array(day.rows.enumerated()), id: \.element.id) { index, buy in
-            PurchaseRowView(buy: buy,
-                            note: note(buy),
-                            due: due(buy),
-                            thumbnail: thumbnail(for: buy),
-                            last: index == last,
-                            onOpen: onOpen,
-                            onDelete: onDelete,
-                            onPhoto: onPhoto)
-        }
+    private var summary: String {
+        let word = day.rows.count == 1 ? "حركة واحدة" : "\(day.rows.count) حركات"
+        return word + " · مجموع اليوم " + Theme.number(day.total) + " جنيه"
     }
 
     private func thumbnail(for buy: Buy) -> UIImage? {
@@ -543,81 +580,91 @@ private struct PurchaseDayCard: View {
     }
 }
 
-/// One purchase: the receipt thumbnail if the photo is on this phone, the kit row, and the remainder
-/// line under it when it is that row's own.
-private struct PurchaseRowView: View {
+/// One purchase as its own card: the item and its line, the state chip beside the figure, and the
+/// amber band under it when part of it is still owed.
+private struct PurchaseCard: View {
     let buy: Buy
     let note: String
     let due: String?
     let thumbnail: UIImage?
-    let last: Bool
     let onOpen: (Buy) -> Void
     let onDelete: (Buy) -> Void
     let onPhoto: (Buy) -> Void
 
-    var body: some View {
-        VStack(spacing: 0) {
-            tappable
-            if !last { divider }
-        }
-    }
+    private var paid: Bool { buy.paid >= buy.total - 0.005 }
+    private var state: String { paid ? "مدفوع" : "آجل" }
+    private var stateTint: Color { paid ? Theme.green : Theme.gold }
 
-    private var tappable: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center, spacing: 10) {
-                thumb
-                line
+    var body: some View {
+        WhiteCard {
+            HStack(alignment: .top, spacing: 10) {
+                if let thumbnail {
+                    Image(uiImage: thumbnail)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 40, height: 40)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .onTapGesture { onPhoto(buy) }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(buy.item)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                    Text(note)
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                }
+                Spacer(minLength: 6)
             }
-            dueLine
+
+            HStack(spacing: 6) {
+                Chip(state, tint: stateTint)
+                if let kind = buy.k, !kind.isEmpty {
+                    Chip(kind, tint: Theme.terra)
+                }
+                Spacer(minLength: 6)
+                Text(Theme.number(buy.total))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                    .environment(\.layoutDirection, .leftToRight)
+                Text("جنيه")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+            }
+
+            if let due {
+                DueBand(text: due)
+            }
         }
         .contentShape(Rectangle())
         .onTapGesture { onOpen(buy) }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            deleteButton
+        .contextMenu {
+            Button(role: .destructive) {
+                onDelete(buy)
+            } label: {
+                Label("احذف", systemImage: "trash")
+            }
         }
     }
+}
 
-    @ViewBuilder
-    private var thumb: some View {
-        if let thumbnail {
-            Image(uiImage: thumbnail)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 44, height: 44)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .onTapGesture { onPhoto(buy) }
-        }
-    }
+/// The amber band under a purchase that is not fully paid: who it is owed to and how much.
+private struct DueBand: View {
+    let text: String
 
-    private var line: some View {
-        KitRow(name: buy.item,
-               note: note,
-               figure: Theme.number(buy.total),
-               unit: "جنيه",
-               divider: false)
-    }
-
-    @ViewBuilder
-    private var dueLine: some View {
-        if let due {
-            Text(due)
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("•")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundColor(Theme.gold)
+            Text(text)
                 .font(.system(size: 11))
-                .foregroundColor(Theme.red)
+                .foregroundColor(Theme.label)
+            Spacer(minLength: 0)
         }
-    }
-
-    private var deleteButton: some View {
-        Button(role: .destructive) {
-            onDelete(buy)
-        } label: {
-            Label("احذف", systemImage: "trash")
-        }
-    }
-
-    private var divider: some View {
-        Rectangle()
-            .fill(Theme.hairline)
-            .frame(height: 1)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.gold.opacity(0.12)))
     }
 }
 
