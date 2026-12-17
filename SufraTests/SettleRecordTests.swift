@@ -187,12 +187,12 @@ final class SettleRecordTests: XCTestCase {
     /// Both equal pools split over the same men, so what is left is split in full on each: one
     /// divisor, one set of collectors.
     func testBothPoolsSplitOverTheSameMen() throws {
-        let d = try doc("""
+        let d = try doc(try raw("""
         {"per":3,"fee":0,"cash0":0,"misc":100,
          "officers":[{"id":"o1","name":"أ"},{"id":"o2","name":"ب"}],
          "meals":[{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":90,"sub":true,
                    "eaters":["o1"],"ings":[]}]}
-        """)
+        """))
         let rows = BalanceEngine.accounts(d).rows
         XCTAssertEqual(rows.count, 2)
         XCTAssertEqual(rows.map(\.nc).reduce(0, +), 100, accuracy: 0.001,
@@ -247,11 +247,11 @@ final class SettleRecordTests: XCTestCase {
     /// A man who never paid his أساسي owes the whole of it: a missing record is not a payment,
     /// and the same reading has to hold on الضباط and on المراقبة.
     func testAMissingDepositIsNotAPayment() throws {
-        let d = try doc("""
+        let d = try doc(try raw("""
         {"per":3,"fee":100,"cash0":0,
          "officers":[{"id":"o1","name":"محمود","req":100}],
          "meals":[{"date":"2026-12-15","name":"غدا","total":50,"eaters":["o1"]}]}
-        """)
+        """))
         let officer = try XCTUnwrap(d.officers.first)
         XCTAssertEqual(FinanceEngine.depositOf(d, officer), 0, accuracy: 0.001,
                        "nothing paid, so nothing counts as paid")
