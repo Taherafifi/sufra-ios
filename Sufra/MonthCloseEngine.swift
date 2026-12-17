@@ -67,8 +67,13 @@ enum MonthCloseEngine {
         // the cash, so carrying the gross one would charge him the fee a second time next month
         let openings = accounts.rows.map { (id: $0.officerID, balance: rd($0.standing)) }
         let owedCarried = rd(openings.reduce(0.0) { $0 + $1.balance } + rd(BalanceEngine.departedOwed(doc)))
+        // the suppliers, both ways: what the mess still owes them comes off, and what it has paid
+        // over and above is its own money still in their hands, so it goes on. Carrying only the
+        // debt made a supplier's credit vanish at the close: the 400 was in the drawer's story one
+        // day and nowhere the next.
         let carried = rd(cash + r.stockValue + r.miscRemaining + r.gasRemaining
-                         + r.custodyHeld + r.shortagesOwed + owedCarried - r.supplierDebt)
+                         + r.custodyHeld + r.shortagesOwed + owedCarried
+                         - r.supplierDebt - r.supplierCredit)
 
         // the month as it closed, kept the way the web keeps it, with the audit's findings on it:
         // the close clears the meals and the payments, so a finding that came from them cannot be

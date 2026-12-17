@@ -590,16 +590,20 @@ enum BalanceEngine {
                         value: r.officerOwedGross),
             BalanceLine(label: "أرصدة ليهم عند الميس", value: r.officerOwedCredit)
         ] + departedLine(doc)
-        let sources = [
+        var sources = [
             BalanceLine(label: "أساسي الميس اللي دخل الخزنة", value: r.depositsInDrawer),
             BalanceLine(label: "رصيد مرحّل من الشهر اللي فات (فلوس الميس)", value: r.carried),
-            BalanceLine(label: "ديون الموردين (بضاعة اتدفعتش)", value: r.supplierDebt),
-            // a supplier the mess has overpaid holds the mess's money: without its own line the
-            // clamp to zero on the debt side made the card read short by exactly that amount
-            BalanceLine(label: "أرصدة لنا عند الموردين (دفعنا أكتر من المستحق)", value: r.supplierCredit),
-            BalanceLine(label: "− هالك وتالف", value: -r.wasteLoss),
-            BalanceLine(label: "− ضيوف على الميس", value: -r.freeGuests)
+            BalanceLine(label: "ديون الموردين (بضاعة اتدفعتش)", value: r.supplierDebt)
         ]
+        // a supplier the mess has overpaid holds the mess's money: without its own line the clamp
+        // to zero on the debt side made the card read short by exactly that amount. A zero takes no
+        // row, so it appears only when there is something in it.
+        if abs(r.supplierCredit) > 0.005 {
+            sources.append(BalanceLine(label: "أرصدة لنا عند الموردين (دفعنا أكتر من المستحق)",
+                                       value: r.supplierCredit))
+        }
+        sources.append(BalanceLine(label: "− هالك وتالف", value: -r.wasteLoss))
+        sources.append(BalanceLine(label: "− ضيوف على الميس", value: -r.freeGuests))
         let sA = rd(assets.reduce(0.0) { $0 + $1.value })
         let sB = rd(sources.reduce(0.0) { $0 + $1.value })
         return BalanceSides(assets: assets, sources: sources, assetsTotal: sA, sourcesTotal: sB,
