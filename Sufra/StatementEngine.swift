@@ -259,7 +259,7 @@ enum StatementEngine {
                 // a continuation sheet says what it is in the margin above the table: a loose
                 // second page with no header reads as somebody else's paper
                 if index > 0 {
-                    text("كشف حساب " + name + " — تابع",
+                    text("كشف حساب " + name + " - تابع",
                          in: CGRect(x: margin, y: 18, width: contentWidth, height: 14),
                          size: 9, grey: true)
                     rule(from: margin, to: margin + contentWidth, at: 36, weight: 0.6)

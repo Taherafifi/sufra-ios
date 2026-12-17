@@ -150,7 +150,7 @@ def draw_page(page, number, total_pages, name, battalion, today, period_from, ph
                      (y + h) * SCALE], fill=(int(shade * 255),) * 3)
 
     if number > 1:
-        put("كشف حساب " + name + " — تابع", (MARGIN, 18, CONTENT_W, 14), 9, grey=True)
+        put("كشف حساب " + name + " - تابع", (MARGIN, 18, CONTENT_W, 14), 9, grey=True)
         rule(36)
 
     y = TOP
@@ -232,7 +232,13 @@ def main(argv):
     print("meal rows %d, column total %.2f, أكله %.2f, equal: %s"
           % (len(meals), sum(m[1] for m in meals), row['own'],
              abs(sum(m[1] for m in meals) - row['own']) < 0.01))
-    print("pages:", len(pages), [sum(p[1] for p in page) for page in pages])
+    print("content height %d; pages %d; used %s"
+          % (CONTENT_H, len(pages), [sum(p[1] for p in page) for page in pages]))
+    for i, page in enumerate(pages, 1):
+        rows = sum(1 for p in page if p[0] == "row")
+        print("  page %d: %d rows, %d of %d used, %d free"
+              % (i, rows, sum(p[1] for p in page), CONTENT_H,
+                 CONTENT_H - sum(p[1] for p in page)))
     for i, page in enumerate(pages, 1):
         img = draw_page(page, i, len(pages), row['name'], 'الكتيبة ١', '2026-12-17',
                         doc.get('perStart', ''), officer.get('ph', ''))
