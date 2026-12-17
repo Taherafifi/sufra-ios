@@ -178,10 +178,15 @@ extension View {
     /// closing the sheet.
     func keyboardDone() -> some View {
         self
-            // tap anywhere: the gesture sits on the scroll container, not on the fields, and SwiftUI
-            // gives a press to the deepest view that wants it — so a button keeps its press and a
-            // field keeps its focus, and only the space nothing else consumed closes the keyboard
-            .onTapGesture { ScreenKit.hideKeyboard() }
+            // A tap anywhere closes the keyboard, and a row keeps its press.
+            //
+            // This used to be `.onTapGesture`, and that was wrong in a way that looked right: a
+            // plain tap gesture on an ancestor does not sit behind the content, it takes the touch
+            // before the row's own link sees it. Every row inside every ScreenList was dead — a
+            // frame, a label and no press — and a grid of links behaved as if the whole set were
+            // armed at once. A simultaneous gesture runs alongside the row's instead of claiming
+            // the touch, so the link still opens and the empty space still dismisses.
+            .simultaneousGesture(TapGesture().onEnded { ScreenKit.hideKeyboard() })
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
