@@ -247,22 +247,15 @@ final class SettleRecordTests: XCTestCase {
         XCTAssertNotNil(SettleEngine.leavingProblem(try doc(recordedRaw), officerID: "o1"),
                         "recorded but not paid is not settled")
         let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: id)))
-        // his fee money is still counted in the drawer and his deposit rows are the only thing that
-        // explains it: deleting him now would take it out of the box with no movement behind it
-        XCTAssertNotNil(SettleEngine.leavingProblem(paid, officerID: "o1"),
-                        "the fee he paid is still in the drawer")
-
-        // once the month is closed the fee money is inside المرحّل, so his deposit holds nothing in
-        // the drawer and he can go
-        let folded = try doc(try raw("""
-        {"per":3,"fee":750,"cash0":0,
-         "officers":[{"id":"o1","name":"محمود","req":750}],
-         "deps":[{"o":"o1","a":750,"cash":true,"folded":true,"d":"2026-12-02"}],
-         "settle":[{"id":"s1","o":"o1","n":"محمود","net":-400,"feePaid":750,
-                    "feeProrated":750,"paid":true,"d":"2026-12-20"}]}
-        """))
-        XCTAssertNil(SettleEngine.leavingProblem(folded, officerID: "o1"),
-                     "the fee is in المرحّل, so nothing of his is left in the drawer")
+        // paying the settle folds his deposit rows with the rest of his account: what he consumed is
+        // the mess's and what was left he took, so nothing of his is in the drawer to explain and he
+        // can go. Deleting him now moves no pound of the drawer figure.
+        XCTAssertNil(SettleEngine.leavingProblem(paid, officerID: "o1"), "paid, so he can go")
+        let hisRow = try XCTUnwrap(paid.officers.first { $0.id == "o1" })
+        XCTAssertEqual(FinanceEngine.depositFolded(paid, hisRow), 0, accuracy: 0.001,
+                       "his fee is no longer counted in the drawer")
+        XCTAssertEqual(FinanceEngine.cash(before) - FinanceEngine.cash(paid), 400, accuracy: 0.001,
+                       "and the settle moved the drawer by the net and nothing else")
     }
 
     /// Paying a settle moves the cash by the net and closes his account, and the card has to keep

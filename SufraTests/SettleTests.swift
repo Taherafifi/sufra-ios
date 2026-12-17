@@ -14,31 +14,27 @@ final class SettleTests: XCTestCase {
     /// the raw document, so the cash figure and the till are read off real data.
     private func settledDoc(_ before: BattalionData, _ line: SettleLine,
                             date: String) throws -> BattalionData {
-        var raw = try XCTUnwrap(try JSONSerialization.jsonObject(
+        let raw = try XCTUnwrap(try JSONSerialization.jsonObject(
             with: JSONSerialization.data(withJSONObject: [
                 "per": before.per, "cash0": before.cash0,
                 "officers": [["id": "o1", "name": "محمود", "dep": 750.0, "req": 750.0]],
+                // the fee the drawer actually received: the row the before-book is built on, carried
+                // through, or the after-book is one the app would never write
+                "deps": [["o": "o1", "a": 750.0, "cash": true, "folded": false, "d": "2026-12-02"]],
                 "meals": before.meals.map { m in
                     ["id": m.id, "date": m.date, "t": m.t, "name": m.name, "total": m.total,
                      "eaters": m.eaters, "ings": [["n": "لحمة", "s": "b", "use": 1.0, "p": m.total]]]
                 }
             ])) as? [String: Any])
+        // the app's own two writes, not a hand-built copy of them: recorded, then marked paid, so the
+        // after-book carries the movement, the folded deposit and the drawer's own base like the real one
         let why = SettleEngine.reason(name: line.name,
                                       direction: line.net > 0.005 ? .incoming : .outgoing)
-        if line.net > 0.005 {
-            var pays = raw["pays"] as? [[String: Any]] ?? []
-            pays.append(SettleEngine.paymentRow(officerID: line.officerID, name: line.name,
-                                                amount: line.net, date: date,
-                                                receivedBy: "الخزنة", why: why))
-            raw["pays"] = pays
-        } else {
-            var spends = raw["sp"] as? [[String: Any]] ?? []
-            spends.append(SettleEngine.settleOutRow(name: line.name, amount: -line.net, date: date,
-                                                    period: before.per, why: why))
-            raw["sp"] = spends
-        }
+        let record = SettleEngine.record(line, date: date, why: why, id: "s1", at: 1000)
+        let recorded = SettleEngine.recorded(raw, row: record)
+        let paid = try XCTUnwrap(SettleEngine.markedPaid(recorded, settleID: "s1"))
         return try JSONDecoder().decode(BattalionData.self,
-                                        from: JSONSerialization.data(withJSONObject: raw))
+                                       from: JSONSerialization.data(withJSONObject: paid))
     }
 
     private func line(balance: Double, feePaid: Double, required: Double = 750,

@@ -76,6 +76,35 @@ extension SettleEngine {
     /// that makes a second press harmless even if the screen's own check were bypassed.
     static func movementID(_ settleID: String) -> String { "settle:" + settleID }
 
+    private static func cashFlag(_ row: [String: Any]) -> Bool {
+        if let b = row["cash"] as? Bool { return b }
+        if let n = row["cash"] as? NSNumber { return n.boolValue }
+        return false
+    }
+
+    private static func foldedFlag(_ row: [String: Any]) -> Bool {
+        if let b = row["folded"] as? Bool { return b }
+        if let n = row["folded"] as? NSNumber { return n.boolValue }
+        return false
+    }
+
+    /// What his deposit rows are holding in the drawer, the same figure FinanceEngine.depositFolded
+    /// reads off the decoded document: his fee, capped by the cash rows that are not folded yet.
+    private static func feeInDrawer(_ raw: [String: Any], officer: String) -> Double {
+        let deps = (raw["deps"] as? [[String: Any]] ?? []).filter { text($0, "o") == officer }
+        let cashSum = deps.filter { cashFlag($0) && !foldedFlag($0) }
+            .reduce(0.0) { $0 + max(0, number($1, "a")) }
+        guard cashSum > 0.005 else { return 0 }
+        var fee = deps.filter { !foldedFlag($0) }.reduce(0.0) { $0 + max(0, number($1, "a")) }
+        if fee <= 0.005 {
+            let officers = raw["officers"] as? [[String: Any]] ?? []
+            if let o = officers.first(where: { text($0, "id") == officer }) {
+                fee = max(0, number(o, "dep"))
+            }
+        }
+        return min(fee, cashSum)
+    }
+
     private static func flag(_ row: [String: Any]) -> Bool {
         if let b = row["paid"] as? Bool { return b }
         if let n = row["paid"] as? NSNumber { return n.boolValue }
@@ -138,6 +167,24 @@ extension SettleEngine {
         rows[index]["paid"] = true
         rows[index]["mv"] = movement
         out[storeKey] = rows
+
+        // his fee stops being his money the moment the settle is paid: what he consumed is the mess's
+        // and what was left he took with him. His deposit rows are folded, and what they held moves
+        // into the drawer's own base so the cash figure does not move by it — the same thing a month
+        // close does, for the same reason. With nothing of his left in the drawer to explain, he can
+        // come off the roll and deleting him moves no pound.
+        let officer = text(row, "o")
+        let held = feeInDrawer(out, officer: officer)
+        if held > 0.005 {
+            if var deps = out["deps"] as? [[String: Any]] {
+                for i in deps.indices
+                where text(deps[i], "o") == officer && cashFlag(deps[i]) && !foldedFlag(deps[i]) {
+                    deps[i]["folded"] = true
+                }
+                out["deps"] = deps
+            }
+            out["cash0"] = number(out, "cash0") + held
+        }
         return out
     }
 
