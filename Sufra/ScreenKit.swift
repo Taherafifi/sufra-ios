@@ -129,6 +129,7 @@ struct ScreenList<Content: View>: View {
                 .tabBarClearance()
                 .scrollContentBackground(.hidden)
                 .background(Theme.bg)
+                .keyboardDone()
                 .accessibilityIdentifier(id)
         }
     }
@@ -162,4 +163,22 @@ enum DayText {
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter
     }()
+}
+
+extension View {
+    /// A way out of the keyboard that is not «إلغاء»: the form dismisses it as soon as it scrolls, and
+    /// the keyboard carries its own «تم». Typing stays the same; leaving a field no longer means
+    /// closing the sheet.
+    func keyboardDone() -> some View {
+        self.scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("تم") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+                                                        to: nil, from: nil, for: nil)
+                    }
+                }
+            }
+    }
 }

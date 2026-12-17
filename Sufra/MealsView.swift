@@ -249,6 +249,56 @@ struct MealsView: View {
 
 // MARK: - the form
 
+/// The ingredient as a choice, not a typed word: the store's own two shelves, with what is left of
+/// each. The web app's meal form is a select over the same two groups, and typing a name that is not in
+/// the store is what put a meal against an item that was never bought.
+struct IngredientPicker: View {
+    let doc: BattalionData
+    @Binding var line: MealDraft.Line
+
+    var body: some View {
+        Menu {
+            Button("اختار الصنف") { line.n = "" }
+            let food = ItemNames.foodOptions(doc)
+            if !food.isEmpty {
+                Section("مشتريات (بفلوس)") {
+                    ForEach(food, id: \.name) { item in
+                        Button(item.label) {
+                            line.n = item.name
+                            line.s = "b"
+                        }
+                    }
+                }
+            }
+            let issued = ItemNames.issuedOptions(doc)
+            if !issued.isEmpty {
+                Section("صرف (من غير فلوس)") {
+                    ForEach(issued, id: \.name) { item in
+                        Button(item.label) {
+                            line.n = item.name
+                            line.s = "i"
+                        }
+                    }
+                }
+            }
+            if food.isEmpty && issued.isEmpty {
+                Text("مفيش أصناف في المخزن. سجّل المشتريات الأول.")
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(line.n.isEmpty ? "اختار الصنف" : line.n)
+                    .font(.system(size: 14))
+                    .foregroundColor(line.n.isEmpty ? Theme.muted : Theme.label)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(Theme.muted)
+            }
+        }
+        .accessibilityIdentifier("meal.ingredient")
+    }
+}
+
 struct MealDraft {
     init() {}
 
@@ -465,13 +515,15 @@ struct MealFormView: View {
                     ForEach($draft.lines) { $line in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
-                                TextField("الصنف", text: $line.n)
+                                IngredientPicker(doc: model.doc, line: $line)
                                 Picker("", selection: $line.s) {
                                     Text("مخزن").tag("b")
                                     Text("صرف").tag("i")
                                 }
                                 .labelsHidden()
                                 .pickerStyle(.menu)
+                                // a picked item carries its own shelf, the way the web app locks it
+                                .disabled(!line.n.isEmpty)
                             }
                             HStack {
                                 TextField("الكمية", text: $line.q)
@@ -587,6 +639,7 @@ struct MealFormView: View {
                     }
                 }
             }
+            .keyboardDone()
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(editing == nil ? "وجبة جديدة" : "تعديل وجبة")
             .navigationBarTitleDisplayMode(.inline)

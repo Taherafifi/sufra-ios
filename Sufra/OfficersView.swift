@@ -52,6 +52,7 @@ struct OfficersView: View {
                         .listRowBackground(Color.clear)
                 }
             }
+            .keyboardDone()
             .listStyle(.plain)
             .scrollIndicators(.hidden)
             .tabBarClearance()
@@ -278,6 +279,7 @@ private struct AddOfficersSheet: View {
                         .font(.system(size: 12)).foregroundColor(Theme.muted)
                 }
             }
+            .keyboardDone()
             .navigationTitle("إضافة ضباط")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -324,6 +326,7 @@ private struct AddLeaveSheet: View {
                     TextField("ملاحظة (اختياري)", text: $note)
                 }
             }
+            .keyboardDone()
             .navigationTitle("تسجيل إجازة")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -410,6 +413,7 @@ private struct OfficerSheet: View {
                     }
                 }
             }
+            .keyboardDone()
             .navigationTitle(row.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

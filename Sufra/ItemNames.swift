@@ -42,3 +42,26 @@ enum ItemNames {
         missing(doc, names: draft.lines.map { (name: $0.n, source: $0.s) })
     }
 }
+
+extension ItemNames {
+
+    /// The picker's first shelf: what was bought with money, with what is left of it, the way the web
+    /// app's own list shows it.
+    static func foodOptions(_ doc: BattalionData) -> [(name: String, label: String)] {
+        StockEngine.compute(doc).lines.map { line in
+            (name: line.name,
+             label: line.name + " — " + NumberText.plain(line.qty) + " " + line.unit)
+        }
+    }
+
+    /// The picker's second shelf: incidentals that came in by صرف, with what is left on the shelf.
+    static func issuedOptions(_ doc: BattalionData) -> [(name: String, label: String)] {
+        BalanceEngine.miscInventory(doc).values
+            .filter { $0.remaining > 0.005 }
+            .map { row in
+                (name: row.item,
+                 label: row.item + " — " + NumberText.plain(row.remaining) + " " + row.unit)
+            }
+            .sorted { $0.name < $1.name }
+    }
+}

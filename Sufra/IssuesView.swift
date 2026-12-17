@@ -50,6 +50,7 @@ struct IssuesView: View {
                         .listRowBackground(Color.clear)
                 }
             }
+            .keyboardDone()
             .listStyle(.plain)
             .scrollIndicators(.hidden)
             .tabBarClearance()
@@ -71,8 +72,35 @@ struct IssuesView: View {
             }
             HStack {
                 Text("الصنف").font(.system(size: 12)).foregroundColor(Theme.muted)
-                TextField("مثال: أرز", text: $item)
-                    .multilineTextAlignment(.trailing)
+                Spacer()
+                // chosen from the store, not typed: a صرف of a name nobody bought drives the shelf
+                // negative for a thing that never existed
+                Menu {
+                    let food = ItemNames.foodOptions(model.doc)
+                    if !food.isEmpty {
+                        Section("مشتريات (بفلوس)") {
+                            ForEach(food, id: \.name) { row in
+                                Button(row.label) { item = row.name }
+                            }
+                        }
+                    }
+                    let issued = ItemNames.issuedOptions(model.doc)
+                    if !issued.isEmpty {
+                        Section("صرف (من غير فلوس)") {
+                            ForEach(issued, id: \.name) { row in
+                                Button(row.label) { item = row.name }
+                            }
+                        }
+                    }
+                    if food.isEmpty && issued.isEmpty {
+                        Text("مفيش أصناف في المخزن. سجّل المشتريات الأول.")
+                    }
+                } label: {
+                    Text(item.isEmpty ? "اختار الصنف" : item)
+                        .font(.system(size: 14))
+                        .foregroundColor(item.isEmpty ? Theme.muted : Theme.label)
+                }
+                .accessibilityIdentifier("issue.item")
             }
             if !recent.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {

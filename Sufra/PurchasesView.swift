@@ -461,7 +461,25 @@ struct BuyFormView: View {
                             .font(.system(size: 11))
                             .foregroundColor(Theme.muted)
                     }
-                    TextField("الصنف", text: $draft.item)
+                    HStack {
+                        TextField("الصنف", text: $draft.item)
+                        // the store's names offered as a choice, and the field still open for a name
+                        // that is new — a purchase is the only way an item enters the store
+                        Menu {
+                            let known = ItemNames.foodOptions(model.doc) + ItemNames.issuedOptions(model.doc)
+                            if known.isEmpty {
+                                Text("المخزن فاضي — الصنف الجديد ده أول واحد.")
+                            }
+                            ForEach(known, id: \.name) { row in
+                                Button(row.label) { draft.item = row.name }
+                            }
+                        } label: {
+                            Image(systemName: "list.bullet")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                        }
+                        .accessibilityIdentifier("purchase.itemList")
+                    }
                         .accessibilityIdentifier("buy.item")
                     HStack {
                         TextField("الكمية", text: $draft.qty)
@@ -580,6 +598,7 @@ struct BuyFormView: View {
                     }
                 }
             }
+            .keyboardDone()
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("مشتريات جديدة")
             .navigationBarTitleDisplayMode(.inline)

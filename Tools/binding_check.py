@@ -78,6 +78,9 @@ def check_file(path):
         window = " ".join(lines[max(0, i - 3):i])
         for m in re.finditer(r"\$([A-Za-z_][A-Za-z0-9_]*)", line):
             name = m.group(1)
+            # $line.q is a binding to a member, not the whole state value: its type is the member's
+            if line[m.end():m.end() + 1] == ".":
+                continue
             t = types.get(name)
             if not t:
                 continue
