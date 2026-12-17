@@ -71,8 +71,12 @@ enum BooksEngine {
         }
     }
 
+    /// `open` is the key. `opened` is what an older build wrote instead, kept here so a book he
+    /// opened with it reads as open rather than as a book that was never started.
     static func isOpen(_ raw: [String: Any]) -> Bool {
-        ((raw["books"] as? [String: Any])?["open"] as? Bool) ?? false
+        guard let books = raw["books"] as? [String: Any] else { return false }
+        if let open = books["open"] as? Bool { return open }
+        return (books["opened"] as? Bool) ?? false
     }
 
     static func entries(_ raw: [String: Any]) -> [Entry] {

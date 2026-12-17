@@ -40,7 +40,8 @@ struct OpeningBalanceView: View {
             + inHands.reduce(0.0) { $0 + $1.amount }
             + officerDues.reduce(0.0) { $0 + $1.amount }
             + shortages.reduce(0.0) { $0 + $1.total }
-            + supplierDebts.reduce(0.0) { $0 + $1.amount }
+        // supplier debt is what the mess owes, not something it holds: the goods it bought are
+        // already in the stock above, so counting the debt as an asset showed the gap twice
     }
     private var maisBase: Double { FinanceEngine.depositsCash(model.doc) }
     private var gap: Double { maisBase - assets }

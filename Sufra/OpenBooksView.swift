@@ -18,7 +18,10 @@ struct OpenBooksView: View {
     @State private var confirmDemo = false
 
     private var books: [String: Any] { model.rawDoc["books"] as? [String: Any] ?? [:] }
-    private var opened: Bool { (books["opened"] as? Bool) ?? false }
+    /// The journal reads `books.open`; the screen used to write `books.opened`, so a book it had
+    /// just opened stayed closed to حركة جديدة. One key, read through BooksEngine so a book opened
+    /// by an older build still counts as open.
+    private var opened: Bool { BooksEngine.isOpen(model.rawDoc) }
     private var custody: [[String: Any]] { books["custody"] as? [[String: Any]] ?? [] }
     private var shortages: [[String: Any]] { books["shortage"] as? [[String: Any]] ?? [] }
     private var suppliers: [[String: Any]] { books["supplier"] as? [[String: Any]] ?? [] }
@@ -165,7 +168,7 @@ struct OpenBooksView: View {
     private func open() async {
         _ = await model.writeDoc("فتح الحساب") { doc in
             var books = doc["books"] as? [String: Any] ?? [:]
-            books["opened"] = true
+            books["open"] = true
             books["cash"] = parseNumber(cash)
             books["stock"] = parseNumber(stock)
             books["gas"] = parseNumber(gas)
@@ -179,7 +182,7 @@ struct OpenBooksView: View {
     private func openEmpty() async {
         _ = await model.writeDoc("فتح الحساب من صفر") { doc in
             var books = doc["books"] as? [String: Any] ?? [:]
-            books["opened"] = true
+            books["open"] = true
             books["cash"] = 0
             books["stock"] = 0
             books["gas"] = 0

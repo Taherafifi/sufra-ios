@@ -84,6 +84,7 @@ extension AppModel {
         }
         var trash = docJSON["trash"] as? [[String: Any]] ?? []
         trash.append([
+            "id": UUID().uuidString,
             "kind": "officer",
             "at": Date().timeIntervalSince1970 * 1000,
             "row": officers[index]

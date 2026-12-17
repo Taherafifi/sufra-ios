@@ -138,7 +138,9 @@ final class BalanceEngineTests: XCTestCase {
     func testBalanceSides() throws {
         let d = try doc()
         let s = BalanceEngine.sides(d, stockValue: StockEngine.compute(d).totalValue, counted: nil)
-        XCTAssertEqual(s.assets.count, 7)
+        // seven asset lines, plus the credit side of the officer column: the label says what they
+        // owe, so the gross figure is its own line and the men in credit are another
+        XCTAssertEqual(s.assets.count, 8)
         XCTAssertEqual(s.sources.count, 5)
         XCTAssertEqual(s.assetsTotal, 12788.5, accuracy: 0.01)
         XCTAssertEqual(s.sourcesTotal, 245, accuracy: 0.01)

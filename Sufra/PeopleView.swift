@@ -14,10 +14,11 @@ struct PeopleView: View {
         let id: String
         let custody: Double
         let goods: Double
-        let cash: Double
         let account: Double
 
-        var total: Double { custody + goods + cash + account }
+        /// The cash shortage is already inside `custody` — it is written as an advance against his
+        /// name — so it is counted there and nowhere else.
+        var total: Double { custody + goods + account }
         var settled: Bool { abs(total) < 0.5 }
     }
 
@@ -34,13 +35,9 @@ struct PeopleView: View {
             let goods = model.doc.shortages
                 .filter { $0.from == name }
                 .reduce(0.0) { $0 + BalanceEngine.shortageRemaining($1) }
-            let cash = model.doc.custodies
-                .filter { $0.who == name && $0.note.contains("عجز") }
-                .reduce(0.0) { $0 + $1.amount }
             return Person(id: name,
                           custody: BalanceEngine.custodyBalance(model.doc, name),
                           goods: goods,
-                          cash: cash,
                           account: account)
         }
         .sorted { $0.total > $1.total }
@@ -81,7 +78,6 @@ struct PeopleView: View {
                             HStack(spacing: 12) {
                                 Text("معاه \(Theme.number(person.custody))")
                                 Text("بضاعة \(Theme.number(person.goods))")
-                                Text("عجز \(Theme.number(person.cash))")
                                 Text("حسابه \(Theme.number(person.account))")
                             }
                             .font(.system(size: 11))
@@ -128,7 +124,7 @@ struct PeopleView: View {
             }
 
             Section {
-                Text("معاه = العهدة اللي استلمها − اللي رجّعه. بضاعة = نقص الجرد المسجل باسمه. عجز كاش = فرق في تسليم قديم. حسابه = أكله ونثرياته ومرحّله − اللي دفعه.")
+                Text("معاه = العهدة اللي استلمها − اللي رجّعه، والعجز الكاش داخل فيها لأنه مسجّل باسمه. بضاعة = نقص الجرد المسجل باسمه. حسابه = أكله ونثرياته ومرحّله − اللي دفعه.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }

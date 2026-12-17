@@ -30,6 +30,15 @@ struct TrashView: View {
         return now - at < 30 * 24 * 3600 * 1000
     }
 
+    /// A trash row's own identity. Rows written before every entry carried an id are keyed by
+    /// their kind and the instant they were deleted — what they do have — and never by a label,
+    /// so restoring or purging one row cannot take every row that shares its name.
+    static func key(_ row: [String: Any]) -> String {
+        if let id = row["id"] as? String, !id.isEmpty { return id }
+        let at = Int((((row["at"] as? Double) ?? 0)).rounded())
+        return "t" + String(at) + ":" + ((row["kind"] as? String) ?? "")
+    }
+
     private var items: [Item] {
         let live = model.rows("trash").filter { TrashView.kept(($0["at"] as? Double) ?? 0) }
         let newestFirst = Array(live.suffix(200).reversed())
@@ -41,7 +50,7 @@ struct TrashView: View {
                 ?? (payload["item"] as? String)
                 ?? (payload["title"] as? String)
                 ?? "سطر محذوف"
-            return Item(id: (row["id"] as? String) ?? "t\(index)", kind: kind, label: label,
+            return Item(id: TrashView.key(row), kind: kind, label: label,
                         at: (row["at"] as? Double) ?? 0, row: payload)
         }
     }
@@ -119,12 +128,7 @@ struct TrashView: View {
     private func restore(_ item: Item) async {
         _ = await model.writeDoc("استرجاع \(item.label) من السلة") { doc in
             var trash = doc["trash"] as? [[String: Any]] ?? []
-            trash.removeAll { entry in
-                if (entry["id"] as? String) == item.id { return true }
-                return (entry["row"] as? [String: Any]).map { row in
-                    (row["name"] as? String) == item.label || (row["item"] as? String) == item.label
-                } ?? false
-            }
+            trash.removeAll { TrashView.key($0) == item.id }
             doc["trash"] = trash
             switch item.kind {
             case "officer":
@@ -144,9 +148,7 @@ struct TrashView: View {
     private func purge(_ item: Item) async {
         _ = await model.writeDoc("حذف نهائي: \(item.label)") { doc in
             var trash = doc["trash"] as? [[String: Any]] ?? []
-            trash.removeAll { ($0["row"] as? [String: Any]).map { row in
-                (row["name"] as? String) == item.label || (row["item"] as? String) == item.label
-            } ?? false }
+            trash.removeAll { TrashView.key($0) == item.id }
             doc["trash"] = trash
         }
     }

@@ -90,7 +90,13 @@ struct Recon {
     let stockValue: Double
     let miscRemaining: Double
     let gasRemaining: Double
+    /// Net, and the figure the cash equation uses: a man in credit reduces what the officers owe.
     let owed: Double
+    /// The same men, split for the screen that prints them: what they owe, and what is owed to
+    /// them. The label says what they owe, so it carries the gross figure and the credit is its
+    /// own line — the two still add up to `owed`, so the column keeps balancing.
+    let owedGross: Double
+    let owedCredit: Double
     let supplierDebt: Double
     let depositsInDrawer: Double
     let carried: Double
@@ -408,8 +414,16 @@ enum BalanceEngine {
         // opening at the last close is still his debt until he pays it, so it stays on
         // «اللي على الضباط» and on ليّا instead of dropping off the card at the close.
         var owe = 0.0
-        for row in acc.rows { owe += row.balance }
-        owe += departedOwed(doc)
+        var oweGross = 0.0
+        var oweCredit = 0.0
+        for row in acc.rows {
+            owe += row.balance
+            if row.balance > 0 { oweGross += row.balance } else { oweCredit += row.balance }
+        }
+        let departed = departedOwed(doc)
+        owe += departed
+        oweGross += max(0, departed)
+        oweCredit += min(0, departed)
 
         let supplier = debts(doc).values.reduce(0.0) { $0 + max(0, $1) }
         let misc = miscInventory(doc).values.reduce(0.0) { $0 + $1.remainingValue }
@@ -428,6 +442,8 @@ enum BalanceEngine {
                      miscRemaining: misc,
                      gasRemaining: gasBalance(doc),
                      owed: owe,
+                     owedGross: rd(oweGross),
+                     owedCredit: rd(oweCredit),
                      supplierDebt: supplier,
                      depositsInDrawer: base,
                      carried: carried,
@@ -488,7 +504,8 @@ enum BalanceEngine {
             BalanceLine(label: "غاز متبقي في الأنبوبة", value: r.gasRemaining),
             BalanceLine(label: "عهد بره الخزنة", value: r.custodyHeld),
             BalanceLine(label: "عجز مستحق على العساكر", value: r.shortagesOwed),
-            BalanceLine(label: "اللي على الضباط (أكلهم ونثرياتهم والمرحّل)", value: r.owed)
+            BalanceLine(label: "اللي على الضباط (أكلهم ونثرياتهم والمرحّل)", value: r.owedGross),
+            BalanceLine(label: "أرصدة ليهم عند الميس", value: r.owedCredit)
         ]
         let sources = [
             BalanceLine(label: "أساسي الميس اللي دخل الخزنة", value: r.depositsInDrawer),
