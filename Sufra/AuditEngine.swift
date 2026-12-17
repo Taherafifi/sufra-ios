@@ -227,15 +227,25 @@ enum AuditEngine {
                                place: "المشتريات"))
         }
 
-        // the counted drawer against what the books expect
+        // the counted drawer against what the books expected at the moment it was counted
         let recon = BalanceEngine.recon(doc, stockValue: stock.totalValue)
-        if let counted = doc.days.first(where: { $0.d == today })?.cnt {
-            let diff = rd(counted - recon.expectedCash)
-            if abs(diff) >= 0.5 {
+        if let day = doc.days.first(where: { $0.d == today }), let counted = day.cnt {
+            // The count and the expected figure have to be the same moment. A receipt, a payment
+            // or a settle after the count moves the drawer, and comparing the saved count against
+            // the drawer as it stands now turned every one of them into a shortage he had to
+            // chase — which is how an audit teaches a man to stop reading it. The record carries
+            // `exp` from the moment the count was taken; only a row written before that existed
+            // falls back to today's figure.
+            let expected = day.exp ?? recon.expectedCash
+            let diff = rd(counted - expected)
+            // a gap the close already put on somebody is explained, not open: the count was short
+            // and the rows say who carried it
+            let allocated = abs(day.dg ?? 0) >= 0.5
+            if abs(diff) >= 0.5 && !allocated {
                 out.append(Finding(id: "audit:count",
                                    severity: "bad",
                                    title: (diff < 0 ? "عجز " : "زيادة ") + NumberText.plain(abs(diff)) + " في تقفيل الميس",
-                                   why: "العدّ الفعلي للخزنة مختلف عن المسجل.",
+                                   why: "العدّ الفعلي للخزنة مختلف عن اللي كانت الكتب متوقّعاه وقت العدّ.",
                                    fix: "راجع الجرد واكتب العدّ الصح.",
                                    place: "تقفيل اليوم"))
             }

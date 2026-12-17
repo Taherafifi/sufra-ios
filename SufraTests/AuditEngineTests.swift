@@ -15,6 +15,54 @@ final class AuditEngineTests: XCTestCase {
         AuditEngine.findings(d, today: today).map { $0.id }
     }
 
+    /// A count matched when it was taken, then money arrived. Nothing is missing, so the audit
+    /// must stay quiet: comparing the saved count against the drawer as it stands now reported a
+    /// shortage for money that was sitting right there, and a man who sees that learns to ignore
+    /// the whole review.
+    func testCountThatMatchedStaysCleanWhenMoneyArrivesAfterIt() throws {
+        let counted = try doc("""
+        {"per":3,"cash0":500,
+         "officers":[{"id":"o1","name":"محمود","ph":"0100"}],
+         "days":[{"d":"2026-12-15","cnt":500,"exp":500,"gap":0,"cash":500}]}
+        """)
+        XCTAssertFalse(ids(counted).contains("audit:count"))
+
+        let after = try doc("""
+        {"per":3,"cash0":500,
+         "officers":[{"id":"o1","name":"محمود","ph":"0100"}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-15"}],
+         "days":[{"d":"2026-12-15","cnt":500,"exp":500,"gap":0,"cash":500}]}
+        """)
+        // the same 100 the count could not have known about
+        XCTAssertFalse(ids(after).contains("audit:count"))
+    }
+
+    /// The other side of the same rule: a count that really was short is still named, and by its
+    /// own figure. Freezing the expected cash must not make a wrong count disappear.
+    func testCountThatIsShortIsStillNamed() throws {
+        let d = try doc("""
+        {"per":3,"cash0":500,
+         "officers":[{"id":"o1","name":"محمود","ph":"0100"}],
+         "days":[{"d":"2026-12-15","cnt":450,"exp":500,"gap":0}]}
+        """)
+        let found = AuditEngine.findings(d, today: today).first { $0.id == "audit:count" }
+        XCTAssertNotNil(found)
+        XCTAssertEqual(found?.severity, "bad")
+        XCTAssertTrue(found?.title.contains("عجز") == true)
+        XCTAssertTrue(found?.title.contains("50") == true)
+    }
+
+    /// A gap the close already allocated is explained by its rows, not an open shortage.
+    func testAllocatedGapIsNotAnOpenShortage() throws {
+        let d = try doc("""
+        {"per":3,"cash0":500,
+         "officers":[{"id":"o1","name":"محمود","ph":"0100"}],
+         "cl":[{"id":"c1","k":"adv","who":"محمود","a":50,"d":"2026-12-15","p":3}],
+         "days":[{"d":"2026-12-15","cnt":450,"exp":500,"gap":-50,"dg":-50}]}
+        """)
+        XCTAssertFalse(ids(d).contains("audit:count"))
+    }
+
     /// A clean book records the fee where it belongs: a cash deposit row. With only the officer's
     /// `dep` field the drawer never received the money, and that is a finding of its own below.
     func testCleanDocumentHasNothing() throws {

@@ -34,6 +34,12 @@ struct ClosingView: View {
         model.doc.days.first { $0.d == model.today && $0.cnt != nil }?.cnt
     }
 
+    /// What the books expected when that count was taken, not now. Money that moved afterwards is
+    /// not a gap in the count, and this screen is where he decides to put a gap on somebody.
+    private var recordedExpected: Double {
+        model.doc.days.first { $0.d == model.today && $0.cnt != nil }?.exp ?? expectedCash
+    }
+
     var body: some View {
         ScreenList("closing.root") {
             Section {
@@ -48,7 +54,7 @@ struct ClosingView: View {
                     }
                     if let recorded = recordedCount {
                         TextLine(label: "العدّ المسجّل في تقفيل اليوم", value: Theme.number(recorded))
-                        let dg = recorded - expectedCash
+                        let dg = recorded - recordedExpected
                         MoneyLine(label: dg >= 0 ? "زيادة عن الدفتر" : "عجز عن الدفتر",
                                   value: abs(dg),
                                   tint: dg >= 0 ? Theme.green : Theme.red)
