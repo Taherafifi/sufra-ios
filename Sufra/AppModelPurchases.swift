@@ -155,11 +155,18 @@ extension AppModel {
                 + "مش على أي شاشة. امسح سداد المورد الأول من «المصروف»، وبعدها امسح المشتريات."
             return
         }
+        // مسح ناعم: الصف بيفضل في المستند بتاريخه ومورده وكل اللي اتسجل عليه، وعليه علامة `del`.
+        // القراءة بتستخدم `BattalionData.buys` اللي بيتخطى الممسوح، فالصف ما بيدخلش في أي مجموع،
+        // وبيفضل مقروء للتاريخ من `allBuys`.
         var docJSON = rawDoc
         var buys = docJSON["buys"] as? [[String: Any]] ?? []
-        buys.removeAll { ($0["id"] as? String) == buy.id }
+        let stamp = (Date().timeIntervalSince1970 * 1000).rounded()
+        if let i = buys.firstIndex(where: { ($0["id"] as? String) == buy.id }) {
+            buys[i]["del"] = stamp
+        }
         docJSON["buys"] = buys
-        appendLog(&docJSON, "حذف مشتريات " + buy.item + " " + Theme.number(buy.total))
+        appendLog(&docJSON, "مسح مشتريات " + buy.item + " " + Theme.number(buy.total)
+                  + " — الاسم اتشال والحساب فضل")
         await push(docJSON, expectedVersion: version)
         if error == nil {
             for id in buy.ph { PhotoStore.delete(id) }

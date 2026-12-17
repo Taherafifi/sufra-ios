@@ -54,7 +54,11 @@ struct LogItem: Decodable {
 
 struct BattalionData: Decodable {
     var opening: [OpeningItem] = []
-    var buys: [Buy] = []
+    /// كل المشتريات زي ما هي في المستند، والممسوح منها كمان. القارئ العادي بيستخدم `buys`.
+    var allBuys: [Buy] = []
+    /// المشتريات الحيّة بس. كل مجموع وكل شاشة بتقرأ من هنا، فالصف الممسوح ما بيدخلش في أي رقم،
+    /// وبيعضل موجود في `allBuys` للتاريخ.
+    var buys: [Buy] { allBuys.filter { $0.del == nil } }
     var used: [String: Double] = [:]
     var waste: [WasteItem] = []
     var adj: [String: Double] = [:]
@@ -110,7 +114,7 @@ struct BattalionData: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         opening = (try? c.decodeIfPresent([OpeningItem].self, forKey: .ost)) ?? []
-        buys = (try? c.decodeIfPresent([Buy].self, forKey: .buys)) ?? []
+        allBuys = (try? c.decodeIfPresent([Buy].self, forKey: .buys)) ?? []
         used = (try? c.decodeIfPresent([String: Double].self, forKey: .used)) ?? [:]
         waste = (try? c.decodeIfPresent([WasteItem].self, forKey: .waste)) ?? []
         adj = (try? c.decodeIfPresent([String: Double].self, forKey: .adj)) ?? [:]
@@ -217,9 +221,11 @@ struct Buy: Decodable {
     let by: String
     /// ids of the receipt photos kept on this device
     let ph: [String]
+    /// وقت المسح الناعم بالمللي ثانية. الصف بيفضل في المستند بتاريخه ومورده، وكل حساب بيتخطاه.
+    let del: Double?
 
     private enum K: String, CodingKey {
-        case id, item, unit, qty, total, cnt, d, k, paid, cu, p, at, who, by, ph
+        case id, item, unit, qty, total, cnt, d, k, paid, cu, p, at, who, by, ph, del
     }
 
     init(from decoder: Decoder) throws {
@@ -239,11 +245,12 @@ struct Buy: Decodable {
         who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
         by = (try? c.decodeIfPresent(String.self, forKey: .by)) ?? ""
         ph = (try? c.decodeIfPresent([String].self, forKey: .ph)) ?? []
+        del = try? c.decodeIfPresent(Double.self, forKey: .del)
     }
 
     init(id: String, item: String, unit: String, qty: Double, total: Double, cnt: Double?,
          d: String, k: String?, paid: Double, cu: String, per: Double, at: Double?,
-         who: String, by: String, ph: [String]) {
+         who: String, by: String, ph: [String], del: Double? = nil) {
         self.id = id
         self.item = item
         self.unit = unit
@@ -259,6 +266,7 @@ struct Buy: Decodable {
         self.who = who
         self.by = by
         self.ph = ph
+        self.del = del
     }
 }
 
