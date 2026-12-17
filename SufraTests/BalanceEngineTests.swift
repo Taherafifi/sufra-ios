@@ -478,4 +478,19 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertFalse(c.balances)
         XCTAssertEqual(c.difference, s.gap, accuracy: 0.01, "the printed difference is the sheet's own gap")
     }
+
+    /// بند ٢٨: مخزون بـ ٦٠٠ على الحساب. الموجود ٦٠٠، وعليه للمورد ٦٠٠، ومفيش كاش ولا حد عليه ولا حاجة
+    /// دخلت الميس. الطرفين متساويين وحق الميس صفر، لأن البضاعة كلها متغطية بالدين.
+    func testOpeningGapCountsTheSupplierDebt() {
+        let gap = OpeningMath.gap(exists: 600, onPeople: 0, lost: 0, intoMays: 0, supplierDebt: 600)
+        XCTAssertEqual(gap, 0, accuracy: 0.01, "stock on credit is matched by the supplier debt")
+        // ونفس الحالة من غير ما يكتب الدين: الفرق بيطلع بقيمة الدين بالظبط، وده اللي بيقوله للراجل
+        // إن فيه حاجة ناقصة، وهي «مدين لمين».
+        let forgotten = OpeningMath.gap(exists: 600, onPeople: 0, lost: 0, intoMays: 0, supplierDebt: 0)
+        XCTAssertEqual(forgotten, 600, accuracy: 0.01)
+        // ومخزون اتشترى بكاش الميس: ٦٠٠ دخلت الميس واتصرفت على البضاعة، فالموجود ٦٠٠ واللي دخل
+        // الميس ٦٠٠، والفرق صفر من غير أي دين.
+        let paid = OpeningMath.gap(exists: 600, onPeople: 0, lost: 0, intoMays: 600, supplierDebt: 0)
+        XCTAssertEqual(paid, 0, accuracy: 0.01, "stock paid for from the Mays's own money")
+    }
 }

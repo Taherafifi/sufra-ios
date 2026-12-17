@@ -33,8 +33,16 @@ struct OpenBooksView: View {
     }
     private var lost: Double { 0 }
     private var intoMays: Double { FinanceEngine.depositsCash(model.doc) }
-    private var equity: Double { exists + onPeople + lost - intoMays }
-    private var gap: Double { exists + onPeople + lost - intoMays }
+    /// اللي على الميس للموردين، من كارت «مدين لمين» اللي على الشاشة دي نفسها.
+    private var supplierDebt: Double {
+        suppliers.reduce(0.0) { $0 + ((($1["amount"] as? Double) ?? 0)) }
+    }
+    /// الطرفين بيتساووا لما الدين اللي للموردين يتخصم: البضاعة اللي على الحساب عليها دين بيقابلها.
+    private var equity: Double {
+        OpeningMath.gap(exists: exists, onPeople: onPeople, lost: lost,
+                        intoMays: intoMays, supplierDebt: supplierDebt)
+    }
+    private var gap: Double { equity }
 
     /// The card's two answers, worked out once so the card stays a plain layout.
     private var openedText: String { opened ? "الحساب مفتوح" : "لسه مفتحش" }
@@ -42,7 +50,7 @@ struct OpenBooksView: View {
     /// fresh battalion nothing has an asset line yet, so the fee in the drawer shows here as a
     /// difference to account for rather than as a fault in a book nobody has written in.
     private var gapLabel: String {
-        abs(gap) < 0.5 ? "الطرفين متساويين" : "فرق لسه محتاج بند أصول يقابله"
+        abs(gap) < 0.5 ? "الطرفين متساويين" : "فرق لسه: يا بند أصول ناقص، يا دين لمورد ما اتسجلش"
     }
     private var gapTint: Color { abs(gap) < 0.5 ? Theme.green : Theme.red }
 
@@ -163,7 +171,7 @@ struct OpenBooksView: View {
             books["cash"] = parseNumber(cash)
             books["stock"] = parseNumber(stock)
             books["gas"] = parseNumber(gas)
-            books["equity"] = ((exists + onPeople - intoMays) * 100).rounded() / 100
+            books["equity"] = (equity * 100).rounded() / 100
             books["openedAt"] = Date().timeIntervalSince1970 * 1000
             doc["books"] = books
             doc["cash0"] = (parseNumber(cash) * 100).rounded() / 100

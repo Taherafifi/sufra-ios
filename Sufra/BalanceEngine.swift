@@ -610,3 +610,14 @@ enum BalanceEngine {
                             gap: rd(sA - sB), counted: has)
     }
 }
+
+/// بداية الحساب: الطرفين لازم يتساووا.
+/// الموجود + اللي على الناس − اللي دخل الميس − اللي على الميس للموردين.
+/// البضاعة اللي اتشترت على الحساب موجودة في المخزن وعليها دين للمورد، فالدين هو اللي بيقابلها.
+/// من غير الطرح ده المخزون اللي على الحساب بيبان زيادة مش متقابلة، والفرق يطلع بالظبط قيمة الدين.
+enum OpeningMath {
+    static func gap(exists: Double, onPeople: Double, lost: Double,
+                    intoMays: Double, supplierDebt: Double) -> Double {
+        exists + onPeople + lost - intoMays - supplierDebt
+    }
+}
