@@ -104,7 +104,7 @@ final class SufraShotsTests: XCTestCase {
         }
 
         // المشتريات: the list, one receipt photo, and the price history sheet.
-        tabs.element(boundBy: 1).tap()
+        app.tabButton("المشتريات")?.tap()
         if waitFor(app.staticTexts["buy.total"]) {
             shot(app, "06-purchases")
             let thumb = app.images.element(boundBy: 0)
@@ -131,17 +131,17 @@ final class SufraShotsTests: XCTestCase {
         }
 
         // الوجبات
-        tabs.element(boundBy: 2).tap()
+        app.tabButton("الوجبات")?.tap()
         if waitFor(app.staticTexts["meal.cost"]) { shot(app, "09-meals") }
         else { print("SHOT-MISS: meal.cost did not render on the meals tab") }
 
         // المخزون is its own tab now
-        tabs.element(boundBy: 3).tap()
+        app.tabButton("المخزون")?.tap()
         if waitFor(app.staticTexts["inventory.total"], 30) { shot(app, "09b-inventory") }
         else { print("SHOT-MISS: inventory.total did not render on the stock tab") }
 
         // المزيد → المراقبة (a pushed screen), then back with the edge swipe
-        tabs.element(boundBy: 4).tap()
+        app.tabButton("المزيد")?.tap()
         let monitorRow = app.staticTexts["المراقبة"]
         guard waitFor(monitorRow, 30) else {
             print("SHOT-MISS: المزيد never rendered")
