@@ -485,31 +485,48 @@ final class AppModel: ObservableObject {
             error = broken.text
             return
         }
-        let body: [String: Any] = [
-            "data": docJSON,
-            "version": expectedVersion + 1,
-            "updated_at": ISO8601DateFormatter().string(from: Date())
-        ]
+        // The write goes through save_data_v2, the way the web app writes it. battalion_data grants
+        // the authenticated role SELECT only and RLS has a SELECT policy and nothing else, so a direct
+        // PATCH is refused with «permission denied for table battalion_data» and every save from this
+        // app failed. The function owns the version check and the gas validation, and answers with the
+        // version the document now carries.
         do {
             let data = try await sendRaw(
-                path: "/rest/v1/battalion_data?battalion_id=eq.\(battalionID)&version=eq.\(expectedVersion)",
-                method: "PATCH",
-                body: body,
+                path: "/rest/v1/rpc/save_data_v2",
+                method: "POST",
+                body: ["p_base": expectedVersion, "p_data": docJSON],
                 token: s.access,
-                extraHeaders: ["Prefer": "return=representation"]
+                extraHeaders: [:]
             )
-            let rows = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []
-            if rows.isEmpty {
-                error = "حد تاني عدّل بيانات الكتيبة. اسحب لتحديث الشاشة وجرّب تاني."
+            guard let newVersion = Self.versionFromRPC(data) else {
+                error = "السيرفر استلم المستند بس ما رجّعش رقم النسخة، فمش متأكد إنه اتسجل. اسحب لتحديث الشاشة."
                 return
             }
+            version = newVersion
             await loadInventory()
         } catch {
             let message = (error as? ApiError)?.message ?? error.localizedDescription
             // a gas refusal is answered with its own figures and the way out, never with the
             // database's own words
-            self.error = GasGuard.refusal(message, raw: docJSON) ?? message
+            if let refusal = GasGuard.refusal(message, raw: docJSON) {
+                self.error = refusal
+                return
+            }
+            self.error = SaveRefusal.message(message)
         }
+    }
+
+    /// The version save_data_v2 answered with. PostgREST returns a scalar function's result as JSON:
+    /// a bare number, or a row keyed by the function's own name.
+    static func versionFromRPC(_ data: Data) -> Int? {
+        guard let value = try? JSONSerialization.jsonObject(with: data) else { return nil }
+        if let n = value as? Int { return n }
+        if let n = value as? Double { return Int(n) }
+        if let rows = value as? [[String: Any]], let first = rows.first {
+            if let n = first["save_data_v2"] as? Int { return n }
+            if let n = first["save_data_v2"] as? Double { return Int(n) }
+        }
+        return nil
     }
 
     /// The demo's own write: the document is replaced by what was just written and the version
