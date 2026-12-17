@@ -9,12 +9,21 @@ struct SuppliersView: View {
     @State private var amount = ""
     @State private var date = ""
     @State private var openedSupplier: String?
+    /// «مورد جديد»: the name box, the same alert مصروف opens.
+    @State private var addingSupplier = false
 
     private var debts: [String: Double] { BalanceEngine.debts(model.doc) }
     private var owed: [(name: String, value: Double)] {
         debts.filter { $0.value > 0.005 }.map { ($0.key, $0.value) }.sorted { $0.value > $1.value }
     }
     private var total: Double { owed.reduce(0.0) { $0 + $1.value } }
+
+    /// Every supplier the books carry with nothing owed on him — added from here or paid off in
+    /// full. He used to be dropped off the screen the moment his debt reached zero, so a name that
+    /// had just been written down appeared nowhere at all.
+    private var noDebt: [(name: String, value: Double)] {
+        debts.filter { abs($0.value) <= 0.005 }.map { ($0.key, $0.value) }.sorted { $0.name < $1.name }
+    }
 
     private var custody: [(name: String, value: Double)] {
         // every name a custody balance can land on, including the man who paid for a purchase out
@@ -186,6 +195,41 @@ struct SuppliersView: View {
             }
 
 
+            // A supplier with nothing owed is still a supplier: the name exists in the books, and a
+            // name that shows nowhere is a name he cannot check. Quiet rows, the amount said in
+            // words rather than as a zero, and سداد dead on the row because there is nothing to
+            // settle. The counter above stays «موردين ليهم فلوس» and counts only the ones who are owed.
+            if !noDebt.isEmpty {
+                SectionHead(title: "موردين مسجلين")
+                    .padding(.horizontal, 4)
+                    .listRowBackground(Color.clear)
+
+                KitSection {
+                    ForEach(noDebt, id: \.name) { item in
+                        HStack(spacing: 10) {
+                            Text(item.name)
+                                .font(.system(size: 13))
+                                .foregroundColor(Theme.label)
+                            Spacer(minLength: 0)
+                            Text("مفيش مستحقات")
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.muted)
+                            Button("سداد") { }
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Theme.muted)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
+                                .buttonStyle(.plain)
+                                .disabled(true)
+                                .opacity(0.5)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                }
+            }
+
+
             SectionHead(title: "العهد مع المسؤولين")
                 .padding(.horizontal, 4)
                 .listRowBackground(Color.clear)
@@ -248,6 +292,23 @@ struct SuppliersView: View {
         }
         .navigationTitle("الموردين والعهد")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // The design pack's page for this screen has no «+»: he asked for one after failing to
+            // find any way to add a supplier anywhere in the app, so the entry point outranks the
+            // drawing. Same alert مصروف opens, so the name is written one way only.
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    addingSupplier = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                }
+                .accessibilityLabel("مورد جديد")
+                .accessibilityIdentifier("suppliers.add")
+            }
+        }
+        .newSupplierPrompt(isPresented: $addingSupplier)
     }
 
     private func settle(_ supplier: String) async {

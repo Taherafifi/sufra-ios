@@ -74,7 +74,6 @@ struct SpendView: View {
     /// the name typed when the money went to someone who is not a supplier
     @State private var otherName = ""
     @State private var addingSupplier = false
-    @State private var newSupplier = ""
     @State private var amount = ""
     /// the day the money left, picked rather than typed: a typed «١٢/٥» used to land in the
     /// ledger as a string the sort could not read
@@ -123,8 +122,8 @@ struct SpendView: View {
                     FieldRow(label: "اسم اللي استلم", text: $otherName)
                         .listRowBackground(Theme.card)
                 }
+                // the same alert the suppliers screen opens: one entry, one validation, one write
                 Button("+ مورد جديد") {
-                    newSupplier = ""
                     addingSupplier = true
                 }
                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
@@ -192,12 +191,9 @@ struct SpendView: View {
             // open on the day in the document, and on today when there is none
             if let stored = DayText.date(model.today) { date = stored }
         }
-        .alert("مورد جديد", isPresented: $addingSupplier) {
-            TextField("اسم المورد", text: $newSupplier)
-            Button("ضيف") { Task { await addSupplier() } }
-            Button("إلغاء", role: .cancel) { }
-        } message: {
-            Text("المورد بيتسجل بالاسم، ومستحقاته بتتكتب من المشتريات أو من دين افتتاحي.")
+        .newSupplierPrompt(isPresented: $addingSupplier) { added in
+            // the name he just wrote is the one he means to pay
+            who = added
         }
         .alert("تمسح السطر ده؟", isPresented: Binding(
             get: { asking != nil },
@@ -223,15 +219,6 @@ struct SpendView: View {
                                            at: Date().timeIntervalSince1970 * 1000)
             doc["sp"] = next["sp"] ?? doc["sp"] ?? []
             doc["trash"] = next["trash"] ?? doc["trash"] ?? []
-        }
-    }
-
-    private func addSupplier() async {
-        let name = newSupplier.trimmingCharacters(in: .whitespaces)
-        newSupplier = ""
-        guard !name.isEmpty else { return }
-        if await model.addSupplier(name) {
-            who = name
         }
     }
 
