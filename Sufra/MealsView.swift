@@ -7,7 +7,10 @@ struct MealsView: View {
 
     @State private var showForm = false
     @State private var pendingDelete: Meal?
-    @State private var templates = false
+    /// the template being opened as a new meal
+    @State private var opened: MealTemplate?
+
+    private var templates: [MealTemplate] { TemplateEngine.all(model.rawDoc) }
 
     var body: some View {
         ZStack {
@@ -20,6 +23,42 @@ struct MealsView: View {
                             .font(.system(size: 13))
                             .foregroundColor(Theme.red)
                             .listRowBackground(Theme.card)
+                    }
+                }
+                if !templates.isEmpty {
+                    Section {
+                        ForEach(templates) { template in
+                            Button {
+                                opened = template
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(template.name)
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundColor(Theme.label)
+                                        Text("\(template.ings.count) مكوّن · \(template.eaters.count) أكلوا")
+                                            .font(.system(size: 10)).foregroundColor(Theme.muted)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "plus.circle")
+                                        .foregroundColor(Theme.terra)
+                                }
+                            }
+                            .listRowBackground(Theme.card)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    Task { await removeTemplate(template) }
+                                } label: {
+                                    Label("امسح القالب", systemImage: "trash")
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("وجبات محفوظة")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.muted)
+                    } footer: {
+                        Text("دوس على وجبة محفوظة تفتح وجبة جديدة بنفس المكوّنات.")
                     }
                 }
                 if model.doc.meals.isEmpty {
@@ -40,6 +79,12 @@ struct MealsView: View {
                                     } label: {
                                         Label("احذف", systemImage: "trash")
                                     }
+                                    Button {
+                                        Task { await saveTemplate(row.meal) }
+                                    } label: {
+                                        Label("كقالب", systemImage: "square.on.square")
+                                    }
+                                    .tint(Theme.terra)
                                 }
                         }
                     } header: {
@@ -84,6 +129,10 @@ struct MealsView: View {
             MealFormView()
                 .environmentObject(model)
         }
+        .sheet(item: $opened) { template in
+            MealFormView(template: template)
+                .environmentObject(model)
+        }
         .confirmationDialog("تحذف الوجبة دي؟", isPresented: Binding(
             get: { pendingDelete != nil },
             set: { if !$0 { pendingDelete = nil } }
@@ -120,6 +169,21 @@ struct MealsView: View {
             }
             .padding(.vertical, 6)
             .listRowBackground(Theme.card)
+        }
+    }
+
+    /// «كقالب»: the dish is kept, so it can be logged again without retyping it. A template of the
+    /// same name is replaced, which is the web app's rule.
+    private func saveTemplate(_ meal: Meal) async {
+        let id = "t" + String(UUID().uuidString.prefix(8))
+        _ = await model.writeDoc("حفظ وجبة كقالب: " + meal.name) { doc in
+            doc = TemplateEngine.saved(doc, from: meal, id: id)
+        }
+    }
+
+    private func removeTemplate(_ template: MealTemplate) async {
+        _ = await model.writeDoc("مسح قالب: " + template.name) { doc in
+            doc = TemplateEngine.removed(doc, id: template.id)
         }
     }
 
@@ -228,8 +292,18 @@ struct MealFormView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
+    /// when the form is opened from a saved dish, the dish it fills itself from
+    private let template: MealTemplate?
+
+    /// written out because the draft is private: the generated memberwise initializer would be
+    /// private too, and MealsView could not open the form with a dish.
+    init(template: MealTemplate? = nil) {
+        self.template = template
+    }
+
     @State private var draft = MealDraft()
     @State private var saving = false
+    @State private var filled = false
 
     private struct Choice: Identifiable { let id: String; let label: String }
     private let types = [Choice(id: "b", label: "فطار"),
@@ -238,6 +312,26 @@ struct MealFormView: View {
     private let guestModes = [Choice(id: "f", label: "ضيوف مش تابعين لحد"),
                               Choice(id: "c", label: "الضيف بيدفع كاش"),
                               Choice(id: "o", label: "على ضابط (المضيف)")]
+
+    /// A saved dish fills the form once: its name, its type, who ate it, and its ingredient
+    /// lines. The date, the guests and the gas stay empty — a template is the dish, not the day.
+    private func fillFromTemplate() {
+        guard !filled, let template else { return }
+        filled = true
+        let fields = TemplateEngine.fields(template)
+        draft.name = fields.name
+        draft.type = fields.type
+        draft.eaters = Set(fields.eaters)
+        draft.lines = fields.lines.map { line in
+            var row = MealDraft.Line()
+            row.n = line.n
+            row.q = line.q
+            row.p = line.p
+            row.s = line.s
+            row.pieces = line.pieces
+            return row
+        }
+    }
 
     /// The share of a supported meal that lands on each officer, in the same figure the
     /// accounts charge them.
@@ -439,6 +533,7 @@ struct MealFormView: View {
                 }
             }
             .onAppear {
+                fillFromTemplate()
                 if draft.date.isEmpty { draft.date = model.today }
                 if draft.name.isEmpty { draft.name = "وجبة" }
             }
