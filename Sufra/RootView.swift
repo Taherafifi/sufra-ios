@@ -28,11 +28,7 @@ struct RootView: View {
                 case .signIn:
                     SignInView()
                 case .loading:
-                    centered(VStack(spacing: 10) {
-                        ProgressView().tint(Theme.terra)
-                        Text("بنتأكد من حسابك في الكتيبة...")
-                            .font(.system(size: 13)).foregroundColor(Theme.muted)
-                    })
+                    checkingScreen
                 case .failed:
                     memberUnknown
                 case .join:
@@ -107,6 +103,48 @@ struct RootView: View {
             .frame(maxWidth: .infinity)
             .background(Theme.gold.opacity(0.18))
         }
+    }
+
+    /// How long the gate waits for the member row before it says something.
+    private static let checkDeadline: UInt64 = 12
+    /// Set when the deadline has passed and the gate is still waiting.
+    @State private var checkExpired = false
+
+    /// «بنتأكد من حسابك في الكتيبة...» — with a deadline.
+    ///
+    /// A spinner with no deadline is how a brand-new officer got stuck for ever: the signup answers,
+    /// the member row is not written yet, and the gate waits on a state nothing was going to change.
+    /// The model now asks again a few times; this view gives that a ceiling, and after it the screen
+    /// says what it is waiting for and offers the two ways forward.
+    private var checkingScreen: some View {
+        centered(VStack(spacing: 12) {
+            if checkExpired {
+                Text("لسه بنتأكد من حسابك في الكتيبة")
+                    .font(.system(size: 16, weight: .bold)).foregroundColor(Theme.label)
+                Text("السيرفر ما جاوبش على السؤال اللي بيسأل: الحساب ده مربوط بضابط ولا لسه؟ لحد ما يجاوب، مفيش شاشة بتفتح.")
+                    .font(.system(size: 12)).foregroundColor(Theme.muted)
+                    .multilineTextAlignment(.center)
+                if let err = model.error {
+                    Text(err).font(.system(size: 11)).foregroundColor(Theme.red)
+                        .multilineTextAlignment(.center)
+                }
+                PrimaryButton(title: model.loading ? "بيحاول..." : "جرّب تاني", enabled: !model.loading) {
+                    Task { await model.loadInventory() }
+                }
+                Button("خروج من الحساب") { model.signOut() }
+                    .font(.system(size: 13)).foregroundColor(Theme.muted)
+            } else {
+                ProgressView().tint(Theme.terra)
+                Text("بنتأكد من حسابك في الكتيبة...")
+                    .font(.system(size: 13)).foregroundColor(Theme.muted)
+            }
+        }
+        .padding(24)
+        .task(id: model.memberState) {
+            checkExpired = false
+            try? await Task.sleep(nanoseconds: Self.checkDeadline * 1_000_000_000)
+            if model.memberState == .loading { checkExpired = true }
+        })
     }
 
     /// The member row could not be fetched. Nothing opens until it can: the manager's screens are

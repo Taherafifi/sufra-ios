@@ -131,20 +131,49 @@ extension AppModel {
         }
     }
 
-    /// Reads the member row again — after joining a battalion — so the app knows what this
-    /// account is now, and pulls the document it has just been given access to.
+    /// Reads the member row again — after joining a battalion, or after making a new account — so
+    /// the app knows what this account is now, and pulls the document it has just been given access
+    /// to.
+    ///
+    /// The member row is written by the database when the account is made, and that write can land a
+    /// moment after the signup answers. This used to read once and return with the state still
+    /// `.loading`, so a brand-new officer sat on «بنتأكد من حسابك في الكتيبة...» for ever: the gate
+    /// waits on this state (`RootGate.screen`), and nothing ever asked again. The read is now tried
+    /// a few times over about four seconds, and whatever the last attempt says is what the gate is
+    /// told: the row (`.loaded`), no row at all (`.absent`, which offers the code screen), or a read
+    /// that kept failing (`.failed`, which offers a retry and a way out).
     func reloadMember() async {
         guard let s = session, s.access != "demo" else { return }
         let path = "/rest/v1/members?select=role,display_name,officer_ref,battalion_id,battalions(name)"
             + "&user_id=eq.\(s.uid)"
-        guard let data = try? await sendTeam(path: path, method: "GET", body: nil, token: s.access),
-              let rows = try? JSONDecoder().decode([Member].self, from: data),
-              let fresh = rows.first
-        else { return }
-        member = fresh
-        memberState = .loaded
-        battalionID = fresh.battalionID ?? battalionID
-        await loadInventory()
+        var lastError: String?
+        for attempt in 0..<4 {
+            if attempt > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(attempt) * 600_000_000)
+            }
+            do {
+                let data = try await sendTeam(path: path, method: "GET", body: nil, token: s.access)
+                let rows = (try? JSONDecoder().decode([Member].self, from: data)) ?? []
+                if let fresh = rows.first {
+                    member = fresh
+                    memberState = .loaded
+                    battalionID = fresh.battalionID ?? battalionID
+                    await loadInventory()
+                    return
+                }
+                // the server answered, and the answer is that there is no member row yet
+                lastError = nil
+            } catch {
+                lastError = (error as? ApiError)?.message ?? error.localizedDescription
+            }
+        }
+        member = nil
+        if let lastError {
+            error = lastError
+            memberState = .failed
+        } else {
+            memberState = .absent
+        }
     }
 
     // MARK: the platform admin's codes
