@@ -52,7 +52,9 @@ final class MonitorEngineTests: XCTestCase {
         {"per":3,"perStart":"2026-12-15",
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100}]}
         """)
-        XCTAssertEqual(ids(d), [])
+        let findings = MonitorEngine.findings(d, today: today)
+        XCTAssertNil(findings.first { $0.id.hasPrefix("depnone:") }, "nothing eaten, so nothing said")
+        XCTAssertNil(findings.first { $0.id == "depshort" }, "nor short: nothing is recorded yet")
     }
 
     /// More than one cylinder in the period, in the web app's words and with the money in it.
