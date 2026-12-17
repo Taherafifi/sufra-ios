@@ -54,7 +54,7 @@ struct SignInView: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            GeometryReader { geo in
+            ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 18) {
                         header
@@ -63,14 +63,33 @@ struct SignInView: View {
                         footer
                     }
                     .padding(.horizontal, 22)
-                    .padding(.vertical, 24)
-                    .frame(minHeight: geo.size.height, alignment: .center)
+                    .padding(.top, SignInView.topGap)
+                    .padding(.bottom, 28)
+                    .frame(maxWidth: .infinity)
+                    .id(SignInView.topAnchor)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .onChange(of: mode) { _ in
+                    // The card's height changes with the tab. The keyboard was left open on a
+                    // field the new tab does not draw, and the scroll offset stayed where the
+                    // keyboard had pushed it, so the card's top edge went under the screen edge
+                    // and its rounded border was cut. Both go here: the field lets go, and the
+                    // block returns to the top.
+                    focused = nil
+                    proxy.scrollTo(SignInView.topAnchor, anchor: .top)
+                }
             }
         }
         .accessibilityIdentifier("signin.root")
     }
+
+    /// Where the block starts on the screen. It is a fixed gap, not a centring: the card changes
+    /// height with the tab, and centring the block against the screen moved the card's top edge by
+    /// half of every change, which is the jump he saw between دخول and كتيبة جديدة. The top edge
+    /// now stays put and only the bottom of the block moves. 52 is the panel's own position: its
+    /// logo starts 13% down a 852pt screen, which is 52 under the status bar.
+    private static let topGap: CGFloat = 52
+    private static let topAnchor = "signin.top"
 
     // MARK: the top of the screen
 
