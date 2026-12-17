@@ -109,7 +109,7 @@ def misc_used(d):
     return sum(v['usedValue'] for v in misc_inventory(d).values())
 
 def misc_total(d):
-    return d.get('misc', 0) + misc_used(d)
+    return misc_used(d)
 
 def fee_paid(d, o):
     rows = sum(x.get('a', 0) for x in d.get('deps', []) if x.get('o') == o['id'] and not x.get('folded'))
@@ -156,7 +156,7 @@ def cash(d):
     spends = sum(s.get('a', 0) for s in d.get('sp', []) if s.get('p') == d.get('per'))
     pays = sum(p.get('a', 0) for p in d.get('pays', []))
     return (d.get('cash0', 0) + guest_cash(d) + deposits_cash(d) + pays - paid_buys
-            - adv + ret - spends - d.get('misc', 0) + shortage_in(d))
+            - adv + ret - spends + shortage_in(d))
 
 def custody_balance(d, who):
     adv = sum(c.get('a', 0) for c in d.get('cl', []) if c.get('who') == who and c.get('k') == 'adv')

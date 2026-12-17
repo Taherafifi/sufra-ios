@@ -81,7 +81,13 @@ final class MonthCloseTests: XCTestCase {
         let (_, after) = try closed(fixture)
         XCTAssertTrue(after.meals.isEmpty)
         XCTAssertTrue(after.pays.isEmpty)
-        XCTAssertEqual(after.misc, 0, accuracy: 0.001)
+        // the period's incidentals are closed with the month: what was used is the month's cost, and
+        // the shelf carries into the new period without charging it anything until something is used
+        // there. There is no typed incidentals figure in the document any more.
+        XCTAssertEqual(BalanceEngine.miscTotal(after), 0, accuracy: 0.001,
+                       "nothing of the old month's incidentals is charged to the new one")
+        XCTAssertEqual(BalanceEngine.miscTotal(try doc(fixture)), 60, accuracy: 0.001,
+                       "and the month that closed did carry 60 of them")
         XCTAssertEqual(after.per, 4, accuracy: 0.001)
         XCTAssertEqual(FinanceEngine.depositsCash(after), 0, accuracy: 0.001, "the fee money is in المرحّل now")
     }
