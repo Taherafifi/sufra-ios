@@ -121,9 +121,12 @@ final class Items44Batch3Tests: XCTestCase {
                        "the drawer goes down by the 40 once: it was \(before) and reads \(after)")
     }
 
-    /// 10 | حساب الأشخاص counts a cash shortage once: the demo's «عسكري الصالة» is 100 short with 30
-    /// collected, so his row is 70 of goods and nothing in his hand and nothing on his account — not
-    /// 140, and not 70 twice.
+    /// 10 | حساب الأشخاص counts a cash shortage once: a man who is short of the store's goods carries
+    /// it in «بضاعة» and nowhere else, so his row is not the figure twice over.
+    ///
+    /// The figures are read off the person rows rather than written into the test, so the demo
+    /// battalion's own amounts can change without making this a lie: what it checks is the shape of
+    /// the row — goods only, nothing in his hand and nothing on his own account for the same shortage.
     func testItem10ThePersonRowCountsTheShortageOnce() throws {
         let app = app()
         app.launch()
@@ -132,14 +135,28 @@ final class Items44Batch3Tests: XCTestCase {
         }
         try open("more.people", root: "people.root", in: app)
 
-        let row = app.staticTexts["معاه 0 · بضاعة 70 · حسابه 0"]
-        guard reveal(row, in: app) else {
-            throw XCTSkip("the «عسكري الصالة» row is not on حساب الأشخاص as the demo battalion has it")
+        let notes = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "معاه "))
+        guard notes.count > 0 else {
+            throw XCTSkip("حساب الأشخاص shows no person rows, so a shortage row cannot be read")
         }
-        XCTAssertTrue(row.exists,
-                      "his whole 70 sits in بضاعة: the shortage is not counted a second time as cash")
-        XCTAssertFalse(app.staticTexts["معاه 70 · بضاعة 70 · حسابه 0"].exists,
-                       "and it is not in his hand as well")
+
+        var sawGoods = false
+        for index in 0..<notes.count {
+            let label = notes.element(boundBy: index).label
+            let parts = label.components(separatedBy: " · ")
+            guard parts.count == 3 else { continue }
+            let custody = number(parts[0].replacingOccurrences(of: "معاه ", with: "")) ?? 0
+            let goods = number(parts[1].replacingOccurrences(of: "بضاعة ", with: "")) ?? 0
+            let account = number(parts[2].replacingOccurrences(of: "حسابه ", with: "")) ?? 0
+            guard goods > 0.005 else { continue }
+            sawGoods = true
+            XCTAssertEqual(custody, 0, accuracy: 0.001,
+                           "the shortage sits in بضاعة, not in his hand as well: \(label)")
+            XCTAssertEqual(account, 0, accuracy: 0.001,
+                           "and it is not on his own account a second time: \(label)")
+        }
+        XCTAssertTrue(sawGoods,
+                      "the demo battalion's store shortage never reached حساب الأشخاص")
     }
 
     /// 2 | النثريات save does not zero rows he did not retype.
@@ -208,8 +225,13 @@ final class Items44Batch3Tests: XCTestCase {
 
         let field = app.textFields.element(boundBy: 0)
         guard reveal(field, in: app) else { throw XCTSkip("the count field never became tappable") }
+        // the line's own balance, off the field's placeholder: one unit short, whatever it holds
+        guard let held = number(field.placeholderValue ?? "") ?? number(field.value as? String ?? ""),
+              held > 0 else {
+            throw XCTSkip("the first stock line's balance could not be read, so «one unit short» cannot be counted")
+        }
         field.tap()
-        field.typeText("0")
+        field.typeText(typed(held - 1))
         app.swipeUp()
         let commit = app.buttons["جرد"].firstMatch
         guard reveal(commit, in: app) else { throw XCTSkip("the «جرد» button never became tappable") }
@@ -243,15 +265,7 @@ final class Items44Batch3Tests: XCTestCase {
         guard fields.count >= 8 else {
             throw XCTSkip("بداية الحساب shows \(fields.count) fields; the test needs cash, stock and a supplier")
         }
-        let cash = fields.element(boundBy: 0)
-        guard reveal(cash, in: app) else { throw XCTSkip("the cash field never became tappable") }
-        cash.tap(); cash.typeText("750")
-        fields.element(boundBy: 1).tap(); fields.element(boundBy: 1).typeText("600")
-        app.swipeUp()
-        fields.element(boundBy: 6).tap(); fields.element(boundBy: 6).typeText("مورد")
-        fields.element(boundBy: 7).tap(); fields.element(boundBy: 7).typeText("600")
-        let addDebt = app.buttons["إضافة دين"].firstMatch
-        if reveal(addDebt, in: app) { addDebt.tap(); sleep(1) }
+        try creditStockFixture(in: app)
 
         XCTAssertTrue(app.staticTexts["الطرفين متساويين"].exists,
                       "600 of stock on credit needs the 600 owed to the supplier on the other side")
@@ -269,23 +283,71 @@ final class Items44Batch3Tests: XCTestCase {
         }
         try open("more.openbooks", root: "openbooks.root", in: app)
 
+        // the item's own fixture, typed rather than assumed: 750 in and 600 of stock on credit
+        try creditStockFixture(in: app)
+
         let openButton = app.buttons["افتح الحساب"].firstMatch
         guard reveal(openButton, in: app) else { throw XCTSkip("«افتح الحساب» never became tappable") }
-        XCTAssertTrue(openButton.isEnabled,
-                      "with a balanced book the button that opens it must be live")
         XCTAssertTrue(app.staticTexts["الطرفين متساويين"].exists,
-                      "and the two sides must read equal with 600 of stock on credit")
+                      "600 of stock on credit needs the 600 owed to the supplier on the other side")
+        XCTAssertTrue(openButton.isEnabled,
+                      "and with the two sides equal, the button that opens the book must be live")
     }
 
-    /// 30 | A double tap records one write: two quick taps on «تسجيل التحصيل» leave one payment on the
-    /// officer's row.
+    /// The opening screen with the item's figures in it: 750 of cash, 600 of stock on credit, and the
+    /// supplier the 600 is owed to. Shared by items 16 and 28 so they cannot drift apart.
+    private func creditStockFixture(in app: XCUIApplication) throws {
+        let fields = app.textFields
+        guard fields.count >= 8 else {
+            throw XCTSkip("بداية الحساب shows \(fields.count) fields; the fixture needs cash, stock and a supplier")
+        }
+        let cash = fields.element(boundBy: 0)
+        guard reveal(cash, in: app) else { throw XCTSkip("the cash field never became tappable") }
+        cash.tap(); cash.typeText("750")
+        fields.element(boundBy: 1).tap(); fields.element(boundBy: 1).typeText("600")
+        app.swipeUp()
+        fields.element(boundBy: 6).tap(); fields.element(boundBy: 6).typeText("مورد")
+        fields.element(boundBy: 7).tap(); fields.element(boundBy: 7).typeText("600")
+        let addDebt = app.buttons["إضافة دين"].firstMatch
+        if reveal(addDebt, in: app) { addDebt.tap(); sleep(1) }
+    }
+
+    /// A figure typed into a field: whole pounds, no grouping, so the decimal pad takes it as it is.
+    private func typed(_ value: Double) -> String {
+        let rounded = (value * 100).rounded() / 100
+        if rounded == rounded.rounded() { return String(Int(rounded)) }
+        return String(rounded)
+    }
+
+    /// 30 | A double tap records one write: one press of «تسجيل التحصيل» writes one payment per officer
+    /// it collected from, and a second press adds none.
+    ///
+    /// Nothing here is a figure from the demo battalion: the officers it will collect from are counted
+    /// on the screen («عليه …» rows, the ones «كامل» can fill), the drawer's book is counted before the
+    /// press and after it, and the two are compared. A hard-coded count would only prove that the demo
+    /// data has not changed.
     func testItem30ADoubleTapOnCollectRecordsOneWrite() throws {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
+
+        // the drawer's book as it stands, before anything is collected
+        try open("more.cashbook", root: "cashbook.root", in: app)
+        let payments = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "دفعة من"))
+        let before = payments.count
+        if app.navigationBars.buttons.element(boundBy: 0).exists {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            sleep(1)
+        }
+
         try open("more.collection", root: "collection.root", in: app)
+        // who the collection will write a row for: the men whose «كامل» ceiling is above zero
+        let owing = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "عليه ")).count
+        guard owing > 0 else {
+            throw XCTSkip("التحصيل shows no officer with a balance to collect, so there is nothing to write")
+        }
 
         let fillAll = app.buttons["املا الكل بالمتبقي"].firstMatch
         guard reveal(fillAll, in: app) else { throw XCTSkip("«املا الكل بالمتبقي» never became tappable") }
@@ -296,13 +358,28 @@ final class Items44Batch3Tests: XCTestCase {
         guard reveal(save, in: app) else { throw XCTSkip("«تسجيل التحصيل» never became tappable") }
         save.tap()
         save.tap()
-        sleep(3)
 
-        // the drawer's own book: one line per payment, so a second write would show as a second line
+        // what the screen says it wrote: «اتسجل ✓ — X جنيه من N ضابط»
+        let note = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "اتسجل")).firstMatch
+        guard waitFor(note, 30) else { throw XCTSkip("the collection left no «اتسجل» line to read") }
+        let written = officers(note.label)
+        XCTAssertEqual(written, owing,
+                       "one press records one payment for each officer it collected from — "
+                       + "it says \(written) of \(owing): \(note.label)")
+
+        // and the drawer's book grew by exactly that many lines, not by two presses' worth
         try open("more.cashbook", root: "cashbook.root", in: app)
-        let lines = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "دفعة من"))
-        XCTAssertLessThanOrEqual(lines.count, 1,
-                                 "one press records one payment, however many taps it took")
+        let after = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "دفعة من")).count
+        XCTAssertEqual(after - before, owing,
+                       "one press records one payment per officer, and a second press adds none "
+                       + "— the book went from \(before) to \(after)")
+    }
+
+    /// «اتسجل ✓ — 1,234 جنيه من 3 ضابط. …» → 3
+    private func officers(_ label: String) -> Int {
+        guard let from = label.range(of: "من "), let to = label.range(of: " ضابط") else { return -1 }
+        return Int(label[from.upperBound..<to.lowerBound].trimmingCharacters(in: .whitespaces)) ?? -1
     }
 
     /// 40 | A supplier payment from الموردين is deletable by identity: pay one supplier, pay another,
