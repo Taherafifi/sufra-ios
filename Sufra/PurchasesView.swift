@@ -352,6 +352,11 @@ struct BuyFormView: View {
     @State private var saving = false
     @State private var uploading = false
 
+    /// the camera sheet, and what to say when it cannot open
+    @State private var shooting = false
+    @State private var cameraNote = ""
+    @State private var cameraSettings = false
+
     @State private var sentence = ""
 
     /// What the sentence reader filled in, shown so nothing lands in the form unseen.
@@ -468,6 +473,23 @@ struct BuyFormView: View {
                         Label("اختار صور الفاتورة", systemImage: "photo.on.rectangle")
                     }
                     .accessibilityIdentifier("buy.photoPick")
+                    Button {
+                        Task { await openCamera() }
+                    } label: {
+                        Label("صوّر الفاتورة", systemImage: "camera")
+                    }
+                    .disabled(uploading || saving || draft.photos.count >= 3)
+                    .accessibilityIdentifier("buy.photoShoot")
+                    if !cameraNote.isEmpty {
+                        Text(cameraNote)
+                            .font(.system(size: 11)).foregroundColor(Theme.red)
+                        if cameraSettings {
+                            Button("افتح إعدادات الجهاز") { openSettings() }
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                                .accessibilityIdentifier("buy.cameraSettings")
+                        }
+                    }
                     if !draft.photos.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
@@ -517,6 +539,15 @@ struct BuyFormView: View {
             .onChange(of: picked) { items in
                 Task { await loadPhotos(items) }
             }
+            .sheet(isPresented: $shooting) {
+                CameraPicker { image in
+                    shooting = false
+                    Task { await takePhoto(image) }
+                } onCancel: {
+                    shooting = false
+                }
+                .ignoresSafeArea()
+            }
         }
     }
 
@@ -547,6 +578,58 @@ struct BuyFormView: View {
             }
         }
         picked = []
+    }
+
+    /// «صوّر الفاتورة»: the camera, or the reason it cannot open and the way to fix it. A refusal
+    /// is never silent — either the shot is in the form or he is told why it is not.
+    private func openCamera() async {
+        cameraNote = ""
+        cameraSettings = false
+        guard draft.photos.count < 3 else {
+            cameraNote = CameraAccess.limitNote
+            return
+        }
+        let status = CameraAccess.status(hasCamera: CameraPermission.hasCamera,
+                                         permission: CameraPermission.current)
+        switch status {
+        case .ready:
+            shooting = true
+        case .askPermission:
+            if await CameraPermission.request() {
+                shooting = true
+            } else {
+                cameraNote = CameraAccess.deniedNote
+                cameraSettings = true
+            }
+        case .denied:
+            cameraNote = CameraAccess.deniedNote
+            cameraSettings = true
+        case .unavailable:
+            cameraNote = CameraAccess.unavailableNote
+        }
+    }
+
+    /// The shot takes the same route a picked photo takes: the battalion's folder first, and the
+    /// phone alone when there is no connection.
+    private func takePhoto(_ image: UIImage) async {
+        guard draft.photos.count < 3 else { return }
+        guard let data = image.jpegData(compressionQuality: 0.9) else {
+            cameraNote = CameraAccess.failedNote
+            return
+        }
+        uploading = true
+        defer { uploading = false }
+        if let id = await model.uploadReceipt(data) {
+            draft.photos.append(id)
+        } else if let id = PhotoStore.save(data) {
+            draft.photos.append(id)
+            model.error = "الصورة اتحفظت على الموبايل بس — مفيش نت يرفعها للكتيبة."
+        }
+    }
+
+    private func openSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
     }
 
     private func save() async {
