@@ -130,12 +130,8 @@ final class AccountsTests: XCTestCase {
     func testTheStatementPdfIsARealPdf() throws {
         let accounts = BalanceEngine.accounts(try doc(fixture))
         let row = try XCTUnwrap(accounts.rows.first)
-        let data = StatementEngine.pdf(name: row.name, battalion: "الكتيبة",
-                                       phone: "01001234567",
-                                       row: row,
-                                       meals: StatementEngine.meals(try doc(fixture), officerID: row.officerID),
-                                       today: "2026-12-16",
-                                       periodFrom: "2026-12-01")
+        let data = StatementDocument.pdf(doc: try doc(fixture), row: row, name: row.name,
+                                         meta: .init(issuer: "طاهر", issued: "16/12/2026 09:00 م"))
         XCTAssertGreaterThan(data.count, 400, "an empty PDF would be a few hundred bytes at most")
         XCTAssertEqual(String(data: data.prefix(5), encoding: .ascii), "%PDF-")
     }

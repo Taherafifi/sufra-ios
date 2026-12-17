@@ -2,8 +2,8 @@ import XCTest
 import UIKit
 @testable import Sufra
 
-/// الكشف على الورق: the table has to add up, the day has to be named, and a page has to know
-/// whether it is one of one or one of two.
+/// الكشف على الورق: the tables have to add up, a row has to stay whole, and a page has to know
+/// whether it is a continuation.
 final class StatementPaperTests: XCTestCase {
 
     private func doc(_ json: String) throws -> BattalionData {
@@ -13,83 +13,133 @@ final class StatementPaperTests: XCTestCase {
     private let fixture = """
     {"per":3,"fee":100,"cash0":1000,
      "officers":[{"id":"o1","name":"محمود","ph":"01001234567"},{"id":"o2","name":"سيد","ph":"0100"}],
-     "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":600,
-               "eaters":["o1","o2"],"g":{"n":2,"mode":"o","host":"o1"}},
+     "buys":[{"id":"b1","item":"أرز","unit":"كيلو","qty":10,"total":450,"paid":450,"who":"مورد","p":3,"d":"2026-12-03"}],
+     "mst":{"b|صابون":{"src":"b","item":"صابون","unit":"علبة","q":4,"v":80}},
+     "mrem":{"b|صابون":0},
+     "pays":[{"o":"o1","a":200,"d":"2026-12-12","at":1765500000000}],
+     "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":600,"at":1765800000000,
+               "eaters":["o1","o2"],"g":{"n":2,"mode":"o","host":"o1"},
+               "ings":[{"n":"أرز","s":"b","q":4,"p":45}]},
               {"id":"m2","date":"2026-12-06","t":"b","name":"فطار","total":120,
-               "eaters":["o1","o2"]}]}
+               "eaters":["o1","o2"],"ings":[{"n":"أرز","s":"b","q":2,"p":60}]}]}
     """
 
+    private func paper(_ d: BattalionData) throws -> (row: AccountRow, blocks: [StatementPaper.Block]) {
+        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
+        let blocks = StatementDocument.blocks(doc: d, row: row, name: row.name,
+                                              meta: .init(issuer: "طاهر", issued: "17/12/2026 08:17 ص"))
+        return (row, blocks)
+    }
+
+    private func tables(_ blocks: [StatementPaper.Block]) -> [StatementPaper.Table] {
+        blocks.compactMap { block in
+            if case .table(let table) = block { return table }
+            return nil
+        }
+    }
+
+    private func lastCell(_ row: StatementPaper.Row) -> String {
+        row.cells.last?.runs.first?.text ?? ""
+    }
+
     /// The column at the foot of the meal table is the sum of the rows above it, and it is also
-    /// what «أكله» says: a table whose column disagrees with the figure it prints is worse than no
+    /// what «أكله» says. A table whose column disagrees with the figure it prints is worse than no
     /// table at all.
     func testTheMealColumnAddsUpToWhatHeAte() throws {
-        let d = try doc(fixture)
-        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
-        let table = StatementEngine.mealTable(StatementEngine.meals(d, officerID: "o1"))
-        XCTAssertEqual(table.total, row.own, accuracy: 0.01)
-        XCTAssertEqual(table.rows.reduce(0.0) { $0 + $1.amount }, table.total, accuracy: 0.01)
+        let (row, blocks) = try paper(doc(fixture))
+        let meals = try XCTUnwrap(tables(blocks).first)
+        let parts = meals.rows.dropLast()
+        let printed = parts.reduce(0.0) { total, line in
+            total + (Double(lastCell(line)) ?? 0)
+        }
+        XCTAssertEqual(printed, row.own, accuracy: 0.01, "the نصيبه column reaches أكله")
+        XCTAssertEqual(lastCell(try XCTUnwrap(meals.rows.last)), NumberText.plain(row.own))
     }
 
-    /// The day column is the day the meal was eaten, computed from the stored date rather than
-    /// trusted from memory: 2026-12-15 is a Tuesday, 2026-12-06 a Sunday.
-    func testTheDayColumnNamesTheDayTheMealWasEaten() {
-        XCTAssertEqual(StatementEngine.weekDay("2026-12-15"), "التلات")
-        XCTAssertEqual(StatementEngine.weekDay("2026-12-06"), "الأحد")
-        XCTAssertEqual(StatementEngine.weekDay("مش تاريخ"), "")
+    /// The account table's last row is the same figure the officer's screen shows, and it says
+    /// which way the money goes.
+    func testTheAccountTableEndsOnTheStandingFigure() throws {
+        let (row, blocks) = try prepared(fixture)
+        // the account table is the only one with no header row
+        let account = try XCTUnwrap(tables(blocks).first { $0.header == nil })
+        let last = try XCTUnwrap(account.rows.last)
+        XCTAssertEqual(last.cells.first?.runs.first?.text, "المتبقي")
+        XCTAssertTrue(last.total)
+        let text = lastCell(last)
+        let expected = row.standing > 0.005 ? "عليه " + NumberText.plain(row.standing)
+            : row.standing < -0.005 ? "له " + NumberText.plain(-row.standing) : "خالص"
+        XCTAssertEqual(text, expected)
     }
 
-    private func paper(_ d: BattalionData, meals extra: [StatementEngine.MealLine] = [])
-        throws -> [StatementEngine.Piece] {
-        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
-        let meals = StatementEngine.meals(d, officerID: "o1") + extra
-        return StatementEngine.sheet(name: row.name, phone: "01001234567", row: row,
-                                     meals: meals, periodFrom: "2026-12-01")
+    private func prepared(_ json: String) throws -> (row: AccountRow, blocks: [StatementPaper.Block]) {
+        try paper(doc(json))
     }
 
-    private func used(_ page: [StatementEngine.Piece]) -> CGFloat {
-        page.reduce(0) { $0 + StatementEngine.height($1) }
-    }
-
-    private func isRow(_ piece: StatementEngine.Piece) -> Bool {
+    private func isRow(_ piece: StatementPaper.Piece) -> Bool {
         if case .row = piece { return true }
         return false
     }
 
-    private func endsOnATitle(_ page: [StatementEngine.Piece]) -> Bool {
-        guard let last = page.last else { return false }
-        switch last {
-        case .section, .tableHeader: return true
-        default: return false
-        }
+    private func isHeader(_ piece: StatementPaper.Piece) -> Bool {
+        if case .header = piece { return true }
+        return false
     }
 
-    /// A statement that fits is one page: nothing spills to a second sheet unless it has to.
-    func testAShortStatementIsOnePage() throws {
-        let pages = StatementEngine.paginate(try paper(doc(fixture)))
-        XCTAssertEqual(pages.count, 1)
+    private func manyMeals(_ count: Int) throws -> BattalionData {
+        let meals = (1...count).map { index in
+            """
+            {"id":"x\(index)","date":"2026-12-\(String(format: "%02d", 1 + index % 16))","t":"l",
+             "name":"وجبة \(index)","total":\(100 + index),"eaters":["o1","o2"],
+             "ings":[{"n":"أرز","s":"b","q":1,"p":\(100 + index)}]}
+            """
+        }
+        let json = """
+        {"per":3,"fee":100,"cash0":1000,
+         "officers":[{"id":"o1","name":"محمود","ph":"0100"},{"id":"o2","name":"سيد","ph":"0100"}],
+         "meals":[\(meals.joined(separator: ","))]}
+        """
+        return try doc(json)
     }
 
-    /// And a long one breaks where it should: no page over the content height, and no page
-    /// ending on a section title or a table header with nothing under it.
-    func testALongStatementBreaksWithoutOrphanedTitles() throws {
-        let many = (1...40).map { index in
-            StatementEngine.MealLine(date: "2026-12-01", name: "وجبة \(index)", amount: 10)
-        }
-        let pages = StatementEngine.paginate(try paper(doc(fixture), meals: many))
-        XCTAssertGreaterThan(pages.count, 1)
+    /// A row is never cut in half: every row the sheet builds is drawn whole on exactly one page,
+    /// and no page carries more than the sheet's height.
+    func testARowIsNeverSplitAcrossPages() throws {
+        let (_, blocks) = try paper(manyMeals(40))
+        let pages = StatementPaper.paginate(blocks)
+        XCTAssertGreaterThan(pages.count, 1, "forty meals do not fit one page")
+        let rowsOnSheet = tables(blocks).reduce(0) { $0 + $1.rows.count }
+        XCTAssertEqual(pages.flatMap { $0 }.filter(isRow).count, rowsOnSheet)
         for page in pages {
-            XCTAssertLessThanOrEqual(used(page), StatementEngine.contentHeight)
-            XCTAssertFalse(endsOnATitle(page), "a page ended on a title with no row under it")
+            let used = page.reduce(0) { $0 + $1.height }
+            XCTAssertLessThanOrEqual(used, StatementPaper.contentBottom - StatementPaper.margin + 0.5)
         }
-        // every row is drawn exactly once, whatever the page breaks did
-        let sheet = try paper(doc(fixture), meals: many)
-        let rowsOnSheet = sheet.filter(isRow).count
-        let rowsOnPaper = pages.flatMap { $0 }.filter(isRow).count
-        XCTAssertEqual(rowsOnPaper, rowsOnSheet)
-        // and a table that runs on keeps its column headers
-        XCTAssertTrue(pages[1].first.map { piece in
-            if case .tableHeader = piece { return true }
-            return false
-        } ?? false, "page 2 starts with no column headers")
+    }
+
+    /// A table that runs onto another page repeats its column headers there.
+    func testAContinuationPageRepeatsItsColumnHeaders() throws {
+        let (_, blocks) = try paper(manyMeals(40))
+        let pages = StatementPaper.paginate(blocks)
+        XCTAssertGreaterThan(pages.count, 1)
+        for page in pages.dropFirst() {
+            XCTAssertTrue(page.first.map(isHeader) ?? false,
+                          "a continuation page opened with no column headers")
+        }
+    }
+
+    func testThePdfIsARealPdf() throws {
+        let (row, blocks) = try paper(doc(fixture))
+        let data = StatementDocument.pdf(doc: try doc(fixture), row: row,
+                                         name: row.name,
+                                         meta: .init(issuer: "طاهر", issued: "17/12/2026 08:17 ص"))
+        XCTAssertGreaterThan(data.count, 600)
+        XCTAssertEqual(String(data: data.prefix(5), encoding: .ascii), "%PDF-")
+        XCTAssertFalse(blocks.isEmpty)
+    }
+
+    /// The date and the time of day print the way the web prints them.
+    func testTheStampAndTheClockReadLikeTheWeb() {
+        XCTAssertEqual(StatementDocument.day("2026-12-03"), "03/12/2026")
+        XCTAssertEqual(StatementDocument.clock(nil), "وقت مش مسجل")
+        XCTAssertFalse(StatementDocument.clock(1765800000000).isEmpty)
     }
 }

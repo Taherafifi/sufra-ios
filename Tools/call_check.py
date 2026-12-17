@@ -249,6 +249,12 @@ def check(path, decls):
             continue
         overloads = decls.get((owner, name))
         if not overloads:
+            # a repo type has no such member at all: the function was renamed or removed and this
+            # call still points at the old name. That is a compile break too, and the one the
+            # signature check walked past because there was no declaration left to compare with.
+            if owner in OWN_TYPES and name not in mc.members.get(owner, set()):
+                line = text[:m.start()].count("\n") + 1
+                findings.append(f"{path}:{line}: {owner}.{name} is not a member of {owner}")
             continue
         open_paren = text.index("(", m.end() - 1)
         close = matching(text, open_paren)

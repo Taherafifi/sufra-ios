@@ -74,7 +74,8 @@ struct AccountsView: View {
             StatementSheet(row: row,
                            doc: model.doc,
                            battalion: model.member?.battalionName ?? "سفرة",
-                           today: model.today)
+                           today: model.today,
+                           issuer: model.member?.displayName ?? "")
         }
     }
 
@@ -316,6 +317,8 @@ private struct StatementSheet: View {
     let doc: BattalionData
     let battalion: String
     let today: String
+    /// the manager whose name goes on the sheet as its issuer
+    let issuer: String
 
     private var meals: [StatementEngine.MealLine] {
         StatementEngine.meals(doc, officerID: row.officerID)
@@ -326,10 +329,9 @@ private struct StatementSheet: View {
     @State private var pdfFile: URL?
 
     private func writePDF() {
-        let data = StatementEngine.pdf(name: row.name, battalion: battalion,
-                                       phone: doc.officers.first { $0.id == row.officerID }?.ph ?? "",
-                                       row: row, meals: meals, today: today,
-                                       periodFrom: doc.perStart)
+        let data = StatementDocument.pdf(doc: doc, row: row, name: row.name,
+                                         meta: .init(issuer: issuer,
+                                                     issued: StatementDocument.stamp()))
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("كشف-\(row.name).pdf")
         do {

@@ -78,12 +78,9 @@ struct StatementsView: View {
     private func makeFile(_ officer: Officer) {
         guard let row = accounts.rows.first(where: { $0.officerID == officer.id }) else { return }
         let meals = StatementEngine.meals(model.doc, officerID: officer.id)
-        let data = StatementEngine.pdf(name: row.name,
-                                       battalion: model.member?.battalionName ?? "سفرة",
-                                       phone: officer.ph,
-                                       row: row, meals: meals,
-                                       today: model.today.isEmpty ? DayText.today() : model.today,
-                                       periodFrom: model.doc.perStart)
+        let data = StatementDocument.pdf(doc: model.doc, row: row, name: row.name,
+                                         meta: .init(issuer: model.member?.displayName ?? "",
+                                                     issued: StatementDocument.stamp()))
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("كشف-\(row.name).pdf")
         do {
