@@ -1,14 +1,19 @@
 import SwiftUI
 
-/// إرسال الكشوف لكل الضباط: one row per officer with his statement to hand over, a «تم» for each,
-/// and one button for all of them. What it writes is the `sent` map the month close reads, so the
-/// close's step says something true.
+/// إرسال الكشوف: one row per officer with his statement to hand over, and the mark the month close
+/// reads. The mark is only offered once that officer's statement actually went out from this
+/// screen, and the log only records what was sent: the app must not be able to claim a statement
+/// was delivered when nothing was shared. There is no «تم لكل الضباط»: a mark for a statement
+/// nobody handed over is exactly the false claim the close would then print.
 struct StatementsView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var busy = false
     @State private var files: [String: URL] = [:]
     @State private var note = ""
+    /// the officers whose statement went out from this screen while it was open
+    @State private var shared: Set<String> = []
+    @State private var sharing: ShareTarget?
 
     private var officers: [Officer] { model.doc.officers }
     private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
@@ -22,62 +27,24 @@ struct StatementsView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(left.isEmpty ? Theme.green : Theme.terra)
                     .listRowBackground(Theme.card)
-                if !left.isEmpty {
-                    Button(busy ? "بيسجّل..." : "تم لكل الضباط") {
-                        Task { await markAll() }
-                    }
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                    .disabled(busy)
-                    .listRowBackground(Theme.card)
-                }
             } header: {
                 Text("الكشوف")
             } footer: {
-                Text("«تم» معناها إن الكشف وصل للضابط. القفل بيقرا العلامة دي في خطوة إرسال الكشوف.")
+                Text("جهّز الكشف، شاركه من هنا، وبعدها «تم». العلامة دي اللي قفل الشهر بيقراها، فمفيش علامة من غير مشاركة.")
             }
 
             Section {
                 ForEach(officers) { officer in
-                    let row = accounts.rows.first { $0.officerID == officer.id }
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            Text(officer.name).font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(Theme.label)
-                            Spacer()
-                            if let stamp = sent[officer.id] {
-                                Text("اتبعت " + stamp)
-                                    .font(.system(size: 11)).foregroundColor(Theme.green)
-                                    .environment(\.layoutDirection, .leftToRight)
-                            } else {
-                                Text("لسه").font(.system(size: 11)).foregroundColor(Theme.muted)
-                            }
-                        }
-                        Text(officer.ph.isEmpty ? "مفيش رقم" : officer.ph)
-                            .font(.system(size: 11))
-                            .foregroundColor(officer.ph.isEmpty ? Theme.red : Theme.muted)
-                            .environment(\.layoutDirection, .leftToRight)
-                        HStack(spacing: 12) {
-                            if let row, let url = files[officer.id] {
-                                ShareLink(item: url) {
-                                    Text("شارك الكشف").font(.system(size: 12, weight: .semibold))
-                                        .foregroundColor(Theme.terra)
-                                }
-                            } else if row != nil {
-                                Button("جهّز الكشف") { makeFile(officer) }
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(Theme.terra)
-                            }
-                            Button("تم") { Task { await mark(officer) } }
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(Theme.green)
-                            if sent[officer.id] != nil {
-                                Button("ارجّع العلامة") { Task { await unmark(officer) } }
-                                    .font(.system(size: 12)).foregroundColor(Theme.muted)
-                            }
-                            Spacer()
-                        }
-                        .disabled(busy)
-                    }
+                    StatementOfficerRow(name: officer.name,
+                                        phone: officer.ph,
+                                        hasFile: files[officer.id] != nil,
+                                        stamp: sent[officer.id],
+                                        canMark: shared.contains(officer.id),
+                                        busy: busy,
+                                        onPrepare: { makeFile(officer) },
+                                        onShare: { share(officer) },
+                                        onMark: { Task { await mark(officer) } },
+                                        onUnmark: { Task { await unmark(officer) } })
                     .listRowBackground(Theme.card)
                 }
             } header: {
@@ -100,6 +67,12 @@ struct StatementsView: View {
         }
         .navigationTitle("إرسال الكشوف")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $sharing) { target in
+            ShareSheet(items: [target.url]) { completed in
+                sharing = nil
+                if completed { shared.insert(target.id) }
+            }
+        }
     }
 
     private func makeFile(_ officer: Officer) {
@@ -117,6 +90,11 @@ struct StatementsView: View {
         } catch {
             note = "الكشف ما اتجهزش على الموبايل."
         }
+    }
+
+    private func share(_ officer: Officer) {
+        guard let url = files[officer.id] else { return }
+        sharing = ShareTarget(id: officer.id, url: url)
     }
 
     private func mark(_ officer: Officer) async {
@@ -137,15 +115,66 @@ struct StatementsView: View {
             doc["sent"] = next["sent"] ?? doc["sent"] ?? [:]
         }
     }
+}
 
-    private func markAll() async {
-        busy = true
-        defer { busy = false }
-        let stamp = StatementsEngine.stamp(Date())
-        let targets = officers
-        _ = await model.writeDoc("إرسال الكشوف لكل الضباط") { doc in
-            let next = StatementsEngine.markedAll(doc, officers: targets, stamp: stamp)
-            doc["sent"] = next["sent"] ?? doc["sent"] ?? [:]
+/// One officer on the statements screen: his name, the number the statement goes to, the mark, and
+/// the two steps that earn it — prepare the file, share it, and only then «تم».
+struct StatementOfficerRow: View {
+    let name: String
+    let phone: String
+    let hasFile: Bool
+    let stamp: String?
+    let canMark: Bool
+    let busy: Bool
+    let onPrepare: () -> Void
+    let onShare: () -> Void
+    let onMark: () -> Void
+    let onUnmark: () -> Void
+
+    private var marked: Bool { stamp != nil }
+    private var phoneLine: String { phone.isEmpty ? "مفيش رقم" : phone }
+    private var phoneTint: Color { phone.isEmpty ? Theme.red : Theme.muted }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(name).font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                Spacer()
+                if let stamp {
+                    Text("اتبعت " + stamp)
+                        .font(.system(size: 11)).foregroundColor(Theme.green)
+                        .environment(\.layoutDirection, .leftToRight)
+                } else {
+                    Text("لسه").font(.system(size: 11)).foregroundColor(Theme.muted)
+                }
+            }
+            Text(phoneLine)
+                .font(.system(size: 11))
+                .foregroundColor(phoneTint)
+                .environment(\.layoutDirection, .leftToRight)
+            HStack(spacing: 12) {
+                if hasFile {
+                    Button("شارك الكشف", action: onShare)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                } else {
+                    Button("جهّز الكشف", action: onPrepare)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                }
+                if canMark {
+                    Button("تم", action: onMark)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.green)
+                }
+                if marked {
+                    Button("ارجّع العلامة", action: onUnmark)
+                        .font(.system(size: 12)).foregroundColor(Theme.muted)
+                }
+                Spacer()
+            }
+            .disabled(busy)
         }
     }
 }

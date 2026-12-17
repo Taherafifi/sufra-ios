@@ -154,6 +154,45 @@ final class RemindersTests: XCTestCase {
         XCTAssertEqual(Reminders.summary(free), "كل يوم · 9:05 ص")
     }
 
+    /// His own reminder can be a one-off: the phone is asked not to repeat it, and the line under
+    /// it says «مرة واحدة» instead of «كل يوم».
+    func testAOneOffReminderDoesNotRepeat() throws {
+        var r = try reminder(.free)
+        r.enabled = true
+        r.hour = 9
+        r.minute = 30
+        r.body = "كلّم المورد"
+        XCTAssertTrue(Reminders.repeats(r))
+        XCTAssertEqual(Reminders.summary(r), "كل يوم · 9:30 ص")
+
+        r.once = true
+        XCTAssertFalse(Reminders.repeats(r))
+        XCTAssertEqual(Reminders.summary(r), "مرة واحدة · 9:30 ص")
+        XCTAssertEqual(Reminders.components(r).hour, 9)
+        XCTAssertEqual(Reminders.components(r).minute, 30)
+        XCTAssertNil(Reminders.problem(r))
+    }
+
+    /// The month close and the stock review come back whatever the flag says: coming back is the
+    /// whole point of them.
+    func testTheMonthlyAndWeeklyRemindersAlwaysRepeat() throws {
+        var close = try reminder(.monthClose)
+        close.once = true
+        XCTAssertTrue(Reminders.repeats(close))
+        var stock = try reminder(.stockReview)
+        stock.once = true
+        XCTAssertTrue(Reminders.repeats(stock))
+    }
+
+    /// A reminder stored before the one-off option existed reads as a repeating one.
+    func testAStoredReminderWithoutTheOneOffFieldStillRepeats() throws {
+        let json = #"[{"id":"free","kind":"free","enabled":true,"title":"تنبيه","body":"x","hour":9,"minute":0}]"#
+        let list = try JSONDecoder().decode([Reminder].self, from: Data(json.utf8))
+        let r = try XCTUnwrap(list.first)
+        XCTAssertFalse(r.once)
+        XCTAssertTrue(Reminders.repeats(r))
+    }
+
     /// Times read the way he says them: noon is 12 م and midnight is 12 ص.
     func testTheClockReadsNoonAndMidnightRight() {
         XCTAssertEqual(Reminders.clock(12, 0), "12:00 م")

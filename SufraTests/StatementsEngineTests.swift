@@ -40,17 +40,23 @@ final class StatementsEngineTests: XCTestCase {
         XCTAssertEqual(StatementsEngine.headline(officers: roll, sent: all), "تمام — كل الكشوف اتبعتت")
     }
 
-    /// Marking everyone writes one stamp for the whole roll, and a mark can be taken back.
-    func testMarkingEveryoneAndTakingOneBack() throws {
+    /// A mark is one officer's, and it can be taken back without touching anyone else's.
+    func testAMarkIsOneOfficersAndCanBeTakenBack() throws {
         let roll = try officers(two)
-        let all = StatementsEngine.markedAll([:], officers: roll, stamp: "2026-12-16 11:00")
-        XCTAssertEqual(StatementsEngine.sent(all).count, 2)
-        XCTAssertEqual(StatementsEngine.left(officers: roll, sent: StatementsEngine.sent(all)).count, 0)
+        let one = StatementsEngine.marked([:], officerID: "o1", stamp: "2026-12-16 11:00")
+        XCTAssertEqual(StatementsEngine.sent(one).count, 1)
+        XCTAssertEqual(StatementsEngine.left(officers: roll, sent: StatementsEngine.sent(one)).map { $0.id },
+                       ["o2"])
 
-        let back = StatementsEngine.cleared(all, officerID: "o2")
+        let second = StatementsEngine.marked(one, officerID: "o2", stamp: "2026-12-16 11:30")
+        XCTAssertEqual(StatementsEngine.sent(second)["o1"], "2026-12-16 11:00")
+        XCTAssertEqual(StatementsEngine.left(officers: roll, sent: StatementsEngine.sent(second)).count, 0)
+
+        let back = StatementsEngine.cleared(second, officerID: "o2")
         XCTAssertEqual(StatementsEngine.sent(back)["o1"], "2026-12-16 11:00")
         XCTAssertNil(StatementsEngine.sent(back)["o2"])
-        XCTAssertEqual(StatementsEngine.left(officers: roll, sent: StatementsEngine.sent(back)).map { $0.id }, ["o2"])
+        XCTAssertEqual(StatementsEngine.left(officers: roll, sent: StatementsEngine.sent(back)).map { $0.id },
+                       ["o2"])
     }
 
     /// A document with no marks at all, and one whose marks are not text, read as empty.

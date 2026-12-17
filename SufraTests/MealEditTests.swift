@@ -84,6 +84,38 @@ final class MealEditTests: XCTestCase {
                                         from: JSONSerialization.data(withJSONObject: after))
     }
 
+    /// A meal booked in an older period is refused: the edit would write this period onto the row
+    /// and re-book the meal, and its money would move into this month with it.
+    func testAMealFromAnOlderPeriodIsRefused() throws {
+        let old = """
+        {
+          "per": 3,
+          "officers": [{"id":"o1","name":"محمود"}],
+          "meals": [
+            {"id":"m9","date":"2026-11-20","t":"l","name":"غدا قديم","total":100,"p":2,
+             "eaters":["o1"],"ings":[{"n":"جبنة","s":"b","use":1,"p":100}]}
+          ]
+        }
+        """
+        let existing = try meal(old, id: "m9")
+        let problem = try XCTUnwrap(MealEdit.periodProblem(existing: existing, currentPeriod: 3))
+        XCTAssertTrue(problem.contains(NumberText.plain(existing.per)),
+                      "the refusal names the period the meal is booked in")
+        XCTAssertNil(MealEdit.periodProblem(existing: existing, currentPeriod: 2),
+                     "in its own period the meal can be edited")
+    }
+
+    /// A meal written before periods were recorded carries none, so nothing is re-booked and the edit
+    /// is not refused.
+    func testAMealWithNoPeriodOnItIsNotRefused() throws {
+        let unmarked = """
+        { "per": 3,
+          "officers": [{"id":"o1","name":"محمود"}],
+          "meals": [{"id":"m8","date":"2026-11-20","t":"l","name":"x","total":100,"eaters":["o1"]}] }
+        """
+        XCTAssertNil(MealEdit.periodProblem(existing: try meal(unmarked, id: "m8"), currentPeriod: 3))
+    }
+
     /// A bigger meal moves exactly the difference, split the way the meal rule splits it.
     func testAnEditThatChangesTheAmountMovesExactlyTheDifference() throws {
         let before = try doc(fixture)

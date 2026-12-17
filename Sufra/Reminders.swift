@@ -29,9 +29,11 @@ struct Reminder: Codable, Identifiable, Equatable {
     var weekday: Int
     var hour: Int
     var minute: Int
+    /// his own reminder can ring once instead of every day
+    var once: Bool
 
     init(id: String, kind: Kind, enabled: Bool = true, title: String, body: String,
-         day: Int = 1, weekday: Int = 7, hour: Int = 20, minute: Int = 0) {
+         day: Int = 1, weekday: Int = 7, hour: Int = 20, minute: Int = 0, once: Bool = false) {
         self.id = id
         self.kind = kind
         self.enabled = enabled
@@ -41,12 +43,13 @@ struct Reminder: Codable, Identifiable, Equatable {
         self.weekday = weekday
         self.hour = hour
         self.minute = minute
+        self.once = once
     }
 
     /// Read the way the rest of the app reads the document: one bad field does not throw the whole
     /// list away, and a value of the wrong type falls back to the field's own default.
     private enum K: String, CodingKey {
-        case id, kind, enabled, title, body, day, weekday, hour, minute
+        case id, kind, enabled, title, body, day, weekday, hour, minute, once
     }
 
     init(from decoder: Decoder) throws {
@@ -61,6 +64,7 @@ struct Reminder: Codable, Identifiable, Equatable {
         weekday = (try? c.decodeIfPresent(Int.self, forKey: .weekday)) ?? 7
         hour = (try? c.decodeIfPresent(Int.self, forKey: .hour)) ?? 20
         minute = (try? c.decodeIfPresent(Int.self, forKey: .minute)) ?? 0
+        once = (try? c.decodeIfPresent(Bool.self, forKey: .once)) ?? false
     }
 }
 
@@ -130,6 +134,12 @@ enum Reminders {
         }
     }
 
+    /// Whether the phone should put it back on the calendar every time it rings. A one-off is
+    /// scheduled without a repeat, so it rings at the next time he picked and then stops.
+    static func repeats(_ reminder: Reminder) -> Bool {
+        !(reminder.kind == .free && reminder.once)
+    }
+
     /// Why a reminder cannot be scheduled as it stands, or nil when it can. A reminder he turned
     /// off is never a problem: it is simply not scheduled.
     static func problem(_ reminder: Reminder) -> String? {
@@ -190,7 +200,7 @@ enum Reminders {
         case .stockReview:
             return "كل \(weekdayName(reminder.weekday)) · \(time)"
         case .free:
-            return "كل يوم · \(time)"
+            return once ? "مرة واحدة · \(time)" : "كل يوم · \(time)"
         }
     }
 

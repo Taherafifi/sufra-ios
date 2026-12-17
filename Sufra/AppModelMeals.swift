@@ -116,6 +116,10 @@ extension AppModel {
             error = "اختار الضابط المضيف"
             return false
         }
+        if let problem = MealEdit.periodProblem(existing: meal, currentPeriod: doc.per) {
+            error = problem
+            return false
+        }
         if let problem = MealEdit.problem(existing: meal, gasCents: gasCents, eaters: eaters) {
             error = problem
             return false

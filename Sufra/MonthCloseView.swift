@@ -109,7 +109,7 @@ struct MonthCloseView: View {
                         ok: skipStatements || allStatementsSent,
                         detail: skipStatements ? "متخطّاة." : (allStatementsSent
                             ? "كل الكشوف اتبعتت."
-                            : "لسه في ضباط ما استلموش كشفهم. ابعتهم أو علّم إنك هتتخطى الخطوة.")))
+                            : "لسه في ضباط ما استلموش كشفهم. افتح إرسال الكشوف من تحت، أو علّم إنك هتتخطى الخطوة.")))
         out.append(Step(title: "نسخة احتياطية",
                         ok: backupFresh,
                         detail: backupFresh ? "فيه نسخة في آخر ٦ ساعات." : "خد نسخة قبل القفل."))
@@ -186,6 +186,13 @@ struct MonthCloseView: View {
                         .listRowBackground(Theme.card)
                 }
                 if !allStatementsSent {
+                    NavigationLink {
+                        StatementsView()
+                    } label: {
+                        Text("افتح إرسال الكشوف").font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                    }
+                    .listRowBackground(Theme.card)
                     Button(skipStatements ? "إلغاء تخطي إرسال الكشوف" : "هتخطى إرسال الكشوف") {
                         Task { await setWiz("skip4", !skipStatements) }
                     }

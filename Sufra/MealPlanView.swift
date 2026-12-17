@@ -146,7 +146,7 @@ struct MealDetailsSheet: View {
                     CardBox {
                         Text(meal.name + " · " + MealEngine.typeLabel(meal.t) + " · " + MealEngine.kind(meal))
                             .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
-                        Text(meal.date)
+                        Text(HomeEngine.dayLabel(meal.date))
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
                             .environment(\.layoutDirection, .leftToRight)
                     }

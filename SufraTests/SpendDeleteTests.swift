@@ -50,6 +50,24 @@ final class SpendDeleteTests: XCTestCase {
         XCTAssertNil(SpendEngine.deleteProblem(d.spends[1], currentPeriod: d.per))
     }
 
+    /// A name that is not a supplier is a payable too: a plumber or a worker takes money out of the
+    /// drawer, and the books record it under his name without inventing a debt for him.
+    func testAPaymentToSomeoneWhoIsNotASupplierIsRecorded() throws {
+        XCTAssertNil(SpendEngine.payProblem(supplier: "سباك", amount: 120))
+        var withPay = doc
+        var rows = withPay["sp"] as? [[String: Any]] ?? []
+        rows.append(SpendEngine.row(who: "سباك", amount: 120, date: "2026-12-12",
+                                    period: 3, id: "s3", at: 1000))
+        withPay["sp"] = rows
+        let json = try JSONSerialization.data(withJSONObject: withPay)
+        let decoded = try JSONDecoder().decode(BattalionData.self, from: json)
+
+        XCTAssertEqual(SpendEngine.supplierNames(decoded), ["مورد الأرز", "مورد اللحوم"],
+                       "a name with nothing owed on it is not offered as a supplier")
+        XCTAssertLessThan(BalanceEngine.debts(decoded)["سباك"] ?? 0, 0,
+                          "the money is recorded out of the drawer, not as a debt the mess owes")
+    }
+
     /// A payment is recorded against a supplier the books already carry, with money still owed on
     /// him — never against a typed name that owes nothing, which is what turned a spend into a
     /// «دفعت أكتر من المستحق» finding.
@@ -65,7 +83,7 @@ final class SpendDeleteTests: XCTestCase {
 
     /// And the form will not save without one of them, or without an amount.
     func testAPaymentNeedsASupplierAndAnAmount() {
-        XCTAssertEqual(SpendEngine.payProblem(supplier: "", amount: 300), "اختار المورد الأول")
+        XCTAssertEqual(SpendEngine.payProblem(supplier: "", amount: 300), "اكتب اسم اللي اتدفع له")
         XCTAssertEqual(SpendEngine.payProblem(supplier: "مورد", amount: 0), "اكتب المبلغ")
         XCTAssertNil(SpendEngine.payProblem(supplier: "مورد", amount: 300))
     }

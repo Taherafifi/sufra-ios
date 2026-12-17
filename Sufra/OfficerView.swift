@@ -205,7 +205,7 @@ struct OfficerView: View {
                             Text(m.name)
                                 .font(.system(size: 14, weight: m.isGuest ? .regular : .medium))
                                 .foregroundColor(Theme.label)
-                            Text("\(m.d) · \(m.typeLabel)")
+                            Text("\(HomeEngine.dayLabel(m.d)) · \(m.typeLabel)")
                                 .font(.system(size: 11))
                                 .foregroundColor(Theme.muted)
                         }
@@ -283,7 +283,7 @@ struct OfficerView: View {
                 }
             }
             if let last = page.lastPayment {
-                Text("آخر دفعة \(Theme.number(last.amount)) جنيه بتاريخ \(last.d)")
+                Text("آخر دفعة \(Theme.number(last.amount)) جنيه بتاريخ \(HomeEngine.dayLabel(last.d))")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)

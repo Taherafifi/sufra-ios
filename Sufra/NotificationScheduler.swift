@@ -37,7 +37,7 @@ enum NotificationScheduler {
             content.body = reminder.body
             content.sound = .default
             let trigger = UNCalendarNotificationTrigger(dateMatching: Reminders.components(reminder),
-                                                       repeats: true)
+                                                       repeats: Reminders.repeats(reminder))
             let request = UNNotificationRequest(identifier: Reminders.identifier(reminder),
                                                 content: content,
                                                 trigger: trigger)

@@ -79,13 +79,20 @@ struct RemindersView: View {
                     DatePicker("الساعة", selection: timeBinding(i), displayedComponents: .hourAndMinute)
                         .environment(\.layoutDirection, .leftToRight)
                         .listRowBackground(Theme.card)
+                    Toggle(isOn: binding(i, \.once)) {
+                        Text("مرة واحدة بس").font(.system(size: 13))
+                    }
+                    .tint(Theme.terra)
+                    .listRowBackground(Theme.card)
                     Text(Reminders.summary(list[i]))
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
                 } header: {
                     Text("تنبيه خاص").font(.system(size: 12, weight: .semibold))
                 } footer: {
-                    Text("بيكرر كل يوم في الوقت ده.")
+                    Text(list[i].once
+                         ? "بيرن مرة واحدة في الوقت ده، وبعدها بيقف لوحده."
+                         : "بيكرر كل يوم في الوقت ده.")
                 }
             }
 

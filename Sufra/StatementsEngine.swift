@@ -45,15 +45,6 @@ enum StatementsEngine {
         return out
     }
 
-    /// The document with every officer on the roll marked.
-    static func markedAll(_ raw: [String: Any], officers: [Officer], stamp: String) -> [String: Any] {
-        var out = raw
-        var map = out["sent"] as? [String: Any] ?? [:]
-        for officer in officers { map[officer.id] = stamp }
-        out["sent"] = map
-        return out
-    }
-
     /// Taking a mark back, for when it was pressed by mistake.
     static func cleared(_ raw: [String: Any], officerID: String) -> [String: Any] {
         var out = raw

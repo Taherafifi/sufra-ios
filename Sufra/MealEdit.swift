@@ -28,6 +28,18 @@ enum MealEdit {
         return nil
     }
 
+    /// Why this meal cannot be edited now, or nil when it can. A meal belongs to the period it was
+    /// booked in, and an edit writes the open period onto the row: an old meal would be re-booked
+    /// into this month and its money would follow it there. A meal with no period on it has nothing
+    /// to re-book, so it is not refused.
+    static func periodProblem(existing: Meal, currentPeriod: Double) -> String? {
+        guard existing.per > 0, currentPeriod > 0 else { return nil }
+        if abs(existing.per - currentPeriod) < 0.0001 { return nil }
+        return "الوجبة دي مسجلة في فترة قديمة (" + NumberText.plain(existing.per)
+            + ")، وتعديلها من هنا هيرحّلها للفترة الحالية (" + NumberText.plain(currentPeriod)
+            + "). رجّع الفترة الأول لو لازم تتعدل."
+    }
+
     /// How much more the cylinder gives up for this edit: positive when the meal now takes more,
     /// negative when it gives some back.
     static func gasDelta(existing: Meal, gasCents: Int) -> Int {

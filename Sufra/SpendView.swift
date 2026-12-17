@@ -31,9 +31,15 @@ extension SpendEngine {
             .sorted()
     }
 
+    /// The picker's last choice: anyone the books do not know. A spend against a name that is not
+    /// a supplier is an ordinary drawer expense — it reduces no debt, which is how the web app
+    /// records a payment to a plumber or a worker.
+    static let otherTag = "__other__"
+    static let otherLabel = "حد تاني (مش مورد)"
+
     /// Why a payment cannot be recorded against this name, or nil when it can.
     static func payProblem(supplier: String, amount: Double) -> String? {
-        if supplier.trimmingCharacters(in: .whitespaces).isEmpty { return "اختار المورد الأول" }
+        if supplier.trimmingCharacters(in: .whitespaces).isEmpty { return "اكتب اسم اللي اتدفع له" }
         if !(amount > 0.005) { return "اكتب المبلغ" }
         return nil
     }
@@ -65,6 +71,8 @@ struct SpendView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var who = ""
+    /// the name typed when the money went to someone who is not a supplier
+    @State private var otherName = ""
     @State private var addingSupplier = false
     @State private var newSupplier = ""
     @State private var amount = ""
@@ -83,7 +91,14 @@ struct SpendView: View {
     private var suppliers: [String] { SpendEngine.supplierNames(model.doc) }
     private var owed: [String: Double] { BalanceEngine.debts(model.doc) }
     private var canSave: Bool {
-        SpendEngine.payProblem(supplier: who, amount: parseNumber(amount)) == nil
+        SpendEngine.payProblem(supplier: payee, amount: parseNumber(amount)) == nil
+    }
+
+    /// Who the money went to: a supplier with money still owed on him, or any other name typed
+    /// by hand. The books take either one.
+    private var payee: String {
+        if who == SpendEngine.otherTag { return otherName.trimmingCharacters(in: .whitespaces) }
+        return who.trimmingCharacters(in: .whitespaces)
     }
 
     var body: some View {
@@ -91,18 +106,22 @@ struct SpendView: View {
             Section {
                 FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
-                if suppliers.isEmpty {
-                    Text("مفيش موردين عليهم مستحقات. ضيف مورد الأول.")
-                        .font(.system(size: 12)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
-                } else {
-                    Picker("اتدفع لمين", selection: $who) {
-                        Text("اختار المورد").tag("")
-                        ForEach(suppliers, id: \.self) { name in
-                            Text(name + " — مستحق " + Theme.number(owed[name] ?? 0)).tag(name)
-                        }
+                Picker("اتدفع لمين", selection: $who) {
+                    Text("اختار").tag("")
+                    ForEach(suppliers, id: \.self) { name in
+                        Text(name + " — مستحق " + Theme.number(owed[name] ?? 0)).tag(name)
                     }
-                    .listRowBackground(Theme.card)
+                    Text(SpendEngine.otherLabel).tag(SpendEngine.otherTag)
+                }
+                .listRowBackground(Theme.card)
+                if suppliers.isEmpty {
+                    Text("مفيش موردين عليهم مستحقات. اختار «حد تاني» واكتب الاسم.")
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
+                if who == SpendEngine.otherTag {
+                    FieldRow(label: "اسم اللي استلم", text: $otherName)
+                        .listRowBackground(Theme.card)
                 }
                 Button("+ مورد جديد") {
                     newSupplier = ""
@@ -161,7 +180,7 @@ struct SpendView: View {
             }
 
             Section {
-                Text("المصروف بيخرج من الخزنة على طول، ولو اللي اتدفع له مورد بينقص دينه. غاز مدفوع من غير أنبوبة يتسجل من هنا.")
+                Text("المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، صاحب أنبوبة) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
@@ -217,7 +236,7 @@ struct SpendView: View {
 
     private func save() async {
         let value = parseNumber(amount)
-        let name = who.trimmingCharacters(in: .whitespaces)
+        let name = payee
         if let problem = SpendEngine.payProblem(supplier: name, amount: value) {
             model.error = problem
             return

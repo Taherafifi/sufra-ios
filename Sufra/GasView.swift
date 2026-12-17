@@ -219,7 +219,7 @@ struct GasView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(meal.name).font(.system(size: 13)).foregroundColor(Theme.label)
-                                Text(meal.date.isEmpty ? "من غير تاريخ" : meal.date)
+                                Text(meal.date.isEmpty ? "من غير تاريخ" : HomeEngine.dayLabel(meal.date))
                                     .font(.system(size: 10)).foregroundColor(Theme.muted)
                                     .environment(\.layoutDirection, .leftToRight)
                             }
@@ -240,7 +240,7 @@ struct GasView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(meal.name).font(.system(size: 13)).foregroundColor(Theme.label)
-                                Text(meal.date.isEmpty ? "من غير تاريخ" : meal.date)
+                                Text(meal.date.isEmpty ? "من غير تاريخ" : HomeEngine.dayLabel(meal.date))
                                     .font(.system(size: 10)).foregroundColor(Theme.muted)
                                     .environment(\.layoutDirection, .leftToRight)
                             }
