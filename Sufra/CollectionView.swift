@@ -27,12 +27,22 @@ struct CollectionView: View {
     var body: some View {
         ScreenList("collection.root") {
             KitSection {
-                CardBox {
-                    MoneyLine(label: "إجمالي المتبقي على الضباط", value: totalDue, tint: Theme.red, bold: true)
-                    MoneyLine(label: "إجمالي اللي هيتسجل", value: typed, tint: Theme.green)
-                    MoneyLine(label: "المتبقي بعد التحصيل", value: max(0, totalDue - typed))
+                collectionHero
+                    .listRowBackground(Color.clear)
+            }
+
+            KitSection {
+                Button("املا الكل بالمتبقي") {
+                    for row in accounts.rows where row.standing > 0.005 {
+                        amounts[row.officerID] = Theme.number(row.standing)
+                    }
                 }
-                .listRowBackground(Theme.card)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Theme.terra)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 9)
+                .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
+                .listRowBackground(Color.clear)
             }
 
 
@@ -72,16 +82,25 @@ struct CollectionView: View {
             }
 
 
-            KitSection("التسجيل") {
-                Button("املا الكل بالمتبقي") {
-                    for row in accounts.rows where row.standing > 0.005 {
-                        amounts[row.officerID] = Theme.number(row.standing)
-                    }
+            // اللوحة: شريط تحذير تحت القايمة لما اللي اتكتب مش مكمّل الإجمالي.
+            if typed > 0.005, abs(totalDue - typed) > 0.005 {
+                KitSection {
+                    Text(shortWarning)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Theme.gold, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                        )
+                        .listRowBackground(Color.clear)
                 }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(Theme.terra)
-                .listRowBackground(Theme.card)
+            }
 
+
+            KitSection("التسجيل") {
                 FieldRow(label: "الفلوس استلمها مين؟", text: $receivedBy)
                     .listRowBackground(Theme.card)
                 // the day the money came in, printed the way every other date in the app prints:
@@ -159,6 +178,53 @@ struct CollectionView: View {
     private var dayPick: Binding<Date> {
         Binding(get: { DayText.date(dayString) ?? Date() },
                 set: { date = DayText.day($0) })
+    }
+
+    /// اللوحة: الإجمالي في كارت عنابي، وتحته الرقمين اللي بيتحركوا مع الكتابة.
+    private var collectionHero: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("إجمالي المتبقي على الضباط")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundColor(Theme.onPanel.opacity(0.85))
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(Theme.number(totalDue))
+                    .font(.system(size: 40, weight: .heavy))
+                    .foregroundColor(Theme.onPanel)
+                    .environment(\.layoutDirection, .leftToRight)
+                Text("جنيه").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.gold)
+            }
+            HStack(spacing: 16) {
+                heroFigure("هيتسجل", typed)
+                heroFigure("الباقي", max(0, totalDue - typed))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+    }
+
+    private func heroFigure(_ label: String, _ value: Double) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.system(size: 10)).foregroundColor(Theme.onPanel.opacity(0.8))
+            Text(Theme.number(value))
+                .font(.system(size: 14, weight: .bold))
+                .foregroundColor(Theme.onPanel)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+
+    /// The strip the panel draws when the typed amounts and the total do not meet: it names the
+    /// difference and how many boxes are still empty. It never blocks the save — a man may pay part.
+    private var shortWarning: String {
+        let gap = totalDue - typed
+        let empty = accounts.rows.filter {
+            $0.standing > 0.005 && (amounts[$0.officerID] ?? "").isEmpty
+        }.count
+        if gap > 0.005 {
+            return "لسه " + Theme.number(gap) + " جنيه مش متسجلين"
+                + (empty > 0 ? "، و\(empty) ضابط خانته فاضية" : "") + "."
+        }
+        return "اللي اتكتب زيادة " + Theme.number(-gap) + " جنيه عن المتبقي على الضباط."
     }
 
     private func binding(_ id: String) -> Binding<String> {
