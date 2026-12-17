@@ -19,6 +19,9 @@ struct MembersView: View {
     @State private var newCodeNote = ""
 
     private var isOwner: Bool { model.member?.role == "owner" }
+    /// Invitations are a server feature: the demo shows the screen and the rows it would carry, and
+    /// says plainly that nothing here is sent until he signs in with his own battalion.
+    private var isDemo: Bool { model.session?.access == "demo" }
     private var isManager: Bool { (model.member?.role ?? "officer") != "officer" }
 
     private var officers: [Officer] { model.doc.officers }
@@ -59,6 +62,13 @@ struct MembersView: View {
 
     var body: some View {
         ScreenList("members.root") {
+            if isDemo {
+                Section {
+                    Text("دي شاشة الدعوات زي ما بتظهر مع كتيبة حقيقية — الدعوات بتبعت لما تسجل دخول بكتيبتك.")
+                        .font(.system(size: 12)).foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
+            }
             Section {
                 ForEach(officerRows) { row in
                     OfficerInviteRowView(row: row,
@@ -129,6 +139,9 @@ struct MembersView: View {
                 adminSection
             }
         }
+        // nothing on this screen sends anything in the demo: the rows show the shape, the actions
+        // are inert, and the line above the list says why
+        .disabled(isDemo)
         .refreshable { await load() }
         .task { await load() }
         .navigationTitle("الدعوات والأعضاء")

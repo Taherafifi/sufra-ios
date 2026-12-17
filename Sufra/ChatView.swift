@@ -31,12 +31,34 @@ struct ChatView: View {
     @State private var mealRef: String?
     @State private var filingComplaint = false
 
+    /// What the demo says instead of sending: one line, and it names the way in.
+    private var demoNote: some View {
+        Text("دي رسايل مثال — الشات بيفتح لما تسجل دخول بكتيبتك.")
+            .font(.system(size: 12)).foregroundColor(Theme.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+    }
+
+    /// Every sample line is marked, so no one reads an example as a real message.
+    private var exampleTag: some View {
+        Text("مثال")
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundColor(Theme.gold)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Theme.gold.opacity(0.14))
+            .clipShape(Capsule())
+    }
+
     private var shown: [ChatMessage] {
-        let all = ChatEngine.visible(messages)
+        let all = isDemo ? DemoChat.messages : ChatEngine.visible(messages)
         return complaintsOnly ? all.filter { ChatEngine.isComplaint($0) } : all
     }
 
     private var me: String { model.session?.uid ?? "" }
+    /// The demo has no chat behind it: the lines below are examples and the composer says so,
+    /// rather than accepting a message that goes nowhere.
+    private var isDemo: Bool { model.session?.access == "demo" }
     private var isManager: Bool { (model.member?.role ?? "") != "officer" }
 
     var body: some View {
@@ -44,6 +66,7 @@ struct ChatView: View {
             ZStack {
                 Theme.bg.ignoresSafeArea()
                 VStack(spacing: 0) {
+                    if isDemo { demoNote }
                     Toggle("الشكاوى بس", isOn: $complaintsOnly)
                         .font(.system(size: 12))
                         .padding(.horizontal, 16)
@@ -62,6 +85,7 @@ struct ChatView: View {
                                         .padding()
                                 }
                                 ForEach(shown) { message in
+                                    if isDemo { exampleTag }
                                     bubble(message, proxy: proxy)
                                         .padding(3)
                                         .background(flashID == message.id
@@ -138,6 +162,7 @@ struct ChatView: View {
                             .lineLimit(1...4)
                             .textFieldStyle(.roundedBorder)
                             .accessibilityIdentifier("chat.input")
+                            .disabled(isDemo)
                             .onChange(of: draft) { _ in noteTyping() }
                         Button {
                             Task { await send() }
@@ -148,7 +173,7 @@ struct ChatView: View {
                                 .background(draft.trimmingCharacters(in: .whitespaces).isEmpty ? Theme.terra.opacity(0.4) : Theme.terra)
                                 .clipShape(Circle())
                         }
-                        .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty || sending)
+                        .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty || sending || isDemo)
                         .accessibilityIdentifier("chat.send")
                     }
                     .padding(10)
@@ -299,6 +324,11 @@ struct ChatView: View {
     }
 
     private func load() async {
+        if isDemo {
+            messages = DemoChat.messages
+            loading = false
+            return
+        }
         loading = true
         messages = await model.chatMessages()
         loading = false
