@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// الشات: the battalion's own room, opened from a header button with a badge — not a tab, so
 /// it never takes one of the five. Complaints filed from a screen land here as complaint
@@ -22,6 +23,13 @@ struct ChatView: View {
     @State private var mentionTargets: [String] = []
     @State private var lastTypingSent = Date.distantPast
     @State private var receiptsFor: Double?
+    /// the line he is answering, shown above the composer until he sends or cancels
+    @State private var replyTarget: ChatMessage?
+    /// the line a quoted block jumped to, lit for a moment so he can find it
+    @State private var flashID: Double?
+    /// the meal a chip opens
+    @State private var mealRef: String?
+    @State private var filingComplaint = false
 
     private var shown: [ChatMessage] {
         let all = ChatEngine.visible(messages)
@@ -54,7 +62,11 @@ struct ChatView: View {
                                         .padding()
                                 }
                                 ForEach(shown) { message in
-                                    bubble(message)
+                                    bubble(message, proxy: proxy)
+                                        .padding(3)
+                                        .background(flashID == message.id
+                                                    ? Theme.gold.opacity(0.35) : Color.clear)
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
                                         .id(message.id)
                                 }
                             }
@@ -73,6 +85,32 @@ struct ChatView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 16)
                             .padding(.top, 6)
+                    }
+                    if let replyTarget {
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("رد على " + replyTarget.senderName)
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(Theme.terra)
+                                Text(ChatEngine.replyPreview(replyTarget.body))
+                                    .font(.system(size: 11))
+                                    .foregroundColor(Theme.muted)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                            Button {
+                                self.replyTarget = nil
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(Theme.muted)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("chat.cancelReply")
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Theme.card2)
                     }
                     HStack(spacing: 8) {
                         Menu {
@@ -116,6 +154,15 @@ struct ChatView: View {
                     .padding(10)
                     .background(Theme.card)
                 }
+                .sheet(item: Binding(get: { mealRef.map { MealRefTarget(id: $0) } },
+                                     set: { if $0 == nil { mealRef = nil } })) { target in
+                    MealRefSheet(mealID: target.id)
+                        .environmentObject(model)
+                }
+                .sheet(isPresented: $filingComplaint) {
+                    ComplaintFormView()
+                        .environmentObject(model)
+                }
             }
             .navigationTitle("الشات")
             .navigationBarTitleDisplayMode(.inline)
@@ -125,6 +172,14 @@ struct ChatView: View {
                     NavigationLink { ComplaintsView() } label: {
                         Label("سجل الشكاوى", systemImage: "exclamationmark.bubble")
                     }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        filingComplaint = true
+                    } label: {
+                        Label("في حاجة غلط؟", systemImage: "exclamationmark.triangle")
+                    }
+                    .accessibilityIdentifier("chat.complain")
                 }
                 if isManager && !members.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -160,7 +215,7 @@ struct ChatView: View {
         }
     }
 
-    private func bubble(_ message: ChatMessage) -> some View {
+    private func bubble(_ message: ChatMessage, proxy: ScrollViewProxy) -> some View {
         let mine = message.userID == me
         let complaint = ChatEngine.isComplaint(message)
         let named = ChatEngine.mentionsMe(message, me: me)
@@ -208,16 +263,36 @@ struct ChatView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("chat.tick")
                 }
-                Text(message.body)
-                    .font(.system(size: 14))
-                    .foregroundColor(Theme.label)
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(mine ? Theme.gold.opacity(0.22) : Theme.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(named ? Theme.gold : Color.clear, lineWidth: 1)
-                    )
+                VStack(alignment: .leading, spacing: 4) {
+                    if let parent = message.replyTo {
+                        Button {
+                            jump(to: parent, proxy: proxy)
+                        } label: {
+                            quotedBlock(parent)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    bodyContent(message)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(mine ? Theme.gold.opacity(0.22) : Theme.card)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(named ? Theme.gold : Color.clear, lineWidth: 1)
+                )
+                .contextMenu {
+                    Button {
+                        replyTarget = message
+                    } label: {
+                        Label("رد", systemImage: "arrowshape.turn.up.left")
+                    }
+                    Button {
+                        UIPasteboard.general.string = message.body
+                    } label: {
+                        Label("نسخ النص", systemImage: "doc.on.doc")
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
@@ -250,16 +325,99 @@ struct ChatView: View {
     private func send() async {
         let text = draft
         let mentions = mentionTargets
+        let target = replyTarget?.id
         draft = ""
         mentionTargets = []
         sending = true
-        let ok = await model.chatSend(text, mentions: mentions)
+        let ok = await model.chatSend(text, mentions: mentions, replyTo: target)
         sending = false
         if ok {
+            replyTarget = nil
             await load()
         } else {
             draft = text
             mentionTargets = mentions
+        }
+    }
+
+    /// The quoted block above a reply: who said it, and what it said.
+    @ViewBuilder
+    private func quotedBlock(_ parentID: Double) -> some View {
+        let parent = messages.first { $0.id == parentID }
+        VStack(alignment: .leading, spacing: 1) {
+            Text(parent?.senderName ?? "رسالة")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(Theme.terra)
+            Text(ChatEngine.quotedText(parent))
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+                .lineLimit(1)
+        }
+        .padding(.leading, 7)
+        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.terra.opacity(0.06))
+        .overlay(alignment: .leading) {
+            Rectangle().fill(Theme.terra).frame(width: 2)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+
+    /// The line itself: the words as written, with the id of a meal named in it as a chip.
+    private func bodyContent(_ message: ChatMessage) -> some View {
+        let segments = ChatEngine.segments(message.body)
+        return VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+                switch segment {
+                case .text(let text):
+                    if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(text)
+                            .font(.system(size: 14))
+                            .foregroundColor(Theme.label)
+                            .multilineTextAlignment(.leading)
+                    }
+                case .meal(let id):
+                    Button {
+                        mealRef = id
+                    } label: {
+                        Text(id)
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(Theme.label)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Theme.gold)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    /// Takes him to the line a reply quotes, fetching it when it is older than what the chat holds,
+    /// and lights it for a moment.
+    private func jump(to id: Double, proxy: ScrollViewProxy) {
+        if messages.contains(where: { $0.id == id }) {
+            light(id, proxy)
+            return
+        }
+        Task {
+            guard let older = await model.chatMessage(id: id) else { return }
+            if !messages.contains(where: { $0.id == older.id }) {
+                messages.append(older)
+                messages.sort { $0.id < $1.id }
+            }
+            light(id, proxy)
+        }
+    }
+
+    private func light(_ id: Double, proxy: ScrollViewProxy) {
+        flashID = id
+        withAnimation(.easeInOut(duration: 0.25)) {
+            proxy.scrollTo(id, anchor: .center)
+        }
+        Task {
+            try? await Task.sleep(nanoseconds: 1_600_000_000)
+            if flashID == id { flashID = nil }
         }
     }
 }
@@ -274,6 +432,8 @@ struct ComplaintsView: View {
     @State private var filter = "all"
     @State private var noteDraft: [String: String] = [:]
     @State private var busy = false
+    /// the meal a complaint names, opened from its row
+    @State private var mealRef: String?
 
     private var decisions: [String: ComplaintDecision] { model.complaintDecisions }
 
@@ -335,6 +495,11 @@ struct ComplaintsView: View {
         .navigationTitle("سجل الشكاوى")
         .navigationBarTitleDisplayMode(.inline)
         .task { messages = await model.chatMessages() }
+        .sheet(item: Binding(get: { mealRef.map { MealRefTarget(id: $0) } },
+                             set: { if $0 == nil { mealRef = nil } })) { target in
+            MealRefSheet(mealID: target.id)
+                .environmentObject(model)
+        }
     }
 
     @ViewBuilder
@@ -350,8 +515,19 @@ struct ComplaintsView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(state.isOpen ? Theme.red : (state == .done ? Theme.green : Theme.muted))
             }
-            Text(row.kind + (row.mealRef.isEmpty ? "" : " · وجبة " + row.mealRef))
-                .font(.system(size: 11)).foregroundColor(Theme.muted)
+            HStack(spacing: 8) {
+                Text(row.kind + (row.mealRef.isEmpty ? "" : " · وجبة " + row.mealRef))
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                if !row.mealRef.isEmpty {
+                    Button {
+                        mealRef = row.mealRef
+                    } label: {
+                        Text("افتح الوجبة").font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
             if !row.note.isEmpty {
                 Text(row.note).font(.system(size: 12)).foregroundColor(Theme.label)
             }
@@ -452,5 +628,167 @@ struct ReceiptsSheet: View {
                 .environment(\.layoutDirection, .leftToRight)
         }
         .listRowBackground(Theme.card)
+    }
+}
+
+/// A meal id that can drive a sheet.
+struct MealRefTarget: Identifiable {
+    let id: String
+}
+
+/// The meal a chat line names, opened from its chip or from «افتح الوجبة» in the complaints log.
+/// The app holds one battalion's document, so a meal that is not in it is said to be missing
+/// rather than shown as something it is not.
+struct MealRefSheet: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    let mealID: String
+
+    private var meal: Meal? { model.doc.meals.first { $0.id == mealID } }
+
+    var body: some View {
+        if let meal {
+            MealDetailsSheet(meal: meal)
+        } else {
+            NavigationStack {
+                ScreenList("mealref.missing") {
+                    Section {
+                        Text("الوجبة \(mealID) مش في البيانات المحمّلة هنا.")
+                            .font(.system(size: 13)).foregroundColor(Theme.muted)
+                            .listRowBackground(Theme.card)
+                        Button {
+                            Task { await model.loadInventory() }
+                        } label: {
+                            Text("حدّث البيانات").font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                        }
+                        .listRowBackground(Theme.card)
+                    } header: {
+                        Text("مرجع وجبة")
+                    } footer: {
+                        Text("لو الوجبة في كتيبة تانية، مش هتظهر هنا: الشاشة دي بتقرا بيانات كتيبتك.")
+                    }
+                }
+                .navigationTitle("مرجع وجبة")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("إغلاق") { dismiss() }
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// في حاجة غلط؟: he picks the line he thinks is wrong, says why, and it goes into the chat as the
+/// same complaint line the web app files, so the manager's log reads it the same from both.
+struct ComplaintFormView: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var picked = ""
+    @State private var why = ""
+    @State private var sending = false
+    @State private var note = ""
+
+    private struct Choice: Identifiable { let id: String; let label: String }
+
+    private var choices: [Choice] {
+        let recent = model.doc.meals.sorted { $0.date > $1.date }.prefix(12)
+        var out = recent.map { meal in
+            Choice(id: meal.id, label: "وجبة " + meal.name + " · " + meal.date)
+        }
+        out.append(Choice(id: "", label: "الحساب كله أو حاجة تانية"))
+        return out
+    }
+
+    private var pickedMeal: Meal? { model.doc.meals.first { $0.id == picked } }
+
+    var body: some View {
+        NavigationStack {
+            ScreenList("complaint.form") {
+                Section {
+                    Picker("السطر الغلط", selection: $picked) {
+                        ForEach(choices) { choice in
+                            Text(choice.label).tag(choice.id)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .listRowBackground(Theme.card)
+                } header: {
+                    Text("في حاجة غلط في إيه؟")
+                } footer: {
+                    Text("اختار السطر الغلط، واكتب السبب، وبعدها ابعته للمسؤول.")
+                }
+
+                Section {
+                    TextField("اكتب اللي شايفه غلط...", text: $why, axis: .vertical)
+                        .lineLimit(3...6)
+                        .font(.system(size: 13))
+                        .listRowBackground(Theme.card)
+                } header: {
+                    Text("السبب")
+                }
+
+                Section {
+                    PrimaryButton(title: sending ? "بيتبعت..." : "ابعت للمسؤول",
+                                  enabled: !sending && !why.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                        Task { await file() }
+                    }
+                    .listRowBackground(Theme.card)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                }
+
+                if !note.isEmpty {
+                    Section {
+                        Text(note).font(.system(size: 12)).foregroundColor(Theme.red)
+                            .listRowBackground(Theme.card)
+                    }
+                }
+
+                Section {
+                    Text("الشكوى بتوصل في شات الكتيبة، والمسؤول بيرد عليها من سجل الشكاوى.")
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        .listRowBackground(Color.clear)
+                }
+            }
+            .navigationTitle("في حاجة غلط؟")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("إلغاء") { dismiss() }
+                }
+            }
+            .onAppear {
+                if picked.isEmpty { picked = choices.first?.id ?? "" }
+            }
+        }
+    }
+
+    private func file() async {
+        let reason = why.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !reason.isEmpty else {
+            note = "اكتب السبب الأول."
+            return
+        }
+        sending = true
+        defer { sending = false }
+        note = ""
+        let meal = pickedMeal
+        let what = meal.map { "وجبة " + $0.name } ?? "الحساب"
+        let ref = ChatEngine.newComplaintRef(String(Int(Date().timeIntervalSince1970 * 1000)))
+        let body = ChatEngine.complaintBody(name: model.member?.displayName ?? "ضابط",
+                                            what: what,
+                                            date: meal?.date ?? model.today,
+                                            mealID: meal?.id ?? "",
+                                            ref: ref,
+                                            note: reason)
+        if await model.chatSend(body, complaint: true) {
+            dismiss()
+        } else {
+            note = model.error ?? "الشكوى ما اتبعتتش. جرّب تاني."
+        }
     }
 }

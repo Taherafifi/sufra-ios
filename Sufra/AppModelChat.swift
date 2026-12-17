@@ -2,6 +2,23 @@ import Foundation
 
 extension AppModel {
 
+    /// One line by id, for a reply whose parent is older than the window the chat loads: the web
+    /// app fetches it the same way when a quoted line is tapped.
+    func chatMessage(id: Double) async -> ChatMessage? {
+        guard let s = session else { return nil }
+        if s.access == "demo" {
+            return ((try? JSONDecoder().decode([ChatMessage].self, from: Data(Self.demoChat.utf8))) ?? [])
+                .first { $0.id == id }
+        }
+        guard let data = try? await sendChat(
+            path: "/rest/v1/messages?select=id,user_id,sender_name,body,created_at,deleted_at,kind,reply_to,mentions&id=eq.\(Int(id))",
+            method: "GET",
+            body: nil,
+            token: s.access
+        ) else { return nil }
+        return (try? JSONDecoder().decode([ChatMessage].self, from: data))?.first
+    }
+
     /// The battalion chat, read from the same `messages` table the web app uses.
     func chatMessages() async -> [ChatMessage] {
         guard let s = session else { return [] }
