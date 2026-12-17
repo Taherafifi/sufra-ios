@@ -99,4 +99,35 @@ final class PurchasesEngineTests: XCTestCase {
         XCTAssertTrue(b.ph.isEmpty)
         XCTAssertNil(b.cnt)
     }
+
+    /// بند ٤٣: الرفض بيتفرّق. صف بضاعته اتاكلت ليه جملته، وصف اتدفع عليه ليه جملة تانية، والصف
+    /// السليم بيتسمح. المخزون هنا ١٠ كيلو أرز، والوجبة أكلت ٨، فالباقي ٢ أقل من الصف كله.
+    func testDeleteRefusalTellsEatenFromPaid() throws {
+        func make(paid: Double, eaten: Double) throws -> BattalionData {
+            let json = """
+            {"per":3,
+             "buys":[{"id":"b1","item":"أرز","unit":"كيلو","qty":10,"total":1000,"paid":\(paid),"who":"مورد الأرز","p":3,"d":"2026-12-02"}],
+             "meals":[{"date":"2026-12-14","name":"غدا","total":800,"eaters":["o1"],"ings":[{"n":"أرز","s":"b","q":\(eaten)}]}]}
+            """
+            return try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+        }
+        let buy = Buy(id: "b1", item: "أرز", unit: "كيلو", qty: 10, total: 1000, cnt: nil,
+                      d: "2026-12-02", k: nil, paid: 0, cu: "", per: 3, at: nil,
+                      who: "مورد الأرز", by: "", ph: [])
+
+        let eaten = try make(paid: 0, eaten: 8)
+        let eatenReason = PurchaseDeleteGuard.refusal(doc: eaten, buy: buy)
+        XCTAssertNotNil(eatenReason)
+        XCTAssertTrue(eatenReason?.contains("اتاكلت") == true, "the sentence says the row has been eaten")
+        XCTAssertFalse(eatenReason?.contains("اتدفع") == true, "and it is not the money sentence")
+
+        let paidDoc = try make(paid: 500, eaten: 0)
+        let paidReason = PurchaseDeleteGuard.refusal(doc: paidDoc, buy: buy)
+        XCTAssertNotNil(paidReason)
+        XCTAssertTrue(paidReason?.contains("اتدفع على المشتريات") == true, "the money sentence")
+        XCTAssertFalse(paidReason?.contains("اتاكلت") == true, "and it is not the eaten sentence")
+
+        let clean = try make(paid: 0, eaten: 0)
+        XCTAssertNil(PurchaseDeleteGuard.refusal(doc: clean, buy: buy))
+    }
 }

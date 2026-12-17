@@ -37,6 +37,40 @@ struct BuyDraft {
     }
 }
 
+
+/// سبب رفض مسح مشتريات، أو nil لو المسح مسموح. الاتنين قبل أي تغيير في المستند، وكل واحد بجملته:
+/// واحد بيقول «فيه فلوس اتدفعت»، والتاني بيقول «الصف ده اتصرف».
+enum PurchaseDeleteGuard {
+    static func refusal(doc: BattalionData, buy: Buy) -> String? {
+        // Money already paid against this supplier in this period would stay behind as a credit no
+        // screen shows: the debt goes with the row and the payment does not, so the supplier drops off
+        // every list and the drawer is short by a figure nothing points at.
+        let paidOnRow = buy.paid
+        let paidToSupplier = doc.spends
+            .filter { $0.k != "settle" && $0.who == buy.who && $0.per == buy.per }
+            .reduce(0.0) { $0 + $1.amount }
+        if paidOnRow > 0.005 || paidToSupplier > 0.005 {
+            let figure = paidOnRow > 0.005 ? paidOnRow : paidToSupplier
+            return "اتدفع على المشتريات دي " + Theme.number(figure) + " جنيه لـ " + buy.who + ". "
+                + "لو مسحتها، السداد بيفضل في الدفاتر من غير المشتريات اللي هو عنها، والمورد يبان له فلوس "
+                + "مش على أي شاشة. امسح سداد المورد الأول من «المصروف»، وبعدها امسح المشتريات."
+        }
+        // البضاعة اللي جت من المشتريات دي لو اتاكلت خلاص، الصف مش غلطة تتشال: الوجبات لسه شايلة
+        // استهلاكها، فالمخزون هينزل تحت الصفر.
+        if let line = StockEngine.compute(doc).lines.first(where: { $0.name == buy.item }) {
+            let brought = Units.convert(buy.qty, from: buy.unit, to: line.unit)
+            if line.qty < brought - 0.005 {
+                return "«" + buy.item + "» اللي جت من المشتريات دي اتاكلت خلاص: فاضل "
+                    + Theme.number(max(0, line.qty)) + " " + line.unit + " في المخزن من "
+                    + Theme.number(brought) + " " + line.unit + ". "
+                    + "لو مسحتها، المخزون بينزل تحت الصفر والوجبات تفضل شايلة استهلاكها. "
+                    + "ده صف اتصرف، مش صف غلط."
+            }
+        }
+        return nil
+    }
+}
+
 extension AppModel {
 
     /// Port of the web app's addBuy(): same checks, same row written into buys[].
@@ -141,18 +175,10 @@ extension AppModel {
                 + "افتح الشهر الأول لو لازم تتصلّح."
             return
         }
-        // Money already paid against this supplier in this period would stay behind as a credit no
-        // screen shows: the debt goes with the row and the payment does not, so the supplier drops off
-        // every list and the drawer is short by a figure nothing points at.
-        let paidOnRow = buy.paid
-        let paidToSupplier = doc.spends
-            .filter { $0.k != "settle" && $0.who == buy.who && $0.per == buy.per }
-            .reduce(0.0) { $0 + $1.amount }
-        if paidOnRow > 0.005 || paidToSupplier > 0.005 {
-            let figure = paidOnRow > 0.005 ? paidOnRow : paidToSupplier
-            error = "اتدفع على المشتريات دي " + Theme.number(figure) + " جنيه لـ " + buy.who + ". "
-                + "لو مسحتها، السداد بيفضل في الدفاتر من غير المشتريات اللي هو عنها، والمورد يبان له فلوس "
-                + "مش على أي شاشة. امسح سداد المورد الأول من «المصروف»، وبعدها امسح المشتريات."
+        // الرفض بيتحسب في مكان واحد قابل للاختبار، وبجملتين مختلفتين: واحدة للفلوس وواحدة للبضاعة
+        // اللي اتاكلت. الاتنين قبل أي تغيير في المستند.
+        if let reason = PurchaseDeleteGuard.refusal(doc: doc, buy: buy) {
+            error = reason
             return
         }
         // مسح ناعم: الصف بيفضل في المستند بتاريخه ومورده وكل اللي اتسجل عليه، وعليه علامة `del`.
