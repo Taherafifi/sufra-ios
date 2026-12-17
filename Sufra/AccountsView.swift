@@ -439,7 +439,8 @@ struct PaymentRowView: View {
 
     private var shownName: String { name.isEmpty ? "ضابط مش في القايمة" : name }
     private var detail: String {
-        receivedBy.isEmpty ? date : date + " · استلمها " + receivedBy
+        let day = HomeEngine.dayLabel(date)
+        return receivedBy.isEmpty ? day : day + " · استلمها " + receivedBy
     }
 
     var body: some View {

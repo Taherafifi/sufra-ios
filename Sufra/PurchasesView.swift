@@ -329,7 +329,7 @@ struct PurchasesView: View {
 
     private func buyName(_ photoID: String) -> String {
         for buy in model.doc.buys where buy.ph.contains(photoID) {
-            return buy.item + " · " + buy.d
+            return buy.item + " · " + HomeEngine.dayLabel(buy.d)
         }
         return "فاتورة"
     }

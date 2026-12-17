@@ -801,7 +801,7 @@ struct ComplaintFormView: View {
     private var choices: [Choice] {
         let recent = model.doc.meals.sorted { $0.date > $1.date }.prefix(12)
         var out = recent.map { meal in
-            Choice(id: meal.id, label: "وجبة " + meal.name + " · " + meal.date)
+            Choice(id: meal.id, label: "وجبة " + meal.name + " · " + HomeEngine.dayLabel(meal.date))
         }
         out.append(Choice(id: "", label: "الحساب كله أو حاجة تانية"))
         return out

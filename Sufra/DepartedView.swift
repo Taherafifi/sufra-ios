@@ -45,7 +45,7 @@ struct DepartedView: View {
 
     private var recordSection: some View {
         Section("تصفية \(settle.name)") {
-            figure("خرج", settle.d)
+            figure("خرج", HomeEngine.dayLabel(settle.d))
             figure("الصافي وقت التصفية", Theme.number(abs(settle.net)))
             figure("أساسي الميس اللي دفعه وقتها", Theme.number(settle.feePaid))
             figure("نصيبه عن أيام الخدمة", Theme.number(settle.feeProrated))
@@ -67,7 +67,7 @@ struct DepartedView: View {
                     .listRowBackground(Theme.card)
             } else {
                 ForEach(meals, id: \.id) { meal in
-                    figure(meal.date + " — " + meal.name,
+                    figure(HomeEngine.dayLabel(meal.date) + " — " + meal.name,
                            Theme.number(MealEngine.share(meal, for: settle.officer)))
                 }
             }
@@ -82,7 +82,7 @@ struct DepartedView: View {
                     .listRowBackground(Theme.card)
             } else {
                 ForEach(Array(pays.enumerated()), id: \.offset) { _, pay in
-                    figure(pay.d + (pay.why.isEmpty ? "" : " — " + pay.why), Theme.number(pay.amount))
+                    figure(HomeEngine.dayLabel(pay.d) + (pay.why.isEmpty ? "" : " — " + pay.why), Theme.number(pay.amount))
                 }
             }
         }
@@ -96,7 +96,7 @@ struct DepartedView: View {
                     .listRowBackground(Theme.card)
             } else {
                 ForEach(Array(deposits.enumerated()), id: \.offset) { _, dep in
-                    figure(dep.d + (dep.cash ? "" : " — مش نقدي"), Theme.number(dep.amount))
+                    figure(HomeEngine.dayLabel(dep.d) + (dep.cash ? "" : " — مش نقدي"), Theme.number(dep.amount))
                 }
             }
         }

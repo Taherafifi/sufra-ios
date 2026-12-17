@@ -197,7 +197,7 @@ extension AppModel {
                                  base: base)
         let cylinderToMove = meal.gasCylinder.isEmpty ? gasCylinderID : meal.gasCylinder
         var docJSON = MealEdit.applied(rawDoc, row: row, cylinderID: cylinderToMove, gasDelta: delta)
-        appendLog(&docJSON, "تعديل وجبة " + meal.name + " " + meal.date
+        appendLog(&docJSON, "تعديل وجبة " + meal.name + " " + HomeEngine.dayLabel(meal.date)
                   + " (" + Theme.number(draft.total) + " جنيه)")
         await push(docJSON, expectedVersion: version)
         return error == nil
@@ -228,7 +228,7 @@ extension AppModel {
             return false
         }
         var docJSON = next
-        appendLog(&docJSON, "رجّع توزيع غاز وجبة " + meal.name + " " + meal.date)
+        appendLog(&docJSON, "رجّع توزيع غاز وجبة " + meal.name + " " + HomeEngine.dayLabel(meal.date))
         await push(docJSON, expectedVersion: version)
         return error == nil
     }
@@ -241,7 +241,7 @@ extension AppModel {
         error = nil
         var docJSON = rawDoc
         let cents = meal.gasCents ?? 0
-        var line = "حذف وجبة " + meal.name + " " + meal.date
+        var line = "حذف وجبة " + meal.name + " " + HomeEngine.dayLabel(meal.date)
         if cents > 0.5 && !meal.gasCylinder.isEmpty {
             docJSON = MealEdit.gasGivenBack(docJSON, cylinderID: meal.gasCylinder, cents: cents)
             let from = MealEdit.monthName(rawDoc, per: meal.per > 0 ? meal.per : doc.per)

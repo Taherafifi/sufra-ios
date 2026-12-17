@@ -167,7 +167,8 @@ struct SettleSheet: View {
                         figure("الصافي وقت التصفية", abs(settled.net))
                         figure("أساسي الميس اللي دفعه وقتها", settled.feePaid)
                         figure("نصيبه عن أيام الخدمة وقتها", settled.feeProrated)
-                        Text("حسابه مقفول بتصفية اتدفعت" + (settled.d.isEmpty ? "." : " في " + settled.d + ".")
+                        Text("حسابه مقفول بتصفية اتدفعت"
+                             + (settled.d.isEmpty ? "." : " في " + HomeEngine.dayLabel(settled.d) + ".")
                              + " الأرقام دي هي اللي اتسجلت، ومفيش حساب جديد بيتعمل هنا.")
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
                             .accessibilityIdentifier("settle.closed")

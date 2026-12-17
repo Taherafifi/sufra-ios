@@ -25,7 +25,7 @@ enum AuditEngine {
         for m in doc.meals where m.eaters.isEmpty && !m.sub {
             out.append(Finding(id: "audit:eaters:" + m.id,
                                severity: "bad",
-                               title: "وجبة \(m.name) (\(m.date.isEmpty ? "بدون تاريخ" : m.date)) من غير آكلين",
+                               title: "وجبة \(m.name) (\(m.date.isEmpty ? "بدون تاريخ" : HomeEngine.dayLabel(m.date))) من غير آكلين",
                                why: "الوجبة مسجلة ومحدش محسوب عليها، فتكلفتها واقعة على الميس لوحده.",
                                fix: "افتح الوجبة وحدّد مين أكل.",
                                place: "الوجبات"))
@@ -48,7 +48,7 @@ enum AuditEngine {
             if seen.contains(key) {
                 out.append(Finding(id: "audit:dup:" + m.id,
                                    severity: "warn",
-                                   title: "وجبة مكررة: \(m.name) (\(m.date))",
+                                   title: "وجبة مكررة: \(m.name) (\(HomeEngine.dayLabel(m.date)))",
                                    why: "نفس اليوم ونفس النوع ونفس الاسم — أغلب الظن اتسجلت مرتين.",
                                    fix: "راجع الوجبات.",
                                    place: "الوجبات"))
@@ -156,7 +156,7 @@ enum AuditEngine {
                 if over > 0.005 {
                     out.append(Finding(id: "audit:payover:" + row.officerID,
                                        severity: "warn",
-                                       title: "دفعة \(NumberText.plain(p.amount)) لـ \(named(row.name)) في \(p.d.isEmpty ? "بدون تاريخ" : p.d) تخرجه عن حسابه: دفع \(NumberText.plain(paid)) وهو عليه \(NumberText.plain(row.total))",
+                                       title: "دفعة \(NumberText.plain(p.amount)) لـ \(named(row.name)) في \(p.d.isEmpty ? "بدون تاريخ" : HomeEngine.dayLabel(p.d)) تخرجه عن حسابه: دفع \(NumberText.plain(paid)) وهو عليه \(NumberText.plain(row.total))",
                                        why: "المدفوع منه أكتر من اللي عليه في الفترة، والزيادة \(NumberText.plain(over)) مش محسوبة في مكانها.",
                                        fix: "راجع الدفعات في التحصيل.",
                                        place: "التحصيل"))
@@ -175,7 +175,7 @@ enum AuditEngine {
             if times == 2 {
                 out.append(Finding(id: "audit:paydup:" + key,
                                    severity: "warn",
-                                   title: "دفعة مكررة: \(named(FinanceEngine.payName(doc, p))) دفع \(NumberText.plain(p.amount)) مرتين في \(p.d.isEmpty ? "نفس اليوم" : p.d)",
+                                   title: "دفعة مكررة: \(named(FinanceEngine.payName(doc, p))) دفع \(NumberText.plain(p.amount)) مرتين في \(p.d.isEmpty ? "نفس اليوم" : HomeEngine.dayLabel(p.d))",
                                    why: "نفس الضابط ونفس المبلغ ونفس اليوم — أغلب الظن الدفعة اتسجلت مرتين، والاتنين محسوبين في حسابه.",
                                    fix: "راجع الدفعات في التحصيل.",
                                    place: "التحصيل"))
@@ -187,14 +187,14 @@ enum AuditEngine {
             if !doc.perStart.isEmpty && b.d < doc.perStart {
                 out.append(Finding(id: "audit:outperiod:" + b.id,
                                    severity: "warn",
-                                   title: "مشتريات \(b.item) بتاريخ \(b.d) قبل بداية الفترة (\(doc.perStart))",
+                                   title: "مشتريات \(b.item) بتاريخ \(HomeEngine.dayLabel(b.d)) قبل بداية الفترة (\(HomeEngine.dayLabel(doc.perStart)))",
                                    why: "المشتريات دي محسوبة على الفترة دي وتاريخها في فترة تانية، فمصروف الشهر غلط.",
                                    fix: "راجع تاريخ المشتريات.",
                                    place: "المشتريات"))
             } else if b.d > today {
                 out.append(Finding(id: "audit:future:" + b.id,
                                    severity: "warn",
-                                   title: "مشتريات \(b.item) بتاريخ \(b.d) بعد النهارده (\(today))",
+                                   title: "مشتريات \(b.item) بتاريخ \(HomeEngine.dayLabel(b.d)) بعد النهارده (\(HomeEngine.dayLabel(today)))",
                                    why: "تاريخ في المستقبل، فالمصروف بيتحسب قبل ما يحصل.",
                                    fix: "راجع تاريخ المشتريات.",
                                    place: "المشتريات"))
@@ -209,7 +209,7 @@ enum AuditEngine {
                 let name = onRoll.isEmpty ? "ضابط مش في القايمة" : onRoll
                 out.append(Finding(id: "audit:eaterdup:" + m.id + ":" + id,
                                    severity: "warn",
-                                   title: "\(named(name)) متسجل مرتين في وجبة \(m.name) (\(m.date.isEmpty ? "بدون تاريخ" : m.date)): بيتحاسب على الوجبة مرتين",
+                                   title: "\(named(name)) متسجل مرتين في وجبة \(m.name) (\(m.date.isEmpty ? "بدون تاريخ" : HomeEngine.dayLabel(m.date))): بيتحاسب على الوجبة مرتين",
                                    why: "الاسم مكرر في الآكلين، فنصيبه من الوجبة بيتحسب مرتين.",
                                    fix: "افتح الوجبة وشيل التكرار.",
                                    place: "الوجبات"))

@@ -231,7 +231,7 @@ struct OfficersView: View {
                                 Text(settle.name)
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundColor(Theme.label)
-                                Text("خرج " + settle.d + " — الصافي "
+                                Text("خرج " + HomeEngine.dayLabel(settle.d) + " — الصافي "
                                      + Theme.number(abs(settle.net)) + " جنيه")
                                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                             }

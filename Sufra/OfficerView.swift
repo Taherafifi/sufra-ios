@@ -200,13 +200,19 @@ struct OfficerView: View {
         }
     }
 
+    /// Where the money went. The row carries the amount and this, and the date is in the sentence
+    /// under the list once, so the same card never says the same day twice.
+    private func receivedLabel(_ p: Payment) -> String {
+        p.receivedBy.isEmpty || p.receivedBy == "الخزنة" ? "الخزنة" : "استلمها " + p.receivedBy
+    }
+
     private func paymentsCard(_ page: OfficerPage) -> some View {
         WhiteCard {
             if page.payments.isEmpty {
                 EmptyState(line: "مفيش دفعات مسجلة.")
             } else {
                 ForEach(Array(page.payments.enumerated().reversed()), id: \.offset) { _, p in
-                    AmountRow(label: HomeEngine.dayLabel(p.d), figure: Theme.number(p.amount), tint: Theme.green)
+                    AmountRow(label: receivedLabel(p), figure: Theme.number(p.amount), tint: Theme.green)
                 }
             }
             if let last = page.lastPayment {

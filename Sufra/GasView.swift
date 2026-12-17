@@ -266,7 +266,7 @@ struct GasView: View {
 
     private func mealLabel(_ id: String) -> String {
         guard let meal = model.doc.meals.first(where: { $0.id == id }) else { return id }
-        return meal.name + (meal.date.isEmpty ? "" : " · " + meal.date)
+        return meal.name + (meal.date.isEmpty ? "" : " · " + HomeEngine.dayLabel(meal.date))
     }
 
     private func commit() async {
