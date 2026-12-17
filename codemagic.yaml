@@ -168,8 +168,50 @@ workflows:
 
 
 
-      - name: Package the simulator app for Revyl (non-blocking)
+      - name: Run the unit tests
         ignore_failure: true
+        script: |
+          rm -rf unit.xcresult
+          xcodebuild test \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -destination "id=$SIM" \
+            -only-testing:SufraTests \
+            -resultBundlePath unit.xcresult \
+            -derivedDataPath unitbuild \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            > test.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            echo "=== COMPILE ERRORS, one per line ==="
+            grep -E "error: " test.log | sed 's|.*/Sufra/|Sufra/|' | sort -u | head -60
+            echo "=== END OF ERRORS (rc=$rc) ==="
+            exit $rc
+          fi
+          grep -q "TEST SUCCEEDED" test.log || { echo "no TEST SUCCEEDED in the log"; tail -40 test.log; exit 1; }
+          echo "unit tests passed"
+
+
+      - name: UI tests (non-blocking, needs the test account)
+        ignore_failure: true
+        script: |
+          set -o pipefail
+          rm -rf ui.xcresult
+          TEST_RUNNER_SUFRA_TEST_EMAIL="${SUFRA_TEST_EMAIL:-}" \
+          TEST_RUNNER_SUFRA_TEST_PASSWORD="${SUFRA_TEST_PASSWORD:-}" \
+          xcodebuild test \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -destination "id=$SIM" \
+            -only-testing:SufraUITests \
+            -resultBundlePath ui.xcresult \
+            -derivedDataPath uitbuild \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee ui-test.log || true
+          grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)" ui-test.log | tail -40 || true
+
+
+      - name: Package the simulator app for Revyl (non-blocking)
         script: |
           APP=simbuild/Build/Products/Debug-iphonesimulator/Sufra.app
           if [ ! -d "$APP" ]; then
