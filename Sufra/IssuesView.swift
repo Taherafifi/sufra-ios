@@ -216,7 +216,8 @@ struct IssuesView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(issue.item)
                                     .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
-                                Text("\(issue.d) · \(IssueEngine.kindLabel(issue.kind))")
+                                Text((issue.d.isEmpty ? "من غير تاريخ" : HomeEngine.dayLabel(issue.d))
+                                     + " · " + IssueEngine.kindLabel(issue.kind))
                                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                                     .environment(\.layoutDirection, .leftToRight)
                                 if !issue.note.isEmpty {

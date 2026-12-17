@@ -1,19 +1,17 @@
 import SwiftUI
 
 enum Layout {
-    /// Space kept clear under the last row so the floating tab bar can never sit on top of it.
-    /// Used by every scrollable screen through `tabBarClearance()`.
+    /// المسافة اللي بتتساب تحت آخر سطر عشان الشريط العايم ما يغطيهوش.
     ///
-    /// It was 72, and the last row of every screen still ended up behind the bar: the bar floats
-    /// over the content instead of insetting it, and it is taller than the old number left room for.
-    /// The figure is the bar itself (about 56), the home indicator under it (34) and a little air,
-    /// so the last row can be scrolled fully clear of the glass.
-    static let tabBarClearance: CGFloat = 100
+    /// الرقم مقاس من صورة بناء ١٧ نفسها (02-home-65a5be7f.png، ١٢٠٦×٢٦٢٢ بثلاث أضعاف): الشريط
+    /// بيبدأ على ٧٩٤ نقطة من فوق وينتهي على ٨٥٩، يعني ارتفاعه ٥٨ نقطة وقبل آخر الشاشة بـ ١٥ نقطة.
+    /// ١٢٠ = ٥٨ + ١٥ + ٤٧ هوا، فآخر كارت بيقدر يتسحب لفوق ويبان كامل فوق الشريط.
+    static let tabBarClearance: CGFloat = 120
 }
 
 extension View {
-    /// Keeps the bottom of a list clear of the tab bar. Apply to a List or a
-    /// ScrollView: the content gets an inset, nothing is drawn over the rows.
+    /// بيضمن إن آخر حاجة في السكرول تقدر تطلع فوق الشريط العايم. مش بيمنع إن المحتوى يعدي
+    /// ورا الشريط وهو بيتسحب: الشريط الزجاجي العايم بيوري اللي وراه، وده سلوك النظام مش الخط.
     func tabBarClearance() -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear

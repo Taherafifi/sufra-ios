@@ -180,7 +180,7 @@ struct PaymentRequestsView: View {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: Date(timeIntervalSince1970: ms / 1000))
+        return HomeEngine.dayLabel(formatter.string(from: Date(timeIntervalSince1970: ms / 1000)))
     }
 
     private func load() async {

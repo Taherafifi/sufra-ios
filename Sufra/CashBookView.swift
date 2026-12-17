@@ -36,7 +36,7 @@ struct CashBookView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.t).font(.system(size: 12)).foregroundColor(Theme.label)
-                            Text(row.d.isEmpty ? "من غير تاريخ" : row.d)
+                            Text(row.d.isEmpty ? "من غير تاريخ" : HomeEngine.dayLabel(row.d))
                                 .font(.system(size: 10)).foregroundColor(Theme.muted)
                                 .environment(\.layoutDirection, .leftToRight)
                         }

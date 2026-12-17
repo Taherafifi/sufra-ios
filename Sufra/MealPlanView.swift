@@ -38,7 +38,7 @@ struct MealPlanView: View {
                     Button("الأسبوع اللي فات") { weekOffset -= 1 }
                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
                     Spacer()
-                    Text(days.first ?? "").font(.system(size: 12)).foregroundColor(Theme.muted)
+                    Text(days.first.map { HomeEngine.dayLabel($0) } ?? "").font(.system(size: 12)).foregroundColor(Theme.muted)
                         .environment(\.layoutDirection, .leftToRight)
                     Spacer()
                     Button("الأسبوع الجاي") { weekOffset += 1 }
@@ -49,7 +49,7 @@ struct MealPlanView: View {
 
 
             ForEach(days, id: \.self) { day in
-                KitSection(day) {
+                KitSection(HomeEngine.dayLabel(day)) {
                     ForEach(types, id: \.0) { type in
                         let existing = meal(day, type.0)
                         VStack(alignment: .leading, spacing: 4) {

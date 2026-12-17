@@ -332,7 +332,7 @@ struct DailyCloseView: View {
     private func closedRow(_ d: DayRecord) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
-                Text(d.d).font(.system(size: 14, weight: .semibold))
+                Text(HomeEngine.dayLabel(d.d)).font(.system(size: 14, weight: .semibold))
                 Spacer()
                 Text("\(d.net < 0 ? "−" : "")\(Theme.number(abs(d.net)))")
                     .font(.system(size: 14, weight: .semibold))
