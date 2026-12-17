@@ -57,9 +57,18 @@ struct OpeningBalanceView: View {
                 CardBox {
                     MoneyLine(label: "أساسي الميس اللي دخل الخزنة", value: maisBase)
                     MoneyLine(label: "بضاعة اتاخدت بالآجل (مستحق للموردين)", value: supplierDebtTotal)
+                    // the two figures the difference is measured against, added up on the screen:
+                    // a man checking 12,585 − 600 by hand came out 100 short because the 100 that
+                    // came into the drawer was netted without being shown
+                    MoneyLine(label: "اللي دخل + الآجل (الطرف التاني)", value: maisBase + supplierDebtTotal)
                     MoneyLine(label: "إجمالي أصول البداية", value: assets, bold: true)
-                    MoneyLine(label: abs(gap) < 0.5 ? "الخزنة ومعادلة التقفيل متطابقين" : "في فرق",
-                              value: abs(gap), tint: abs(gap) < 0.5 ? Theme.green : Theme.red, bold: true)
+                    // and the subtraction itself, written out, so the figure can be checked
+                    // against the two rows above instead of trusted
+                    MoneyLine(label: abs(gap) < 0.5
+                              ? "الخزنة ومعادلة التقفيل متطابقين"
+                              : "في فرق (اللي دخل + الآجل − الأصول)",
+                              value: abs(gap), tint: abs(gap) < 0.5 ? Theme.green : Theme.red,
+                              bold: true)
                 }
                 .listRowBackground(Theme.card)
             }

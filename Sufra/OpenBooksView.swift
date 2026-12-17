@@ -38,7 +38,12 @@ struct OpenBooksView: View {
 
     /// The card's two answers, worked out once so the card stays a plain layout.
     private var openedText: String { opened ? "الحساب مفتوح" : "لسه مفتحش" }
-    private var gapLabel: String { abs(gap) < 0.5 ? "الطرفين متساويين" : "فرق" }
+    /// The last line is not a verdict on the books, it is the amount still to be entered: on a
+    /// fresh battalion nothing has an asset line yet, so the fee in the drawer shows here as a
+    /// difference to account for rather than as a fault in a book nobody has written in.
+    private var gapLabel: String {
+        abs(gap) < 0.5 ? "الطرفين متساويين" : "فرق لسه محتاج بند أصول يقابله"
+    }
     private var gapTint: Color { abs(gap) < 0.5 ? Theme.green : Theme.red }
 
     var body: some View {
