@@ -45,6 +45,7 @@ workflows:
           xcodegen generate
           ls -d "$PROJECT"
 
+
       - name: Pick an available iPhone simulator
         script: |
           set -e
@@ -52,6 +53,7 @@ workflows:
           test -n "$UDID"
           echo "Using simulator $UDID"
           echo "SIM=$UDID" >> "$CM_ENV"
+
 
       # The device build comes before any simulator work, so it can never queue
       # behind a booted simulator or a build database someone else holds.
@@ -87,6 +89,7 @@ workflows:
           fi
           echo "release build succeeded"
 
+
       # The committed plist is read-only on purpose, so a local build can never touch his real
       # battalion. The build he installs is this one, and it has to be able to save: the values are
       # written into the packaged app here, and printed so the log says which kind of build it is.
@@ -108,6 +111,7 @@ workflows:
           echo -n "SufraTestBattalion = "
           /usr/libexec/PlistBuddy -c 'Print :SufraTestBattalion' "$PLIST" || true
 
+
       - name: Package the unsigned ipa
         script: |
           set -e
@@ -124,6 +128,7 @@ workflows:
           test -f "$APP/AppIcon60x60@2x.png" && echo "icon: present"
           ls -l Sufra-unsigned.ipa
           shasum -a 256 Sufra-unsigned.ipa
+
 
       - name: Run the unit tests
         script: |
@@ -147,6 +152,7 @@ workflows:
           grep -q "TEST SUCCEEDED" test.log || { echo "no TEST SUCCEEDED in the log"; tail -40 test.log; exit 1; }
           echo "unit tests passed"
 
+
       - name: UI tests (non-blocking, needs the test account)
         ignore_failure: true
         script: |
@@ -164,6 +170,7 @@ workflows:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee ui-test.log || true
           grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)" ui-test.log | tail -40 || true
+
 
       - name: Package the simulator app for Revyl (non-blocking)
         ignore_failure: true
@@ -193,14 +200,26 @@ workflows:
           unzip -l Sufra-simulator.app.zip | head -12
           ls -l Sufra-simulator.app.zip
 
+
       # leave nothing booted behind, so the next run starts clean
       - name: Shut the simulators down (non-blocking)
         ignore_failure: true
         script: |
           xcrun simctl shutdown all || true
           xcrun simctl list devices booted || true
+      # The screenshots the UI test already attaches, exported as real PNGs.
+      # Non-blocking: a missing attachment must never fail a build that passed.
+      - name: Export the screenshots
+        ignore_failure: true
+        script: |
+          set -e
+          rm -rf shots-raw shots
+          xcrun xcresulttool export attachments --path ui.xcresult --output-path shots-raw
+          python3 scripts/export-shots.py shots-raw shots
+          ls -l shots
     artifacts:
       - Sufra-unsigned.ipa
+      - shots/*.png
       - Sufra-simulator.app.zip
       - simbuild.log
       - unit.xcresult
