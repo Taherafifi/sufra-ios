@@ -7,7 +7,8 @@ import XCTest
 /// the assertion is read off the engine the screen reads. Two of these are expected to be red
 /// against the current code, and each one says so at the top of its own doc comment:
 /// item 6 (المراقبة is silent about a man who owes his whole أساسي and has not eaten) and
-/// item 41 (a supplier the mess has overpaid has no line on the card).
+/// item 41 (a supplier the mess has overpaid has no line on the card). Both are decided and both are
+/// fixed: he ruled that المراقبة names the man, and the card carries the credit.
 final class Items44Batch2Tests: XCTestCase {
 
     private let today = "2026-12-31"
@@ -232,11 +233,9 @@ final class Items44Batch2Tests: XCTestCase {
     /// no deposit row — both must say 100 short, or both must say nothing.
     ///
     /// EXPECTED RED. الضباط says 100 short (`RosterEngine.shortfall`), and المراقبة says nothing at
-    /// all: its «أكل ومفيش أساسي مسجل باسمه» finding only fires for a man who has eaten, and its
-    /// «أساسي الميس ناقص» finding only counts men who paid something. The engine's own comment says
-    /// that silence is deliberate (an alert on a man just added to the roll is an alert nobody
-    /// reads), so this is a decision to make, not a typo to fix: either the roster stops calling it
-    /// short before he eats, or المراقبة names him.
+    /// all: its finding only fired for a man who had eaten, and its «أساسي الميس ناقص» finding only
+    /// counted men who had paid something. He decided it: the roster is right and المراقبة names
+    /// him, because that 100 is his أساسي that he has not paid yet.
     func testItem06AManWithNoDepositReadsTheSameOnRosterAndMonitor() throws {
         let d = try doc(noDeposit100)
         let officer = try XCTUnwrap(d.officers.first { $0.id == "o1" })

@@ -145,30 +145,43 @@ enum MonitorEngine {
                                place: "الضباط"))
         }
 
-        // 7. a man who ate and has nothing recorded against his name
+        // 7. a man with nothing recorded against his name, whether he has eaten or not
         //
-        // A missing record is not a payment: he has paid nothing, and his food is charged to him
-        // in full. He is named only once he has eaten — a man just added to the roll has eaten
-        // nothing, and an alert on the day he is added is an alert nobody reads.
+        // A missing record is not a payment. His أساسي الميس is required of him from the day he is
+        // on the roll, and الضباط has always called it «ناقص ١٠٠» before he eats anything — so
+        // المراقبة naming him only once he had eaten was one screen disagreeing with the roster
+        // about the same man and the same 100. He is named here on the unpaid fee alone.
+        //
+        // The guard is the fee itself: a man whose required أساسي is nothing owes nothing, and
+        // flagging him would be a line with no money behind it.
         let accounts = BalanceEngine.accounts(doc)
         for o in doc.officers where FinanceEngine.depositOf(doc, o) <= 0.005
-            && doc.meals.contains(where: { $0.eaters.contains(o.id) })
+            && FinanceEngine.required(doc, o) > 0.005
             && !SettleEngine.closedByPaidSettle(doc, officerID: o.id) {
             let row = accounts.rows.first { $0.officerID == o.id }
             let used = rd((row?.total ?? 0) - (row?.opening ?? 0))
             let fee = FinanceEngine.required(doc, o)
+            let ate = doc.meals.contains { $0.eaters.contains(o.id) }
+            let title = ate
+                ? o.name + " أكل ومفيش أساسي مسجل باسمه"
+                : o.name + " أساسي الميس مش مسجل باسمه"
+            let why = ate
+                ? "استهلاكه " + NumberText.plain(used) + " جنيه، وأساسي الميس "
+                    + NumberText.plain(fee) + " جنيه مش مسجل إنه دفعه، فالحساب بيحمّله الأكل كله."
+                : "أساسي الميس " + NumberText.plain(fee) + " جنيه مش مسجل إنه دفعه، والفرق ده مستحق عليه."
             out.append(Finding(id: "depnone:" + o.id,
                                severity: "warn",
-                               title: o.name + " أكل ومفيش أساسي مسجل باسمه",
-                               why: "استهلاكه " + NumberText.plain(used) + " جنيه، وأساسي الميس "
-                                   + NumberText.plain(fee) + " جنيه مش مسجل إنه دفعه، فالحساب بيحمّله الأكل كله.",
+                               title: title,
+                               why: why,
                                fix: "سجّل اللي دفعه من «الضباط»، أو اكتب صفر لو ما دفعش.",
                                place: "الضباط"))
         }
 
-        // 8. and the men who paid something but not the whole fee, one line for all of them:
-        // the men with nothing recorded are named one by one above and are not counted here too
-        let short = doc.officers.filter { depositShort(doc, $0) > 0.005 && FinanceEngine.depositOf(doc, $0) > 0.005 }
+        // 8. every man whose fee is short of what is required, whether he paid part of it or
+        // nothing at all: the total is the whole shortfall on the roll, so it counts the men named
+        // one by one above as well. The two answer different questions: who he is, and what it all
+        // comes to.
+        let short = doc.officers.filter { depositShort(doc, $0) > 0.005 }
         if !short.isEmpty {
             let total = rd(short.reduce(0.0) { $0 + depositShort(doc, $1) })
             out.append(Finding(id: "depshort",

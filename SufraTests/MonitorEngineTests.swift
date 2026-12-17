@@ -29,7 +29,10 @@ final class MonitorEngineTests: XCTestCase {
     }
 
     /// A man who ate and has nothing recorded against his name is named: his consumption and the
-    /// fee that was never recorded, one finding for him, and not counted again in the shortfall line.
+    /// fee that was never recorded, one finding for him. He is also inside the shortfall total, which
+    /// is the whole shortfall on the roll: his own line says who he is, that line says what it all
+    /// comes to. He decided that; before, he was deliberately left out of the total, and that is what
+    /// made المراقبة disagree with الضباط.
     func testEatingWithNoRecordedFeeIsNamed() throws {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-15",
@@ -42,20 +45,35 @@ final class MonitorEngineTests: XCTestCase {
         XCTAssertEqual(hit.severity, "warn")
         XCTAssertTrue(hit.title.contains("محمود"), hit.title)
         XCTAssertTrue(hit.why.contains("100"), "his consumption and the fee are named: \(hit.why)")
-        XCTAssertNil(findings.first { $0.id == "depshort" },
-                     "he is not counted a second time in the shortfall line")
+        let short = try XCTUnwrap(findings.first { $0.id == "depshort" },
+                                  "and the shortfall total counts him")
+        XCTAssertTrue(short.title.contains("100"), short.title)
     }
 
-    /// Adding an officer is not an alert: a man who has eaten nothing raises nothing, so the
-    /// alerts stay worth reading.
-    func testANewOfficerWithNothingEatenRaisesNothing() throws {
+    /// A man who has eaten nothing is still named while his أساسي is unpaid: الضباط has always called
+    /// him «ناقص ١٠٠» from the day he is on the roll, and المراقبة saying nothing made the two screens
+    /// disagree about the same man and the same 100. His line does not claim he ate.
+    func testAManWithNothingRecordedIsNamedBeforeHeEats() throws {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-15",
          "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100}]}
         """)
         let findings = MonitorEngine.findings(d, today: today)
-        XCTAssertNil(findings.first { $0.id.hasPrefix("depnone:") }, "nothing eaten, so nothing said")
-        XCTAssertNil(findings.first { $0.id == "depshort" }, "nor short: nothing is recorded yet")
+        let named = try XCTUnwrap(findings.first { $0.id == "depnone:o1" })
+        XCTAssertFalse(named.title.contains("أكل"), "he has eaten nothing: " + named.title)
+        XCTAssertTrue(named.why.contains("100"), named.why)
+        XCTAssertNotNil(findings.first { $0.id == "depshort" }, "and he is in the shortfall total")
+    }
+
+    /// A man who owes no fee at all raises nothing: the finding is about money that is required.
+    func testAManWithNoFeeOwedRaisesNoShortfall() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":0}]}
+        """)
+        let findings = MonitorEngine.findings(d, today: today)
+        XCTAssertNil(findings.first { $0.id.hasPrefix("depnone:") }, "nothing is required of him")
+        XCTAssertNil(findings.first { $0.id == "depshort" }, "and nothing is short")
     }
 
     /// More than one cylinder in the period, in the web app's words and with the money in it.
