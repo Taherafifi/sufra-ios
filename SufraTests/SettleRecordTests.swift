@@ -19,6 +19,18 @@ final class SettleRecordTests: XCTestCase {
                 "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":350}]}]}
     """
 
+    /// The same book as `owed`, with the fee recorded the way a paid fee reaches the books: a cash
+    /// deposit row. With only the officer's `dep` field the drawer never received the money, so the
+    /// fee is not a source and the card's two sides cannot move together — which is exactly what the
+    /// settle test is about.
+    private let paidFee = """
+    {"per": 3, "cash0": 5000, "perStart": "2026-12-01",
+     "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
+     "deps": [{"o":"o1","a":750,"cash":true,"folded":false,"d":"2026-12-01"}],
+     "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":350,
+                "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":350}]}]}
+    """
+
     private func raw(_ json: String) throws -> [String: Any] {
         try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
     }
@@ -238,7 +250,7 @@ final class SettleRecordTests: XCTestCase {
         XCTAssertNotNil(SettleEngine.leavingProblem(before, officerID: "o1"),
                         "400 is standing and no settle is recorded")
 
-        let (recordedRaw, id) = try recorded(owed)
+        let (recordedRaw, id) = try recorded(paidFee)
         XCTAssertNotNil(SettleEngine.leavingProblem(try doc(recordedRaw), officerID: "o1"),
                         "recorded but not paid is not settled")
         let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: id)))
@@ -260,13 +272,14 @@ final class SettleRecordTests: XCTestCase {
                      "the fee is in المرحّل, so nothing of his is left in the drawer")
     }
 
-    /// Paying a settle closes his account and moves money out of the drawer at the same moment, and
-    /// the card has to keep saying the same thing about the mess's own money. The fee he paid is his
-    /// money held by the mess, so it stands on عليّا and falls as he eats; the settle pays out what
-    /// is left of it. Counting the fee as a source instead opened a gap the size of the fee, and
-    /// deleting him afterwards drove the drawer negative.
+    /// Paying a settle moves the cash by the net and closes his account, and the card has to keep
+    /// saying the same thing about the mess's own money afterwards. The fee he paid was a source
+    /// while it was standing; the settle spends what his meals ate and pays out the rest, so the
+    /// source is discharged at the same moment his balance closes. Counting it as a source after the
+    /// money left is what opened the gap by the whole fee, and deleting him afterwards drove the
+    /// drawer negative.
     func testPayingASettleDoesNotOpenAGapOnTheCard() throws {
-        let (recordedRaw, id) = try recorded(owed)
+        let (recordedRaw, id) = try recorded(paidFee)
         let open = try doc(recordedRaw)
         let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: id)))
         let before = BalanceEngine.closingCard(open, stockValue: StockEngine.compute(open).totalValue,

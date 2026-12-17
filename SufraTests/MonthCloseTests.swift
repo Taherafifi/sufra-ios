@@ -122,7 +122,11 @@ final class MonthCloseTests: XCTestCase {
         let (before, after) = try closed(fixture)
         let was = card(before)
         let now = card(after)
-        XCTAssertEqual(now.carried, was.mess, accuracy: 0.001, "المرحّل is فلوس الميس at the close")
+        // carried is the mess's own money, and فلوس الميس at the close still holds the officers' fee
+        // money on its sources side: the fee is folded into the drawer at the close, so what carries
+        // is the mess's money less that fee
+        XCTAssertEqual(now.carried, was.mess - was.collected, accuracy: 0.001,
+                       "المرحّل is فلوس الميس at the close, less the أساسي that was still standing")
         XCTAssertEqual(now.carried, 1170, accuracy: 0.001)
         XCTAssertEqual(now.liyyaTotal, 1470, accuracy: 0.001, "cash 580 + goods 240 + incidentals 40 + gas 90 + custody 120 + owed 400")
         XCTAssertEqual(now.aleyyaTotal, 300, accuracy: 0.001)
