@@ -10,6 +10,7 @@ struct MonthCloseView: View {
     @State private var confirmForce = false
     @State private var confirmReopen = false
     @State private var reopenNote = ""
+    @State private var lockNote = ""
 
     private var wiz: [String: Any] { model.rawDoc["wiz"] as? [String: Any] ?? [:] }
     private var stockTicked: Bool { (wiz["s1"] as? Bool) ?? false }
@@ -29,11 +30,11 @@ struct MonthCloseView: View {
         return Double(countedText.replacingOccurrences(of: ",", with: ""))
     }
 
-    /// A cylinder is running and a meal is marked as having used it but the gas has not been
-    /// spread over the meals yet.
-    private var pendingGasMeals: [Meal] {
-        model.doc.meals.filter { !$0.gasCylinder.isEmpty && $0.gasCents == nil }
-    }
+    /// The meals marked as having used the gas of the cylinder in use that has not been spread
+    /// over them yet, counted by the engine so the screen and the refusal agree.
+    private var pendingGasMeals: [Meal] { MonthCloseEngine.pendingGas(model.doc) }
+    /// Why the month cannot be locked yet, in the web app's words, or nil when it can.
+    private var gasProblem: String? { MonthCloseEngine.closeProblem(model.doc) }
     private var hasCylinder: Bool { !model.doc.gasCylinders.isEmpty }
 
     private var negativeStock: [StockLine] {
@@ -80,7 +81,7 @@ struct MonthCloseView: View {
                             ok: pendingGasMeals.isEmpty,
                             detail: pendingGasMeals.isEmpty
                                 ? "مفيش وجبة مستنية توزيع الغاز."
-                                : "\(pendingGasMeals.count) وجبة متعلّم عليها استخدام الغاز ولسه ما اتوزّعتش. وزّعها من «غاز الأنبوبة» الأول."))
+                                : (gasProblem ?? "")))
         }
         out.append(Step(title: "عجز الاستلام والتسليم",
                         ok: true,
@@ -109,7 +110,7 @@ struct MonthCloseView: View {
     }
 
     private var allDone: Bool { steps.allSatisfy { $0.ok } }
-    private var canLock: Bool { allDone || (forceOn && confirmForce) }
+    private var canLock: Bool { gasProblem == nil && (allDone || (forceOn && confirmForce)) }
 
     var body: some View {
         ScreenList("monthclose.root") {
@@ -188,6 +189,23 @@ struct MonthCloseView: View {
                 Text("الخطوات اللي بتتعلّم بإيدك")
             }
 
+            if let problem = gasProblem {
+                Section {
+                    Text(problem)
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                        .listRowBackground(Theme.card)
+                    NavigationLink {
+                        GasView()
+                    } label: {
+                        Label("غاز الأنبوبة — وزّع التكلفة على الوجبات", systemImage: "flame")
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                    }
+                    .listRowBackground(Theme.card)
+                } header: {
+                    Text("مش هينفع تقفل الشهر دلوقتي")
+                }
+            }
+
             Section {
                 if !allDone {
                     Toggle("اقفل حتى لو في خطوات ناقصة", isOn: Binding(
@@ -203,11 +221,19 @@ struct MonthCloseView: View {
                             .listRowBackground(Theme.card)
                     }
                 }
-                PrimaryButton(title: "قفل الشهر وترحيل الأرصدة", enabled: canLock) {
+                PrimaryButton(title: gasProblem == nil
+                              ? "قفل الشهر وترحيل الأرصدة"
+                              : "قفل الشهر — وزّع الغاز الأول (\(pendingGasMeals.count) وجبة)",
+                              enabled: canLock) {
                     Task { await lock() }
                 }
                 .listRowBackground(Theme.card)
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                if !lockNote.isEmpty {
+                    Text(lockNote)
+                        .font(.system(size: 12)).foregroundColor(Theme.red)
+                        .listRowBackground(Theme.card)
+                }
             } header: {
                 Text("القفل")
             }
@@ -279,9 +305,21 @@ struct MonthCloseView: View {
         let label = "شهر \(Int(model.doc.per))"
         let doc = model.doc
         let today = DayText.today()
-        let ok = await model.writeDoc("قفل \(label)") { raw in
-            raw = MonthCloseEngine.fold(raw, doc: doc, today: today, label: label)
+        // the screen has already shown this above the button; the engine refuses it as well, so
+        // the month cannot be closed over undistributed gas from any path
+        if let problem = MonthCloseEngine.closeProblem(doc) {
+            lockNote = problem
+            return
         }
-        if ok { confirmForce = false }
+        var refused = false
+        let ok = await model.writeDoc("قفل \(label)") { raw in
+            guard let folded = MonthCloseEngine.fold(raw, doc: doc, today: today, label: label) else {
+                refused = true
+                return
+            }
+            raw = folded
+        }
+        lockNote = refused ? (MonthCloseEngine.closeProblem(doc) ?? "الشهر مش جاهز للقفل.") : ""
+        if ok && !refused { confirmForce = false }
     }
 }

@@ -100,8 +100,8 @@ final class GasReminderTests: XCTestCase {
         """
         let before = try doc(json)
         XCTAssertEqual(GasReminderEngine.count(before), 2)
-        let folded = MonthCloseEngine.fold(try raw(json), doc: before,
-                                           today: "2026-12-17", label: "شهر 3")
+        let folded = try XCTUnwrap(MonthCloseEngine.fold(try raw(json), doc: before,
+                                                         today: "2026-12-17", label: "شهر 3"))
         let after = try decode(folded)
         XCTAssertEqual(GasReminderEngine.count(after), 0, "the meals are gone, so the counter is zero")
         XCTAssertEqual(after.gasReminder?.life ?? -1, 22, accuracy: 0.001, "and the learned life stays")

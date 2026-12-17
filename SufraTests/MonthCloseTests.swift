@@ -45,7 +45,7 @@ final class MonthCloseTests: XCTestCase {
 
     private func closed(_ json: String) throws -> (before: BattalionData, after: BattalionData) {
         let before = try doc(json)
-        let folded = MonthCloseEngine.fold(try raw(json), doc: before, today: today, label: "شهر 3")
+        let folded = try XCTUnwrap(MonthCloseEngine.fold(try raw(json), doc: before, today: today, label: "شهر 3"))
         return (before, try decode(folded))
     }
 
@@ -153,9 +153,10 @@ final class MonthCloseTests: XCTestCase {
     /// A second close on a book nothing has moved in changes no figure: the carried balance is
     /// already the mess's own money, so it does not grow or shrink by closing again.
     func testClosingTwiceLeavesTheSameNumbers() throws {
-        let rawOnce = MonthCloseEngine.fold(try raw(fixture), doc: try doc(fixture), today: today, label: "شهر 3")
+        let rawOnce = try XCTUnwrap(MonthCloseEngine.fold(try raw(fixture), doc: try doc(fixture),
+                                                          today: today, label: "شهر 3"))
         let once = try decode(rawOnce)
-        let rawTwice = MonthCloseEngine.fold(rawOnce, doc: once, today: today, label: "شهر 4")
+        let rawTwice = try XCTUnwrap(MonthCloseEngine.fold(rawOnce, doc: once, today: today, label: "شهر 4"))
         let twice = try decode(rawTwice)
         XCTAssertEqual(card(twice).carried, card(once).carried, accuracy: 0.001)
         XCTAssertEqual(card(twice).mess, card(once).mess, accuracy: 0.001)
@@ -164,10 +165,58 @@ final class MonthCloseTests: XCTestCase {
                        0, accuracy: 0.001)
     }
 
+    // MARK: - gas that has not been spread
+
+    /// The web refuses the close while a meal is marked as having used the cylinder in use and
+    /// the gas has not been spread over it (index.html:1237-1241), in these words. The engine
+    /// refuses the same way, so the refusal is not only a disabled button.
+    func testTheCloseIsRefusedWhileAGasMealIsWaiting() throws {
+        let json = """
+        {"per":3,"perStart":"2026-12-01","cash0":0,
+         "officers":[{"id":"o1","name":"محمود"}],
+         "gasCylinders":[{"id":"c1","closed":false,"remainingCents":30000}],
+         "meals":[{"id":"m1","date":"2026-12-02","total":100,"eaters":["o1"],"gasCylinder":"c1"},
+                  {"id":"m2","date":"2026-12-03","total":100,"eaters":["o1"]}]}
+        """
+        let d = try doc(json)
+        XCTAssertEqual(MonthCloseEngine.pendingGas(d).map { $0.id }, ["m1"],
+                       "the meal marked for the cylinder in use, and only it")
+        XCTAssertEqual(MonthCloseEngine.closeProblem(d),
+                       "في 1 وجبة متعلّم عليها استخدام الغاز ولسه ما اتوزّعتش. وزّعها من «النثريات» الأول، وبعدها اقفل الشهر.")
+        XCTAssertNil(MonthCloseEngine.fold(try raw(json), doc: d, today: today, label: "شهر 3"),
+                     "and the close itself is refused, not only the button")
+
+        // once the gas is spread over the meal the same book closes
+        let spread = json.replacingOccurrences(of: "\"eaters\":[\"o1\"],\"gasCylinder\":\"c1\"}",
+                                               with: "\"eaters\":[\"o1\"],\"gasCylinder\":\"c1\",\"gasCents\":5000}")
+        let after = try XCTUnwrap(MonthCloseEngine.fold(try raw(spread), doc: try doc(spread),
+                                                        today: today, label: "شهر 3"))
+        XCTAssertEqual(try decode(after).per, 4, accuracy: 0.001)
+    }
+
+    /// A meal still pointing at a cylinder that is finished, or one waiting its turn, is not
+    /// waiting on anything: the web counts only the active cylinder's meals.
+    func testAMealOnACylinderNotInUseDoesNotBlockTheClose() throws {
+        let json = """
+        {"per":3,"perStart":"2026-12-01","cash0":0,
+         "officers":[{"id":"o1","name":"محمود"}],
+         "gasCylinders":[{"id":"c1","closed":true,"remainingCents":0},
+                         {"id":"c2","closed":false,"remainingCents":30000},
+                         {"id":"c3","closed":false,"waiting":true,"remainingCents":30000}],
+         "meals":[{"id":"m1","date":"2026-12-02","total":100,"eaters":["o1"],"gasCylinder":"c1"},
+                  {"id":"m2","date":"2026-12-03","total":100,"eaters":["o1"],"gasCylinder":"c3"}]}
+        """
+        let d = try doc(json)
+        XCTAssertTrue(MonthCloseEngine.pendingGas(d).isEmpty)
+        XCTAssertNil(MonthCloseEngine.closeProblem(d))
+        XCTAssertNotNil(MonthCloseEngine.fold(try raw(json), doc: d, today: today, label: "شهر 3"))
+    }
+
     // MARK: - opening a closed month again
 
     private func closedRaw(_ json: String) throws -> (raw: [String: Any], doc: BattalionData) {
-        let folded = MonthCloseEngine.fold(try raw(json), doc: try doc(json), today: today, label: "شهر 3")
+        let folded = try XCTUnwrap(MonthCloseEngine.fold(try raw(json), doc: try doc(json),
+                                                         today: today, label: "شهر 3"))
         return (folded, try decode(folded))
     }
 

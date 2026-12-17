@@ -13,8 +13,31 @@ import Foundation
 /// money, which is what makes the two sides of the card agree and the audit read zero.
 enum MonthCloseEngine {
 
-    /// The document as it should be written for the new period.
-    static func fold(_ raw: [String: Any], doc: BattalionData, today: String, label: String) -> [String: Any] {
+    /// The meals marked as having used the gas of the cylinder in use that has not been spread
+    /// over them yet: the web app's gasUses(gasActive()) (index.html:1157). Only the cylinder in
+    /// use counts — a meal still pointing at a finished or waiting cylinder is not waiting on
+    /// anything.
+    static func pendingGas(_ doc: BattalionData) -> [Meal] {
+        guard let active = GasSource.active(doc) else { return [] }
+        return doc.meals.filter { $0.gasCylinder == active.id && $0.gasCents == nil }
+    }
+
+    /// Why the month cannot be closed, or nil when it can, in the web app's own words
+    /// (gasCloseAllowed, index.html:1237-1241). The close screen shows this before the lock
+    /// button, and the close itself refuses on it, so nothing can close the month behind the
+    /// screen's back.
+    static func closeProblem(_ doc: BattalionData) -> String? {
+        let n = pendingGas(doc).count
+        guard n > 0 else { return nil }
+        return "في \(n) وجبة متعلّم عليها استخدام الغاز ولسه ما اتوزّعتش. وزّعها من «النثريات» الأول، وبعدها اقفل الشهر."
+    }
+
+    /// The document as it should be written for the new period, or nil when the month cannot be
+    /// closed yet. Gas that has not been spread over the meals it was marked on is refused here:
+    /// the close archives the meals and clears the cylinder, so closing over it would leave the
+    /// charge on nobody and the cylinder's remainder short.
+    static func fold(_ raw: [String: Any], doc: BattalionData, today: String, label: String) -> [String: Any]? {
+        guard closeProblem(doc) == nil else { return nil }
         var out = raw
         let accounts = BalanceEngine.accounts(doc)
         let stock = StockEngine.compute(doc).totalValue
