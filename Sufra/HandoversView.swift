@@ -4,8 +4,10 @@ import SwiftUI
 /// your hands to a person or back to the drawer (§27 تسليم ميس).
 ///
 /// Both share one rule: the difference between what should be in his hand and what was
-/// actually handed over has to be written down before saving, and it is recorded as a cash
-/// shortage against the man who handed over.
+/// actually handed over has to be written down before saving. It is written down on the movement
+/// itself, never as a second row: what he did not hand over is still in his hand, which is exactly
+/// where the claim on him already sits, so a shortfall advance would charge him twice — once as
+/// custody he never gave up and once as a shortage he owes.
 enum HandoverEngine {
 
     struct Record: Identifiable {
@@ -40,6 +42,43 @@ enum HandoverEngine {
         doc.custodies
             .filter { $0.who == name && $0.note.contains("عجز") }
             .reduce(0.0) { $0 + $1.amount }
+    }
+
+    /// The custody rows for one handover. `given` is the money that actually moved; `expected` never
+    /// reaches the book, because the difference is already his custody. He hands over 60 of 100 and
+    /// is 40 short: his custody reads 40, not 80.
+    static func movements(from: String, to: String, given: Double, day: String, period: Any,
+                          shortfallNote: String = "") -> [[String: Any]] {
+        let moved = (given * 100).rounded() / 100
+        guard moved > 0.005 else { return [] }
+        var note = "تسليم من " + from + " إلى " + to
+        if !shortfallNote.isEmpty { note += " — " + shortfallNote }
+        var row: [String: Any] = ["id": UUID().uuidString, "a": moved, "d": day,
+                                  "at": (Date().timeIntervalSince1970 * 1000).rounded(),
+                                  "p": period, "sg": day, "note": note]
+        if from == "الخزنة" {
+            row["k"] = "adv"
+            row["who"] = to
+        } else if to == "الخزنة" || to.isEmpty {
+            row["k"] = "ret"
+            row["who"] = from
+        } else {
+            row["k"] = "tr"
+            row["who"] = from
+            row["to"] = to
+        }
+        return [row]
+    }
+
+    /// The words the shortfall is written down with, on the movement and in the report: named, with
+    /// both figures, so the reason is on the record without a row being invented for it.
+    static func shortfallNote(expected: Double, given: Double, reason: String) -> String {
+        let short = (max(0, expected - given) * 100).rounded() / 100
+        var text = "اتسلّم " + NumberText.plain(given) + " من " + NumberText.plain(expected)
+            + "، عجز " + NumberText.plain(short)
+        let why = reason.trimmingCharacters(in: .whitespaces)
+        if !why.isEmpty { text += " — " + why }
+        return text
     }
 
     static func rows(_ doc: BattalionData) -> [Record] {
@@ -185,35 +224,18 @@ struct HandoversView: View {
             var hand = doc["hand"] as? [[String: Any]] ?? []
             hand.append(record)
             doc["hand"] = hand
-            if shortfall > 0.005 {
-                var cl = doc["cl"] as? [[String: Any]] ?? []
-                cl.append(["k": "adv", "who": from, "a": (shortfall * 100).rounded() / 100,
-                           "d": day, "p": doc["per"] ?? 0, "sg": day, "note": "عجز تسليم — " + reasonText])
-                doc["cl"] = cl
-            }
             // the money changes hands in the book, not only in the report: a transfer between two
-            // people moves the custody, and a hand-back to the drawer puts it back in the till
-            let moved = (value * 100).rounded() / 100
-            if moved > 0.005 {
-                var cl = doc["cl"] as? [[String: Any]] ?? []
-                var row: [String: Any] = ["id": UUID().uuidString, "a": moved, "d": day,
-                                          "at": Date().timeIntervalSince1970 * 1000,
-                                          "p": doc["per"] ?? 0, "sg": day,
-                                          "note": "تسليم من " + from + " إلى " + to]
-                if from == "الخزنة" {
-                    row["k"] = "adv"
-                    row["who"] = to
-                } else if to == "الخزنة" {
-                    row["k"] = "ret"
-                    row["who"] = from
-                } else {
-                    row["k"] = "tr"
-                    row["who"] = from
-                    row["to"] = to
-                }
-                cl.append(row)
-                doc["cl"] = cl
-            }
+            // people moves the custody, and a hand-back to the drawer puts it back in the till. The
+            // shortfall is not written as a second advance — it is already his custody, as money he
+            // still has to produce — so it goes on the movement's own note instead.
+            var cl = doc["cl"] as? [[String: Any]] ?? []
+            let shortNote = shortfall > 0.005
+                ? HandoverEngine.shortfallNote(expected: expected, given: value, reason: reasonText)
+                : ""
+            cl.append(contentsOf: HandoverEngine.movements(from: from, to: to, given: value,
+                                                           day: day, period: doc["per"] ?? 0,
+                                                           shortfallNote: shortNote))
+            doc["cl"] = cl
         }
         if ok {
             from = ""; to = ""; note = ""; given = ""; reason = ""; date = ""
@@ -333,18 +355,16 @@ struct CustodyHandoverView: View {
             var hand = doc["hand"] as? [[String: Any]] ?? []
             hand.append(record)
             doc["hand"] = hand
-            // the custody leaves him and arrives at the receiver
+            // the custody leaves him and arrives at the receiver, for the money that actually moved.
+            // The shortfall is not a second advance: it is what is left in his hand, which is where
+            // the claim on him already sits.
             var cl = doc["cl"] as? [[String: Any]] ?? []
-            cl.append(["k": "ret", "who": from, "a": (value * 100).rounded() / 100,
-                       "d": day, "p": doc["per"] ?? 0, "note": "تسليم إلى " + to])
-            if to != "الخزنة" && !to.isEmpty {
-                cl.append(["k": "adv", "who": to, "a": (value * 100).rounded() / 100,
-                           "d": day, "p": doc["per"] ?? 0, "note": "استلم من " + from])
-            }
-            if shortfall > 0.005 {
-                cl.append(["k": "adv", "who": from, "a": (shortfall * 100).rounded() / 100,
-                           "d": day, "p": doc["per"] ?? 0, "sg": day, "note": "عجز تسليم — " + reasonText])
-            }
+            let shortNote = shortfall > 0.005
+                ? HandoverEngine.shortfallNote(expected: expected, given: value, reason: reasonText)
+                : ""
+            cl.append(contentsOf: HandoverEngine.movements(from: from, to: to, given: value,
+                                                           day: day, period: doc["per"] ?? 0,
+                                                           shortfallNote: shortNote))
             doc["cl"] = cl
         }
         if ok { given = ""; reason = ""; note = ""; date = "" }
