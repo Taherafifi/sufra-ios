@@ -87,6 +87,9 @@ struct OfficerView: View {
             }
         }
         .sheet(isPresented: $showChat) { ChatView() }
+        .onChange(of: showChat) { open in
+            if !open { Task { if page != nil { unread = await model.chatUnreadCount() } } }
+        }
         .task { if page != nil { unread = await model.chatUnreadCount() } }
         .navigationTitle("حسابي")
         .navigationBarTitleDisplayMode(.inline)

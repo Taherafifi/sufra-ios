@@ -105,6 +105,11 @@ struct HomeView: View {
             ChatView()
         }
         .task { unread = await model.chatUnreadCount() }
+        // الشات بيتفتح كـsheet والرئيسية ما بتختفيش، فـtask مش بتتكرر: من غير السطر ده العدّاد بيفضل
+        // على رقمه القديم بعد ما الشات يتقري، والبادج ما بيتصفّرش.
+        .onChange(of: showChat) { open in
+            if !open { Task { unread = await model.chatUnreadCount() } }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { mealType = HomeEngine.nextMealType(model.doc, today: model.today) }
         .sheet(isPresented: $showMealForm) {

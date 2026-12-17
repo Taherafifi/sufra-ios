@@ -129,6 +129,26 @@ enum ChatEngine {
     /// The newest message id he has already seen, kept on the device.
     static let seenKey = "sufra.chat.lastSeen"
 
+    /// الوقت اللي اتقال فيه، بالعربي وبالتوقيت المحلي: «الاثنين ١٤ ديسمبر · ١:٥٢ ص».
+    /// الشات بيوصل بـISO فيه كسور ثانية، واللي بيتكتب على الشاشة لازم يبقى زي باقي التطبيق.
+    static func sentLabel(_ iso: String) -> String {
+        let frac = ISO8601DateFormatter()
+        frac.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
+        plain.formatOptions = [.withInternetDateTime]
+        guard let date = frac.date(from: iso) ?? plain.date(from: iso) else { return iso }
+        let day = DayText.day(date)
+        let time = timeFormatter.string(from: date)
+        return HomeEngine.dayLabel(day) + " · " + time
+    }
+
+    private static let timeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ar_EG")
+        f.dateFormat = "h:mm a"
+        return f
+    }()
+
     static func isComplaint(_ message: ChatMessage) -> Bool {
         message.kind == "complaint" || message.kind == "اعتراض"
     }

@@ -726,10 +726,31 @@ final class AppModel: ObservableObject {
     /// The version save_data_v2 answered with. PostgREST returns a scalar function's result as JSON:
     /// a bare number, or a row keyed by the function's own name.
     static func versionFromRPC(_ data: Data) -> Int? {
-        guard let value = try? JSONSerialization.jsonObject(with: data) else { return nil }
-        // save_data_v2 returns the new version as a plain integer. Anything else is a fault worth
-        // naming, not a shape to guess at.
-        return value as? Int
+        // `fragmentsAllowed` مش تفصيلة: من غيره JSONSerialization بيرفض أي رد على مستوى واحد
+        // (رقم أو نص)، وsave_data_v2 بيرجّع رقم على طول. من غيرها كل حفظ ناجح كان بيتقرا كأنه
+        // رد غريب، والحفظ بيتم على السيرفر والشاشة ما بتتحدثش.
+        guard let value = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else {
+            return nil
+        }
+        if let n = value as? Int { return n }
+        if let n = value as? NSNumber { return n.intValue }
+        if let row = value as? [String: Any] { return intValue(row) }
+        if let list = value as? [Any] {
+            for item in list {
+                if let n = item as? Int { return n }
+                if let n = item as? NSNumber { return n.intValue }
+                if let row = item as? [String: Any], let n = intValue(row) { return n }
+            }
+        }
+        return nil
+    }
+
+    private static func intValue(_ row: [String: Any]) -> Int? {
+        for key in ["save_data_v2", "version", "v"] {
+            if let n = row[key] as? Int { return n }
+            if let n = row[key] as? NSNumber { return n.intValue }
+        }
+        return nil
     }
 
     /// The demo's own write: the document is replaced by what was just written and the version

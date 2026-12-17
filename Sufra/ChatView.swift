@@ -565,9 +565,10 @@ struct ComplaintsView: View {
             if !row.note.isEmpty {
                 Text(row.note).font(.system(size: 12)).foregroundColor(Theme.label)
             }
-            Text(row.ref + " · " + row.sent)
+            // المرجع «WC-…» مقصود إنه يبان: هو اللي بيربط الشكوى بالرد اللي بيتبعت في الشات
+            // («مرجع الشكوى: …»). اللي مش مقصود هو الوقت الخام بصيغة ISO.
+            Text(row.ref + " · " + ChatEngine.sentLabel(row.sent))
                 .font(.system(size: 10)).foregroundColor(Theme.muted)
-                .environment(\.layoutDirection, .leftToRight)
             if let answer {
                 Text("الرد: " + answer.body)
                     .font(.system(size: 11)).foregroundColor(Theme.terra)
@@ -607,10 +608,10 @@ struct ComplaintsView: View {
         let ok = await model.setComplaintState(ref: row.ref, state: state,
                                                note: note, replyTo: row.messageID)
         busy = false
-        if ok {
-            noteDraft[row.ref] = ""
-            messages = await model.chatMessages()
-        }
+        if ok { noteDraft[row.ref] = "" }
+        // بنقرا الشات تاني مهما كانت نتيجة الحفظ: لو اترفض مفيش جديد فمفيش ضرر، ولو اتم والرد
+        // مش مفهوم، الحالة بتتغير على الضغطة بدل ما تستنى سحب يدوي.
+        messages = await model.chatMessages()
     }
 }
 
