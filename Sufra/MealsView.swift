@@ -74,6 +74,10 @@ struct MealsView: View {
                     Section {
                         ForEach(MealEngine.rows(model.doc), id: \.meal.id) { row in
                             mealRow(row)
+                                // a row that shows a meal opens that meal: the swipe menu used to be
+                                // the only road to «تعديل», which meant three taps to fix one line
+                                .contentShape(Rectangle())
+                                .onTapGesture { editing = row.meal }
                                 .listRowBackground(Theme.card)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button(role: .destructive) {
