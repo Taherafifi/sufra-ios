@@ -43,11 +43,27 @@ struct SuppliersView: View {
             Text(owedWord)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(Theme.onPanel.opacity(0.9))
+            Rectangle()
+                .fill(Theme.onPanel.opacity(0.22))
+                .frame(height: 1)
+                .padding(.top, 4)
+            HStack {
+                Text("عهد مع المسؤولين")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.onPanel.opacity(0.85))
+                Spacer()
+                Text(Theme.number(custodyTotal))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.onPanel)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
     }
+
+    private var custodyTotal: Double { custody.reduce(0.0) { $0 + $1.value } }
 
     private var owedWord: String {
         switch owed.count {
@@ -82,20 +98,27 @@ struct SuppliersView: View {
     /// اللوحة: كل مورد في كارت، وفيه سطر آخر حركة، وزرار «حساب المورد وحركاته» جنب «سداد».
     private func supplierCard(_ item: (name: String, value: Double)) -> some View {
         WhiteCard {
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12).fill(Theme.card2)
+                        .frame(width: 40, height: 40)
+                    Image(systemName: "shippingbox")
+                        .font(.system(size: 17))
+                        .foregroundColor(Theme.terra)
+                }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(item.name).font(.system(size: 14, weight: .semibold))
+                    Text(item.name).font(.system(size: 15, weight: .semibold))
                         .foregroundColor(Theme.label)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(Theme.number(item.value))
+                            .font(.system(size: 15, weight: .bold)).foregroundColor(Theme.red)
+                            .environment(\.layoutDirection, .leftToRight)
+                        Text("مستحقة").font(.system(size: 10)).foregroundColor(Theme.muted)
+                    }
                     Text(lastMove(item.name)).font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                 }
-                Spacer(minLength: 6)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(Theme.number(item.value))
-                        .font(.system(size: 15, weight: .semibold)).foregroundColor(Theme.red)
-                        .environment(\.layoutDirection, .leftToRight)
-                    Text("مستحقة").font(.system(size: 10)).foregroundColor(Theme.muted)
-                }
+                Spacer(minLength: 0)
             }
             if paying == item.name {
                 HStack(spacing: 8) {
@@ -111,30 +134,25 @@ struct SuppliersView: View {
                         .font(.system(size: 12)).foregroundColor(Theme.muted)
                 }
             } else {
-                HStack(spacing: 8) {
-                    Button {
-                        openedSupplier = item.name
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text("حساب المورد وحركاته")
-                            Image(systemName: "chevron.left").font(.system(size: 9, weight: .bold))
-                        }
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Theme.terra)
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
-                    }
-                    Button("سداد") {
-                        paying = item.name
-                        amount = Theme.number(item.value)
-                    }
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.onAction)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
-                    .background(Capsule().fill(Theme.action))
+                // the card is still the way into the supplier's account and his movements: the whole
+                // card opens it, and «سداد» keeps its own tap. The separate button the old panel drew
+                // is gone, because the new design draws none.
+                Button("سداد") {
+                    paying = item.name
+                    amount = Theme.number(item.value)
                 }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Theme.onAction)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(Capsule().fill(Theme.action))
             }
+        }
+        // the card is still the way into the supplier's account and his movements, and «سداد»
+        // keeps its own tap; the new design draws no separate button for it
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if paying == nil { openedSupplier = item.name }
         }
     }
 
@@ -159,25 +177,29 @@ struct SuppliersView: View {
             }
 
 
-            KitSection("العهد مع المسؤولين") {
-                // the hero above carries the suppliers alone, so the custody total keeps its own
-                // line here instead of disappearing with the old two-line box
-                let custodyTotal = custody.reduce(0.0) { $0 + $1.value }
-                if abs(custodyTotal) > 0.005 {
-                    HStack {
-                        Text("إجمالي العهد").font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(Theme.label)
-                        Spacer()
-                        Text(Theme.number(custodyTotal)).font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(Theme.terra)
-                            .environment(\.layoutDirection, .leftToRight)
+            SectionHead(title: "العهد مع المسؤولين")
+                .padding(.horizontal, 4)
+                .listRowBackground(Color.clear)
+
+            if custody.isEmpty {
+                // اللوحة: الحالة الفاضية ليها شكلها، بحدود متقطّعة وعلامة صح هادية.
+                VStack(spacing: 10) {
+                    ZStack {
+                        Circle().fill(Theme.green.opacity(0.14)).frame(width: 44, height: 44)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundColor(Theme.green)
                     }
-                    .listRowBackground(Theme.card)
+                    Text("مفيش مستحقات ولا عهد.")
+                        .font(.system(size: 13, weight: .medium)).foregroundColor(Theme.label)
                 }
-                if custody.isEmpty {
-                    Text("مفيش مستحقات ولا عهد.").font(.system(size: 13)).foregroundColor(Theme.muted)
-                        .listRowBackground(Theme.card)
-                } else {
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 20)
+                .background(RoundedRectangle(cornerRadius: 14)
+                    .stroke(Theme.hairline, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+                .listRowBackground(Color.clear)
+            } else {
+                KitSection {
                     ForEach(custody, id: \.name) { item in
                         HStack {
                             Text(item.name).font(.system(size: 13)).foregroundColor(Theme.label)
@@ -202,7 +224,9 @@ struct SuppliersView: View {
 
             KitSection {
                 Text("سداد المورد بيخرج من الخزنة وبينقص الدين. الدين = ديون افتتاحية + (إجمالي كل شراء − المدفوع) − السدادات.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted.opacity(0.9))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .listRowBackground(Color.clear)
             }
 
