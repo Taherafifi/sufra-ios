@@ -213,6 +213,19 @@ struct SuppliersView: View {
                 // he asked for the way into the supplier's account and his movements back in the card,
                 // quiet beside the payment: an outlined capsule next to the filled maroon «سداد»
                 HStack(spacing: 8) {
+                    // اللوحة: «سداد» المليان على اليمين و«حساب المورد وحركاته» المفرّغ على الشمال،
+                    // فالزرار اللي بيحرّك فلوس هو اللي تحت الإيد الأول
+                    Button("سداد") {
+                        paying = item.name
+                        amount = Theme.number(item.value)
+                        date = ""
+                        picking = false
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.onAction)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(Theme.action))
                     Button {
                         openedSupplier = item.name
                     } label: {
@@ -227,17 +240,6 @@ struct SuppliersView: View {
                         .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    Button("سداد") {
-                        paying = item.name
-                        amount = Theme.number(item.value)
-                        date = ""
-                        picking = false
-                    }
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.onAction)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(Capsule().fill(Theme.action))
                 }
             }
         }
