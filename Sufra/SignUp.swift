@@ -63,6 +63,11 @@ extension AppModel {
                 if let s = try? parseSession(data, fallbackEmail: email) {
                     session = s
                     persist(s)
+                    // The gate reads `memberState`, and a session with no answer from the member
+                    // row is `.loading` — the spinner. Signing up used to return here with the
+                    // state untouched, so a new account landed on «بنتأكد من حسابك في الكتيبة...»
+                    // and stayed there. This asks, and settles the answer.
+                    await loadInventory()
                     return .signedIn
                 }
                 return .confirmEmail(email)
@@ -95,6 +100,7 @@ extension AppModel {
             }
             session = s
             persist(s)
+            await loadInventory()
             return .signedIn
         } catch {
             return .failed((error as? ApiError)?.message ?? "مفيش اتصال بالإنترنت. جرّب تاني.")

@@ -99,6 +99,9 @@ extension AppModel {
                                    body: ["p_code": InvitesEngine.normalise(raw)], token: s.access)
         } catch {
             self.error = (error as? ApiError)?.message ?? "الكود ما اتقبلش. جرّب تاني."
+            // A refused join still has to settle the gate: the account may already be a member,
+            // and the app must not sit on the spinner because the code was refused.
+            await reloadMember()
             return false
         }
         await reloadMember()
