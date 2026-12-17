@@ -102,6 +102,12 @@ struct Recon {
     /// own line — the two still add up to `owed`, so the column keeps balancing.
     let owedGross: Double
     let owedCredit: Double
+    /// The men on the roll alone, before anything is deducted: what each owes at his balance, with no
+    /// أساسي taken off and nobody who has left mixed in. The card prints this one and names it,
+    /// because the fee it does not deduct is standing on the sources side of the same card.
+    let officerOwedGross: Double
+    /// What is owed to the men on the roll: the credit side of the same column.
+    let officerOwedCredit: Double
 
     let supplierDebt: Double
     let depositsInDrawer: Double
@@ -427,6 +433,9 @@ enum BalanceEngine {
             owe += row.balance
             if row.balance > 0 { oweGross += row.balance } else { oweCredit += row.balance }
         }
+        let officerOwedGross = rd(oweGross)
+        let officerOwedCredit = rd(oweCredit)
+
         let departed = departedOwed(doc)
         owe += departed
         oweGross += max(0, departed)
@@ -454,6 +463,8 @@ enum BalanceEngine {
                      owed: owe,
                      owedGross: rd(oweGross),
                      owedCredit: rd(oweCredit),
+                     officerOwedGross: officerOwedGross,
+                     officerOwedCredit: officerOwedCredit,
                      supplierDebt: supplier,
                      depositsInDrawer: base,
                      carried: carried,
@@ -464,6 +475,15 @@ enum BalanceEngine {
                      expectedCash: cashNow,
                      expectedObligations: obligations,
                      systemDiff: rd(obligations - cashNow))
+    }
+
+    /// A man who has left can still owe the mess money, and that is an asset like any other — but it
+    /// is not «اللي على الضباط»: he is off the roll, and a line with that word has to mean the men who
+    /// are on it. His debt gets its own line, named for what it is, and only when there is one.
+    private static func departedLine(_ doc: BattalionData) -> [BalanceLine] {
+        let owed = rd(departedOwed(doc))
+        guard abs(owed) > 0.005 else { return [] }
+        return [BalanceLine(label: "اللي على ضابط مشي (دين مسجّل عليه)", value: owed)]
     }
 
     /// Each person's custody balance, the same figure the audit names: money in his hand when
@@ -513,9 +533,15 @@ enum BalanceEngine {
             BalanceLine(label: "غاز متبقي في الأنبوبة", value: r.gasRemaining),
             BalanceLine(label: "عهد بره الخزنة", value: r.custodyHeld),
             BalanceLine(label: "عجز مستحق على العساكر", value: r.shortagesOwed),
-            BalanceLine(label: "اللي على الضباط (أكلهم ونثرياتهم والمرحّل)", value: r.owedGross),
-            BalanceLine(label: "أرصدة ليهم عند الميس", value: r.owedCredit)
-        ]
+            // his whole balance, before his أساسي is deducted: the fee he paid is standing on the
+            // sources side of this same card as «أساسي الميس اللي دخل الخزنة», so taking it off here
+            // as well would count it twice and the card would be out by the fees. The label says
+            // which figure it is, so it cannot be read against «متبقى على الضباط» on الرئيسية, which
+            // answers the other question: what is still to collect after the prepayment.
+            BalanceLine(label: "اللي على الضباط قبل أساسي الميس اللي دفعوه (أكلهم ونثرياتهم والمرحّل)",
+                        value: r.officerOwedGross),
+            BalanceLine(label: "أرصدة ليهم عند الميس", value: r.officerOwedCredit)
+        ] + departedLine(doc)
         let sources = [
             BalanceLine(label: "أساسي الميس اللي دخل الخزنة", value: r.depositsInDrawer),
             BalanceLine(label: "رصيد مرحّل من الشهر اللي فات (فلوس الميس)", value: r.carried),

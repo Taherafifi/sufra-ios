@@ -378,6 +378,52 @@ final class BalanceEngineTests: XCTestCase {
         XCTAssertTrue(c.balances)
     }
 
+    /// The card's officer line carries his whole balance, before his أساسي comes off, and it has to:
+    /// the fee he paid is standing on the sources side of the same card, so a line net of it would
+    /// count the fee once and leave the card out by its amount. This book balances, and it balances
+    /// on that line — the fee is one source and one part of what he owes, never a number missing from
+    /// both sides. The figure الرئيسية shows answers a different question: what is still to collect
+    /// from him now that the prepayment is in.
+    func testTheOfficerLineIsBeforeTheFeeAndTheCardBalancesOnIt() throws {
+        let d = try doc("""
+        {"per":3,"cash0":0,"fee":750,
+         "officers":[{"id":"o1","name":"محمود","dep":750,"req":750}],
+         "deps":[{"o":"o1","a":750,"cash":true,"folded":false,"d":"2026-12-01"}],
+         "buys":[{"item":"لحمة","unit":"كيلو","qty":1,"total":350,"paid":350,"who":"مورد","p":3,"d":"2026-12-02"}],
+         "meals":[{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":350,"eaters":["o1"],
+                   "ings":[{"n":"لحمة","s":"b","use":1,"p":350}]}]}
+        """)
+        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first)
+        XCTAssertEqual(row.balance, 350, accuracy: 0.01, "what he consumed")
+        XCTAssertEqual(row.standing, -400, accuracy: 0.01, "less the 750 he paid in")
+        let c = BalanceEngine.closingCard(d, stockValue: StockEngine.compute(d).totalValue, counted: nil)
+        XCTAssertEqual(c.collected, 750, accuracy: 0.01, "his fee is a source")
+        let line = try XCTUnwrap(c.liyya.first { $0.label.contains("اللي على الضباط") })
+        XCTAssertEqual(line.value, 350, accuracy: 0.01, "and his whole balance is the asset")
+        XCTAssertTrue(line.label.contains("قبل أساسي الميس"), "the label says which figure: \(line.label)")
+        XCTAssertEqual(c.mess, 750, accuracy: 0.01)
+        XCTAssertEqual(c.mineTotal, 750, accuracy: 0.01, "أساسي الميس 750 + المرحّل 0")
+        XCTAssertTrue(c.balances, "the card closes on those figures: \(c.difference)")
+        XCTAssertEqual(BalanceEngine.accounts(d).rows.reduce(0.0) { $0 + max(0, $1.standing) }, 0,
+                       accuracy: 0.01, "and الرئيسية says nothing is left to collect from him")
+    }
+
+    /// A man who has left can still owe money, and his debt is an asset — but a line that says
+    /// «اللي على الضباط» has to mean the men on the roll, so his has its own name.
+    func testADepartedMansDebtHasItsOwnLineAndIsNotInsideTheOfficersOne() throws {
+        let d = try doc("""
+        {"per":3,"cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "offGone":[{"name":"سيد","how":"debt","a":75,"per":3}]}
+        """)
+        let c = BalanceEngine.closingCard(d, stockValue: 0, counted: nil)
+        let officers = try XCTUnwrap(c.liyya.first { $0.label.contains("اللي على الضباط") })
+        XCTAssertEqual(officers.value, 0, accuracy: 0.01, "nobody on the roll owes anything here")
+        let departed = try XCTUnwrap(c.liyya.first { $0.label.contains("ضابط مشي") })
+        XCTAssertEqual(departed.value, 75, accuracy: 0.01)
+        XCTAssertEqual(c.liyyaTotal, 75, accuracy: 0.01, "and his debt is still on ليّا")
+    }
+
     /// When the book does not close, the two printed sides disagree by exactly the gap the
     /// sheet shows, so the ✗ line cannot be softened into a ✓ that prints its own refutation.
     func testTheCardsTwoSidesDifferByExactlyTheGap() throws {
