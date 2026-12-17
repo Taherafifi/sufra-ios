@@ -2,6 +2,45 @@ import Foundation
 
 extension AppModel {
 
+    /// Takes back a gas distribution made in the open period: the meals lose their gas, the
+    /// cylinder gets its remainder and percentage back and opens again. Refused once the month is
+    /// closed or another cylinder has been started, the web app's own rule.
+    func reverseGasDistribution(cylinderID: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        guard let reverse = GasEngine.reverseCheck(doc, cylinderID: cylinderID) else {
+            error = "التراجع مش متاح بعد قفل الفترة أو بدء أنبوبة تانية."
+            return false
+        }
+        var docJSON = rawDoc
+        var meals = docJSON["meals"] as? [[String: Any]] ?? []
+        for i in meals.indices where reverse.mealIds.contains((meals[i]["id"] as? String) ?? "") {
+            meals[i].removeValue(forKey: "gasCents")
+            meals[i].removeValue(forKey: "gasShares")
+        }
+        docJSON["meals"] = meals
+
+        var cylinders = docJSON["gasCylinders"] as? [[String: Any]] ?? []
+        if let i = cylinders.firstIndex(where: { ($0["id"] as? String) == cylinderID }) {
+            cylinders[i]["remainingCents"] = reverse.remainingCents
+            cylinders[i]["percent"] = reverse.percent
+            cylinders[i]["closed"] = false
+            cylinders[i].removeValue(forKey: "settledPeriod")
+            cylinders[i].removeValue(forKey: "lastAllocation")
+            docJSON["gasCylinders"] = cylinders
+        }
+        // the statements he sent were built on the charge that has just been taken off
+        docJSON["sent"] = [String: Any]()
+        if var wiz = docJSON["wiz"] as? [String: Any] {
+            wiz["skip4"] = false
+            docJSON["wiz"] = wiz
+        }
+        appendLog(&docJSON, "إلغاء توزيع غاز الأنبوبة " + String(cylinderID.suffix(4))
+                  + " في الفترة المفتوحة: " + Theme.number(reverse.cents / 100) + " جنيه")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
     // MARK: - تذكير الأنبوبة
 
     /// Starts the reminder's counter the first time the gas screen is opened, the way the web app
@@ -114,6 +153,13 @@ extension AppModel {
 
         var cylinders = docJSON["gasCylinders"] as? [[String: Any]] ?? []
         if let i = cylinders.firstIndex(where: { ($0["id"] as? String) == cylinderID }) {
+            // what the distribution found, so it can be put back while the period is still open
+            cylinders[i]["lastAllocation"] = [
+                "period": doc.per,
+                "remainingCents": (cylinders[i]["remainingCents"] as? NSNumber)?.doubleValue ?? 0,
+                "percent": (cylinders[i]["percent"] as? NSNumber)?.doubleValue ?? 0,
+                "mealIds": plan.meals
+            ]
             cylinders[i]["remainingCents"] = plan.remainingCents
             if let cost = (cylinders[i]["costCents"] as? NSNumber)?.doubleValue, cost > 0 {
                 cylinders[i]["percent"] = ((Double(plan.remainingCents) / cost) * 100).rounded()

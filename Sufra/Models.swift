@@ -651,13 +651,38 @@ struct GasCylinder: Decodable {
     /// a cylinder recorded while another one is still in use waits its turn
     let waiting: Bool
     let remainingCents: Double
-    private enum K: String, CodingKey { case id, closed, waiting, remainingCents }
+    /// the period the last distribution was made in, which is what makes it reversible
+    let settledPeriod: Double?
+    /// the state the last distribution found, so it can be put back
+    let lastAllocation: Allocation?
+
+    /// What a distribution took: the period it happened in, what the cylinder held before it, and
+    /// the meals it was spread over.
+    struct Allocation: Decodable {
+        let period: Double
+        let remainingCents: Double
+        let percent: Double
+        let mealIds: [String]
+
+        private enum K: String, CodingKey { case period, remainingCents, percent, mealIds }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: K.self)
+            period = (try? c.decodeIfPresent(Double.self, forKey: .period)) ?? 0
+            remainingCents = (try? c.decodeIfPresent(Double.self, forKey: .remainingCents)) ?? 0
+            percent = (try? c.decodeIfPresent(Double.self, forKey: .percent)) ?? 0
+            mealIds = (try? c.decodeIfPresent([String].self, forKey: .mealIds)) ?? []
+        }
+    }
+
+    private enum K: String, CodingKey { case id, closed, waiting, remainingCents, settledPeriod, lastAllocation }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         closed = (try? c.decodeIfPresent(Bool.self, forKey: .closed)) ?? false
         waiting = (try? c.decodeIfPresent(Bool.self, forKey: .waiting)) ?? false
         remainingCents = (try? c.decodeIfPresent(Double.self, forKey: .remainingCents)) ?? 0
+        settledPeriod = try? c.decodeIfPresent(Double.self, forKey: .settledPeriod)
+        lastAllocation = try? c.decodeIfPresent(Allocation.self, forKey: .lastAllocation)
     }
 }
 

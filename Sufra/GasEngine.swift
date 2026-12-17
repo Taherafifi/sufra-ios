@@ -104,7 +104,39 @@ enum GasEngine {
         return nil
     }
 
-    /// A meal's gas over the men who ate it: whole piastres, the odd one on the last of them.
+    /// What a distribution would put back, or nil when it cannot be taken back. The web app's
+    /// gasReverseCheck (index.html:1195) in the same order: the distribution has to belong to the
+    /// open period, the cylinder's own settlement too, the cylinder has to be the last one in use,
+    /// and every meal it charged has to still be there and still carry its gas.
+    struct Reverse {
+        let cylinderID: String
+        let mealIds: [String]
+        /// the piastres the distribution took off the cylinder
+        let cents: Double
+        let remainingCents: Double
+        let percent: Double
+    }
+
+    static func reverseCheck(_ doc: BattalionData, cylinderID: String) -> Reverse? {
+        guard let cylinder = doc.gasCylinders.first(where: { $0.id == cylinderID }),
+              let allocation = cylinder.lastAllocation
+        else { return nil }
+        // a distribution from a closed month is not reversible: the period has moved on
+        guard allocation.period == doc.per, cylinder.settledPeriod == doc.per else { return nil }
+        // only the cylinder in use: once another has been started the figures belong to it
+        guard doc.gasCylinders.filter({ !$0.waiting }).last?.id == cylinderID else { return nil }
+        let meals = allocation.mealIds.compactMap { id in
+            doc.meals.first { $0.id == id && $0.gasCylinder == cylinderID && $0.gasCents != nil }
+        }
+        guard meals.count == allocation.mealIds.count, !allocation.mealIds.isEmpty else { return nil }
+        return Reverse(cylinderID: cylinderID,
+                       mealIds: allocation.mealIds,
+                       cents: allocation.remainingCents - cylinder.remainingCents,
+                       remainingCents: allocation.remainingCents,
+                       percent: allocation.percent)
+    }
+
+    /// A meal's gas over the men who ate it: whole piastres, the odd one on the last of them.    /// A meal's gas over the men who ate it: whole piastres, the odd one on the last of them.
     static func shares(cents: Int, eaters: [String]) -> [(id: String, cents: Int)] {
         let ids = Array(Set(eaters.filter { !$0.isEmpty })).sorted()
         guard !ids.isEmpty else { return [] }

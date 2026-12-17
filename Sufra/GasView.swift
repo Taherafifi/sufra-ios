@@ -12,6 +12,11 @@ struct GasView: View {
     private var cylinder: GasCylinder? { GasSource.active(model.doc) }
     private var parked: [GasCylinder] { GasSource.waiting(model.doc) }
     private var reminder: GasReminderEngine.State { GasReminderEngine.state(model.doc) }
+    /// the last cylinder in use, which is the only one whose distribution can be taken back
+    private var reversible: GasEngine.Reverse? {
+        guard let last = model.doc.gasCylinders.filter({ !$0.waiting }).last else { return nil }
+        return GasEngine.reverseCheck(model.doc, cylinderID: last.id)
+    }
     private var waiting: [GasEngine.Pending] {
         guard let cylinder else { return [] }
         return GasEngine.pending(model.doc, cylinderID: cylinder.id)
@@ -75,6 +80,28 @@ struct GasView: View {
                         .listRowBackground(Theme.card)
                 } header: {
                     Text("توزيع الغاز")
+                }
+            }
+
+            if let reversible {
+                Section {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("توزيع في الفترة المفتوحة")
+                                .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
+                            Text("آخر توزيع حطّ \(Theme.number(reversible.cents / 100)) جنيه على \(reversible.mealIds.count) وجبة. تقدر تلغيه وترجّع الباقي للأنبوبة طول ما الفترة دي مفتوحة.")
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                        }
+                        Spacer()
+                    }
+                    .listRowBackground(Theme.card)
+                    Button("إلغاء التوزيع") {
+                        Task { _ = await model.reverseGasDistribution(cylinderID: reversible.cylinderID) }
+                    }
+                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                    .listRowBackground(Theme.card)
+                } header: {
+                    Text("التراجع عن توزيع")
                 }
             }
 

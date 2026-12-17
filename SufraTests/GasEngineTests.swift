@@ -88,6 +88,58 @@ final class GasEngineTests: XCTestCase {
         XCTAssertEqual(GasEngine.swapProblem(onlyWaiting), "مفيش أنبوبة شغالة تقفلها.")
     }
 
+    // MARK: taking a distribution back
+
+    private let distributed = """
+    {"per":3,"perStart":"2026-12-01",
+     "officers":[{"id":"o1","name":"محمود"}],
+     "gasCylinders":[{"id":"c1","closed":false,"remainingCents":20000,"percent":57,"settledPeriod":3,
+                      "lastAllocation":{"period":3,"remainingCents":28000,"percent":80,"mealIds":["m1"]}}],
+     "meals":[{"id":"m1","date":"2026-12-02","total":100,"eaters":["o1"],"gasCylinder":"c1",
+               "gasCents":8000,"gasShares":[{"id":"o1","cents":8000}]}]}
+    """
+
+    /// The distribution made in the open period can be taken back, and it says exactly what it
+    /// would restore.
+    func testADistributionIsReversibleWhileThePeriodIsOpen() throws {
+        let rev = try XCTUnwrap(GasEngine.reverseCheck(try doc(distributed), cylinderID: "c1"))
+        XCTAssertEqual(rev.cents, 8000, accuracy: 0.001, "80.00 taken off the cylinder")
+        XCTAssertEqual(rev.remainingCents, 28000, accuracy: 0.001)
+        XCTAssertEqual(rev.percent, 80, accuracy: 0.001)
+        XCTAssertEqual(rev.mealIds, ["m1"])
+    }
+
+    /// Not once the month has been closed: the period has moved on from the distribution.
+    func testADistributionFromAClosedMonthIsNotReversible() throws {
+        let closed = distributed.replacingOccurrences(of: "\"per\":3,\"perStart\"",
+                                                      with: "\"per\":4,\"perStart\"")
+        XCTAssertNil(GasEngine.reverseCheck(try doc(closed), cylinderID: "c1"),
+                     "the distribution belongs to period 3 and the document is on 4")
+        // nor when the cylinder's own settlement is from another period
+        let settled = distributed.replacingOccurrences(of: "\"settledPeriod\":3",
+                                                       with: "\"settledPeriod\":2")
+        XCTAssertNil(GasEngine.reverseCheck(try doc(settled), cylinderID: "c1"))
+    }
+
+    /// Not once another cylinder has been started, and not when a meal it charged has lost its gas.
+    func testADistributionIsNotReversibleAfterAnotherCylinderOrAChangedMeal() throws {
+        let newer = """
+        {"per":3,"perStart":"2026-12-01",
+         "officers":[{"id":"o1","name":"محمود"}],
+         "gasCylinders":[{"id":"c1","closed":false,"remainingCents":20000,"percent":57,"settledPeriod":3,
+                          "lastAllocation":{"period":3,"remainingCents":28000,"percent":80,"mealIds":["m1"]}},
+                         {"id":"c2","closed":false,"remainingCents":30000,"percent":100}],
+         "meals":[{"id":"m1","date":"2026-12-02","total":100,"eaters":["o1"],"gasCylinder":"c1",
+                   "gasCents":8000,"gasShares":[{"id":"o1","cents":8000}]}]}
+        """
+        XCTAssertNil(GasEngine.reverseCheck(try doc(newer), cylinderID: "c1"),
+                     "another cylinder is in use now")
+
+        let changed = distributed.replacingOccurrences(of: "\"gasCents\":8000,", with: "")
+        XCTAssertNil(GasEngine.reverseCheck(try doc(changed), cylinderID: "c1"),
+                     "the meal no longer carries the gas the distribution put on it")
+    }
+
     // MARK: the plan
 
     /// 280.00 in the cylinder and 200.00 left in it: 80.00 is charged to the three meals, a
