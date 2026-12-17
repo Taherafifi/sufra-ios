@@ -16,14 +16,24 @@ enum SignUpOutcome {
     case failed(String)
 }
 
-/// What the server says a code is. `unknown` is a question that could not be asked: the web lets
-/// the code through in that case rather than refusing a good code on a bad connection, and so does
-/// this. `wrong` is the server answering, and answering null.
+/// What the server says a code is.
+///
+/// The three live kinds are the ones the code screen acts on. The rest are answers that must not
+/// move the screen forward and must not all read the same: a code nobody ever made, one that has
+/// already opened an account, one past its date, and nothing typed at all are four different things
+/// to be told. `unrecognised` is the server answering with something this build has no words for —
+/// a future server must not be able to walk a spent code through by inventing an answer — and
+/// `unreachable` is the question never getting an answer at all.
 enum CodeKind: Equatable {
     case battalion
+    case deputy
     case officer
-    case wrong
     case unknown
+    case used
+    case expired
+    case empty
+    case unrecognised(String)
+    case unreachable
 }
 
 extension AppModel {
@@ -32,7 +42,7 @@ extension AppModel {
     func codeKind(_ raw: String) async -> CodeKind {
         let code = InvitesEngine.normalise(raw)
         guard let url = URL(string: Config.supabaseURL.absoluteString + "/rest/v1/rpc/code_kind") else {
-            return .unknown
+            return .unreachable
         }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
@@ -43,13 +53,20 @@ extension AppModel {
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["p_code": code])
         guard let (data, response) = try? await URLSession.shared.data(for: req),
               (response as? HTTPURLResponse)?.statusCode ?? 0 < 400
-        else { return .unknown }
+        else { return .unreachable }
         let text = (String(data: data, encoding: .utf8) ?? "")
             .trimmingCharacters(in: CharacterSet(charactersIn: "\" \n\r"))
-        if text.isEmpty || text == "null" { return .wrong }
-        if text == "battalion" { return .battalion }
-        if text == "officer" { return .officer }
-        return .unknown
+        switch text {
+        case "battalion": return .battalion
+        case "deputy": return .deputy
+        case "officer": return .officer
+        case "used": return .used
+        case "expired": return .expired
+        case "empty": return .empty
+        // a server that has not learned the new words answers null for a code it does not know
+        case "unknown", "", "null": return .unknown
+        default: return .unrecognised(text)
+        }
     }
 
     /// A new account with a code. Supabase's signup endpoint, the one the web posts to, with the

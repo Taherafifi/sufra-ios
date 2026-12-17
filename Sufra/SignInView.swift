@@ -476,15 +476,29 @@ struct SignInView: View {
         defer { busy = false }
         let clean = InvitesEngine.normalise(code)
         switch await model.codeKind(clean) {
-        case .wrong:
-            note = "الكود غلط."
+        // the two the screen can answer itself: a live code of the other kind
         case .battalion where mode == .join:
             note = "الكود ده كود كتيبة جديدة، استخدم «كتيبة جديدة»."
-        case .officer where mode == .newBattalion:
+        case .deputy, .officer where mode == .newBattalion:
             note = "الكود ده كود دعوة، استخدم «انضمام بدعوة»."
-        default:
+        // a live code of the right kind: the only three that move the screen on
+        case .battalion, .deputy, .officer:
             code = clean
             step = 2
+        // four different answers, four different sentences: a man who reuses a spent code was
+        // being told his code was wrong, which sends him to the manager for a code he already has
+        case .unknown:
+            note = "الكود ده مش موجود. اتأكد منه، أو اطلب كود جديد من المسؤول."
+        case .used:
+            note = "الكود ده اتستخدم قبل كده — كل كود بيفتح حساب واحد بس. اطلب كود جديد من المسؤول."
+        case .expired:
+            note = "الكود ده انتهت صلاحيته. اطلب كود جديد من المسؤول."
+        case .empty:
+            note = "اكتب الكود الأول."
+        case .unrecognised:
+            note = "السيرفر رد برد مش مفهوم للتطبيق. جرّب تاني، ولو فضل كده كلّم المسؤول."
+        case .unreachable:
+            note = "مش عارفين نتأكد من الكود دلوقتي — النت قطع أو السيرفر ما ردّش. جرّب تاني."
         }
     }
 }
