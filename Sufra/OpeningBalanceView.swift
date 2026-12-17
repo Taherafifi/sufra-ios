@@ -35,40 +35,30 @@ struct OpeningBalanceView: View {
     private var stockValue: Double {
         openingStock.reduce(0.0) { $0 + $1.q * $1.uv }
     }
-    private var assets: Double {
-        model.doc.cash0 + stockValue + parseNumber(gas)
-            + inHands.reduce(0.0) { $0 + $1.amount }
-            + officerDues.reduce(0.0) { $0 + $1.amount }
-            + shortages.reduce(0.0) { $0 + $1.total }
-        // supplier debt is what the mess owes, not something it holds: the goods it bought are
-        // already in the stock above, so counting the debt as an asset showed the gap twice
-    }
-    private var maisBase: Double { FinanceEngine.depositsCash(model.doc) }
-    private var supplierDebtTotal: Double { supplierDebts.reduce(0.0) { $0 + $1.amount } }
-    /// What came in, less what the opening holds. Goods bought on credit are in the stock above and
-    /// the debt for them is money the mess owes, so the debt is added to the money that came in:
-    /// without it an opening with any credit purchase could never be saved, and the gap it showed
-    /// was the debt itself.
-    private var gap: Double { maisBase + supplierDebtTotal - assets }
+    /// The screen keeps no sum of its own. Both sides and the difference are the closing card's, read
+    /// from the one list of terms the card is built from: a second derivation of the same money is how
+    /// a term ends up in one list and not the other, and the screen then reports a difference the books
+    /// do not have. It used to hold its own `cash0 + stock + gas + hands + dues + shortages` against
+    /// `depositsCash + supplier debt`, and the two lists drifted apart by exactly the terms one of them
+    /// was missing.
+    private var sides: BalanceSides { OpeningBanner.sides(model.doc) }
+    private var gap: Double { sides.gap }
 
     var body: some View {
         ScreenList("opening.root") {
             Section {
                 CardBox {
-                    MoneyLine(label: "أساسي الميس اللي دخل الخزنة", value: maisBase)
-                    MoneyLine(label: "بضاعة اتاخدت بالآجل (مستحق للموردين)", value: supplierDebtTotal)
-                    // the two figures the difference is measured against, added up on the screen:
-                    // a man checking 12,585 − 600 by hand came out 100 short because the 100 that
-                    // came into the drawer was netted without being shown
-                    MoneyLine(label: "اللي دخل + الآجل (الطرف التاني)", value: maisBase + supplierDebtTotal)
-                    MoneyLine(label: "إجمالي أصول البداية", value: assets, bold: true)
-                    // and the subtraction itself, written out, so the figure can be checked
-                    // against the two rows above instead of trusted
+                    // the closing card's two sides, in its own order and from its own list
+                    MoneyLine(label: "اللي الميس بيملكه (الطرف الأول)", value: sides.assetsTotal, bold: true)
+                    MoneyLine(label: "اللي دخل الميس (الطرف التاني)", value: sides.sourcesTotal)
+                    // the subtraction written out, so a man can check it against the two rows above
                     MoneyLine(label: abs(gap) < 0.5
-                              ? "الخزنة ومعادلة التقفيل متطابقين"
-                              : "في فرق (اللي دخل + الآجل − الأصول)",
+                              ? "الطرفين متطابقين"
+                              : "في فرق (الطرف الأول − الطرف التاني)",
                               value: abs(gap), tint: abs(gap) < 0.5 ? Theme.green : Theme.red,
                               bold: true)
+                    Text("نفس أرقام كارت التقفيل. الطرف التاني = أساسي الميس اللي دخل الخزنة + رصيد مرحّل + ديون الموردين − هالك وتالف − ضيوف على الميس.")
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
                 .listRowBackground(Theme.card)
             }
@@ -378,6 +368,15 @@ struct OpeningBalanceView: View {
             officer = ""
             officerAmount = ""
         }
+    }
+}
+
+/// The opening screen's banner, read off the closing card instead of summed a second time. The stock
+/// figure is the card's own — what the store holds now — and not the opening rows alone: one list of
+/// terms is the whole point, and a stock figure of its own would put the second derivation back.
+enum OpeningBanner {
+    static func sides(_ doc: BattalionData) -> BalanceSides {
+        BalanceEngine.sides(doc, stockValue: StockEngine.compute(doc).totalValue, counted: nil)
     }
 }
 
