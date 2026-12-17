@@ -13,31 +13,53 @@ struct AccountView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
-                KitSection("الحساب") {
-                    HStack {
-                        Text("الاسم").font(.system(size: 13)).foregroundColor(Theme.muted)
-                        Spacer()
-                        Text(model.member?.displayName ?? "—")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Theme.label)
+                // اللوحة: كارت عنابي واحد — الدايرة بأول حرف، والاسم الكبير، والدور في شيب دهبي،
+                // والكتيبة تحته، بدل تلات سطور رمادية
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 12) {
+                        ZStack {
+                            Circle().fill(Theme.onPanel.opacity(0.14)).frame(width: 46, height: 46)
+                            Text(String((model.member?.displayName ?? "—").prefix(1)))
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundColor(Theme.onPanel)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("الاسم")
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.onPanel.opacity(0.85))
+                            Text(model.member?.displayName ?? "—")
+                                .font(.system(size: 20, weight: .heavy))
+                                .foregroundColor(Theme.onPanel)
+                        }
+                        Spacer(minLength: 0)
                     }
+                    Rectangle().fill(Theme.onPanel.opacity(0.22)).frame(height: 1)
                     HStack {
-                        Text("الدور").font(.system(size: 13)).foregroundColor(Theme.muted)
+                        Text("الدور")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.onPanel.opacity(0.85))
                         Spacer()
                         Text(model.member?.roleArabic ?? "—")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Theme.label)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.panel)
+                            .padding(.horizontal, 10).padding(.vertical, 4)
+                            .background(Capsule().fill(Theme.gold))
                     }
                     HStack {
-                        Text("الكتيبة").font(.system(size: 13)).foregroundColor(Theme.muted)
+                        Text("الكتيبة")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.onPanel.opacity(0.85))
                         Spacer()
                         Text(model.member?.battalionName ?? "—")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Theme.label)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.onPanel)
                     }
                 }
-
-                .listRowBackground(Theme.card)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+                .listRowBackground(Color.clear)
+                .accessibilityIdentifier("account.card")
 
                 KitSection {
                     NavigationLink {
@@ -93,25 +115,35 @@ struct AccountView: View {
                     .listRowBackground(Theme.card)
                 }
 
-                KitSection {
-                    Button {
-                        askSignOut = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "rectangle.portrait.and.arrow.right")
-                                .font(.system(size: 14))
-                            Text("خروج من الحساب")
-                                .font(.system(size: 14, weight: .semibold))
-                        }
-                        .foregroundColor(Theme.red)
+                // اللوحة: زرار خروج وردي بحدود، والملاحظة في كارت لوحده تحته
+                Button {
+                    askSignOut = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "rectangle.portrait.and.arrow.right")
+                            .font(.system(size: 14))
+                        Text("خروج من الحساب")
+                            .font(.system(size: 14, weight: .semibold))
                     }
-                    .accessibilityIdentifier("account.signOut")
-Text("الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.")
+                    .foregroundColor(Theme.red)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Theme.red.opacity(0.06)))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Theme.red.opacity(0.25), lineWidth: 1)
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("account.signOut")
+                .listRowBackground(Color.clear)
+
+                KitSection {
+                    Text("الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
-}
-
-                .listRowBackground(Theme.card)
+                        .listRowBackground(Theme.card)
+                }
 
                 // which build he is testing: read from the bundle, so it cannot disagree with the
                 // binary that is running
