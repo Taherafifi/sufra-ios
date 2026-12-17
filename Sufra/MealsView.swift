@@ -214,9 +214,15 @@ struct MealsView: View {
         return [meals, portions, average, gas]
     }
 
+    /// What the section head says on the other side, the way المشتريات says «٤ يوم · ٤ حركة»: the
+    /// number of meals the list is showing and the portions in them, so a bare number is never left
+    /// standing on its own.
     private var mealsTrailing: String? {
-        guard !model.doc.meals.isEmpty else { return nil }
-        return "\(model.doc.meals.count)"
+        let rows = shownRows
+        guard !rows.isEmpty else { return nil }
+        var portions = 0.0
+        for row in rows { portions += row.portions }
+        return "\(rows.count) وجبة · " + Theme.number(portions) + " نصيب"
     }
 
     private var typeLabels: [String] {
