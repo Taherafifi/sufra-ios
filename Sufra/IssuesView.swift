@@ -15,7 +15,7 @@ struct IssuesView: View {
     @State private var kind = "f"
     @State private var editingID: String?
 
-    private let units = ["كيلو", "جرام", "لتر", "قطعة", "علبة", "كرتونة", "كيس", "دستة"]
+    private let units = ["كيلو", "جرام", "لتر", "قطعة", "علبة", "كرتونة", "كيس", "دستة", "شيكارة"]
     private let kinds: [(value: String, label: String)] = [
         ("f", "أكل"),
         ("m", "نثريات بالمتوسط الشهري"),

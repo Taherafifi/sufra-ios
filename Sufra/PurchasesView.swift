@@ -369,7 +369,8 @@ struct UnitPicker: View {
     @Binding var unit: String
     @State private var typing = false
 
-    private let known = ["كيلو", "جرام", "لتر", "قطعة", "علبة", "كرتونة", "كيس", "دستة"]
+    /// The web app's eight, plus شيكارة: he named it himself, and a unit he names is a unit he uses.
+    private let known = ["كيلو", "جرام", "لتر", "قطعة", "علبة", "كرتونة", "كيس", "دستة", "شيكارة"]
 
     var body: some View {
         Group {
