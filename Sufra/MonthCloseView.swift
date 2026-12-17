@@ -95,6 +95,16 @@ struct MonthCloseView: View {
                         detail: model.doc.shortages.isEmpty
                             ? "مفيش عجز مسجل."
                             : "\(model.doc.shortages.count) عجز مسجل. راجعه في التحصيل."))
+        // a settle that was recorded and never paid is the month's own refusal: the step names each
+        // man and his amount, and canLock below refuses for the same reason the write does
+        let unpaidSettles = SettleEngine.unpaid(model.doc)
+        out.append(Step(title: "تصفيات الضباط",
+                        ok: unpaidSettles.isEmpty,
+                        detail: unpaidSettles.isEmpty
+                            ? "كل تصفيات الضباط اتدفعت."
+                            : unpaidSettles.map { $0.name + " " + Theme.number(abs($0.net)) + " جنيه" }
+                                .joined(separator: " · ")
+                                + " — افتح «الضباط» وسجّل «اتدفع» أو «لسه»، وإلا الشهر مش هيتقفل."))
         out.append(Step(title: "عدّ الخزنة",
                         ok: counted != nil,
                         detail: counted == nil
@@ -117,7 +127,12 @@ struct MonthCloseView: View {
     }
 
     private var allDone: Bool { steps.allSatisfy { $0.ok } }
-    private var canLock: Bool { gasProblem == nil && (allDone || (forceOn && confirmForce)) }
+    /// The same two things the write refuses on: gas that was never spread, and a settle recorded
+    /// and never paid. Neither can be forced past, because the close itself will not take them.
+    private var canLock: Bool {
+        gasProblem == nil && SettleEngine.unpaid(model.doc).isEmpty
+            && (allDone || (forceOn && confirmForce))
+    }
 
     var body: some View {
         ScreenList("monthclose.root") {
