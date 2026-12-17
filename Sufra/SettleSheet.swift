@@ -18,7 +18,7 @@ struct SettleLine {
     /// نصيبه من المقرر عن أيام الخدمة: a display line and part of the record, never part of the net
     let feeProrated: Double
 
-    /// The figure this sheet acts on and the one the payment row carries.
+    /// The figure this sheet acts on and the one the movement carries.
     var net: Double { SettleEngine.rd(balance - feePaid) }
     /// what he hands over, when he hands anything over
     var hePays: Double { net > 0.005 ? net : 0 }
@@ -89,9 +89,9 @@ enum SettleEngine {
         }
     }
 
-    /// The payment row written when the settle is confirmed: the sheet's own figure, not a
-    /// recomputed one, and the officer's name on the row so the line keeps a name after he leaves
-    /// the roll. `why` is what the money record prints.
+    /// The payment row written when the money actually moved: the settle's own figure, not a
+    /// recomputed one, the officer's name on the row so the line keeps a name after he leaves the
+    /// roll, and `why` so the money record prints the reason.
     static func paymentRow(officerID: String, name: String, amount: Double, date: String,
                            receivedBy: String, why: String = "",
                            id: String = UUID().uuidString,
@@ -128,8 +128,8 @@ enum SettleEngine {
     }
 }
 
-/// The sheet itself: his figures, the two ways it can end, and one button that writes the number
-/// on the screen.
+/// The sheet itself: his figures, the amount, and then the question that decides whether the till
+/// moves — «اتدفع» or «لسه». Recording the settle moves nothing; only the answer does.
 struct SettleSheet: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -152,6 +152,8 @@ struct SettleSheet: View {
                                  today: model.today)
     }
 
+    private var record: SettleRecord? { SettleEngine.settle(model.doc, officerID: row.officerID) }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -170,16 +172,20 @@ struct SettleSheet: View {
                     }
                     .accessibilityIdentifier("settle.net")
                 }
+
                 Section {
                     Text("الصافي = حسابه الحالي − أساسي الميس اللي دفعه. اللي دفعه بيتحسب دفعة مقدّمة على اللي أكله، فمش بيتخصم مرتين. نصيبه عن أيام الخدمة بيتسجل مع التصفية وبس، ومش بيدخل في الصافي.")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
+
                 Section {
-                    if line.hePays > 0.005 {
+                    if let record {
+                        SettleStateRows(record: record)
+                    } else if abs(line.net) > 0.005 {
                         HStack {
                             Text("المبلغ").font(.system(size: 13)).foregroundColor(Theme.muted)
                             Spacer()
-                            Text(Theme.number(line.hePays))
+                            Text(Theme.number(abs(line.net)))
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundColor(Theme.label)
                                 .environment(\.layoutDirection, .leftToRight)
@@ -192,12 +198,11 @@ struct SettleSheet: View {
                                 .environment(\.layoutDirection, .leftToRight)
                         }
                     } else {
-                        Text(line.messPays > 0.005
-                             ? "الميس بيدفع له \(Theme.number(line.messPays)) جنيه. هتتسجل حركة خروج من الخزنة بالرقم ده، وسببها إنه ساب الميس."
-                             : "حسابه خالص، مفيش حركة تتسجل.")
+                        Text("حسابه خالص، مفيش حركة تتسجل.")
                             .font(.system(size: 12)).foregroundColor(Theme.muted)
                     }
                 }
+
                 if !note.isEmpty {
                     Section {
                         Text(note).font(.system(size: 12)).foregroundColor(Theme.terra)
@@ -208,21 +213,19 @@ struct SettleSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
-                if abs(line.net) > 0.005 {
+                if let record, !record.paid {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(busy ? "بيسجّل..." : settleTitle) { Task { await save() } }
+                        Button(busy ? "بيسجّل..." : "المبلغ اتحرك") { Task { await markPaid(record) } }
+                            .disabled(busy)
+                    }
+                } else if record == nil, abs(line.net) > 0.005 {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(busy ? "بيسجّل..." : "سجّل التصفية") { Task { await save() } }
                             .disabled(busy)
                     }
                 }
             }
         }
-    }
-
-    /// What the button says it will do, so the direction of the money is on screen before the
-    /// press: out of the drawer when he takes, into it when he pays.
-    private var settleTitle: String {
-        if line.hePays > 0.005 { return "سجّل التصفية — دخل \(Theme.number(line.hePays))" }
-        return "سجّل التصفية — خرج \(Theme.number(line.messPays))"
     }
 
     private var tint: Color {
@@ -241,16 +244,53 @@ struct SettleSheet: View {
         }
     }
 
+    /// The first press: the settle is recorded with its amount and says «لسه». No money moves.
     private func save() async {
         busy = true
         defer { busy = false }
         note = ""
         let settled = line
-        let ok = await model.settleOfficer(settled, date: date.isEmpty ? model.today : date)
-        if ok {
-            dismiss()
+        if await model.recordSettle(settled, date: date.isEmpty ? model.today : date) {
+            note = "التصفية اتسجلت ولسه ما اتدفعتش. الخزنة ما اتحركتش. لما المبلغ يتحرك اضغط «المبلغ اتحرك»."
         } else {
             note = model.error ?? "التصفية ما اتسجلتش."
         }
+    }
+
+    /// The answer that the money moved: the movement is written against the settle's own id, once.
+    private func markPaid(_ record: SettleRecord) async {
+        busy = true
+        defer { busy = false }
+        note = ""
+        if await model.confirmSettlePaid(record.id) {
+            note = "اتدفعت، والخزنة اتحركت. تقدر تشيله من «الضباط» دلوقتي."
+        } else {
+            note = model.error ?? "ما اتسجلتش إن المبلغ اتحرك."
+        }
+    }
+}
+
+/// The state of a recorded settle, said plainly: «لسه» must never read as money moved.
+struct SettleStateRows: View {
+    let record: SettleRecord
+
+    private var stateLine: String {
+        if record.paid {
+            return "اتدفع ✓ — الخزنة اتحركت بـ " + Theme.number(abs(record.net)) + " جنيه."
+        }
+        return "لسه — مسجّلة ومفيش فلوس اتحركت. الخزنة زي ما هي."
+    }
+    private var stateTint: Color { record.paid ? Theme.green : Theme.terra }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(record.amountText)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Theme.label)
+            Text(stateLine)
+                .font(.system(size: 11))
+                .foregroundColor(stateTint)
+        }
+        .accessibilityIdentifier("settle.state")
     }
 }

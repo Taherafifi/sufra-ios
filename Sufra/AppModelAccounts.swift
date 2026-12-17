@@ -30,36 +30,44 @@ extension AppModel {
         return error == nil
     }
 
-    /// Settling him on the sheet's own number. The fee he paid is a credit against what he
-    /// consumed, so what changes hands is his balance minus that fee — `balance − feePaid` — and the
-    /// row written is that figure, not a recomputed one. When the fee is more than he consumed there
-    /// is no payment to record: the mess pays him, and that money leaves from «مصروف».
-    func settleOfficer(_ line: SettleLine, date: String) async -> Bool {
+    /// Records the settle the sheet computed, with its amount and «لسه». Nothing moves yet: the
+    /// till is only touched when he answers that the money actually moved.
+    func recordSettle(_ line: SettleLine, date: String) async -> Bool {
         guard session != nil, !battalionID.isEmpty else { return false }
         error = nil
-        let net = line.net
-        guard abs(net) > 0.005 else {
-            error = "حسابه خالص، مفيش حركة تتسجل."
+        guard abs(line.net) > 0.005 else {
+            error = "حسابه خالص، مفيش تصفية تتسجل."
             return false
         }
         let day = date.isEmpty ? today : date
-        let incoming = net > 0.005
         let why = SettleEngine.reason(name: line.name,
-                                      direction: incoming ? .incoming : .outgoing)
-        var docJSON = rawDoc
-        if incoming {
-            var pays = docJSON["pays"] as? [[String: Any]] ?? []
-            pays.append(SettleEngine.paymentRow(officerID: line.officerID, name: line.name,
-                                                amount: net, date: day, receivedBy: "الخزنة",
-                                                why: why))
-            docJSON["pays"] = pays
-        } else {
-            var spends = docJSON["sp"] as? [[String: Any]] ?? []
-            spends.append(SettleEngine.settleOutRow(name: line.name, amount: -net, date: day,
-                                                    period: doc.per, why: why))
-            docJSON["sp"] = spends
+                                      direction: line.net > 0.005 ? .incoming : .outgoing)
+        let row = SettleEngine.record(line, date: day, why: why)
+        var docJSON = SettleEngine.recorded(rawDoc, row: row)
+        appendLog(&docJSON, "تسجيل تصفية " + line.name + " " + Theme.number(abs(line.net))
+                  + " جنيه (لسه ما اتدفعتش)")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// The answer that the money moved. The movement is written against the settle's own id, once,
+    /// so a second press cannot move money twice even if the screen let it through.
+    func confirmSettlePaid(_ settleID: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        let settle = doc.settles.first { $0.id == settleID }
+        guard let settle else {
+            error = "مفيش تصفية بالرقم ده."
+            return false
         }
-        appendLog(&docJSON, why + " " + Theme.number(abs(net)) + " جنيه")
+        if settle.paid { return true }
+        guard let next = SettleEngine.markedPaid(rawDoc, settleID: settleID) else {
+            error = "مفيش تصفية بالرقم ده."
+            return false
+        }
+        var docJSON = next
+        appendLog(&docJSON, "تصفية " + settle.name + " اتدفعت: "
+                  + Theme.number(abs(settle.net)) + " جنيه")
         await push(docJSON, expectedVersion: version)
         return error == nil
     }

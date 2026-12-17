@@ -76,6 +76,12 @@ extension AppModel {
             error = "\(name) مسجل في وجبات. امسحه من الوجبات الأول أو سجّل إنه مشي."
             return
         }
+        // his account is only closed when his settle is paid: walking away with it open leaves his
+        // balance on nobody, and the new month a book he was never settled into
+        if let problem = SettleEngine.leavingProblem(doc, officerID: id) {
+            error = problem
+            return
+        }
         var trash = docJSON["trash"] as? [[String: Any]] ?? []
         trash.append([
             "kind": "officer",

@@ -1,0 +1,175 @@
+import XCTest
+@testable import Sufra
+
+/// تصفية مسجّلة: the record that says «اتدفع» or «لسه», and the two gates it holds — he cannot
+/// leave the mess and the month cannot close while a settle is recorded and never paid.
+final class SettleRecordTests: XCTestCase {
+
+    private let owes = """
+    {"per": 3, "cash0": 5000, "perStart": "2026-12-01",
+     "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
+     "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":1100,
+                "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":1100}]}]}
+    """
+
+    private let owed = """
+    {"per": 3, "cash0": 5000, "perStart": "2026-12-01",
+     "officers": [{"id":"o1","name":"محمود","dep":750,"req":750}],
+     "meals": [{"id":"m1","date":"2026-12-10","t":"l","name":"غدا","total":350,
+                "eaters":["o1"],"ings":[{"n":"لحمة","s":"b","use":1,"p":350}]}]}
+    """
+
+    private func raw(_ json: String) throws -> [String: Any] {
+        try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+    }
+
+    private func doc(_ raw: [String: Any]) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: JSONSerialization.data(withJSONObject: raw))
+    }
+
+    private func line(_ json: String) throws -> (raw: [String: Any], line: SettleLine) {
+        let raw = try raw(json)
+        let before = try doc(raw)
+        let row = try XCTUnwrap(BalanceEngine.accounts(before).rows.first)
+        return (raw, SettleEngine.line(officerID: row.officerID, name: row.name,
+                                       balance: row.balance, feePaid: 750, feeRequired: 750,
+                                       periodStart: "2026-12-01", today: "2026-12-31"))
+    }
+
+    private func recorded(_ json: String) throws -> (raw: [String: Any], id: String) {
+        let (raw, line) = try line(json)
+        let row = SettleEngine.record(line, date: "2026-12-31",
+                                      why: SettleEngine.reason(name: line.name,
+                                                               direction: line.net > 0.005 ? .incoming : .outgoing),
+                                      id: "s1", at: 1000)
+        return (SettleEngine.recorded(raw, row: row), "s1")
+    }
+
+    /// Recording it moves nothing: the amount is on the record, the state is «لسه», and the till is
+    /// exactly where it was.
+    func testRecordingASettleMovesNoMoney() throws {
+        let (raw, line) = try line(owed)
+        XCTAssertEqual(line.net, -400, accuracy: 0.001)
+        let before = try doc(raw)
+
+        let (after, _) = try recorded(owed)
+        let settled = try doc(after)
+
+        XCTAssertEqual(FinanceEngine.cash(settled), FinanceEngine.cash(before), accuracy: 0.001,
+                       "«لسه» is not money moved")
+        XCTAssertTrue(settled.pays.isEmpty, "nothing came in")
+        XCTAssertTrue(settled.spends.isEmpty, "nothing went out")
+        let record = try XCTUnwrap(settled.settles.first)
+        XCTAssertFalse(record.paid)
+        XCTAssertEqual(record.stateText, "لسه")
+        XCTAssertEqual(record.net, -400, accuracy: 0.001)
+        XCTAssertEqual(record.feePaid, 750, accuracy: 0.001)
+        XCTAssertEqual(record.feeProrated, 750, accuracy: 0.001)
+        XCTAssertEqual(record.officer, "o1")
+        XCTAssertEqual(record.name, "محمود")
+    }
+
+    /// The answer that the money moved writes the movement — once, against the settle's own id.
+    func testAnsweringThatTheMoneyMovedWritesItOnce() throws {
+        let (raw, id) = try recorded(owed)
+        let before = try doc(raw)
+
+        let paid = try XCTUnwrap(SettleEngine.markedPaid(raw, settleID: id))
+        let after = try doc(paid)
+        XCTAssertEqual(FinanceEngine.cash(before) - FinanceEngine.cash(after), 400, accuracy: 0.001)
+        XCTAssertEqual(after.spends.count, 1)
+        XCTAssertEqual(try XCTUnwrap(after.spends.first).id, SettleEngine.movementID(id))
+        XCTAssertTrue(try XCTUnwrap(after.settles.first).paid)
+
+        // the same answer again, and the document does not move
+        let again = try XCTUnwrap(SettleEngine.markedPaid(paid, settleID: id))
+        let twice = try doc(again)
+        XCTAssertEqual(FinanceEngine.cash(twice), FinanceEngine.cash(after), accuracy: 0.001,
+                       "a second press cannot move money twice")
+        XCTAssertEqual(twice.spends.count, 1, "one movement per settle id")
+    }
+
+    /// Even with the flag forced back to «لسه», the movement is not written a second time: the
+    /// guard lives where the row is written, not only where the button is drawn.
+    func testTheMovementIsUniquePerSettleIDEvenIfTheFlagIsReset() throws {
+        let (raw, id) = try recorded(owed)
+        var paid = try XCTUnwrap(SettleEngine.markedPaid(raw, settleID: id))
+        var settles = paid["settle"] as? [[String: Any]] ?? []
+        settles[0]["paid"] = false
+        paid["settle"] = settles
+
+        let again = try XCTUnwrap(SettleEngine.markedPaid(paid, settleID: id))
+        let doc2 = try doc(again)
+        XCTAssertEqual(doc2.spends.count, 1, "the movement is keyed by the settle id")
+        XCTAssertEqual(try XCTUnwrap(doc2.spends.first).id, SettleEngine.movementID(id))
+        XCTAssertTrue(try XCTUnwrap(doc2.settles.first).paid, "and the flag comes back true")
+    }
+
+    /// Recording twice keeps one open settle for the man instead of stacking a second amount.
+    func testRecordingTwiceKeepsOneOpenSettle() throws {
+        let (first, id) = try recorded(owed)
+        let (raw2, line2) = try line(owed)
+        let second = SettleEngine.recorded(first, row: SettleEngine.record(line2, date: "2026-12-31",
+                                                                          why: "تصفية محمود — خرج من الميس",
+                                                                          id: id, at: 2000))
+        let settled = try doc(second)
+        XCTAssertEqual(settled.settles.count, 1)
+        XCTAssertEqual(settled.settles.first?.id, id)
+    }
+
+    /// He cannot leave the mess while his settle is recorded and not paid, and he can once it is.
+    func testHeCannotLeaveWithAnUnpaidSettle() throws {
+        let (raw, id) = try recorded(owed)
+        let unpaid = try doc(raw)
+        let problem = try XCTUnwrap(SettleEngine.leavingProblem(unpaid, officerID: "o1"))
+        XCTAssertTrue(problem.contains("لسه ما اتدفعتش"))
+        XCTAssertTrue(problem.contains("400"))
+
+        let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(raw, settleID: id)))
+        XCTAssertNil(SettleEngine.leavingProblem(paid, officerID: "o1"))
+    }
+
+    /// The month close names him and refuses: his balance would carry into a new book unsettled.
+    func testTheCloseRefusesAnUnpaidSettle() throws {
+        let (raw, id) = try recorded(owed)
+        let unpaid = try doc(raw)
+        let problem = try XCTUnwrap(MonthCloseEngine.closeProblem(unpaid))
+        XCTAssertTrue(problem.contains("محمود"), problem)
+        XCTAssertTrue(problem.contains("لسه ما اتدفعتش"), problem)
+
+        let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(raw, settleID: id)))
+        XCTAssertNil(MonthCloseEngine.closeProblem(paid))
+    }
+
+    /// He pays: the record holds the amount, and the answer writes a receipt for the same figure.
+    func testAnIncomingSettleRecordsThenPaysTheSameFigure() throws {
+        let (raw, line) = try line(owes)
+        XCTAssertEqual(line.net, 350, accuracy: 0.001)
+        let row = SettleEngine.record(line, date: "2026-12-31",
+                                      why: SettleEngine.reason(name: line.name, direction: .incoming),
+                                      id: "s2", at: 1000)
+        let recordedDoc = try doc(SettleEngine.recorded(raw, row: row))
+        XCTAssertEqual(FinanceEngine.cash(recordedDoc), FinanceEngine.cash(try doc(raw)),
+                       accuracy: 0.001)
+
+        let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(SettleEngine.recorded(raw, row: row),
+                                                                 settleID: "s2")))
+        XCTAssertEqual(FinanceEngine.cash(paid) - FinanceEngine.cash(try doc(raw)), 350,
+                       accuracy: 0.001)
+        XCTAssertEqual(paid.pays.count, 1)
+        XCTAssertEqual(try XCTUnwrap(paid.pays.first).amount, 350, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(paid.pays.first).why, "تصفية محمود — سدّد حسابه وساب الميس")
+    }
+
+    /// The settle rows belong to the month that closed: the new period starts with none, so «لسه»
+    /// cannot leak into a book it was not recorded in.
+    func testTheCloseClearsTheSettlesFromTheNewPeriod() throws {
+        let (raw, id) = try recorded(owed)
+        let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(raw, settleID: id)))
+        let folded = try XCTUnwrap(MonthCloseEngine.fold(raw, doc: paid, today: "2027-01-01",
+                                                         label: "ديسمبر"))
+        let next = try doc(folded)
+        XCTAssertTrue(next.settles.isEmpty)
+        XCTAssertEqual(next.per, 4)
+    }
+}

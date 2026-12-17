@@ -35,8 +35,18 @@ enum MonthCloseEngine {
     /// screen's back.
     static func closeProblem(_ doc: BattalionData) -> String? {
         let n = pendingGas(doc).count
-        guard n > 0 else { return nil }
-        return "في \(n) وجبة متعلّم عليها استخدام الغاز ولسه ما اتوزّعتش. وزّعها من «النثريات» الأول، وبعدها اقفل الشهر."
+        if n > 0 {
+            return "في \(n) وجبة متعلّم عليها استخدام الغاز ولسه ما اتوزّعتش. وزّعها من «النثريات» الأول، وبعدها اقفل الشهر."
+        }
+        // a new month is a new book: his balance carries into it, so he cannot walk into it with a
+        // settle that was recorded and never paid
+        let open = SettleEngine.unpaid(doc)
+        if !open.isEmpty {
+            let names = open.map { $0.name }.joined(separator: "، ")
+            return "في \(open.count) تصفية لسه ما اتدفعتش: " + names
+                + ". اقفلها الأول — «اتدفع» أو «لسه» — لأن حسابه هيرحّل للشهر الجديد، ومينفعش يدخل كتاب جديد وهو مش متصفّى."
+        }
+        return nil
     }
 
     /// The document as it should be written for the new period, or nil when the month cannot be
@@ -133,6 +143,9 @@ enum MonthCloseEngine {
         // the month itself is cleared
         out["meals"] = [[String: Any]]()
         out["pays"] = [[String: Any]]()
+        // the settles belong to the month that closed: the archive keeps them, the new book starts
+        // with none, so «لسه» can never leak into a period it was not recorded in
+        out["settle"] = [[String: Any]]()
         out["misc"] = 0
         out["miscD"] = ""
         out["gas"] = 0

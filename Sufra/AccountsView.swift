@@ -143,6 +143,11 @@ struct AccountsView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(custody < 0 ? Theme.red : Theme.muted)
                 }
+                if let settle = SettleEngine.settle(model.doc, officerID: row.officerID) {
+                    Text("تصفية: " + settle.amountText + " · " + settle.stateText)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(settle.paid ? Theme.green : Theme.terra)
+                }
                 HStack(spacing: 8) {
                     Text("الإجمالي \(Theme.number(row.total)) · دفع \(Theme.number(row.paid))")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
