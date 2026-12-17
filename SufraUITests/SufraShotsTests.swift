@@ -70,8 +70,13 @@ final class SufraShotsTests: XCTestCase {
         } else {
             print("SHOT-MISS: home.dayclose shortcut never became tappable")
         }
-        if waitFor(app.staticTexts["day.net"]) { shot(app, "03-today") }
-        else { print("SHOT-MISS: day.net did not render behind home.dayclose") }
+        // day.net still exists (QuietHead's trailingID on the "حركة اليوم" band), but that band sits
+        // below the fold, and a row that is not on screen is not in the accessibility tree, so a
+        // staticTexts lookup for it never matched. The screen's own root is the honest proof that
+        // the push landed.
+        let dayRoot = app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
+        if dayRoot.waitForExistence(timeout: 60) { shot(app, "03-today") }
+        else { print("SHOT-MISS: day.root did not render behind home.dayclose") }
 
         let countField = app.textFields["day.count"]
         if reveal(countField, in: app) {
@@ -111,8 +116,11 @@ final class SufraShotsTests: XCTestCase {
                 if app.buttons["تم"].exists { app.buttons["تم"].tap() }
                 sleep(1)
             }
-            let prices = app.navigationBars.buttons["buy.prices"]
-            if prices.waitForExistence(timeout: 15) {
+            // buy.prices is a ToolbarItem Button carrying that identifier; it is still there, but
+            // the navigationBars.buttons query missed it after the receipt sheet was dismissed, so
+            // ask for the button anywhere in the app instead of only inside the bar.
+            let prices = app.buttons["buy.prices"]
+            if prices.waitForExistence(timeout: 20) {
                 prices.tap()
                 sleep(2)
                 shot(app, "08-price-history")
@@ -229,3 +237,4 @@ final class SufraShotsTests: XCTestCase {
         }
     }
 }
+
