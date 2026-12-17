@@ -114,8 +114,7 @@ final class SufraShotsCoverageTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60),
                       "الرئيسية did not render")
 
-        let moreTab = app.tabBars.buttons["المزيد"]
-        guard moreTab.waitForExistence(timeout: 30) else {
+        guard let moreTab = app.tabButton("المزيد") else {
             print("SHOT-MISS: the المزيد tab is not in the tab bar")
             return
         }
@@ -155,8 +154,7 @@ final class SufraShotsCoverageTests: XCTestCase {
 
     /// A tab bar button by its label, or nil when this layout does not have that tab.
     private func tabButton(_ label: String, in app: XCUIApplication) -> XCUIElement? {
-        let tab = app.tabBars.buttons[label]
-        return tab.waitForExistence(timeout: 20) ? tab : nil
+        app.tabButton(label, timeout: 20)
     }
 
     /// Back out of a push without assuming which screen we came from.

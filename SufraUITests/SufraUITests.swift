@@ -79,8 +79,8 @@ final class SufraUITests: XCTestCase {
         }
 
         // sign out lives in حسابي, reached from المزيد
-        let moreTab = app.tabBars.buttons.element(boundBy: 4)
-        if moreTab.waitForExistence(timeout: 20) {
+        let moreTab = app.tabButton("المزيد", timeout: 20)
+        if let moreTab {
             moreTab.tap()
             let account = app.staticTexts["حسابي"]
             if account.waitForExistence(timeout: 20) {

@@ -60,8 +60,7 @@ final class SufraShotsTests: XCTestCase {
         XCTAssertTrue(waitFor(app.staticTexts["home.cash"]), "الرئيسية did not render")
         shot(app, "02-home")
 
-        let tabs = app.tabBars.buttons
-        XCTAssertTrue(waitFor(tabs.element(boundBy: 1), 30), "tab bar missing")
+        XCTAssertTrue(app.tabButton("المشتريات", timeout: 30) != nil, "tab bar missing")
 
         // اليومية is no longer a tab by decision: الرئيسية pushes it.
         let dayClose = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch

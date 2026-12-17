@@ -42,11 +42,10 @@ final class Items44Batch3Tests: XCTestCase {
     /// المزيد's row for a screen, then the screen's own root identifier.
     private func open(_ route: String, root: String, in app: XCUIApplication,
                       file: StaticString = #filePath, line: UInt = #line) throws {
-        let tabs = app.tabBars.buttons
-        guard waitFor(tabs.element(boundBy: 4), 30) else {
+        guard let more = app.tabButton("المزيد") else {
             throw XCTSkip("المزيد tab never appeared, so \(root) cannot be opened")
         }
-        tabs.element(boundBy: 4).tap()
+        more.tap()
         let row = app.descendants(matching: .any).matching(identifier: route).firstMatch
         guard reveal(row, in: app) else {
             throw XCTSkip("المزيد has no \(route) row, so \(root) cannot be opened")
@@ -205,9 +204,8 @@ final class Items44Batch3Tests: XCTestCase {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
 
-        let tabs = app.tabBars.buttons
-        guard waitFor(tabs.element(boundBy: 3), 30) else { throw XCTSkip("the المخزون tab never appeared") }
-        tabs.element(boundBy: 3).tap()
+        guard let stock = app.tabButton("المخزون") else { throw XCTSkip("the المخزون tab never appeared") }
+        stock.tap()
         guard waitFor(app.staticTexts["inventory.total"], 30) else {
             throw XCTSkip("المخزون did not render")
         }
@@ -489,9 +487,8 @@ final class Items44Batch3Tests: XCTestCase {
         guard waitFor(app.staticTexts["home.cash"]) else {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
-        let tabs = app.tabBars.buttons
-        guard waitFor(tabs.element(boundBy: 4), 30) else { throw XCTSkip("المزيد tab never appeared") }
-        tabs.element(boundBy: 4).tap()
+        guard let more = app.tabButton("المزيد") else { throw XCTSkip("المزيد tab never appeared") }
+        more.tap()
         let row = app.descendants(matching: .any).matching(identifier: "more.spend").firstMatch
         guard reveal(row, in: app) else { throw XCTSkip("المزيد has no مصروف row") }
         row.tap()

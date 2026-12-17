@@ -67,5 +67,10 @@ struct DesignedTabBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("tab." + item.title)
+        // the label is declared rather than derived from the Text beside the icon, so it cannot
+        // change shape with the drawing, and the open tab says so: a bar the app draws itself has
+        // to carry the state the system bar used to announce
+        .accessibilityLabel(item.title)
+        .accessibilityAddTraits(open ? .isSelected : [])
     }
 }
