@@ -1,14 +1,36 @@
 import SwiftUI
 
+/// المخزون: the maroon card with the value in the stock, the two buttons that act on it, what
+/// needs attention, and the items. The panel's page, not a list with a summary card on top.
 struct InventoryView: View {
     @EnvironmentObject var model: AppModel
     @State private var opened: StockLine?
+
+    /// The two screens the buttons open. A value rather than a `NavigationLink`, because a link
+    /// inside a List row draws the row's own disclosure chevron outside the button.
+    private enum StockRoute: Hashable { case stocktake, suggest }
+    @State private var picked: StockRoute?
+    @State private var showBuyForm = false
+
+    /// Items drawn down to nothing. The panel's own note asks for the zero row to leave the list
+    /// and be named here instead, so the list below holds what is actually in the store.
+    private var finished: [StockLine] {
+        model.stock.lines.filter { $0.qty <= 0.005 }
+    }
+
+    private var inStock: [StockLine] {
+        model.stock.lines.filter { $0.qty > 0.005 }
+    }
+
+    private var attention: StockLine? { finished.first }
 
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
-                summary
+                hero
+                actions
+                attentionSection
                 items
                 if let err = model.error {
                     KitSection {
@@ -23,15 +45,8 @@ struct InventoryView: View {
                             .foregroundColor(Theme.terra)
                         }
                     }
-
                 }
-                KitSection {
-                    Text("الرصيد = اللي اتشترى − اللي اتصرف في الوجبات المسجلة. لو الرصيد الفعلي مختلف، الجرد بيعدّله.")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.muted)
-                        .listRowBackground(Color.clear)
-                }
-
+                footnote
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
@@ -42,13 +57,22 @@ struct InventoryView: View {
             .sheet(item: $opened) { line in
                 StockDetailView(line: line, moves: StockEngine.movements(for: line.name, in: model.doc))
             }
+            .sheet(isPresented: $showBuyForm) {
+                BuyFormView().environmentObject(model)
+            }
+            .navigationDestination(isPresented: Binding(
+                get: { picked != nil },
+                set: { if !$0 { picked = nil } }
+            )) {
+                if let picked { destination(picked) }
+            }
             .accessibilityIdentifier("inventory.root")
 
             if model.loading && model.stock.lines.isEmpty {
                 ProgressView().tint(Theme.terra)
             }
         }
-        .navigationTitle(model.member?.battalionName ?? "سفرة")
+        .navigationTitle("المخزون")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -72,88 +96,185 @@ struct InventoryView: View {
         }
     }
 
-    private var summary: some View {
-        KitSection {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(model.member?.battalionName ?? "الكتيبة")
-                            .font(.system(size: 19, weight: .bold))
-                            .foregroundColor(Theme.terra)
-                        Text("\(model.member?.displayName ?? "") · \(model.member?.roleArabic ?? "")")
-                            .font(.system(size: 12))
-                            .foregroundColor(Theme.muted)
-                    }
-                    Spacer()
-                    Text("\(model.stock.lines.count) صنف")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Theme.terra)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Theme.gold.opacity(0.18))
-                        .clipShape(Capsule())
-                }
-                Rectangle().fill(Theme.hairline).frame(height: 1)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("إجمالي قيمة المخزون")
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.muted)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(Theme.number(model.stock.totalValue))
-                            .font(.system(size: 30, weight: .bold))
-                            .foregroundColor(Theme.label)
-                            .environment(\.layoutDirection, .leftToRight)
-                            .accessibilityIdentifier("inventory.total")
-                        Text("جنيه")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(Theme.muted)
-                    }
-                }
-            }
-            .padding(.vertical, 6)
-            .listRowBackground(Theme.card)
+    @ViewBuilder
+    private func destination(_ route: StockRoute) -> some View {
+        switch route {
+        case .stocktake: StocktakeView()
+        case .suggest: SuggestView()
         }
-
     }
+
+    // MARK: the maroon card
+
+    /// «كتيبة · 103 المالك طاهر» over the figure, then the two counts under it.
+    private var hero: some View {
+        HeroCard {
+            HStack(spacing: 0) {
+                Text(battalionLine)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.onPanel.opacity(0.8))
+                Spacer(minLength: 0)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(Theme.number(model.stock.totalValue))
+                    .font(.system(size: 38, weight: .heavy))
+                    .foregroundColor(Theme.onPanel)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityIdentifier("inventory.total")
+                Text("جنيه في المخزن")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.gold)
+                Spacer(minLength: 0)
+            }
+            GoldRule(width: nil, height: 1)
+            HeroPair(firstCaption: "الأصناف", firstValue: "\(model.stock.lines.count) أصناف",
+                     secondCaption: "محتاج انتباه", secondValue: attentionValue)
+        }
+        .kitRow()
+    }
+
+    private var battalionLine: String {
+        let name = model.member?.battalionName ?? "الكتيبة"
+        let owner = model.member?.displayName ?? ""
+        return owner.isEmpty ? name : name + " · المالك " + owner
+    }
+
+    private var attentionValue: String {
+        if finished.isEmpty { return "مفيش حاجة خلصت" }
+        if finished.count == 1 { return "صنف واحد خلص" }
+        return "\(finished.count) أصناف خلصوا"
+    }
+
+    // MARK: the two buttons
+
+    private var actions: some View {
+        HStack(spacing: 8) {
+            Button {
+                picked = .stocktake
+            } label: {
+                Text("جرد موجّه")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.onAction)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Theme.action))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("inventory.stocktake")
+
+            Button {
+                picked = .suggest
+            } label: {
+                Text("اقترح وجبة من المخزون")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.terra)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Theme.terra.opacity(0.35), lineWidth: 1)
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("inventory.suggest")
+        }
+        .kitRow()
+    }
+
+    // MARK: what needs attention
+
+    @ViewBuilder
+    private var attentionSection: some View {
+        if let line = attention {
+            VStack(alignment: .leading, spacing: 8) {
+                QuietHead(title: "محتاج انتباه")
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.gold)
+                        Text(attentionTitle(line))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.label)
+                        Spacer(minLength: 0)
+                    }
+                    Text("اللي اتصرف منها بيتخصم من الوجبات المسجلة. ضيفها للمشتريات عشان ترجع للمخزن.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        showBuyForm = true
+                    } label: {
+                        Text("ضيفها للمشتريات")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.label)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.gold))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("inventory.addToBuys")
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 14).fill(Theme.gold.opacity(0.10)))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14)
+                        .stroke(Theme.gold.opacity(0.30), lineWidth: 1)
+                )
+            }
+            .kitRow()
+        }
+    }
+
+    private func attentionTitle(_ line: StockLine) -> String {
+        if line.qty < -0.005 {
+            return line.name + " ناقصة — " + Theme.number(abs(line.qty)) + " " + line.unit
+        }
+        return line.name + " خلصت — صفر " + line.unit
+    }
+
+    // MARK: the items
 
     @ViewBuilder
     private var items: some View {
-        if model.stock.lines.isEmpty && !model.loading {
-            KitSection {
-                Text("المخزون فاضي. سجّل مشتريات في تبويب «المشتريات».")
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.muted)
-                    .listRowBackground(Theme.card)
-            }
-
+        if inStock.isEmpty && !model.loading {
+            EmptyState(line: "المخزون فاضي. سجّل مشتريات في تبويب «المشتريات».")
+                .kitRow()
         } else {
-            KitSection("المخزون") {
-                ForEach(model.stock.lines) { line in
-                    row(line)
-                        // the line is a total; opening it shows the rows that made it
-                        .contentShape(Rectangle())
-                        .onTapGesture { opened = line }
-                        .listRowBackground(Theme.card)
+            VStack(alignment: .leading, spacing: 8) {
+                QuietHead(title: "موجود في المخزن", trailing: "\(inStock.count) أصناف")
+                WhiteCard {
+                    ForEach(Array(inStock.enumerated()), id: \.offset) { index, line in
+                        if index > 0 { Hairline() }
+                        row(line)
+                            // the line is a total; opening it shows the rows that made it
+                            .contentShape(Rectangle())
+                            .onTapGesture { opened = line }
+                    }
                 }
             }
-
+            .kitRow()
         }
     }
 
     private func row(_ line: StockLine) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(line.name)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(Theme.label)
-                if let pieces = line.pieces {
-                    Text("\(Theme.number(pieces)) قطعة")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.muted)
-                }
+                Text("باقي: بيتخصم من استهلاك الوجبات")
+                    .font(.system(size: 10.5))
+                    .foregroundColor(Theme.muted)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Theme.card2))
             }
             Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 3) {
+            VStack(alignment: .trailing, spacing: 5) {
                 HStack(spacing: 4) {
                     Text(Theme.number(line.qty))
                         .font(.system(size: 15, weight: .semibold))
@@ -161,13 +282,25 @@ struct InventoryView: View {
                     Text(line.unit)
                         .font(.system(size: 12))
                 }
-                .foregroundColor(line.isNegative ? Theme.red : Theme.label)
+                .foregroundColor(Theme.label)
                 Text("\(Theme.number(line.value)) جنيه")
-                    .font(.system(size: 12))
+                    .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
                     .environment(\.layoutDirection, .leftToRight)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
+    }
+
+    // MARK: the footnote
+
+    private var footnote: some View {
+        HStack(spacing: 0) {
+            Text("الرصيد = اللي اتشترى − اللي اتصرف في الوجبات المسجلة. لو الرصيد الفعلي مختلف، الجرد بيعدّله.")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+            Spacer(minLength: 0)
+        }
+        .kitRow()
     }
 }
