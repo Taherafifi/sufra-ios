@@ -319,6 +319,7 @@ private struct MealsSummaryCard: View {
     var body: some View {
         HeroCard("الفترة") {
             HeroFigure(caption: "إجمالي الوجبات", value: cost, unit: "جنيه")
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("meal.cost")
             GoldRule(width: nil, height: 1)
             // three cells on one line, the way the panel draws them: the meals, their portions and

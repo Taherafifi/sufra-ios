@@ -95,6 +95,7 @@ struct DailyCloseView: View {
         HeroCard {
             HeroFigure(caption: "الكاش في الخزنة دلوقتي", value: Theme.number(model.drawerCash),
                        unit: "جنيه")
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("day.cash")
             GoldRule(width: nil, height: 1)
             HeroPair(firstCaption: "دخل النهاردة", firstValue: inValue,

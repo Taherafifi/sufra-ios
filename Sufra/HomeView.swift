@@ -126,6 +126,7 @@ struct HomeView: View {
     private func heroSection(_ s: HomeSnapshot) -> some View {
         HeroCard {
             HeroFigure(caption: "رصيد الخزنة", value: NumberText.plain(s.cash), unit: "جنيه")
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("home.cash")
             GoldRule(width: nil, height: 1)
             HeroPair(firstCaption: "متبقي على الضباط", firstValue: NumberText.plain(s.owedByOfficers),
