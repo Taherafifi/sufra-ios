@@ -25,11 +25,11 @@ final class DemoDataTests: XCTestCase {
         let card = BalanceEngine.closingCard(d, stockValue: stock, counted: nil)
         let report = Self.report(card, stock: stock, cash: FinanceEngine.cash(d))
         print(report)
-        let assertion = { XCTAssertTrue(card.balances, report) }
+        let check = { XCTAssertTrue(card.balances, report) }
         if expectedToFail {
-            XCTExpectFailure("the demo document does not balance yet", strict: false, failingBlock: assertion)
+            XCTExpectFailure("the demo document does not balance yet", strict: false, failingBlock: check)
         } else {
-            assertion()
+            check()
         }
     }
 
@@ -46,11 +46,11 @@ final class DemoDataTests: XCTestCase {
         }
         let report = lines.joined(separator: "\n")
         print(report)
-        let assertion = { XCTAssertTrue(blocking.isEmpty, report) }
+        let check = { XCTAssertTrue(blocking.isEmpty, report) }
         if expectedToFail {
-            XCTExpectFailure("the demo review is not clean yet", strict: false, failingBlock: assertion)
+            XCTExpectFailure("the demo review is not clean yet", strict: false, failingBlock: check)
         } else {
-            assertion()
+            check()
         }
     }
 

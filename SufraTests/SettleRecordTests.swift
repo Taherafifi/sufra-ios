@@ -28,10 +28,12 @@ final class SettleRecordTests: XCTestCase {
     }
 
     private func line(_ json: String) throws -> (raw: [String: Any], line: SettleLine) {
-        let raw = try raw(json)
-        let before = try doc(raw)
+        // not named `raw`: a local that matches the helper's own name makes the next call in the
+        // same function unreadable to the compiler, which is what broke the test target at a957b12
+        let docJSON = try raw(json)
+        let before = try doc(docJSON)
         let row = try XCTUnwrap(BalanceEngine.accounts(before).rows.first)
-        return (raw, SettleEngine.line(officerID: row.officerID, name: row.name,
+        return (docJSON, SettleEngine.line(officerID: row.officerID, name: row.name,
                                        balance: row.balance, feePaid: 750, feeRequired: 750,
                                        periodStart: "2026-12-01", today: "2026-12-31"))
     }
@@ -108,7 +110,7 @@ final class SettleRecordTests: XCTestCase {
     /// Recording twice keeps one open settle for the man instead of stacking a second amount.
     func testRecordingTwiceKeepsOneOpenSettle() throws {
         let (first, id) = try recorded(owed)
-        let (raw2, line2) = try line(owed)
+        let (_, line2) = try line(owed)
         let second = SettleEngine.recorded(first, row: SettleEngine.record(line2, date: "2026-12-31",
                                                                           why: "تصفية محمود — خرج من الميس",
                                                                           id: id, at: 2000))
@@ -231,8 +233,8 @@ final class SettleRecordTests: XCTestCase {
     /// And he cannot come off الضباط with money still standing between him and the mess, even
     /// when no settle was ever recorded: deleting him would take his fee out of the drawer.
     func testAManWithMoneyStandingCannotBeDeletedWithoutAPaidSettle() throws {
-        let raw = try raw(owed)
-        let before = try doc(raw)
+        let beforeRaw = try raw(owed)
+        let before = try doc(beforeRaw)
         XCTAssertNotNil(SettleEngine.leavingProblem(before, officerID: "o1"),
                         "400 is standing and no settle is recorded")
 
