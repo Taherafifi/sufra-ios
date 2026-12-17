@@ -7,6 +7,10 @@ import Foundation
 enum SignUpOutcome {
     /// a session came back; the caller still has to spend the code
     case signedIn
+    /// the address already had an account, so this is that account and not a new one. The code is
+    /// deliberately NOT spent: the man asked for a new account, and quietly tying an older account
+    /// to a battalion is how a signup ends up somewhere he did not choose.
+    case signedInExisting(String)
     /// Supabase wants the address confirmed before it hands out a session
     case confirmEmail(String)
     case failed(String)
@@ -101,7 +105,7 @@ extension AppModel {
             session = s
             persist(s)
             await loadInventory()
-            return .signedIn
+            return .signedInExisting(email)
         } catch {
             return .failed((error as? ApiError)?.message ?? "مفيش اتصال بالإنترنت. جرّب تاني.")
         }

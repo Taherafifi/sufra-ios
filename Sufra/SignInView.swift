@@ -451,6 +451,13 @@ struct SignInView: View {
                     note = model.error ?? "الكود ما اتقبلش. جرّب تاني."
                 }
             }
+        case .signedInExisting(let address):
+            // The address already had an account, so the password just typed opened that account
+            // rather than making a new one. The code is not spent here on purpose. The line is
+            // carried on the model because this screen is replaced the moment the session exists.
+            model.notice = "الإيميل " + address
+                + " كان مسجل قبل كده، فده نفس الحساب مش حساب جديد — لحساب جديد استخدم إيميل تاني،"
+                + " ولو نسيت كلمة السر اطلبها من «نسيت كلمة السر»."
         case .confirmEmail(let address):
             note = "تم إرسال رسالة تأكيد إلى \(address). افتحها واضغط الرابط (لو ما لقيتهاش بص في السبام)، وبعدها ارجع سجّل دخول."
         case .failed(let message):

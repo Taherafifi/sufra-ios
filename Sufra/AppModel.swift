@@ -29,6 +29,10 @@ final class AppModel: ObservableObject {
     @Published var booted = false
     @Published var loading = false
     @Published var error: String?
+    /// One line about what just happened that he should read once and dismiss. It is not an error:
+    /// nothing failed. The signup that turned out to be an account that already existed is the case
+    /// this exists for.
+    @Published var notice: String?
     @Published var lockoutUntil: Date?
 
     @Published var member: Member?
@@ -249,6 +253,7 @@ final class AppModel: ObservableObject {
         session = nil
         member = nil
         memberState = .loading
+        notice = nil
         locked = false
         stock = StockResult(lines: [], totalValue: 0)
         error = nil

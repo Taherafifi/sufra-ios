@@ -24,6 +24,25 @@ struct RootView: View {
             if !model.booted {
                 centered(ProgressView().tint(Theme.terra))
             } else {
+                VStack(spacing: 0) {
+                    noticeBanner
+                    gateContent
+                }
+            }
+        }
+        // the lock covers every screen, the chat included. While the app is not in front the
+        // cover stands in for it, so the app switcher's snapshot holds none of the document —
+        // and coming back only removes the cover, it never asks for anything.
+        .overlay {
+            if model.locked {
+                LockScreen()
+            } else if scenePhase != .active {
+                PrivacyCover()
+            }
+        }
+    }
+
+    @ViewBuilder private var gateContent: some View {
                 switch gate {
                 case .signIn:
                     SignInView()
@@ -38,17 +57,36 @@ struct RootView: View {
                 case .manager:
                     managerTabs
                 }
+    }
+
+    /// One quiet line about what just happened, above whatever he landed on. It is not an error and
+    /// it is not styled like one: the signup that turned out to be an account that already existed
+    /// is the case it exists for, and the man has to read it once.
+    @ViewBuilder private var noticeBanner: some View {
+        if let notice = model.notice, gate == .officer || gate == .manager || gate == .join {
+            HStack(alignment: .top, spacing: 10) {
+                Text(notice)
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.label)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 6)
+                Button {
+                    model.notice = nil
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(Theme.muted)
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("root.noticeDismiss")
             }
-        }
-        // the lock covers every screen, the chat included. While the app is not in front the
-        // cover stands in for it, so the app switcher's snapshot holds none of the document —
-        // and coming back only removes the cover, it never asks for anything.
-        .overlay {
-            if model.locked {
-                LockScreen()
-            } else if scenePhase != .active {
-                PrivacyCover()
-            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .background(Theme.card2)
+            .overlay(alignment: .bottom) { Hairline() }
+            .accessibilityIdentifier("root.notice")
         }
     }
 
