@@ -221,6 +221,42 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// بيحفظ سؤال الأمان. كلمة السر الحالية بتتأكد الأول، وبعدها (الإيميل + سطر جديد + كلمة السر)
+    /// بيتشفّر على الجهاز بمفتاح مشتق من الجواب، والسيرفر بياخد السؤال والملح والnonce والنص
+    /// المشفّر بس. بيرجّع nil لو نجح، أو الجملة اللي تتقال.
+    func saveSecurityKey(question: String, answer: String, password: String) async -> String? {
+        guard let s = session else { return "مش مسجل الدخول." }
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard q.count >= 3 else { return "اكتب سؤال الأمان بكلامك." }
+        let normalised = SecurityKeyCrypto.normalise(answer)
+        guard normalised.count >= SecurityKeyCrypto.minAnswerLength else {
+            return "الجواب لازم " + String(SecurityKeyCrypto.minAnswerLength)
+                + " حروف على الأقل: الجواب القصير بيتخمّن بسهولة من غير ما حد يلمس السيرفر."
+        }
+        if let problem = await checkPassword(password) { return problem }
+        let salt = SecurityKeyCrypto.makeSalt()
+        guard let key = SecurityKeyCrypto.deriveKey(answer: answer, salt: salt),
+              let sealed = SecurityKeyCrypto.seal(
+                SecurityKeyCrypto.payload(email: s.email, password: password), key: key) else {
+            return "مش عارفين نجهّز التشفير على الجهاز. جرّب تاني."
+        }
+        do {
+            _ = try await send(path: "/rest/v1/rpc/set_security_key", method: "POST", body: [
+                "p_question": q,
+                "p_answer_len": normalised.count,
+                "p_salt": salt.base64EncodedString(),
+                "p_nonce": sealed.nonce,
+                "p_ciphertext": sealed.cipher,
+                "p_iters": Int(SecurityKeyCrypto.iterations)
+            ], token: s.access)
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            return m.isEmpty ? "السيرفر ما حفظش السؤال. جرّب تاني." : m
+        }
+        UserDefaults.standard.set(true, forKey: "securityKeySet")
+        return nil
+    }
+
     /// بيتأكد من كلمة السر الحالية بنفس نداء الدخول، وبيرجع nil لو صحت أو الجملة اللي تتقال.
     /// الشاشة بتستخدمه عشان ما تطلبش الإيميل الجديد غير بعد ما كلمة السر تبقى صح.
     func checkPassword(_ password: String) async -> String? {

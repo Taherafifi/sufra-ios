@@ -41,6 +41,23 @@ struct AccountView: View {
 
                 KitSection {
                     NavigationLink {
+                        SecurityQuestionView()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "questionmark.circle")
+                                .font(.system(size: 14))
+                                .foregroundColor(Theme.terra)
+                            Text("سؤال الأمان")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(Theme.label)
+                        }
+                    }
+                    .accessibilityIdentifier("account.securityQuestion")
+                }
+                .listRowBackground(Theme.card)
+
+                KitSection {
+                    NavigationLink {
                         ChangeEmailView()
                     } label: {
                         HStack(spacing: 8) {
