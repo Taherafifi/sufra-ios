@@ -136,7 +136,12 @@ enum ChatEngine {
         frac.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let plain = ISO8601DateFormatter()
         plain.formatOptions = [.withInternetDateTime]
-        guard let date = frac.date(from: iso) ?? plain.date(from: iso) else { return iso }
+        guard let date = frac.date(from: iso) ?? plain.date(from: iso) else {
+            // a shape this cannot read never prints itself: the day on its own when the text is one,
+            // and «من غير وقت» when it is not. A machine stamp is not a time he can read.
+            if let day = DayText.date(iso) { return HomeEngine.dayLabel(DayText.day(day)) }
+            return "من غير وقت"
+        }
         let day = DayText.day(date)
         let time = timeFormatter.string(from: date)
         return HomeEngine.dayLabel(day) + " · " + time

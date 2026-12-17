@@ -207,10 +207,12 @@ struct OfficerView: View {
         }
     }
 
-    /// Where the money went. The row carries the amount and this, and the date is in the sentence
-    /// under the list once, so the same card never says the same day twice.
+    /// Where the money went, and the day it went: the row carries both, because the card is what he
+    /// checks a payment against and an amount with no day cannot be checked.
     private func receivedLabel(_ p: OfficerPaymentRow) -> String {
-        p.receivedBy.isEmpty || p.receivedBy == "الخزنة" ? "الخزنة" : "استلمها " + p.receivedBy
+        let who = p.receivedBy.isEmpty || p.receivedBy == "الخزنة" ? "الخزنة" : "استلمها " + p.receivedBy
+        guard !p.d.isEmpty else { return who }
+        return who + " · " + HomeEngine.dayLabel(p.d)
     }
 
     private func paymentsCard(_ page: OfficerPage) -> some View {

@@ -122,12 +122,16 @@ struct MealsView: View {
 
     /// The meals grouped by their day, the way the panel draws them: a quiet line with the day and
     /// what it came to, then one card per meal under it.
+    ///
+    /// The store's units are worked out once here and handed to every row: reading them per row ran
+    /// a whole stock computation for each meal, so a long list got slower the longer it got.
     private var mealDays: some View {
-        ForEach(shownDays) { day in
+        let units = MealEngine.unitsByItem(model.doc)
+        return ForEach(shownDays) { day in
             VStack(alignment: .leading, spacing: 8) {
                 dayHead(day.id, rows: day.rows)
                 ForEach(day.rows, id: \.meal.id) { row in
-                    MealCard(row: row, note: rowNote(row), arithmetic: arithmetic(row))
+                    MealCard(row: row, note: rowNote(row, units: units), arithmetic: arithmetic(row))
                         .contentShape(Rectangle())
                         .onTapGesture { editing = row.meal }
                         .contextMenu { rowActions(row) }
@@ -256,9 +260,9 @@ struct MealsView: View {
     /// The quiet line under a meal's name: the shares, then the ingredients with their units. The
     /// day is on the header above and the type is the chip beside the name, so neither is repeated
     /// here, and the per-head figure is the green one on the other side of the row.
-    private func rowNote(_ row: MealRow) -> String {
+    private func rowNote(_ row: MealRow, units: [String: String]) -> String {
         var parts: [String] = [Theme.number(row.portions) + " نصيب"]
-        parts.append(MealEngine.ingredientsLine(row.meal, units: unitsByItem))
+        parts.append(MealEngine.ingredientsLine(row.meal, units: units))
         return parts.joined(separator: " · ")
     }
 
@@ -283,9 +287,6 @@ struct MealsView: View {
         }
         return "أكل " + food + " = " + Theme.number(row.total)
     }
-
-    /// The units of the store's items, worked out once for the whole list.
-    private var unitsByItem: [String: String] { MealEngine.unitsByItem(model.doc) }
 
     // MARK: what the rows do
 
@@ -481,7 +482,9 @@ private struct MealCard: View {
                             .font(.system(size: 11))
                             .foregroundColor(Theme.muted)
                     }
-                    if !row.meal.sub {
+                    // a meal with no shares has no per-head figure: a zero here would be a number
+                    // that is not one
+                    if !row.meal.sub && row.portions > 0.005 {
                         Text("للفرد " + Theme.number(row.totalPerHead))
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundColor(Theme.green)
