@@ -327,7 +327,9 @@ private struct StatementSheet: View {
 
     private func writePDF() {
         let data = StatementEngine.pdf(name: row.name, battalion: battalion,
-                                       row: row, meals: meals, today: today)
+                                       phone: doc.officers.first { $0.id == row.officerID }?.ph ?? "",
+                                       row: row, meals: meals, today: today,
+                                       periodFrom: doc.perStart)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("كشف-\(row.name).pdf")
         do {

@@ -131,6 +131,44 @@ def owner_at(marks, position):
     return owner
 
 
+def labels_fit(labels, params):
+    """Whether a call's argument labels fit a declaration's parameters.
+
+    Swift matches by label, so a parameter that has a default may be skipped: `f(x, size: 9,
+    grey: true)` is a legal call to `f(_ value:, size:, bold: = false, align: = 0, grey:)`.
+    Comparing positionally reported those as faults, which is a false alarm on correct code.
+    """
+    cursor = 0
+    for label in labels:
+        found = None
+        while cursor < len(params):
+            declared, has_default = params[cursor][0], params[cursor][1]
+            if declared == "_":
+                if label is None:
+                    found = cursor
+                    cursor += 1
+                    break
+                return False
+            if label is not None and declared == label:
+                found = cursor
+                cursor += 1
+                break
+            if label is None:
+                # a bare positional argument cannot skip past a labelled parameter
+                return False
+            if not has_default:
+                # a required parameter would be skipped over
+                return False
+            cursor += 1
+        if found is None:
+            return False
+    # nothing required may be left unmatched at the end
+    for j in range(cursor, len(params)):
+        if not params[j][1]:
+            return False
+    return True
+
+
 def check_bare(path, text, decls, findings):
     marks = enclosing_marks(text)
     for m in re.finditer(r"(?<![.\w])([a-z_]\w*)\s*\(", text):
@@ -168,19 +206,7 @@ def check_bare(path, text, decls, findings):
                 high -= 1
             if count < low or count > high:
                 continue
-            fits = True
-            for i, label in enumerate(labels):
-                if i >= len(params):
-                    continue
-                declared = params[i][0]
-                if declared == "_":
-                    if label is not None:
-                        fits = False
-                        break
-                elif declared != label:
-                    fits = False
-                    break
-            if fits:
+            if labels_fit(labels, params):
                 ok = True
                 break
         if not ok:
@@ -224,20 +250,7 @@ def check(path, decls):
                 high -= 1
             if count < low or count > high:
                 continue
-            fits = True
-            for i, label in enumerate(labels):
-                if i >= len(params):
-                    continue
-                declared = params[i][0]
-                # `_` means the parameter is written without a label; anything else is required
-                if declared == "_":
-                    if label is not None:
-                        fits = False
-                        break
-                elif declared != label:
-                    fits = False
-                    break
-            if fits:
+            if labels_fit(labels, params):
                 ok = True
                 break
         if not ok:

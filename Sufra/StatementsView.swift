@@ -80,8 +80,10 @@ struct StatementsView: View {
         let meals = StatementEngine.meals(model.doc, officerID: officer.id)
         let data = StatementEngine.pdf(name: row.name,
                                        battalion: model.member?.battalionName ?? "سفرة",
+                                       phone: officer.ph,
                                        row: row, meals: meals,
-                                       today: model.today.isEmpty ? DayText.today() : model.today)
+                                       today: model.today.isEmpty ? DayText.today() : model.today,
+                                       periodFrom: model.doc.perStart)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("كشف-\(row.name).pdf")
         do {
@@ -101,10 +103,13 @@ struct StatementsView: View {
         busy = true
         defer { busy = false }
         let stamp = StatementsEngine.stamp(Date())
-        _ = await model.writeDoc("إرسال كشف " + officer.name) { doc in
+        let ok = await model.writeDoc("إرسال كشف " + officer.name) { doc in
             let next = StatementsEngine.marked(doc, officerID: officer.id, stamp: stamp)
             doc["sent"] = next["sent"] ?? doc["sent"] ?? [:]
         }
+        // a mark that did not reach the document leaves the row saying «لسه», which reads as a
+        // press that did nothing. Say it out loud instead.
+        if !ok { note = "العلامة ما اتسجلتش — السطر هيفضل «لسه» لحد ما الحفظ ينجح." }
     }
 
     private func unmark(_ officer: Officer) async {
@@ -135,19 +140,30 @@ struct StatementOfficerRow: View {
     private var phoneLine: String { phone.isEmpty ? "مفيش رقم" : phone }
     private var phoneTint: Color { phone.isEmpty ? Theme.red : Theme.muted }
 
+    /// One row, one state. Before this the row could offer a green «تم» beside the word «لسه»,
+    /// which reads as the screen contradicting itself: a statement that has been shared is not
+    /// «لسه», it is waiting for its mark.
+    private var statusText: String {
+        if let stamp { return "اتبعت " + stamp }
+        if canMark { return "اتشارك — محتاج تسجيل" }
+        return "لسه"
+    }
+
+    private var statusTint: Color {
+        if marked { return Theme.green }
+        if canMark { return Theme.gold }
+        return Theme.muted
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text(name).font(.system(size: 14, weight: .semibold))
                     .foregroundColor(Theme.label)
                 Spacer()
-                if let stamp {
-                    Text("اتبعت " + stamp)
-                        .font(.system(size: 11)).foregroundColor(Theme.green)
-                        .environment(\.layoutDirection, .leftToRight)
-                } else {
-                    Text("لسه").font(.system(size: 11)).foregroundColor(Theme.muted)
-                }
+                Text(statusText)
+                    .font(.system(size: 11)).foregroundColor(statusTint)
+                    .environment(\.layoutDirection, marked ? .leftToRight : .rightToLeft)
             }
             Text(phoneLine)
                 .font(.system(size: 11))
@@ -163,7 +179,9 @@ struct StatementOfficerRow: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Theme.terra)
                 }
-                if canMark {
+                // «تم» is only offered while the mark is still missing: a marked row that also
+                // showed a «تم» button offered to do what had already been done
+                if canMark && !marked {
                     Button("تم", action: onMark)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Theme.green)
