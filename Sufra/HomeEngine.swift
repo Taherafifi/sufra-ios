@@ -106,8 +106,10 @@ enum HomeEngine {
 ///
 /// Two rules, in this order, the same order the web uses:
 /// 1. a list written for that date and meal by hand wins over everything;
-/// 2. otherwise it is every officer who is not on leave that day and whose meal pattern
-///    does not exclude this meal (`pat[meal] == false` excludes it; a missing entry does not).
+/// 2. otherwise it is every officer who was in the mess that day, is not on leave, and whose meal
+///    pattern does not exclude this meal (`pat[meal] == false` excludes it; a missing entry does
+///    not). «In the mess that day» is «داخل الميس من يوم»: a man who joined on the 15th is not
+///    seated at the meals before it, so the meal base counts from his day, not from the 1st.
 enum AttendanceEngine {
 
     /// The key a saved list is filed under: the date and the meal, joined with a bar.
@@ -130,7 +132,7 @@ enum AttendanceEngine {
     static func expected(_ doc: BattalionData, _ date: String, _ type: String) -> [String] {
         if let saved = doc.attendance[key(date, type)] { return saved.eaters }
         return doc.officers
-            .filter { !onLeave(doc, $0.id, date) && $0.pat[type] != false }
+            .filter { JoinDate.joined($0, by: date) && !onLeave(doc, $0.id, date) && $0.pat[type] != false }
             .map { $0.id }
     }
 

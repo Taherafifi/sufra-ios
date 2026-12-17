@@ -506,8 +506,12 @@ struct Officer: Decodable {
     let ph: String
     /// which meals he eats by default: a meal set to false is one he does not sit for
     let pat: [String: Bool]
+    /// «داخل الميس من يوم»: the day he joined, ISO `yyyy-MM-dd`. Empty means he was there from the
+    /// start of the period, which is what every document written before this field means — so a
+    /// missing value reads as a full month and no document has to be rewritten to gain one.
+    let from: String
 
-    private enum K: String, CodingKey { case id, name, dep, req, ph, pat }
+    private enum K: String, CodingKey { case id, name, dep, req, ph, pat, from }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
@@ -516,6 +520,7 @@ struct Officer: Decodable {
         req = try? c.decodeIfPresent(Double.self, forKey: .req)
         ph = (try? c.decodeIfPresent(String.self, forKey: .ph)) ?? ""
         pat = (try? c.decodeIfPresent([String: Bool].self, forKey: .pat)) ?? [:]
+        from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? ""
     }
 }
 

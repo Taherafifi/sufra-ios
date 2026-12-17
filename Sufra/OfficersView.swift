@@ -109,10 +109,11 @@ struct OfficersView: View {
             }
         }
         .sheet(item: $editing) { row in
-            OfficerSheet(row: row, fee: model.doc.fee,
-                         blocks: OfficerEngine.deleteProblems(model.doc, officerID: row.id)) { name, required, paid, phone in
+            OfficerSheet(row: row, fee: model.doc.fee, periodStart: model.doc.perStart,
+                         joined: model.doc.officers.first { $0.id == row.id }?.from ?? "",
+                         blocks: OfficerEngine.deleteProblems(model.doc, officerID: row.id)) { name, required, paid, phone, from in
                 Task { await model.updateOfficer(id: row.id, name: name, required: required,
-                                                 paid: paid, phone: phone) }
+                                                 paid: paid, phone: phone, from: from) }
             } onDelete: {
                 Task { await model.deleteOfficer(id: row.id) }
             }
@@ -370,15 +371,20 @@ private struct OfficerSheet: View {
     @Environment(\.dismiss) private var dismiss
     let row: RosterEngine.Row
     let fee: Double
+    /// the period's first day, so the field can say what empty means
+    let periodStart: String
+    /// «داخل الميس من يوم» as the document holds it: empty means he was there from the start
+    let joined: String
     /// everything that blocks the delete, worked out before the sheet opens
     let blocks: [String]
-    let onSave: (String, Double, Double, String) -> Void
+    let onSave: (String, Double, Double, String, String) -> Void
     let onDelete: () -> Void
 
     @State private var name = ""
     @State private var required = ""
     @State private var paid = ""
     @State private var phone = ""
+    @State private var joinFrom = ""
     @State private var confirmDelete = false
 
     var body: some View {
@@ -388,6 +394,12 @@ private struct OfficerSheet: View {
                     TextField("الاسم", text: $name)
                     TextField("التليفون (01...)", text: $phone)
                         .keyboardType(.phonePad)
+                    TextField(periodStart.isEmpty ? "داخل الميس من يوم (2026-12-15)"
+                                                  : "داخل الميس من يوم (من \(periodStart))",
+                              text: $joinFrom)
+                        .accessibilityIdentifier("officer.joined")
+                    Text("سيبها فاضية لو كان معانا من أول الشهر. اللي دخل في نص الشهر نصيبه من النثريات والأكل المدعوم بنسبة أيامه، ووجباته من يوم ما دخل.")
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
                 Section("أساسي الميس") {
                     TextField("المطلوب منه", text: $required)
@@ -442,7 +454,8 @@ private struct OfficerSheet: View {
                     Button("حفظ") {
                         onSave(name, Double(required.replacingOccurrences(of: ",", with: "")) ?? 0,
                                Double(paid.replacingOccurrences(of: ",", with: "")) ?? 0,
-                               phone)
+                               phone,
+                               joinFrom.trimmingCharacters(in: .whitespaces))
                         dismiss()
                     }
                 }
@@ -453,6 +466,7 @@ private struct OfficerSheet: View {
                     required = Theme.number(row.required)
                     paid = Theme.number(row.paid)
                     phone = row.phone
+                    joinFrom = joined
                 }
             }
         }

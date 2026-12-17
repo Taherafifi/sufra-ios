@@ -22,7 +22,11 @@ extension AppModel {
             var row: [String: Any] = [
                 "id": "o" + String(UUID().uuidString.prefix(8)),
                 "name": pair.name,
-                "req": doc.fee
+                "req": doc.fee,
+                // he joins the mess the day he is added: his days are counted from here, and the
+                // sheet can move it back when he joined earlier. A roll entered on one day all
+                // carries the same date, so the shares stay equal, exactly as before.
+                "from": today
             ]
             if !pair.phone.isEmpty { row["ph"] = pair.phone }
             officers.append(row)
@@ -38,7 +42,8 @@ extension AppModel {
         return error == nil ? added : 0
     }
 
-    func updateOfficer(id: String, name: String, required: Double, paid: Double, phone: String) async {
+    func updateOfficer(id: String, name: String, required: Double, paid: Double, phone: String,
+                       from: String = "") async {
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
         let trimmed = name.trimmingCharacters(in: .whitespaces)
@@ -58,6 +63,12 @@ extension AppModel {
         officers[index]["req"] = (required * 100).rounded() / 100
         if !closed { officers[index]["dep"] = (paid * 100).rounded() / 100 }
         officers[index]["ph"] = phone
+        // «داخل الميس من يوم»: written as a date, and taken off the row when he was there from the
+        // start — an empty field is a real answer, not a value to keep
+        let joinDay = from.trimmingCharacters(in: .whitespaces)
+        let wasJoined = (officers[index]["from"] as? String) ?? ""
+        if joinDay.isEmpty { officers[index].removeValue(forKey: "from") }
+        else { officers[index]["from"] = joinDay }
         docJSON["officers"] = officers
 
         // a fee paid is money in the drawer, so it is a deposit row and not only a number on his
@@ -78,6 +89,9 @@ extension AppModel {
         var line = "تعديل بيانات " + trimmed
         if before != trimmed { line += " (كان " + before + ")" }
         line += " — المطلوب \(Theme.number(required))، المدفوع \(Theme.number(paid))"
+        if wasJoined != joinDay {
+            line += joinDay.isEmpty ? "، ومن أول الشهر في الميس" : "، وداخل الميس من " + joinDay
+        }
         if closed { line += " (المدفوع ما اتغيرش: حسابه مقفول بتصفية مدفوعة)" }
         appendLog(&docJSON, line)
         await push(docJSON, expectedVersion: version)
