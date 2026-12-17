@@ -60,11 +60,9 @@ enum PurchaseDeleteGuard {
         if let line = StockEngine.compute(doc).lines.first(where: { $0.name == buy.item }) {
             let brought = Units.convert(buy.qty, from: buy.unit, to: line.unit)
             if line.qty < brought - 0.005 {
-                return "«" + buy.item + "» اللي جت من المشتريات دي اتاكلت خلاص: فاضل "
-                    + Theme.number(max(0, line.qty)) + " " + line.unit + " في المخزن من "
-                    + Theme.number(brought) + " " + line.unit + ". "
-                    + "لو مسحتها، المخزون بينزل تحت الصفر والوجبات تفضل شايلة استهلاكها. "
-                    + "ده صف اتصرف، مش صف غلط."
+                return buy.item + " اللي جت من المشتريات دي اتاكلت، فاضل "
+                    + Theme.number(max(0, line.qty)) + " " + line.unit + " من "
+                    + Theme.number(brought) + " " + line.unit + "."
             }
         }
         return nil

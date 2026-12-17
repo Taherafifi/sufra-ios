@@ -39,6 +39,23 @@ struct AccountView: View {
 
                 .listRowBackground(Theme.card)
 
+                KitSection {
+                    NavigationLink {
+                        ChangeEmailView()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "envelope")
+                                .font(.system(size: 14))
+                                .foregroundColor(Theme.terra)
+                            Text("تغيير إيميل الدخول")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(Theme.label)
+                        }
+                    }
+                    .accessibilityIdentifier("account.changeEmail")
+                }
+                .listRowBackground(Theme.card)
+
                 if isOfficer || OfficerEngine.officerID(model.doc, member: model.member) != nil {
                     KitSection {
                         NavigationLink {
@@ -110,5 +127,97 @@ Text("الخروج بيقفل الجلسة على الجهاز ده، والبي
         } message: {
             Text("هتحتاج تسجل دخول تاني في المرة الجاية.")
         }
+    }
+}
+
+
+/// تغيير إيميل الدخول: كلمة السر الحالية الأول، ولو صحت بس بتظهر خانتين للإيميل الجديد.
+/// الخطوة الأولى ما بتفتحش التانية غير لما السيرفر يقول إن كلمة السر صح.
+struct ChangeEmailView: View {
+    @EnvironmentObject var model: AppModel
+
+    @State private var password = ""
+    @State private var newEmail = ""
+    @State private var confirm = ""
+    @State private var verified = false
+    @State private var busy = false
+    @State private var note: String?
+    @State private var done = false
+
+    var body: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            List {
+                KitSection("كلمة السر الحالية") {
+                    SecureField("كلمة السر الحالية", text: $password)
+                        .textContentType(.password)
+                        .disabled(verified || busy)
+                        .accessibilityIdentifier("changeEmail.password")
+                    if !verified {
+                        PrimaryButton(title: "تأكيد كلمة السر", enabled: !busy && !password.isEmpty) {
+                            Task { await verify() }
+                        }
+                    } else {
+                        Text("كلمة السر صح. اكتب الإيميل الجديد.")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.green)
+                    }
+                }
+                .listRowBackground(Theme.card)
+
+                if verified {
+                    KitSection("الإيميل الجديد") {
+                        TextField("الإيميل الجديد", text: $newEmail)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .environment(\.layoutDirection, .leftToRight)
+                            .accessibilityIdentifier("changeEmail.new")
+                        TextField("الإيميل الجديد تاني", text: $confirm)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .environment(\.layoutDirection, .leftToRight)
+                            .accessibilityIdentifier("changeEmail.confirm")
+                        PrimaryButton(title: "غيّر الإيميل", enabled: !busy && !newEmail.isEmpty && !confirm.isEmpty) {
+                            Task { await change() }
+                        }
+                    }
+                    .listRowBackground(Theme.card)
+                }
+
+                if let note {
+                    KitSection {
+                        Text(note)
+                            .font(.system(size: 13))
+                            .foregroundColor(done ? Theme.green : Theme.red)
+                    }
+                    .listRowBackground(Theme.card)
+                }
+            }
+            .navigationTitle("تغيير الإيميل")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func verify() async {
+        busy = true
+        note = nil
+        if let problem = await model.checkPassword(password) {
+            note = problem
+        } else {
+            verified = true
+        }
+        busy = false
+    }
+
+    private func change() async {
+        busy = true
+        note = nil
+        let problem = await model.changeEmail(currentPassword: password, newEmail: newEmail, confirm: confirm)
+        note = problem
+        done = problem?.hasPrefix("تم.") == true
+        if done { password = ""; newEmail = ""; confirm = "" }
+        busy = false
     }
 }

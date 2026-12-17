@@ -221,6 +221,87 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// بيتأكد من كلمة السر الحالية بنفس نداء الدخول، وبيرجع nil لو صحت أو الجملة اللي تتقال.
+    /// الشاشة بتستخدمه عشان ما تطلبش الإيميل الجديد غير بعد ما كلمة السر تبقى صح.
+    func checkPassword(_ password: String) async -> String? {
+        guard let s = session else { return "مش مسجل الدخول." }
+        guard !password.isEmpty else { return "اكتب كلمة السر الحالية الأول." }
+        do {
+            _ = try await send(path: "/auth/v1/token?grant_type=password", method: "POST",
+                               body: ["email": s.email, "password": password], token: nil)
+            return nil
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            if m.contains("الإيميل أو كلمة السر غلط") { return "كلمة السر مش صح." }
+            return m.isEmpty ? "مش عارفين نتأكد من كلمة السر دلوقتي. جرّب تاني." : m
+        }
+    }
+
+    /// تغيير إيميل الدخول. الترتيب اللي طلبه بالحرف: كلمة السر الحالية الأول، ولو صحت بس بيتطلب
+    /// الإيميل الجديد مرتين. كلمة السر بتتأكد بنفس نداء الدخول اللي شاشة الدخول بتستخدمه، مش بمقارنة
+    /// محلية. بترجع nil لو نجح، أو الجملة اللي تتقال له.
+    func changeEmail(currentPassword: String, newEmail: String, confirm: String) async -> String? {
+        guard let s = session else { return "مش مسجل الدخول." }
+        let a = newEmail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let b = confirm.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !a.isEmpty else { return "اكتب الإيميل الجديد." }
+        guard a.contains("@"), a.contains("."), !a.hasPrefix("@"), !a.hasSuffix("@") else {
+            return "الإيميل ده مش مكتوب صح."
+        }
+        guard a == b else { return "الإيميلين مش زي بعض." }
+        guard a != s.email.lowercased() else { return "ده نفس الإيميل اللي بتدخل بيه." }
+        guard !currentPassword.isEmpty else { return "اكتب كلمة السر الحالية الأول." }
+
+        // ١) كلمة السر الحالية، بنفس نداء الدخول
+        do {
+            _ = try await send(path: "/auth/v1/token?grant_type=password", method: "POST",
+                               body: ["email": s.email, "password": currentPassword], token: nil)
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            if m.contains("الإيميل أو كلمة السر غلط") { return "كلمة السر مش صح." }
+            return m.isEmpty ? "مش عارفين نتأكد من كلمة السر دلوقتي. جرّب تاني." : m
+        }
+
+        // ٢) التغيير نفسه
+        var changed = false, pending = false
+        do {
+            let data = try await send(path: "/auth/v1/user", method: "PUT",
+                                      body: ["email": a], token: s.access)
+            let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+            let now = ((obj["email"] as? String) ?? "").lowercased()
+            let asked = ((obj["new_email"] as? String) ?? "").lowercased()
+            changed = now == a
+            pending = !changed && asked == a
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            return m.isEmpty ? "السيرفر ما غيّرش الإيميل. جرّب تاني." : m
+        }
+
+        // ٣) هل الجلسة عاشت بعد التغيير؟ ده اللي بيقرر لو هيتطرد من نفسه بعد ما نجح.
+        var alive = true
+        do {
+            _ = try await send(path: "/auth/v1/user", method: "GET", body: nil, token: s.access)
+        } catch {
+            alive = false
+            session = nil
+        }
+
+        if pending {
+            return "بعتنالك رسالة تأكيد على " + a + ". افتحها وكمّل، وبعدها هتدخل بالإيميل الجديد."
+        }
+        if !changed {
+            return "السيرفر ما غيّرش الإيميل. جرّب تاني، ولو فضل كده كلّم المسؤول."
+        }
+        var keep = s
+        keep.email = a
+        session = keep
+        persist(keep)
+        if alive {
+            return "تم. الإيميل بقى " + a + "، وهو اللي هتدخل بيه من دلوقتي."
+        }
+        return "الإيميل اتغيّر لـ " + a + "، بس الجلسة انتهت مع التغيير. سجّل الدخول تاني بالإيميل الجديد."
+    }
+
     /// Deleting the account ends it on the server and here, through the web app's own
     /// delete_my_account. The server refuses while he owns a battalion that still has members:
     /// walking away would strand them, so the responsibility has to move first.
