@@ -39,8 +39,11 @@ enum HandoverEngine {
 
     /// The cash shortage already inside his balance, for the screen to name rather than add.
     static func oldShortage(_ doc: BattalionData, _ name: String) -> Double {
+        // the rows an older build wrote for a shortfall, and only those: they start with «عجز». A
+        // movement row now carries the shortfall in its note too — «تسليم من … — اتسلَّم 60 من 100،
+        // عجز 40» — and matching on the word alone counted the whole handover as an old shortage.
         doc.custodies
-            .filter { $0.who == name && $0.note.contains("عجز") }
+            .filter { $0.who == name && $0.note.hasPrefix("عجز") }
             .reduce(0.0) { $0 + $1.amount }
     }
 

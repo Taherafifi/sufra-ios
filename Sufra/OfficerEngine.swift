@@ -93,10 +93,12 @@ enum OfficerEngine {
         if fee > 0.005 {
             money.append("دفع من أساسي الميس " + NumberText.plain(fee) + " جنيه، والفلوس دي في الخزنة")
         }
-        let balance = BalanceEngine.accounts(doc).rows.first { $0.officerID == officerID }?.balance ?? 0
-        if abs(balance) > 0.005 {
-            money.append("حسابه " + NumberText.plain(abs(balance)) + " جنيه "
-                         + (balance > 0 ? "عليه" : "له"))
+        // his standing figure, the one every screen prints: the gross balance here said «حسابه 350
+        // جنيه عليه» for a man the accounts show as «ياخد 400»
+        let standing = BalanceEngine.accounts(doc).rows.first { $0.officerID == officerID }?.standing ?? 0
+        if abs(standing) > 0.005 {
+            money.append("حسابه " + NumberText.plain(abs(standing)) + " جنيه "
+                         + (standing > 0 ? "عليه" : "له"))
         }
         if !money.isEmpty {
             out.append(money.joined(separator: "، ") + " — محتاج تصفية مدفوعة من «التصفية» الأول.")

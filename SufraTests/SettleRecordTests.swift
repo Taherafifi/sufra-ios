@@ -247,15 +247,16 @@ final class SettleRecordTests: XCTestCase {
         XCTAssertNotNil(SettleEngine.leavingProblem(try doc(recordedRaw), officerID: "o1"),
                         "recorded but not paid is not settled")
         let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: id)))
-        // paying the settle folds his deposit rows with the rest of his account: what he consumed is
-        // the mess's and what was left he took, so nothing of his is in the drawer to explain and he
-        // can go. Deleting him now moves no pound of the drawer figure.
-        XCTAssertNil(SettleEngine.leavingProblem(paid, officerID: "o1"), "paid, so he can go")
+        // His fee money is still in the drawer and his deposit rows are the only thing that explains
+        // it, so he cannot be deleted until the close folds them into المرحّل. Paying the settle moved
+        // the drawer by the net and by nothing else.
+        XCTAssertNotNil(SettleEngine.leavingProblem(paid, officerID: "o1"),
+                        "his fee is still counted in the drawer: the close folds it, not the settle")
         let hisRow = try XCTUnwrap(paid.officers.first { $0.id == "o1" })
-        XCTAssertEqual(FinanceEngine.depositFolded(paid, hisRow), 0, accuracy: 0.001,
-                       "his fee is no longer counted in the drawer")
+        XCTAssertEqual(FinanceEngine.depositFolded(paid, hisRow), 750, accuracy: 0.001,
+                       "and the drawer still holds it")
         XCTAssertEqual(FinanceEngine.cash(before) - FinanceEngine.cash(paid), 400, accuracy: 0.001,
-                       "and the settle moved the drawer by the net and nothing else")
+                       "the settle moved the drawer by the net and nothing else")
     }
 
     /// Paying a settle moves the cash by the net and closes his account, and the card has to keep

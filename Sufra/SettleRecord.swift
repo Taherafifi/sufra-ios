@@ -167,24 +167,13 @@ extension SettleEngine {
         rows[index]["paid"] = true
         rows[index]["mv"] = movement
         out[storeKey] = rows
-
-        // his fee stops being his money the moment the settle is paid: what he consumed is the mess's
-        // and what was left he took with him. His deposit rows are folded, and what they held moves
-        // into the drawer's own base so the cash figure does not move by it — the same thing a month
-        // close does, for the same reason. With nothing of his left in the drawer to explain, he can
-        // come off the roll and deleting him moves no pound.
-        let officer = text(row, "o")
-        let held = feeInDrawer(out, officer: officer)
-        if held > 0.005 {
-            if var deps = out["deps"] as? [[String: Any]] {
-                for i in deps.indices
-                where text(deps[i], "o") == officer && cashFlag(deps[i]) && !foldedFlag(deps[i]) {
-                    deps[i]["folded"] = true
-                }
-                out["deps"] = deps
-            }
-            out["cash0"] = number(out, "cash0") + held
-        }
+        // His deposit rows are left exactly as they are. Folding them here — and lifting the money
+        // into cash0 so the cash figure would not move — made the drawer stop explaining itself: the
+        // line «أساسي الميس دخل الخزنة: محمود 750» vanished from the book and «رصيد افتتاحي (مرحّل)»
+        // rose by the same amount, and days already closed stopped reconciling with it. Folding is the
+        // month close's job, and it does it in one place with everything else. What the card nets out
+        // instead is the sources line: FinanceEngine.depositsStanding drops the fee of a man whose
+        // settle was paid, because that money has left the drawer by then.
         return out
     }
 
