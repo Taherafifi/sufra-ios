@@ -25,6 +25,13 @@ struct SuppliersView: View {
         debts.filter { abs($0.value) <= 0.005 }.map { ($0.key, $0.value) }.sorted { $0.name < $1.name }
     }
 
+    /// Names the drawer has already paid more than they were owed, so the balance went negative.
+    /// `value` is the amount paid beyond the debt, not the minus: it is money out of the drawer
+    /// that no screen was showing.
+    private var overpaid: [(name: String, value: Double)] {
+        debts.filter { $0.value < -0.005 }.map { ($0.key, -$0.value) }.sorted { $0.value > $1.value }
+    }
+
     private var custody: [(name: String, value: Double)] {
         // every name a custody balance can land on, including the man who paid for a purchase out
         // of his own pocket: he has no custody row, so building the list from `cl` alone dropped
@@ -214,6 +221,44 @@ struct SuppliersView: View {
                             Text("مفيش مستحقات")
                                 .font(.system(size: 11))
                                 .foregroundColor(Theme.muted)
+                            Button("سداد") { }
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Theme.muted)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
+                                .buttonStyle(.plain)
+                                .disabled(true)
+                                .opacity(0.5)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                }
+            }
+
+
+            // Money already paid beyond the debt. The balance is negative, so the owed list could
+            // never hold him and the total above must not move: it is money he has already spent,
+            // and until now it appeared on no screen at all.
+            if !overpaid.isEmpty {
+                SectionHead(title: "موردين دفعوا زيادة")
+                    .padding(.horizontal, 4)
+                    .listRowBackground(Color.clear)
+
+                KitSection {
+                    ForEach(overpaid, id: \.name) { item in
+                        HStack(spacing: 10) {
+                            Text(item.name)
+                                .font(.system(size: 13))
+                                .foregroundColor(Theme.label)
+                            Spacer(minLength: 0)
+                            Text("دفع زيادة")
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.muted)
+                            Text(Theme.number(item.value))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                                .environment(\.layoutDirection, .leftToRight)
                             Button("سداد") { }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.muted)

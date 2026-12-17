@@ -74,6 +74,10 @@ struct SpendView: View {
     /// the name typed when the money went to someone who is not a supplier
     @State private var otherName = ""
     @State private var addingSupplier = false
+    /// The name just written from «+ مورد جديد» on this visit. It has no debt yet, so the books do
+    /// not offer it as a supplier — but the form is set to pay it, and a picker with nothing
+    /// selected reads as the name not having saved at all.
+    @State private var addedName = ""
     @State private var amount = ""
     /// the day the money left, picked rather than typed: a typed «١٢/٥» used to land in the
     /// ledger as a string the sort could not read
@@ -88,6 +92,17 @@ struct SpendView: View {
     }
 
     private var suppliers: [String] { SpendEngine.supplierNames(model.doc) }
+
+    /// The picker's options. The stored list, plus the name written a moment ago while it is the
+    /// one being paid: it lives for that visit only, because it drops out as soon as he picks
+    /// somebody else or records the payment. What the books offer is unchanged.
+    private var pickerNames: [String] {
+        var names = suppliers
+        if !addedName.isEmpty, addedName == who, !names.contains(addedName) {
+            names.append(addedName)
+        }
+        return names
+    }
     private var owed: [String: Double] { BalanceEngine.debts(model.doc) }
     private var canSave: Bool {
         SpendEngine.payProblem(supplier: payee, amount: parseNumber(amount)) == nil
@@ -107,13 +122,13 @@ struct SpendView: View {
                     .listRowBackground(Theme.card)
                 Picker("اتدفع لمين", selection: $who) {
                     Text("اختار").tag("")
-                    ForEach(suppliers, id: \.self) { name in
+                    ForEach(pickerNames, id: \.self) { name in
                         Text(name + " — مستحق " + Theme.number(owed[name] ?? 0)).tag(name)
                     }
                     Text(SpendEngine.otherLabel).tag(SpendEngine.otherTag)
                 }
                 .listRowBackground(Theme.card)
-                if suppliers.isEmpty {
+                if pickerNames.isEmpty {
                     Text("مفيش موردين عليهم مستحقات. اختار «حد تاني» واكتب الاسم.")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -192,8 +207,9 @@ struct SpendView: View {
             if let stored = DayText.date(model.today) { date = stored }
         }
         .newSupplierPrompt(isPresented: $addingSupplier) { added in
-            // the name he just wrote is the one he means to pay
+            // the name he just wrote is the one he means to pay, and the picker has to say so
             who = added
+            addedName = added
         }
         .alert("تمسح السطر ده؟", isPresented: Binding(
             get: { asking != nil },
@@ -240,6 +256,7 @@ struct SpendView: View {
         }
         if ok {
             who = ""
+            addedName = ""
             amount = ""
             if let today = DayText.date(model.today) { date = today }
         }
