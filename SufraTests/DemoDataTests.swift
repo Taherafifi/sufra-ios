@@ -37,14 +37,10 @@ final class DemoDataTests: XCTestCase {
         // the day the app itself calls today: the review's drawer check only reads a day record
         // whose date is today, so any other date audits a demo with its closed day left out
         let findings = AuditEngine.findings(DemoData.doc(), today: DemoData.today)
-        // The custody lines are the mess owing a man for what he paid out of his pocket: true of this
-        // demo, and informational. The hand-typed incidental figure is the same kind of thing: the demo
-        // document carries one by construction (the field it came from is gone from الإعدادات, and a
-        // battalion that already has a figure keeps it and gets named for it). Everything else is a
-        // fault the manager did not cause.
-        let blocking = findings.filter {
-            !$0.id.hasPrefix("audit:custody:") && $0.id != "audit:manualmisc"
-        }
+        // the custody lines are the mess owing a man for what he paid out of his pocket: true of
+        // this demo, and informational. Everything else is a fault the manager did not cause — and the
+        // demo document carries no hand-typed figure, so nothing is exempted for one.
+        let blocking = findings.filter { !$0.id.hasPrefix("audit:custody:") }
         var lines: [String] = ["مراجعة الأرقام: \(findings.count) finding(s)، \(blocking.count) غير العهدة"]
         for f in findings {
             lines.append("مراجعة | " + f.severity + " | " + f.id + " | " + f.title)

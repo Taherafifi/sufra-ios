@@ -21,7 +21,7 @@ enum DemoData {
     /// payments, stock, indirect costs, a supplier debt and a log.
     static let document = """
     {
-      "per": 3, "perStart": "2026-12-01", "cash0": 12000, "ob": 12265, "fee": 100, "gas": 150, "misc": 80,
+      "per": 3, "perStart": "2026-12-01", "cash0": 12000, "ob": 12265, "fee": 100, "gas": 150,
       "open": {"o1": 25, "o2": -10},
       "odebt": [{"who":"مورد اللحوم","a":600}],
       "odue": [{"o":"o2","a":15}],
@@ -64,8 +64,8 @@ enum DemoData {
          "ings":[{"n":"لحمة","s":"b","use":1,"q":1,"p":430}]}
       ],
       "days": [
-        {"d":"2026-12-15","at":1766000000000,"inn":2000,"out":1900,"net":100,"cash":7034,"gap":0,
-         "n":6,"cnt":7034,"exp":7034,"dg":0,"by":"طاهر","sgs":[],"sys":0}
+        {"d":"2026-12-15","at":1766000000000,"inn":2000,"out":1900,"net":100,"cash":7114,"gap":0,
+         "n":6,"cnt":7114,"exp":7114,"dg":0,"by":"طاهر","sgs":[],"sys":0}
       ],
       "ost":[{"n":"أرز","u":"كيلو","q":10,"uv":32,"d":"2026-12-01"}],
       "used":{},
