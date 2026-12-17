@@ -21,6 +21,30 @@ final class MealEditTests: XCTestCase {
     }
     """
 
+    /// A meal that carried gas can be deleted: its share goes back to its own cylinder, which opens
+    /// again so the value is an asset in the open period, and the month the charge came from keeps
+    /// its record — the label it is named by is the document's own.
+    func testGivingAMealsGasBackReopensItsCylinder() throws {
+        var raw = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(gassy.utf8)) as? [String: Any])
+        let before = try doc(raw)
+        let meal = try XCTUnwrap(before.meals.first { $0.id == "m1" })
+        let cents = try XCTUnwrap(meal.gasCents)
+        var cylinders = raw["gasCylinders"] as? [[String: Any]] ?? []
+        cylinders[0]["closed"] = true
+        cylinders[0]["settledPeriod"] = 3
+        raw["gasCylinders"] = cylinders
+        raw["months"] = [["per": 3, "label": "ديسمبر"]]
+
+        let after = try doc(MealEdit.gasGivenBack(raw, cylinderID: "g1", cents: cents))
+        let cylinder = try XCTUnwrap(after.gasCylinders.first { $0.id == "g1" })
+        XCTAssertEqual(cylinder.remainingCents, 9000 + cents, accuracy: 0.001,
+                       "the share is back on its own cylinder")
+        XCTAssertFalse(cylinder.closed, "and it opens again, so the value counts as an asset")
+        XCTAssertFalse(cylinder.waiting, "nothing else is in use")
+        XCTAssertEqual(MealEdit.monthName(raw, per: 3), "ديسمبر")
+        XCTAssertEqual(MealEdit.monthName(raw, per: 7), "شهر 7")
+    }
+
     /// A meal's gas can be given back to its cylinder: the charge comes off the meal and the
     /// cylinder is made whole, which is the way out of a wrong allocation.
     func testGasCanBeGivenBackToItsCylinder() throws {

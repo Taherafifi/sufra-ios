@@ -84,6 +84,39 @@ enum MealEdit {
         return out
     }
 
+    /// The document with a meal's gas share given back to its own cylinder, which opens again so
+    /// the value counts as an asset in the open period. The month the charge came from keeps its
+    /// record: nothing here touches its months entry, its settlement or its figures.
+    static func gasGivenBack(_ raw: [String: Any], cylinderID: String, cents: Double) -> [String: Any] {
+        guard cents > 0.5, !cylinderID.isEmpty else { return raw }
+        var out = raw
+        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        guard let i = cylinders.firstIndex(where: { (($0["id"] as? String) ?? "") == cylinderID })
+        else { return out }
+        let held = (cylinders[i]["remainingCents"] as? NSNumber)?.doubleValue ?? 0
+        let cost = (cylinders[i]["costCents"] as? NSNumber)?.doubleValue ?? 0
+        let back = min(cost > 0 ? cost : held + cents, held + cents)
+        cylinders[i]["remainingCents"] = back
+        if cost > 0 { cylinders[i]["percent"] = ((back / cost) * 100).rounded() }
+        // it opens again so its value is an asset again; if another cylinder is in use it waits its
+        // turn, the same way reopening a stranded one does
+        cylinders[i]["closed"] = false
+        cylinders[i]["waiting"] = anotherActive(cylinders, besides: cylinderID)
+        out["gasCylinders"] = cylinders
+        return out
+    }
+
+    /// The month a correction came from, as the document labels it: the month the meal was booked
+    /// in, or the one the cylinder was settled in, or the open one.
+    static func monthName(_ raw: [String: Any], per: Double) -> String {
+        let months = raw["months"] as? [[String: Any]] ?? []
+        if let hit = months.last(where: { (($0["per"] as? NSNumber)?.doubleValue ?? 0) == per }),
+           let label = hit["label"] as? String, !label.isEmpty {
+            return label
+        }
+        return per > 0 ? "شهر " + String(Int(per)) : "الشهر المفتوح"
+    }
+
     /// How much more the cylinder gives up for this edit: positive when the meal now takes more,
     /// negative when it gives some back.
     static func gasDelta(existing: Meal, gasCents: Int) -> Int {

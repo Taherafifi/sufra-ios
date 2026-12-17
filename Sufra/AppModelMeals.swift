@@ -180,6 +180,17 @@ extension AppModel {
             error = "الوجبة دي مفيهاش غاز يتشال."
             return false
         }
+        // a cylinder settled in a month that has closed is not moved from here: its figures are
+        // what that month was closed on. The delete is the way through — it gives the share back to
+        // the cylinder as an asset in the open period and leaves the closed month alone.
+        if let settled = doc.gasCylinders.first(where: { $0.id == meal.gasCylinder })?.settledPeriod,
+           settled < doc.per {
+            let month = MealEdit.monthName(rawDoc, per: settled)
+            error = "غاز الوجبة دي اتقفل على " + month + "، وأرقام الشهر المقفول ما بتتغيّرش من هنا. "
+                + "امسح الوجبة بدل ما ترجّع التوزيع: نصيب الغاز بيرجع للأنبوبة كأصل في الشهر المفتوح، "
+                + "و" + month + " بيفضل زي ما هو."
+            return false
+        }
         guard let next = MealEdit.gasReversed(rawDoc, mealID: meal.id) else {
             error = "مش لاقي الوجبة."
             return false
@@ -190,20 +201,25 @@ extension AppModel {
         return error == nil
     }
 
-    /// Removes a meal. One whose gas was already distributed is held back, the
-    /// same way the web app blocks it.
+    /// Removes a meal. A meal whose gas was already distributed goes through: the gas it held goes
+    /// back to its own cylinder and the cylinder opens again, so the value is an asset in the open
+    /// period. The month the charge came from keeps its record untouched, and the log names it.
     func deleteMeal(_ meal: Meal) async {
-        if meal.gasCents != nil || !meal.gasCylinder.isEmpty {
-            error = "غاز الوجبة اتوزّع. راجع التوزيع قبل حذفها."
-            return
-        }
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
         var docJSON = rawDoc
+        let cents = meal.gasCents ?? 0
+        var line = "حذف وجبة " + meal.name + " " + meal.date
+        if cents > 0.5 && !meal.gasCylinder.isEmpty {
+            docJSON = MealEdit.gasGivenBack(docJSON, cylinderID: meal.gasCylinder, cents: cents)
+            let from = MealEdit.monthName(rawDoc, per: meal.per > 0 ? meal.per : doc.per)
+            line += ": رجّع " + Theme.number(cents / 100) + " جنيه غاز للأنبوبة "
+                + String(meal.gasCylinder.suffix(4)) + " كأصل في الشهر المفتوح — التصحيح على " + from
+        }
         var meals = docJSON["meals"] as? [[String: Any]] ?? []
         meals.removeAll { ($0["id"] as? String) == meal.id }
         docJSON["meals"] = meals
-        appendLog(&docJSON, "حذف وجبة " + meal.name + " " + meal.date)
+        appendLog(&docJSON, line)
         await push(docJSON, expectedVersion: version)
     }
 }
