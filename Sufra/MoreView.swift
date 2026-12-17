@@ -8,8 +8,14 @@ import SwiftUI
 ///
 /// Every row here used to be its own `NavigationLink { destination }`, and a list arms all of them
 /// at once: one tap pushed the whole screen's worth of screens, so الضباط، الحساب and تقفيل اليوم
-/// could not be reached at all and the back stack had to be popped nine deep. A value-based route
-/// registered once pushes the row that was tapped and nothing else.
+/// could not be reached at all and the back stack had to be popped nine deep.
+///
+/// The way out was a single `picked` route and `.navigationDestination(isPresented:)`, and that was
+/// worse in a quieter way: the destination closure is built from the body the modifier captured, so
+/// it read `picked` as it was *before* the tap. The first tap pushed an empty screen, and from then
+/// on every tap opened the row tapped before it — the row under the finger and the screen that
+/// opened were one tap apart. A value-based link with one `navigationDestination(for:)` carries the
+/// route inside the link itself, so the screen that opens is the row that was tapped.
 enum MoreRoute: Hashable {
     case officers, accounts, handovers, collection, misc, people, custody, cashbook,
          movement, spend, requests, members, statements, issues, suppliers, tasks,
@@ -24,11 +30,6 @@ struct MoreView: View {
     @AppStorage(AppMode.storeKey) private var simple = false
     @AppStorage(ThemeChoice.storeKey) private var theme = ThemeChoice.system.rawValue
 
-    /// The one row waiting to be pushed. Every row in a section shares one List row, and links
-    /// sharing a row arm together, so a row is a button that writes this value and nothing else:
-    /// one tap, one value, one push, one Back.
-    @State private var picked: MoreRoute?
-
     var body: some View {
         ScreenList("more.root") {
             if simple {
@@ -38,12 +39,15 @@ struct MoreView: View {
             }
             appearance
         }
-        .navigationDestination(isPresented: Binding(get: { picked != nil },
-                                                    set: { if !$0 { picked = nil } })) {
-            if let picked { destination(picked) }
+        .navigationDestination(for: MoreRoute.self) { route in
+            destination(route)
         }
         .navigationTitle("المزيد")
         .navigationBarTitleDisplayMode(.inline)
+        // the header band is opaque: rows scrolling under a transparent bar read as cut off, which
+        // is what the first row looked like in his recording
+        .toolbarBackground(Theme.bg, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
     }
 
     /// The screen a route names. One place, so a row cannot open something the switch does not
@@ -238,9 +242,7 @@ Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغ�
 
     private func link(_ route: MoreRoute, icon: String,
                       title: String, subtitle: String, id: String) -> some View {
-        Button {
-            picked = route
-        } label: {
+        NavigationLink(value: route) {
             row(icon: icon, title: title, subtitle: subtitle)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
