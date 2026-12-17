@@ -69,29 +69,54 @@ struct HeroCard<Content: View>: View {
 
 /// The design's gold ornament: a corner flourish, and nothing more.
 ///
-/// One circle whose centre sits outside the card, up and to the left of the top-left corner, so the
-/// part of it that lands on the card is a single arc that crosses the top edge 0.42 of the way along
-/// and the side edge 0.62 of the way down, bulging toward the bottom-right. The wash is the corner
-/// inside that arc, and a second, fainter line runs parallel to it, just outside, toward the middle
-/// of the card. The numbers are measured off the design panel; the radius is solved from them, so a
-/// wider or shorter card draws the same corner rather than a bigger circle.
+/// Three pieces, all of them the panel's: a soft shape behind, offset down and to the right so the
+/// corner has depth; the wash, which is light at the corner and fades as it moves in, so the arc
+/// reads as the boundary of a soft light rather than a line on a flat colour; and the arc itself,
+/// a thin gold line with a fainter one parallel to it on the side toward the middle of the card.
+///
+/// The arc passes through the top edge 0.38 of the way along and the side edge 0.62 of the way down,
+/// which is where the panel draws it. Two points alone leave a family of circles, so the centre is
+/// the point on that family nearest the card's corner: the corner projected onto the perpendicular
+/// bisector of the two crossings. That keeps the panel's tight bend, and a wider or shorter card
+/// bends the same way instead of drawing a bigger, flatter circle.
 struct HeroOrnament: View {
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width
             let height = max(geo.size.height, 1)
-            // the centre, mirrored outside the top-left corner: 0.10 of the width to the left, and
-            // as far above the top edge as puts the same circle through both crossing points
-            let left = width * 0.10
-            let up = max((0.1764 * width * width + 0.84 * width * left - 0.3844 * height * height)
-                         / (1.24 * height), height * 0.10)
-            let radius = hypot(0.42 * width + left, up)
-            let centre = CGPoint(x: -left, y: -up)
+            let topX = 0.38 * width
+            let sideY = 0.62 * height
+            let mid = CGPoint(x: topX / 2, y: sideY / 2)
+            let nx = sideY
+            let ny = topX
+            let length = max(hypot(nx, ny), 1)
+            let corner = CGPoint(x: 0.08 * width, y: 0.10 * height)
+            let step = ((corner.x - mid.x) * nx + (corner.y - mid.y) * ny) / length
+            let centre = CGPoint(x: mid.x + step * nx / length, y: mid.y + step * ny / length)
+            let radius = hypot(topX - centre.x, centre.y)
             ZStack {
+                // the soft shape behind, down and to the right of the arc
                 Circle()
-                    .fill(Theme.gold.opacity(0.07))
-                    .frame(width: radius * 2, height: radius * 2)
-                    .position(centre)
+                    .fill(Theme.gold.opacity(0.035))
+                    .frame(width: radius * 2.14, height: radius * 2.14)
+                    .position(x: centre.x + width * 0.03, y: centre.y + height * 0.06)
+                // the wash: light at the corner, fading in, cut to the circle
+                Rectangle()
+                    .fill(
+                        RadialGradient(
+                            gradient: Gradient(colors: [Theme.gold.opacity(0.20),
+                                                        Theme.gold.opacity(0.07),
+                                                        Theme.gold.opacity(0.0)]),
+                            center: .topLeading,
+                            startRadius: 0,
+                            endRadius: max(radius * 1.35, 1)
+                        )
+                    )
+                    .mask(
+                        Circle()
+                            .frame(width: radius * 2, height: radius * 2)
+                            .position(centre)
+                    )
                 Circle()
                     .stroke(Theme.gold.opacity(0.34), lineWidth: 1)
                     .frame(width: radius * 2, height: radius * 2)
