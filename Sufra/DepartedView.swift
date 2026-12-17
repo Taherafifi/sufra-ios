@@ -28,11 +28,12 @@ struct DepartedView: View {
             mealsSection
             paysSection
             depositsSection
-            Section {
+            KitSection {
                 Text("السطور دي للقراءة بس. هو مش على القايمة، فمفيش تعديل من هنا.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
             }
+
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

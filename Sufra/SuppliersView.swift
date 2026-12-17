@@ -29,7 +29,7 @@ struct SuppliersView: View {
 
     var body: some View {
         ScreenList("suppliers.root") {
-            Section {
+            KitSection {
                 CardBox {
                     MoneyLine(label: "إجمالي المستحق للموردين", value: total, tint: Theme.red, bold: true)
                     MoneyLine(label: "عهد مع المسؤولين",
@@ -38,7 +38,8 @@ struct SuppliersView: View {
                 .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("موردين ليهم فلوس") {
                 if owed.isEmpty {
                     Text("مفيش مستحقات.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -85,11 +86,10 @@ struct SuppliersView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("موردين ليهم فلوس")
             }
 
-            Section {
+
+            KitSection("العهد مع المسؤولين") {
                 if custody.isEmpty {
                     Text("مفيش مستحقات ولا عهد.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -105,22 +105,23 @@ struct SuppliersView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("العهد مع المسؤولين")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("سداد المورد بيخرج من الخزنة وبينقص الدين. الدين = ديون افتتاحية + (إجمالي كل شراء − المدفوع) − السدادات.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .sheet(item: Binding(
             get: { openedSupplier.map { SupplierTarget(id: $0) } },

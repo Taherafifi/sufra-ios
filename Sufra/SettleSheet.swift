@@ -188,12 +188,13 @@ struct SettleSheet: View {
                     }
                 }
 
-                Section {
+                KitSection {
                     Text("الصافي = حسابه الحالي − أساسي الميس اللي دفعه. اللي دفعه بيتحسب دفعة مقدّمة على اللي أكله، فمش بيتخصم مرتين. نصيبه عن أيام الخدمة بيتسجل مع التصفية وبس، ومش بيدخل في الصافي.")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
 
-                Section {
+
+                KitSection {
                     if let record {
                         SettleStateRows(record: record)
                         // an unpaid settle follows the numbers: if they moved after it was recorded,
@@ -246,10 +247,12 @@ struct SettleSheet: View {
                     }
                 }
 
+
                 if !note.isEmpty {
-                    Section {
+                    KitSection {
                         Text(note).font(.system(size: 12)).foregroundColor(Theme.terra)
                     }
+
                 }
             }
             .navigationTitle("تصفية")

@@ -25,7 +25,7 @@ struct SupplierDetailView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
+                KitSection {
                     HStack {
                         Text("المستحق له").font(.system(size: 14, weight: .semibold))
                         Spacer()
@@ -35,20 +35,20 @@ struct SupplierDetailView: View {
                             .environment(\.layoutDirection, .leftToRight)
                     }
                 }
+
                 .listRowBackground(Theme.card)
 
                 if !unpaid.isEmpty {
-                    Section {
+                    KitSection("بضاعة ما اتدفعتش") {
                         ForEach(unpaid, id: \.id) { buy in
                             buyRow(buy)
                         }
-                    } header: {
-                        Text("بضاعة ما اتدفعتش")
                     }
+
                 }
 
                 if !entries.isEmpty {
-                    Section {
+                    KitSection("قيد في اسمه") {
                         ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
                             HStack {
                                 Text("قيد مستحق").font(.system(size: 13))
@@ -59,17 +59,17 @@ struct SupplierDetailView: View {
                             }
                             .listRowBackground(Theme.card)
                         }
-                    } header: {
-                        Text("قيد في اسمه")
                     }
+
                 }
 
-                Section {
+                KitSection {
                     Text("السداد من سطر المورد في «الموردين»: زر «سداد» جنب الاسم. الدفعة بتتخصم من أول بضاعة ليه لآخرها.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .listRowBackground(Color.clear)
                 }
+
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)

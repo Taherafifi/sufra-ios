@@ -81,7 +81,7 @@ struct MoreView: View {
 
     /// المظهر: three options, and the one he picks is the one the app opens with next time.
     private var appearance: some View {
-        Section {
+        KitSection {
             Picker("المظهر", selection: $theme) {
                 ForEach(ThemeChoice.allCases) { choice in
                     Text(choice.label).tag(choice.rawValue)
@@ -89,48 +89,45 @@ struct MoreView: View {
             }
             .pickerStyle(.segmented)
             .listRowBackground(Theme.card)
-        } header: {
-            header("المظهر")
-        } footer: {
-            Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغيّر معاه لو الموبايل اتغيّر والتطبيق مفتوح.")
+Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغيّر معاه لو الموبايل اتغيّر والتطبيق مفتوح.")
                 .font(.system(size: 11)).foregroundColor(Theme.muted)
                 .listRowBackground(Color.clear)
-        }
+}
+
     }
 
     /// The simple layout: the two screens that lost their tab, and الإعدادات, which is the only way
     /// back to everything else.
     @ViewBuilder
     private var simpleLinks: some View {
-        Section {
+        KitSection {
             link(.accounts, icon: "function", title: "الحساب",
                  subtitle: accountsSubtitle, id: "more.accounts")
             link(.collection, icon: "tray.and.arrow.down", title: "التحصيل",
                  subtitle: collectionSubtitle, id: "more.collection")
-        } header: {
-            header("الأساسي")
         }
+
         .listRowBackground(Theme.card)
 
-        Section {
+        KitSection {
             link(.settings, icon: "slider.horizontal.3", title: "الإعدادات",
                  subtitle: "أساسي الميس والنسخة وطريقة العرض والتنبيهات", id: "more.settings")
-        } header: {
-            header("الإعدادات")
         }
+
         .listRowBackground(Theme.card)
 
-        Section {
+        KitSection {
             Text("باقي الشاشات متخفية في الوضع المبسّط. ترجّعها من الإعدادات ← طريقة العرض.")
                 .font(.system(size: 11)).foregroundColor(Theme.muted)
                 .listRowBackground(Color.clear)
         }
+
     }
 
     /// Everything the app has, in the four groups the spec gives them.
     @ViewBuilder
     private var fullLinks: some View {
-        Section {
+        KitSection {
             link(.officers, icon: "person.2", title: "الضباط",
                  subtitle: rosterSubtitle, id: "more.officers")
             link(.accounts, icon: "function", title: "الحساب",
@@ -145,12 +142,11 @@ struct MoreView: View {
                  subtitle: "معاه، عليه، وعجزه", id: "more.people")
             link(.custody, icon: "hand.raised", title: "تسليم ميس",
                  subtitle: "تسليم اللي في إيدك لحد تاني", id: "more.custodyhandover")
-        } header: {
-            header("فلوس الضباط والحسابات")
         }
+
         .listRowBackground(Theme.card)
 
-        Section {
+        KitSection {
             link(.cashbook, icon: "book.closed", title: "دفتر الخزنة",
                  subtitle: "الحركة والرصيد بعد كل سطر", id: "more.cashbook")
             link(.movement, icon: "plus.square.on.square", title: "حركة جديدة",
@@ -169,24 +165,22 @@ struct MoreView: View {
                  subtitle: suppliersSubtitle, id: "more.suppliers")
             link(.tasks, icon: "wrench.and.screwdriver", title: "المهمات",
                  subtitle: "أجهزة وأدوات وحالتها", id: "more.tasks")
-        } header: {
-            header("الخزنة والحركات")
         }
+
         .listRowBackground(Theme.card)
 
-        Section {
+        KitSection {
             link(.archive, icon: "archivebox", title: "الأرشيف",
                  subtitle: "الشهور المقفولة واعتمادها", id: "more.archive")
             link(.monthClose, icon: "lock", title: "قفل الشهر",
                  subtitle: "معالج القفل بالترتيب", id: "more.monthclose")
             link(.closing, icon: "equal.circle", title: "التقفيل",
                  subtitle: "فين راح كل جنيه", id: "more.closing")
-        } header: {
-            header("الشهر والتقفيل")
         }
+
         .listRowBackground(Theme.card)
 
-        Section {
+        KitSection {
             link(.monitor, icon: "checkmark.shield", title: "المراقبة",
                  subtitle: monitorSubtitle, id: "more.monitor")
             link(.log, icon: "clock.arrow.circlepath", title: "السجل",
@@ -201,12 +195,11 @@ struct MoreView: View {
                  subtitle: "التخزين والصور والمشاركة", id: "more.devicecheck")
             link(.complaints, icon: "exclamationmark.bubble", title: "سجل الشكاوى",
                  subtitle: "الشكاوى والاعتراضات وردودها", id: "more.complaints")
-        } header: {
-            header("المراقبة والصحة")
         }
+
         .listRowBackground(Theme.card)
 
-        Section {
+        KitSection {
             HStack {
                 Text("الكتيبة")
                     .font(.system(size: 13))
@@ -232,9 +225,8 @@ struct MoreView: View {
                  subtitle: "اللي موجود فعلاً النهاردة", id: "more.opening")
             link(.openBooks, icon: "books.vertical", title: "بداية الحساب",
                  subtitle: "فتح الكتب بقيد مزدوج", id: "more.openbooks")
-        } header: {
-            header("الإعدادات والبداية")
         }
+
         .listRowBackground(Theme.card)
     }
 

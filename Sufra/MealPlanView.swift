@@ -33,7 +33,7 @@ struct MealPlanView: View {
 
     var body: some View {
         ScreenList("mealplan.root") {
-            Section {
+            KitSection {
                 HStack {
                     Button("الأسبوع اللي فات") { weekOffset -= 1 }
                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
@@ -47,8 +47,9 @@ struct MealPlanView: View {
                 .listRowBackground(Theme.card)
             }
 
+
             ForEach(days, id: \.self) { day in
-                Section {
+                KitSection(day) {
                     ForEach(types, id: \.0) { type in
                         let existing = meal(day, type.0)
                         VStack(alignment: .leading, spacing: 4) {
@@ -87,18 +88,16 @@ struct MealPlanView: View {
                         }
                         .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text(day)
-                        .font(.system(size: 11, weight: .semibold))
-                        .environment(\.layoutDirection, .leftToRight)
                 }
+
             }
 
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("الجدول")
@@ -145,7 +144,7 @@ struct MealDetailsSheet: View {
     var body: some View {
         NavigationStack {
             ScreenList("meal.details") {
-                Section {
+                KitSection {
                     CardBox {
                         Text(meal.name + " · " + MealEngine.typeLabel(meal.t) + " · " + MealEngine.kind(meal))
                             .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
@@ -156,8 +155,9 @@ struct MealDetailsSheet: View {
                     .listRowBackground(Theme.card)
                 }
 
+
                 if !meal.ings.isEmpty {
-                    Section {
+                    KitSection("المكونات") {
                         ForEach(Array(meal.ings.enumerated()), id: \.offset) { _, ing in
                             let qty = ing.use ?? ing.q ?? 0
                             HStack(alignment: .top) {
@@ -177,12 +177,11 @@ struct MealDetailsSheet: View {
                             }
                             .listRowBackground(Theme.card)
                         }
-                    } header: {
-                        Text("المكونات")
                     }
+
                 }
 
-                Section {
+                KitSection("الحساب") {
                     TextLine(label: "إجمالي التكلفة", value: Theme.number(total) + " جنيه")
                         .listRowBackground(Theme.card)
                     if meal.sub {
@@ -207,11 +206,10 @@ struct MealDetailsSheet: View {
                                 .listRowBackground(Theme.card)
                         }
                     }
-                } header: {
-                    Text("الحساب")
                 }
 
-                Section {
+
+                KitSection("الآكلين") {
                     if eaters.isEmpty {
                         Text("مفيش آكلين مسجلين.").font(.system(size: 12)).foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
@@ -222,9 +220,8 @@ struct MealDetailsSheet: View {
                                 .listRowBackground(Theme.card)
                         }
                     }
-                } header: {
-                    Text("الآكلين")
                 }
+
             }
             .navigationTitle("تفاصيل الوجبة")
             .navigationBarTitleDisplayMode(.inline)

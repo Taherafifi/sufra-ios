@@ -13,7 +13,7 @@ struct TourView: View {
 
     var body: some View {
         ScreenList("tour.root") {
-            Section {
+            KitSection("الخطوات") {
                 Text(TourEngine.heading(index))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.terra)
@@ -35,11 +35,10 @@ struct TourView: View {
                         .foregroundColor(Theme.terra)
                 }
                 .listRowBackground(Theme.card)
-            } header: {
-                Text("الخطوات")
             }
 
-            Section {
+
+            KitSection {
                 if index > 0 {
                     Button("السابق") { index -= 1 }
                         .font(.system(size: 13, weight: .semibold))
@@ -67,9 +66,9 @@ struct TourView: View {
                 .font(.system(size: 13))
                 .foregroundColor(Theme.muted)
                 .listRowBackground(Theme.card)
-            } footer: {
-                Text("الجولة بتظهر مرة واحدة في الرئيسية. تقدر ترجعها من «الدليل» في أي وقت.")
-            }
+Text("الجولة بتظهر مرة واحدة في الرئيسية. تقدر ترجعها من «الدليل» في أي وقت.")
+}
+
         }
         .navigationTitle("جولة سريعة")
         .navigationBarTitleDisplayMode(.inline)

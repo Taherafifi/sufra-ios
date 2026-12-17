@@ -39,7 +39,7 @@ struct GasView: View {
 
     var body: some View {
         ScreenList("gas.root") {
-            Section {
+            KitSection {
                 CardBox {
                     if let cylinder {
                         MoneyLine(label: "الباقي في الأنبوبة", value: cylinder.remainingCents / 100, bold: true)
@@ -53,8 +53,9 @@ struct GasView: View {
                 .listRowBackground(Theme.card)
             }
 
+
             if !strandedGas.isEmpty {
-                Section {
+                KitSection("أنبوبة مقفولة وفيها باقي") {
                     ForEach(strandedGas) { item in
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.text)
@@ -69,13 +70,12 @@ struct GasView: View {
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                         .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text("أنبوبة مقفولة وفيها باقي")
                 }
+
             }
 
             if let cylinder, cylinder.isFree {
-                Section {
+                KitSection("قفل أنبوبة الصرف") {
                     Text("أنبوبة صرف — مجانية: مفيش مبلغ فيها، فمفيش حاجة تتحمّل على الوجبات. "
                          + "لما تقفلها العلامة بتتشال من الوجبات اللي كانت متعلّمة عليها.")
                         .font(.system(size: 12)).foregroundColor(Theme.muted)
@@ -90,11 +90,10 @@ struct GasView: View {
                         Task { await closeFreeCylinder() }
                     }
                     .listRowBackground(Theme.card)
-                } header: {
-                    Text("قفل أنبوبة الصرف")
                 }
+
             } else if cylinder != nil {
-                Section {
+                KitSection("توزيع الغاز") {
                     FieldRow(label: "فاضل كام جنيه في الأنبوبة؟", text: $leftText,
                              keyboard: .decimalPad, latin: true)
                         .listRowBackground(Theme.card)
@@ -121,13 +120,12 @@ struct GasView: View {
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                         .disabled(busy)
                         .listRowBackground(Theme.card)
-                } header: {
-                    Text("توزيع الغاز")
                 }
+
             }
 
             if let reversible {
-                Section {
+                KitSection("التراجع عن توزيع") {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("توزيع في الفترة المفتوحة")
@@ -143,13 +141,12 @@ struct GasView: View {
                     }
                     .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
                     .listRowBackground(Theme.card)
-                } header: {
-                    Text("التراجع عن توزيع")
                 }
+
             }
 
             if reminder.shown {
-                Section {
+                KitSection("تذكير الأنبوبة") {
                     GasReminderRow(level: reminder.level, meals: reminder.n, life: reminder.life)
                         .listRowBackground(Theme.card)
                     Button("خلصت — سجّلها") {
@@ -162,13 +159,12 @@ struct GasView: View {
                     }
                     .font(.system(size: 13)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
-                } header: {
-                    Text("تذكير الأنبوبة")
                 }
+
             }
 
             if !parked.isEmpty {
-                Section {
+                KitSection("أنبوبة مستنية دورها") {
                     ForEach(parked, id: \.id) { c in
                         VStack(alignment: .leading, spacing: 2) {
                             Text("مستنية دورها · لسه مقفولة، ومفيش وجبة اتحسب عليها")
@@ -203,13 +199,12 @@ struct GasView: View {
                             .listRowBackground(Theme.card)
                         }
                     }
-                } header: {
-                    Text("أنبوبة مستنية دورها")
                 }
+
             }
 
             if !waiting.isEmpty {
-                Section {
+                KitSection("مستنية غاز") {
                     ForEach(waiting) { meal in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -224,13 +219,12 @@ struct GasView: View {
                         }
                         .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text("مستنية غاز")
                 }
+
             }
 
             if !charged.isEmpty {
-                Section {
+                KitSection("غاز اتحسب") {
                     ForEach(charged, id: \.id) { meal in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -246,23 +240,24 @@ struct GasView: View {
                         }
                         .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text("غاز اتحسب")
                 }
+
             }
 
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("غاز الأنبوبة بيتحسب على اللي أكل الوجبة بس. اللي بتكتبه هنا هو اللي فاضل في الأنبوبة، والفرق هو اللي بيتوزّع.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .task { await model.startGasReminder() }
         .navigationTitle("غاز الأنبوبة")

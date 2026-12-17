@@ -17,7 +17,7 @@ struct ArchivedMealsView: View {
 
     var body: some View {
         ScreenList("archive.meals") {
-            Section {
+            KitSection {
                 if rows.isEmpty {
                     Text("مفيش وجبات محفوظة للشهر ده.")
                         .font(.system(size: 13)).foregroundColor(Theme.muted)
@@ -43,16 +43,15 @@ struct ArchivedMealsView: View {
                 }
             }
 
+
             if !rows.isEmpty {
-                Section {
+                KitSection("الوجبات") {
                     ForEach(rows, id: \.meal.id) { row in
                         mealRow(row)
                             .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text("الوجبات")
-                        .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.muted)
                 }
+
             }
         }
         .navigationTitle("وجبات " + label)

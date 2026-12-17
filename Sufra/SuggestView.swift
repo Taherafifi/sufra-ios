@@ -39,7 +39,7 @@ struct SuggestView: View {
 
     var body: some View {
         ScreenList("suggest.root") {
-            Section {
+            KitSection("لمين ولكام يوم") {
                 FieldRow(label: "عدد الأفراد", text: $people, keyboard: .numberPad, latin: true)
                     .listRowBackground(Theme.card)
                 FieldRow(label: "عدد الأيام", text: $days, keyboard: .numberPad, latin: true)
@@ -64,11 +64,10 @@ struct SuggestView: View {
                     Spacer()
                 }
                 .listRowBackground(Theme.card)
-            } header: {
-                Text("لمين ولكام يوم")
             }
 
-            Section {
+
+            KitSection("الموجود عندك") {
                 if store.order.isEmpty {
                     Text("المخزون فاضي. سجّل مشتريات أو صرف الأول.")
                         .font(.system(size: 12)).foregroundColor(Theme.muted)
@@ -85,11 +84,10 @@ struct SuggestView: View {
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("الموجود عندك")
             }
 
-            Section {
+
+            KitSection("تقدر تعمل دلوقتي") {
                 let ready = readyRecipes
                 if ready.isEmpty {
                     Text("الموجود مش كفاية لأي أكلة.").font(.system(size: 12)).foregroundColor(Theme.muted)
@@ -118,13 +116,12 @@ struct SuggestView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("تقدر تعمل دلوقتي")
             }
+
 
             let short = shortRecipes
             if !short.isEmpty {
-                Section {
+                KitSection("ناقصها حاجة واحدة بس") {
                     ForEach(Array(short.enumerated()), id: \.offset) { _, pair in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.0.name).font(.system(size: 13, weight: .semibold))
@@ -133,12 +130,11 @@ struct SuggestView: View {
                         }
                         .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text("ناقصها حاجة واحدة بس")
                 }
+
             }
 
-            Section {
+            KitSection("خطة \(span) يوم لـ \(head) فرد") {
                 let slots = result.slots
                 let grouped = Dictionary(grouping: slots, by: { $0.date })
                 ForEach(grouped.keys.sorted(), id: \.self) { date in
@@ -172,11 +168,10 @@ struct SuggestView: View {
                 Text("الخطة بتوزّع الموجود على الأيام من غير ما تكرر نفس الأكلة قريب، وبتقف لما المخزون يخلص.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
-            } header: {
-                Text("خطة \(span) يوم لـ \(head) فرد")
             }
 
-            Section {
+
+            KitSection {
                 PrimaryButton(title: "حط الخطة في الجدول",
                               enabled: result.slots.contains { $0.recipe != nil }) {
                     Task { await commitPlan() }
@@ -188,11 +183,13 @@ struct SuggestView: View {
                     .listRowBackground(Theme.card)
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("اقتراح")

@@ -22,7 +22,7 @@ struct MiscView: View {
 
     var body: some View {
         ScreenList("misc.root") {
-            Section {
+            KitSection {
                 CardBox {
                     MoneyLine(label: "المتاح", value: available)
                     MoneyLine(label: "المستهلك", value: used, tint: Theme.red)
@@ -32,7 +32,8 @@ struct MiscView: View {
                 .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("غاز") {
                 NavigationLink {
                     GasView()
                 } label: {
@@ -45,11 +46,10 @@ struct MiscView: View {
                     }
                 }
                 .listRowBackground(Theme.card)
-            } header: {
-                Text("غاز")
             }
 
-            Section {
+
+            KitSection("أصناف النثريات") {
                 if rows.isEmpty {
                     Text("لسه مفيش نثريات مسجلة.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -89,11 +89,10 @@ struct MiscView: View {
                         MiscNoteLine(text: shown.text, ok: shown.ok)
                     }
                 }
-            } header: {
-                Text("أصناف النثريات")
             }
 
-            Section {
+
+            KitSection("توزيعها على الضباط") {
                 ForEach(BalanceEngine.accounts(model.doc).rows, id: \.officerID) { row in
                     HStack(spacing: 10) {
                         Text(row.name).font(.system(size: 13)).foregroundColor(Theme.label)
@@ -107,22 +106,23 @@ struct MiscView: View {
                     }
                     .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("توزيعها على الضباط")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("نثرياته = حصته من النثريات المستهلكة بالتساوي على كل الضباط + حصته من الهالك الموزّع، بعدد الوجبات اللي أكلها. غازه رقم لوحده: اللي وجباته سحبته من الأنبوبة، بيتحسب على اللي أكل. وسعر الوجبة اللي فوق رقم تاني بيوصف الشهر، مش حصة أحد.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .navigationTitle("النثريات")
         .navigationBarTitleDisplayMode(.inline)

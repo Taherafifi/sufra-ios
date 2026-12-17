@@ -16,7 +16,7 @@ struct RemindersView: View {
     var body: some View {
         ScreenList("reminders.root") {
             if let i = index(.monthClose) {
-                Section {
+                KitSection("قفل الشهر") {
                     Toggle(isOn: binding(i, \.enabled)) {
                         Text("فكّرني بقفل الشهر").font(.system(size: 13))
                     }
@@ -34,15 +34,13 @@ struct RemindersView: View {
                     Text(Reminders.summary(list[i]))
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
-                } header: {
-                    Text("قفل الشهر").font(.system(size: 12, weight: .semibold))
-                } footer: {
-                    Text("الشهر بيقفل بعد آخر يوم فيه، واليوم اللي بتختاره من 1 لـ 28 عشان موجود في كل الشهور.")
-                }
+Text("الشهر بيقفل بعد آخر يوم فيه، واليوم اللي بتختاره من 1 لـ 28 عشان موجود في كل الشهور.")
+}
+
             }
 
             if let i = index(.stockReview) {
-                Section {
+                KitSection("جرد المخزن") {
                     Toggle(isOn: binding(i, \.enabled)) {
                         Text("فكّرني بجرد المخزن").font(.system(size: 13))
                     }
@@ -60,13 +58,12 @@ struct RemindersView: View {
                     Text(Reminders.summary(list[i]))
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
-                } header: {
-                    Text("جرد المخزن").font(.system(size: 12, weight: .semibold))
                 }
+
             }
 
             if let i = index(.free) {
-                Section {
+                KitSection("تنبيه خاص") {
                     Toggle(isOn: binding(i, \.enabled)) {
                         Text("تنبيه من عندي").font(.system(size: 13))
                     }
@@ -87,16 +84,14 @@ struct RemindersView: View {
                     Text(Reminders.summary(list[i]))
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
-                } header: {
-                    Text("تنبيه خاص").font(.system(size: 12, weight: .semibold))
-                } footer: {
-                    Text(list[i].once
+Text(list[i].once
                          ? "بيرن مرة واحدة في الوقت ده، وبعدها بيقف لوحده."
                          : "بيكرر كل يوم في الوقت ده.")
-                }
+}
+
             }
 
-            Section {
+            KitSection {
                 PrimaryButton(title: saving ? "بيسجّل..." : "حفظ", enabled: !saving) {
                     Task { await save() }
                 }
@@ -104,17 +99,19 @@ struct RemindersView: View {
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
             }
 
+
             if let notice {
-                Section {
+                KitSection {
                     Text(notice)
                         .font(.system(size: 12))
                         .foregroundColor(refused ? Theme.red : Theme.muted)
                         .listRowBackground(Theme.card)
                 }
+
             }
 
             if status == .denied {
-                Section {
+                KitSection {
                     Text("الإشعارات مقفولة للتطبيق من إعدادات الموبايل، فمفيش تنبيه هيرن.")
                         .font(.system(size: 12)).foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
@@ -126,9 +123,10 @@ struct RemindersView: View {
                     }
                     .listRowBackground(Theme.card)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("التنبيهات دي الموبايل بيطلعها بنفسه، فبترن حتى لو التطبيق مقفول. مفيش حاجة بتيجي من السيرفر: مفيش تنبيه بيوصلك عن حركة حد تاني، ومفيش تنبيه بيوصل لضابط تاني من اللي بتعمله هنا.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
@@ -136,6 +134,7 @@ struct RemindersView: View {
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .navigationTitle("التنبيهات")
         .navigationBarTitleDisplayMode(.inline)

@@ -19,7 +19,7 @@ struct DeviceCheckView: View {
 
     var body: some View {
         ScreenList("devicecheck.root") {
-            Section {
+            KitSection("الفحص") {
                 if running && checks.isEmpty {
                     HStack(spacing: 8) {
                         ProgressView().tint(Theme.terra)
@@ -41,19 +41,17 @@ struct DeviceCheckView: View {
                 }
                 .listRowBackground(Theme.card)
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            } header: {
-                Text("الفحص")
             }
 
+
             if !checks.isEmpty {
-                Section {
+                KitSection("التقرير") {
                     ShareLink(item: report) {
                         Text("شارك التقرير").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                     }
                     .listRowBackground(Theme.card)
-                } header: {
-                    Text("التقرير")
                 }
+
             }
         }
         .navigationTitle("فحص الجهاز")

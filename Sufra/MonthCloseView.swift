@@ -136,7 +136,7 @@ struct MonthCloseView: View {
 
     var body: some View {
         ScreenList("monthclose.root") {
-            Section {
+            KitSection {
                 CardBox {
                     TextLine(label: "الحالة", value: allDone ? "كل الخطوات خلصت." : "لسه في خطوات ناقصة.")
                     TextLine(label: "خطوات خلصت", value: "\(steps.filter { $0.ok }.count) من \(steps.count)")
@@ -144,7 +144,8 @@ struct MonthCloseView: View {
                 .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("خطوات القفل") {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(alignment: .top, spacing: 8) {
@@ -172,12 +173,11 @@ struct MonthCloseView: View {
                     }
                     .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("خطوات القفل")
             }
 
+
             if !negativeStock.isEmpty || !unenteredIncidentals.isEmpty {
-                Section {
+                KitSection("محتاج مراجعة") {
                     ForEach(negativeStock, id: \.name) { line in
                         Text("\(line.name): رصيد \(Theme.number(line.qty)) — بالسالب")
                             .font(.system(size: 12)).foregroundColor(Theme.red)
@@ -189,12 +189,11 @@ struct MonthCloseView: View {
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text("محتاج مراجعة")
                 }
+
             }
 
-            Section {
+            KitSection("الخطوات اللي بتتعلّم بإيدك") {
                 if !stockTicked {
                     Button("خلّصت الجرد") { Task { await setWiz("s1", true) } }
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
@@ -214,12 +213,11 @@ struct MonthCloseView: View {
                     .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                     .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("الخطوات اللي بتتعلّم بإيدك")
             }
 
+
             if let strandedProblem = GasEngine.strandedProblem(model.doc) {
-                Section {
+                KitSection("غاز مش محسوب في المرحّل") {
                     Text(strandedProblem)
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
@@ -230,13 +228,12 @@ struct MonthCloseView: View {
                             .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                     }
                     .listRowBackground(Theme.card)
-                } header: {
-                    Text("غاز مش محسوب في المرحّل")
                 }
+
             }
 
             if let problem = gasProblem {
-                Section {
+                KitSection("مش هينفع تقفل الشهر دلوقتي") {
                     Text(problem)
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
@@ -247,12 +244,11 @@ struct MonthCloseView: View {
                             .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                     }
                     .listRowBackground(Theme.card)
-                } header: {
-                    Text("مش هينفع تقفل الشهر دلوقتي")
                 }
+
             }
 
-            Section {
+            KitSection("القفل") {
                 if !allDone {
                     Toggle("اقفل حتى لو في خطوات ناقصة", isOn: Binding(
                         get: { forceOn },
@@ -280,12 +276,11 @@ struct MonthCloseView: View {
                         .font(.system(size: 12)).foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("القفل")
             }
 
+
             if let closed = MonthCloseEngine.closedMonth(model.rawDoc) {
-                Section {
+                KitSection("فتح الشهر المقفول") {
                     TextLine(label: "آخر شهر مقفول", value: closed.label)
                     Text("القفل بياخد نسخة من الشهر قبل ما يرحّله. لو فيه غلط، فتحه بيرجّع الوجبات والدفعات والعدّ والأرصدة والمرحّل زي ما كانوا بالظبط، ويمسح القفل. العملية نفسها بتتسجل في «تراجع عن آخر عملية».")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
@@ -317,23 +312,24 @@ struct MonthCloseView: View {
                     .foregroundColor(closed.approved ? Theme.muted : Theme.red)
                     .disabled(closed.approved)
                     .listRowBackground(Theme.card)
-                } header: {
-                    Text("فتح الشهر المقفول")
                 }
+
             }
 
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("القفل بيحفظ الشهر بأرقامه، وبيرحّل الأرصدة للشهر الجديد: الكاش الموجود بيبقى رصيد البداية، والمصروف والوجبات القديمة بتفضل بأرقام فترتها.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .navigationTitle("قفل الشهر")
         .navigationBarTitleDisplayMode(.inline)

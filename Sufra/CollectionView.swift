@@ -24,7 +24,7 @@ struct CollectionView: View {
 
     var body: some View {
         ScreenList("collection.root") {
-            Section {
+            KitSection {
                 CardBox {
                     MoneyLine(label: "إجمالي المتبقي على الضباط", value: totalDue, tint: Theme.red, bold: true)
                     MoneyLine(label: "إجمالي اللي هيتسجل", value: typed, tint: Theme.green)
@@ -33,7 +33,8 @@ struct CollectionView: View {
                 .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("الضباط") {
                 if accounts.rows.isEmpty {
                     Text("ضيف الضباط الأول.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -66,11 +67,10 @@ struct CollectionView: View {
                         .listRowBackground(Theme.card)
                     }
                 }
-            } header: {
-                Text("الضباط")
             }
 
-            Section {
+
+            KitSection("التسجيل") {
                 Button("املا الكل بالمتبقي") {
                     for row in accounts.rows where row.standing > 0.005 {
                         amounts[row.officerID] = Theme.number(row.standing)
@@ -90,32 +90,34 @@ struct CollectionView: View {
                 }
                 .listRowBackground(Theme.card)
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            } header: {
-                Text("التسجيل")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
             if saved > 0.005 {
-                Section {
+                KitSection {
                     Text("اتسجل ✓ — " + Theme.number(saved) + " جنيه من " + String(savedCount)
                          + " ضابط. الخزنة اتحركت بالمبلغ ده، والدفعات اتخصمت من سطورهم.")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Theme.green)
                         .listRowBackground(Theme.card)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("الدفعة بتتخصم من حساب الضابط في سطره، فمفيش دفعة من غير ضابط. المبلغ اللي بتكتبه قابل للتعديل قبل الحفظ.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .navigationTitle("التحصيل")
         .navigationBarTitleDisplayMode(.inline)

@@ -25,7 +25,7 @@ struct PaymentRequestsView: View {
     var body: some View {
         ScreenList("payreq.root") {
             if !pending.isEmpty {
-                Section {
+                KitSection("مستني قرارك: \(pending.count) طلب بإجمالي \(Theme.number(pendingTotal)) جنيه") {
                     ForEach(pending) { request in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
@@ -61,23 +61,21 @@ struct PaymentRequestsView: View {
                         }
                         .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text("مستني قرارك: \(pending.count) طلب بإجمالي \(Theme.number(pendingTotal)) جنيه")
                 }
+
             }
 
             if pending.isEmpty && !loading {
-                Section {
+                KitSection("طلبات السداد") {
                     Text("مفيش طلبات سداد مستنية قرارك.")
                         .font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
-                } header: {
-                    Text("طلبات السداد")
                 }
+
             }
 
             if !decided.isEmpty {
-                Section {
+                KitSection("آخر القرارات") {
                     ForEach(decided) { request in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -92,23 +90,24 @@ struct PaymentRequestsView: View {
                         }
                         .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text("آخر القرارات")
                 }
+
             }
 
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("القرار هنا هو اللي بيسجّل السداد في حسابات الميس. الطلب لوحده مش بيحرّك أي رقم، والطلب اللي اتقرر ما بيتقررش تاني.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .refreshable { await load() }
         .task { await load() }

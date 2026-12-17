@@ -57,7 +57,7 @@ struct TrashView: View {
 
     var body: some View {
         ScreenList("trash.root") {
-            Section {
+            KitSection("المحذوفات (\(items.count))") {
                 if items.isEmpty {
                     Text("السلة فاضية.").font(.system(size: 13)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
@@ -94,22 +94,23 @@ struct TrashView: View {
                         Button("إلغاء", role: .cancel) { }
                     }
                 }
-            } header: {
-                Text("المحذوفات (\(items.count))")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
 
-            Section {
+            KitSection {
                 Text("أي حاجة بتتمسح بتفضل هنا 30 يوم وبعدها بتتشال لوحدها.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Color.clear)
             }
+
         }
         .navigationTitle("السلة")
         .navigationBarTitleDisplayMode(.inline)

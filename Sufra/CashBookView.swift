@@ -14,7 +14,7 @@ struct CashBookView: View {
 
     var body: some View {
         ScreenList("cashbook.root") {
-            Section {
+            KitSection {
                 CardBox {
                     MoneyLine(label: "الرصيد الحالي (دفتر)", value: bookBalance, bold: true)
                     if let counted {
@@ -24,14 +24,14 @@ struct CashBookView: View {
                 .listRowBackground(Theme.card)
             }
 
-            Section {
+
+            KitSection("مقارنة بالعدّ") {
                 FieldRow(label: "العدّ الفعلي (اختياري)", text: $countText, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
-            } header: {
-                Text("مقارنة بالعدّ")
             }
 
-            Section {
+
+            KitSection("الدفتر (\(rows.count) حركة)") {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -57,15 +57,15 @@ struct CashBookView: View {
                     }
                     .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("الدفتر (\(rows.count) حركة)")
             }
 
+
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("دفتر الخزنة")

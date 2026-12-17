@@ -22,18 +22,16 @@ struct StatementsView: View {
 
     var body: some View {
         ScreenList("statements.root") {
-            Section {
+            KitSection("الكشوف") {
                 Text(StatementsEngine.headline(officers: officers, sent: sent))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(left.isEmpty ? Theme.green : Theme.terra)
                     .listRowBackground(Theme.card)
-            } header: {
-                Text("الكشوف")
-            } footer: {
-                Text("جهّز الكشف، شاركه من هنا، وبعدها «تم». العلامة دي اللي قفل الشهر بيقراها، فمفيش علامة من غير مشاركة.")
-            }
+Text("جهّز الكشف، شاركه من هنا، وبعدها «تم». العلامة دي اللي قفل الشهر بيقراها، فمفيش علامة من غير مشاركة.")
+}
 
-            Section {
+
+            KitSection("الضباط") {
                 ForEach(officers) { officer in
                     StatementOfficerRow(name: officer.name,
                                         phone: officer.ph,
@@ -47,22 +45,23 @@ struct StatementsView: View {
                                         onUnmark: { Task { await unmark(officer) } })
                     .listRowBackground(Theme.card)
                 }
-            } header: {
-                Text("الضباط")
             }
 
+
             if !note.isEmpty {
-                Section {
+                KitSection {
                     Text(note).font(.system(size: 12)).foregroundColor(Theme.terra)
                         .listRowBackground(Theme.card)
                 }
+
             }
 
             if let err = model.error {
-                Section {
+                KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("إرسال الكشوف")

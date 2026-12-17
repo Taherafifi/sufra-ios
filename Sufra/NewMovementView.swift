@@ -45,7 +45,7 @@ struct NewMovementView: View {
     var body: some View {
         ScreenList("movement.root") {
             if !opened {
-                Section {
+                KitSection {
                     CardBox {
                         Text("الكتب لسه مفتحتش.")
                             .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)
@@ -56,8 +56,9 @@ struct NewMovementView: View {
                     }
                     .listRowBackground(Theme.card)
                 }
+
             } else {
-                Section {
+                KitSection("الحركة") {
                     Picker("نوع الحركة", selection: $type) {
                         ForEach(BooksEngine.kinds, id: \.key) { k in
                             Text(k.label).tag(k.key)
@@ -127,11 +128,10 @@ struct NewMovementView: View {
 
                     FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
                         .listRowBackground(Theme.card)
-                } header: {
-                    Text("الحركة")
                 }
 
-                Section {
+
+                KitSection("طرفي القيد") {
                     if built.ok {
                         let flow = BooksEngine.flow(BooksEngine.Entry(id: "", d: "", t: built.title,
                                                                      tag: "", dr: built.dr, cr: built.cr))
@@ -167,11 +167,10 @@ struct NewMovementView: View {
                             .font(.system(size: 12)).foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
                     }
-                } header: {
-                    Text("طرفي القيد")
                 }
 
-                Section {
+
+                KitSection {
                     PrimaryButton(title: "سجّل الحركة", enabled: canSave) {
                         Task { await save() }
                     }
@@ -179,15 +178,17 @@ struct NewMovementView: View {
                     .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
                 }
 
+
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                             .listRowBackground(Color.clear)
                     }
+
                 }
 
                 if !entries.isEmpty {
-                    Section {
+                    KitSection("آخر الحركات (\(entries.count))") {
                         ForEach(Array(entries.suffix(8).reversed().enumerated()), id: \.offset) { _, e in
                             let flow = BooksEngine.flow(e)
                             VStack(alignment: .leading, spacing: 2) {
@@ -199,16 +200,16 @@ struct NewMovementView: View {
                             }
                             .listRowBackground(Theme.card)
                         }
-                    } header: {
-                        Text("آخر الحركات (\(entries.count))")
                     }
+
                 }
 
-                Section {
+                KitSection {
                     Text("القيود هنا بتتسجل بطرفين في دفتر الحساب. أرقام الخزنة وحساب الضباط بتتحسب من السجلات نفسها — المشتريات والدفعات والعهد والوجبات — فالقيد لوحده مش بيغيّرها.")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Color.clear)
                 }
+
             }
         }
         .navigationTitle("حركة جديدة")

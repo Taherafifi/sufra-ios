@@ -13,12 +13,13 @@ struct BuyDetailView: View {
                 if !buy.ph.isEmpty {
                     photos
                 }
-                Section {
+                KitSection {
                     Text("الحذف بالسحب على السطر في «المشتريات». الفاتورة الأصلية بتتفتح بالدوس على صورتها.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .listRowBackground(Color.clear)
                 }
+
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -35,7 +36,7 @@ struct BuyDetailView: View {
     }
 
     private var facts: some View {
-        Section {
+        KitSection {
             fact("الإجمالي", Theme.number(buy.total))
             fact("الكمية", "\(Theme.number(buy.qty)) \(buy.unit)")
             if buy.qty > 0 {
@@ -62,10 +63,11 @@ struct BuyDetailView: View {
                 fact("سجّلها", buy.by)
             }
         }
+
     }
 
     private var photos: some View {
-        Section {
+        KitSection("الفاتورة") {
             ForEach(buy.ph, id: \.self) { id in
                 if let img = PhotoStore.image(id) {
                     Image(uiImage: img)
@@ -75,9 +77,8 @@ struct BuyDetailView: View {
                         .listRowBackground(Theme.card)
                 }
             }
-        } header: {
-            Text("الفاتورة")
         }
+
     }
 
     private func fact(_ label: String, _ value: String) -> some View {

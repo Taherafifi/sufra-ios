@@ -11,15 +11,13 @@ struct StockDetailView: View {
         NavigationStack {
             List {
                 summary
-                Section {
+                KitSection("الحركة") {
                     ForEach(moves) { move in
                         moveRow(move)
                     }
-                } header: {
-                    Text("الحركة")
-                } footer: {
-                    Text("الرصيد اللي فوق هو مجموع السطور دي. أي فرق بينه وبين الجرد الفعلي بيظهر في سطر «جرد».")
-                }
+Text("الرصيد اللي فوق هو مجموع السطور دي. أي فرق بينه وبين الجرد الفعلي بيظهر في سطر «جرد».")
+}
+
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -36,7 +34,7 @@ struct StockDetailView: View {
     }
 
     private var summary: some View {
-        Section {
+        KitSection {
             HStack {
                 Text("الرصيد").font(.system(size: 14, weight: .semibold))
                 Spacer()
@@ -62,6 +60,7 @@ struct StockDetailView: View {
                 }
             }
         }
+
         .listRowBackground(Theme.card)
     }
 

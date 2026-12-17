@@ -43,12 +43,13 @@ struct OfficersView: View {
             List {
                 summary
                 if rows.isEmpty {
-                    Section {
+                    KitSection {
                         Text("مفيش ضباط لسه. ضيف الأسماء من + فوق، وبعدها الشاشات التانية هتشتغل.")
                             .font(.system(size: 13))
                             .foregroundColor(Theme.muted)
                             .listRowBackground(Color.clear)
                     }
+
                 } else {
                     Section("الضباط (\(rows.count))") {
                         ForEach(rows) { row in
@@ -61,17 +62,19 @@ struct OfficersView: View {
                 }
                 departed
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                             .listRowBackground(Color.clear)
                     }
+
                 }
-                Section {
+                KitSection {
                     Text("اللي على الضابط = صافي حسابه + اللي ناقص من أساسي الميس. أقل من 0.5 جنيه مسدّد.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .listRowBackground(Color.clear)
                 }
+
             }
             .keyboardDone()
             .listStyle(.plain)
@@ -126,7 +129,7 @@ struct OfficersView: View {
     }
 
     private var summary: some View {
-        Section {
+        KitSection {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(rows.count) ضابط")
@@ -151,6 +154,7 @@ struct OfficersView: View {
             .padding(.vertical, 4)
             .listRowBackground(Theme.card)
         }
+
     }
 
     private func figure(_ label: String, _ value: Double, tint: Color) -> some View {
@@ -248,7 +252,7 @@ struct OfficersView: View {
     }
 
     private var leaves: some View {
-        Section {
+        KitSection("الإجازات") {
             if model.doc.leaves.isEmpty {
                 Text("مفيش إجازات مسجلة.")
                     .font(.system(size: 12)).foregroundColor(Theme.muted)
@@ -275,9 +279,8 @@ struct OfficersView: View {
                 Text("تسجيل الإجازة").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
             }
             .listRowBackground(Theme.card)
-        } header: {
-            Text("الإجازات")
         }
+
     }
 }
 
@@ -291,19 +294,19 @@ private struct AddOfficersSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                KitSection("اكتب الأسماء، كل اسم في سطر (ولو عايز رقم التليفون اكتبه بعد الاسم بفاصلة)") {
                     TextEditor(text: $text)
                         .frame(minHeight: 160)
                         .environment(\.layoutDirection, .rightToLeft)
                         .accessibilityIdentifier("officers.add.text")
-                } header: {
-                    Text("اكتب الأسماء، كل اسم في سطر (ولو عايز رقم التليفون اكتبه بعد الاسم بفاصلة)")
                 }
-                Section {
+
+                KitSection {
                     let parsed = RosterEngine.parseBulk(text)
                     Text("\(parsed.count) اسم جاهز للإضافة")
                         .font(.system(size: 12)).foregroundColor(Theme.muted)
                 }
+
             }
             .keyboardDone()
             .navigationTitle("إضافة ضباط")
@@ -338,7 +341,7 @@ private struct AddLeaveSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                KitSection {
                     Picker("الضابط", selection: $officerID) {
                         Text("اختار").tag("")
                         ForEach(officers, id: \.id) { o in
@@ -349,6 +352,7 @@ private struct AddLeaveSheet: View {
                     TextField("إلى (2026-12-20)", text: $to)
                     TextField("ملاحظة (اختياري)", text: $note)
                 }
+
             }
             .keyboardDone()
             .navigationTitle("تسجيل إجازة")
@@ -416,7 +420,7 @@ private struct OfficerSheet: View {
                     line("أساسي الميس المدفوع (دفعة مقدّمة)", row.paid)
                     line(owedLabel, owedFigure)
                 }
-                Section {
+                KitSection {
                     // a delete that would be refused is not offered at all: the reasons are on the
                     // screen before he presses anything, each with its figure
                     if blocks.isEmpty {
@@ -444,6 +448,7 @@ private struct OfficerSheet: View {
                         }
                     }
                 }
+
             }
             .keyboardDone()
             .navigationTitle(row.name)

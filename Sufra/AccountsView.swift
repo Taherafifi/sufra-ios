@@ -26,30 +26,25 @@ struct AccountsView: View {
             List {
                 summary
                 if accounts.rows.isEmpty {
-                    Section {
+                    KitSection {
                         Text("ضيف الضباط الأول من «الضباط».")
                             .font(.system(size: 13)).foregroundColor(Theme.muted)
                             .listRowBackground(Color.clear)
                     }
+
                 } else {
-                    Section {
+                    KitSection {
                         if showTable { table } else { cards }
-                    } header: {
-                        HStack {
-                            Text("حساب الضباط")
-                            Spacer()
-                            Button(showTable ? "كروت" : "جدول") { showTable.toggle() }
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(Theme.terra)
-                        }
                     }
+
                     payments
                 }
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
                             .listRowBackground(Color.clear)
                     }
+
                 }
             }
             .listStyle(.plain)
@@ -80,7 +75,7 @@ struct AccountsView: View {
     }
 
     private var summary: some View {
-        Section {
+        KitSection {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 16) {
                     figure("المتبقي على الضباط", totals.due, tint: Theme.red)
@@ -102,6 +97,7 @@ struct AccountsView: View {
             .padding(.vertical, 4)
             .listRowBackground(Theme.card)
         }
+
     }
 
     private func figure(_ label: String, _ value: Double, tint: Color) -> some View {
@@ -221,7 +217,7 @@ struct AccountsView: View {
     }
 
     private var payments: some View {
-        Section {
+        KitSection("آخر الدفعات") {
             // a settle's own movement is not a payment: it is the record of a closed account, and
             // التصفية is where it is undone. Leaving it here offered a delete that must not exist.
             let list = Array(model.doc.pays.enumerated().filter {
@@ -243,9 +239,8 @@ struct AccountsView: View {
                     }
                 }
             }
-        } header: {
-            Text("آخر الدفعات")
         }
+
     }
 }
 
@@ -284,10 +279,11 @@ private struct PaySheet: View {
                             .multilineTextAlignment(.trailing)
                     }
                 }
-                Section {
+                KitSection {
                     Text("الصافي عليه دلوقتي \(Theme.number(row.standing)) جنيه. الدفعة بتتخصم من حسابه في سطره. وتصفية حسابه مع أساسي الميس ليها شاشتها: «تصفية» جنب اسمه.")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
+
             }
             .navigationTitle("دفع")
             .navigationBarTitleDisplayMode(.inline)
@@ -345,13 +341,14 @@ private struct StatementSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
+                KitSection {
                     ForEach(Array(StatementEngine.lines(row).enumerated()), id: \.offset) { _, line in
                         StatementLineRow(label: line.label, value: line.value, isTotal: line.isTotal)
                             .listRowBackground(Theme.card)
                     }
                 }
-                Section {
+
+                KitSection("وجباته") {
                     if meals.isEmpty {
                         Text("مفيش وجبات على حسابه.").font(.system(size: 12)).foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
@@ -368,10 +365,9 @@ private struct StatementSheet: View {
                             .listRowBackground(Theme.card)
                         }
                     }
-                } header: {
-                    Text("وجباته")
                 }
-                Section {
+
+                KitSection {
                     if let pdfFile {
                         ShareLink(item: pdfFile) {
                             Text("مشاركة الكشف PDF")
@@ -384,6 +380,7 @@ private struct StatementSheet: View {
                             .foregroundColor(Theme.muted)
                     }
                 }
+
             }
             .navigationTitle("كشف \(row.name)")
             .navigationBarTitleDisplayMode(.inline)

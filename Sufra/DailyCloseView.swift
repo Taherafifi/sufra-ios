@@ -22,11 +22,12 @@ struct DailyCloseView: View {
                 sourcesSection
                 closedSection
                 if let err = model.error {
-                    Section {
+                    KitSection {
                         Text(err)
                             .font(.system(size: 13))
                             .foregroundColor(Theme.red)
                     }
+
                 }
             }
             .listStyle(.plain)
@@ -43,7 +44,7 @@ struct DailyCloseView: View {
     }
 
     private var todaySection: some View {
-        Section {
+        KitSection {
             VStack(alignment: .leading, spacing: 10) {
                 Text(model.today.isEmpty ? "اليوم" : model.today)
                     .font(.system(size: 12))
@@ -74,6 +75,7 @@ struct DailyCloseView: View {
             .padding(.vertical, 6)
             .listRowBackground(Theme.card)
         }
+
     }
 
     private func row(_ label: String, _ value: String, _ color: Color) -> some View {
@@ -88,7 +90,7 @@ struct DailyCloseView: View {
     }
 
     private var movementsSection: some View {
-        Section {
+        KitSection("حركة اليوم من دفتر الخزنة") {
             if lines.rows.isEmpty {
                 Text("مفيش حركة على الخزنة النهارده.")
                     .font(.system(size: 13))
@@ -100,15 +102,12 @@ struct DailyCloseView: View {
                         .listRowBackground(Theme.card)
                 }
             }
-        } header: {
-            Text("حركة اليوم من دفتر الخزنة")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(Theme.muted)
         }
+
     }
 
     private var closedSection: some View {
-        Section {
+        KitSection("أيام مقفولة") {
             if model.doc.days.isEmpty {
                 Text("لسه ما اتقفلش أي يوم. اقفل يومك من الزرار اللي فوق، وكل يوم تقفله هيتسجل هنا.")
                     .font(.system(size: 13))
@@ -132,11 +131,8 @@ struct DailyCloseView: View {
                     .listRowBackground(Theme.card)
                 }
             }
-        } header: {
-            Text("أيام مقفولة")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(Theme.muted)
         }
+
     }
 
     private func closedDetail(_ d: DayRecord) -> String {
@@ -194,7 +190,7 @@ extension DailyCloseView {
     var canClose: Bool { !needsAllocation || abs(remaining) < 0.005 }
 
     var balanceSection: some View {
-        Section {
+        KitSection {
             ForEach(Array(model.balance.assets.enumerated()), id: \.offset) { _, line in
                 balanceRow(line)
             }
@@ -206,13 +202,12 @@ extension DailyCloseView {
                     .environment(\.layoutDirection, .leftToRight)
             }
             .listRowBackground(Theme.card2)
-        } header: {
-            header("الميزان — الأصول")
         }
+
     }
 
     var sourcesSection: some View {
-        Section {
+        KitSection {
             ForEach(Array(model.balance.sources.enumerated()), id: \.offset) { _, line in
                 balanceRow(line)
             }
@@ -243,9 +238,8 @@ extension DailyCloseView {
                 .listRowBackground(Theme.card)
                 .accessibilityIdentifier("day.gap")
             }
-        } header: {
-            header("الميزان — المصادر")
         }
+
     }
 
     func header(_ text: String) -> some View {
@@ -269,7 +263,7 @@ extension DailyCloseView {
     }
 
     var closeSection: some View {
-        Section {
+        KitSection {
             VStack(alignment: .leading, spacing: 10) {
                 Text("الفلوس اللي في الخزنة دلوقتي (عدّ — اختياري)")
                     .font(.system(size: 12))
@@ -311,9 +305,8 @@ extension DailyCloseView {
             }
             .padding(.vertical, 6)
             .listRowBackground(Theme.card)
-        } header: {
-            header("التقفيل")
         }
+
     }
 
     /// The allocation block's two answers, worked out once so the block stays a plain layout.
