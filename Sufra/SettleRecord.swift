@@ -111,23 +111,83 @@ extension SettleEngine {
         return nil
     }
 
-    /// Putting him back: his row returns to the roll as it was, the settle's movements come out of the
-    /// ledger and the record goes. Nothing is approximated — either all of it comes back or nothing moves.
+    /// The row a restored settle's movement keeps. The money is real, so the ledger keeps it, under an
+    /// id that says where it came from instead of one the settle owns.
+    static let restorePrefix = "restore:"
+
+    /// Putting him back: his row returns to the roll as it was and the settle record goes. The money
+    /// that moved stays where it is — «رجّعه» undoes the settle, not the cash. What he handed over
+    /// becomes an ordinary payment on his account, so he reads what he still owes after it; what the
+    /// mess paid out to him comes off his أساسي, because the deposit rows are the record of the fee the
+    /// drawer is holding for him. Deleting the movement instead put money back in the book that had
+    /// already left the box, and charged him again for what he had paid.
     static func restored(_ raw: [String: Any], settleID: String) -> [String: Any]? {
         guard restoreProblem(raw, settleID: settleID) == nil else { return nil }
         var out = raw
         var rows = out[storeKey] as? [[String: Any]] ?? []
         guard let index = rows.firstIndex(where: { text($0, "id") == settleID }),
               let snapshot = rows[index]["row"] as? [String: Any] else { return nil }
+        let record = rows[index]
         let movement = movementID(settleID)
-        out["pays"] = (out["pays"] as? [[String: Any]] ?? []).filter { text($0, "id") != movement }
-        out["sp"] = (out["sp"] as? [[String: Any]] ?? []).filter { text($0, "id") != movement }
+        let officer = text(record, "o")
+        let net = number(record, "net")
+        if net > 0.005 {
+            var pays = out["pays"] as? [[String: Any]] ?? []
+            for i in pays.indices where text(pays[i], "id") == movement {
+                pays[i]["id"] = restorePrefix + settleID
+            }
+            out["pays"] = pays
+        } else if net < -0.005 {
+            let taken = feeAfterPayout(out["deps"] as? [[String: Any]] ?? [], officer: officer,
+                                       amount: rd(-net))
+            out["deps"] = taken.rows
+            var spends = out["sp"] as? [[String: Any]] ?? []
+            if taken.left > 0.005 {
+                // his أساسي could not cover what he took: the rest is a payout the drawer really made
+                for i in spends.indices where text(spends[i], "id") == movement {
+                    spends[i]["a"] = taken.left
+                }
+            } else {
+                spends.removeAll { text($0, "id") == movement }
+            }
+            out["sp"] = spends
+        }
         var roll = out["officers"] as? [[String: Any]] ?? []
         roll.append(snapshot)
         out["officers"] = roll
         rows.remove(at: index)
         out[storeKey] = rows
         return out
+    }
+
+    /// His fee deposits less what the mess paid him, oldest row first, and whatever the rows could not
+    /// cover. Reading the box as if it still held the whole fee would print money that has gone out.
+    private static func feeAfterPayout(_ deps: [[String: Any]], officer: String, amount: Double)
+        -> (rows: [[String: Any]], left: Double) {
+        var left = amount
+        var out = deps
+        for i in out.indices where text(out[i], "o") == officer {
+            guard left > 0.005 else { break }
+            let have = max(0, number(out[i], "a"))
+            guard have > 0.005 else { continue }
+            let take = min(have, left)
+            out[i]["a"] = rd(have - take)
+            left = rd(left - take)
+        }
+        return (out, left)
+    }
+
+    /// What the log says about a restore. The settle is cancelled, and where the money went is said in
+    /// the same line: «رجعوا زي ما كانوا» is false in both directions, because the cash did move.
+    static func restoreNote(_ s: SettleRecord) -> String {
+        let head = "رجوع " + s.name + " للضباط — التصفية اتلغت"
+        if s.net > 0.005 {
+            return head + "، و" + Theme.number(s.net) + " جنيه اللي دفعهم فضلوا مسجلين دفعة على حسابه"
+        }
+        if s.net < -0.005 {
+            return head + "، و" + Theme.number(-s.net) + " جنيه اللي خدهم اتخصموا من أساسيه"
+        }
+        return head + "، ومفيش فلوس كانت اتحركت"
     }
 
     /// The sentence shown when the account moved after the settle was recorded. The record froze a

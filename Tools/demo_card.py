@@ -308,3 +308,125 @@ if __name__ == '__main__':
               % (r['name'], r['balance'], r['feePaid'], r['standing'], r['own'], r['nc'], r['share'], r['opening'], r['paid']))
     print('miscUsed %.2f miscTotal %.2f' % (misc_used(d), misc_total(d)))
     print('carried needed %.2f' % rd(c['mess'] - c['collected'] + c['wasteLoss'] + c['freeGuests']))
+
+
+# ---------------------------------------------------------------- side A, as the card draws it
+def opening_stock_value(d):
+    return sum(o.get('q', 0) * o.get('uv', 0) for o in d.get('ost', []))
+
+def ogas_value(d):
+    return sum(g.get('q', 0) * g.get('uv', 0) for g in d.get('ogas', []))
+
+def departed_fees(d):
+    """أساسي ضابط مشي: the fee money the drawer still holds for men off the roll."""
+    roll = {o['id'] for o in d.get('officers', [])}
+    seen, total = [], 0.0
+    for row in d.get('deps', []):
+        if row.get('cash') and not row.get('folded') and row.get('a', 0) > 0.005:
+            oid = row.get('o')
+            if oid in roll or oid in seen:
+                continue
+            seen.append(oid)
+            total += deposit_sum_cash_unfolded(d, oid)
+    return rd(total)
+
+def sides(d, stock_value=None):
+    """Mirror of BalanceEngine.sides: the one list of terms the closing card is built from."""
+    st = stock(d) if stock_value is None else stock_value
+    rows, n, subs_total, indirect = accounts(d)
+    owe = sum(r['balance'] for r in rows) + departed_owed(d)
+    owe_gross = sum(max(0, r['balance']) for r in rows) + max(0, departed_owed(d))
+    owe_credit = sum(min(0, r['balance']) for r in rows) + min(0, departed_owed(d))
+    supplier = sum(max(0, v) for v in debts(d).values())
+    misc = sum(v['remainingValue'] for v in misc_inventory(d).values())
+    assets = [
+        ('كاش في الخزنة', cash(d)),
+        ('بضاعة في المخزن', st),
+        ('نثريات متبقية', misc),
+        ('غاز متبقي في الأنبوبة', gas_balance(d)),
+        ('عهد بره الخزنة', custody_held(d)),
+        ('عجز مستحق على العساكر', shortages_owed(d)),
+        ('اللي على الضباط قبل أساسي الميس', owe_gross),
+        ('أرصدة ليهم عند الميس', owe_credit),
+    ]
+    if abs(rd(departed_owed(d))) > 0.005:
+        assets.append(('اللي على ضابط مشي (دين مسجل عليه)', rd(departed_owed(d))))
+    if abs(departed_fees(d)) > 0.005:
+        assets.append(('أساسي ضابط مشي — اتصرف في حسابه', departed_fees(d)))
+    sources = [
+        ('أساسي الميس اللي دخل الخزنة', deposits_standing(d)),
+        ('رصيد مرحّل من الشهر اللي فات', rd(d.get('ob', 0))),
+        ('ديون الموردين (بضاعة اتدفعتش)', supplier),
+        ('− هالك وتالف', -waste_loss(d)),
+        ('− ضيوف على الميس', -free_guests(d)),
+    ]
+    a_total = rd(sum(v for _, v in assets))
+    s_total = rd(sum(v for _, v in sources))
+    return dict(assets=assets, sources=sources, assetsTotal=a_total, sourcesTotal=s_total,
+                gap=rd(a_total - s_total), owe=owe, supplier=supplier, stock=st, misc=misc)
+
+def banner(d):
+    """Mirror of OpeningBalanceView's own second sum: assets, maisBase and the difference."""
+    cash0 = d.get('cash0', 0)
+    st = opening_stock_value(d)
+    gas = ogas_value(d)
+    hands = sum(c.get('a', 0) for c in d.get('cl', []) if c.get('k') == 'oadv')
+    dues = sum(x.get('a', 0) for x in d.get('odue', []))
+    short = sum(s.get('total', 0) for s in d.get('short', []))
+    assets = rd(cash0 + st + gas + hands + dues + short)
+    mais = deposits_cash(d)
+    debt = sum(x.get('a', 0) for x in d.get('odebt', []))
+    return dict(cash0=cash0, stock=st, gas=gas, hands=hands, dues=dues, shortages=short,
+                assets=assets, mais=mais, debt=debt, gap=rd(mais + debt - assets))
+
+# ---------------------------------------------------------------- settle / restore, as the app does them
+def settle_one(d, oid, sid='sx', day='2026-12-20'):
+    """Mirror of SettleEngine.markedPaid: the record, its movement, and the man off the roll."""
+    out = json.loads(json.dumps(d))
+    rows, n, _, _ = accounts(out)
+    row = [r for r in rows if r['id'] == oid][0]
+    net = rd(row['standing'])
+    officer = [o for o in out['officers'] if o['id'] == oid][0]
+    rec = dict(id=sid, o=oid, n=officer.get('name', ''), net=net, feePaid=rd(row['feePaid']),
+               feeProrated=rd(row['feePaid']), at=1766000000000, paid=True, d=day,
+               why='تصفية ' + officer.get('name', ''), row=dict(officer))
+    if net > 0.005:
+        out.setdefault('pays', []).append(dict(id='settle:' + sid, o=oid, a=net, d=day,
+                                               why=rec['why'], n=officer.get('name', '')))
+    elif net < -0.005:
+        out.setdefault('sp', []).append(dict(id='settle:' + sid, who=officer.get('name', ''),
+                                             a=-net, k='settle', d=day, p=out.get('per'),
+                                             why=rec['why']))
+    out.setdefault('settle', []).append(rec)
+    out['officers'] = [o for o in out['officers'] if o['id'] != oid]
+    return out
+
+def restore(d, sid):
+    """Mirror of SettleEngine.restored as it stands today."""
+    out = json.loads(json.dumps(d))
+    rows = out.get('settle', [])
+    rec = [s for s in rows if s.get('id') == sid][0]
+    mv = 'settle:' + sid
+    out['pays'] = [p for p in out.get('pays', []) if p.get('id') != mv]
+    out['sp'] = [s for s in out.get('sp', []) if s.get('id') != mv]
+    out.setdefault('officers', []).append(rec['row'])
+    out['settle'] = [s for s in rows if s.get('id') != sid]
+    return out
+
+def restore_keep(d, sid):
+    """«رجّعه» with the money left where it is: the movement becomes an ordinary row on his account,
+    the record goes, and he is back on the roll as he was."""
+    out = json.loads(json.dumps(d))
+    rows = out.get('settle', [])
+    rec = [s for s in rows if s.get('id') == sid][0]
+    mv = 'settle:' + sid
+    keep = 'restore:' + sid
+    for p in out.get('pays', []):
+        if p.get('id') == mv:
+            p['id'] = keep
+    for s in out.get('sp', []):
+        if s.get('id') == mv:
+            s['id'] = keep
+    out.setdefault('officers', []).append(rec['row'])
+    out['settle'] = [s for s in rows if s.get('id') != sid]
+    return out

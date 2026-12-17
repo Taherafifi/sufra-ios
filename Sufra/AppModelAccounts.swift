@@ -108,8 +108,7 @@ extension AppModel {
             return false
         }
         var docJSON = next
-        appendLog(&docJSON, "رجوع " + settle.name + " للضباط — التصفية اللي اتدفعت اتلغت، "
-                  + Theme.number(abs(settle.net)) + " جنيه رجعوا زي ما كانوا")
+        appendLog(&docJSON, SettleEngine.restoreNote(settle))
         await push(docJSON, expectedVersion: version)
         return error == nil
     }

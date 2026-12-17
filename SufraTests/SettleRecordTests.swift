@@ -321,4 +321,49 @@ final class SettleRecordTests: XCTestCase {
         XCTAssertTrue(next.settles.isEmpty)
         XCTAssertEqual(next.per, 4)
     }
+
+
+    /// «رجّعه» undoes the settle, not the cash. The pounds he handed over stay in the drawer and read
+    /// as an ordinary payment on his account, so he owes what is left after it — 1,100 charged, 350
+    /// paid, 750 still on him — and his أساسي is untouched.
+    func testRestoringHimKeepsTheMoneyHePaid() throws {
+        let (raw, id) = try recorded(owes)
+        let paid = try XCTUnwrap(SettleEngine.markedPaid(raw, settleID: id))
+        let settled = try doc(paid)
+        let settle = try XCTUnwrap(settled.settles.first)
+        XCTAssertEqual(settle.net, 350, accuracy: 0.001, "1,100 charged less his 750 fee")
+        XCTAssertEqual(FinanceEngine.cash(settled), 6100, accuracy: 0.001, "5,000 + 750 fee + 350 paid")
+
+        let back = try XCTUnwrap(SettleEngine.restored(paid, settleID: id))
+        let after = try doc(back)
+        XCTAssertEqual(FinanceEngine.cash(after), 6100, accuracy: 0.001,
+                       "the money he handed over is still in the drawer")
+        XCTAssertTrue(after.settles.isEmpty, "the record goes with the restore")
+        let row = try XCTUnwrap(BalanceEngine.accounts(after).rows.first)
+        XCTAssertEqual(row.balance, 750, accuracy: 0.001, "what is left after the payment")
+        XCTAssertEqual(row.standing, 0, accuracy: 0.001, "his fee and his account settle to nothing")
+        XCTAssertEqual(row.feePaid, 750, accuracy: 0.001, "his أساسي is untouched by a restore")
+        XCTAssertEqual(after.officers.count, 1, "he is back on the roll")
+    }
+
+    /// The other direction: the mess paid him 400 because his fee was more than he ate. That money left
+    /// the drawer, so the restore takes it off his أساسي instead of pretending the box still holds it —
+    /// and he reads what he owes for what he ate, with his fee covering it.
+    func testRestoringHimTakesThePayoutOffHisFee() throws {
+        let (raw, id) = try recorded(owed)
+        let paid = try XCTUnwrap(SettleEngine.markedPaid(raw, settleID: id))
+        let settled = try doc(paid)
+        let settle = try XCTUnwrap(settled.settles.first)
+        XCTAssertEqual(settle.net, -400, accuracy: 0.001, "350 eaten against a 750 fee")
+        XCTAssertEqual(FinanceEngine.cash(settled), 5350, accuracy: 0.001, "5,000 + 750 fee − 400 paid out")
+
+        let back = try XCTUnwrap(SettleEngine.restored(paid, settleID: id))
+        let after = try doc(back)
+        XCTAssertEqual(FinanceEngine.cash(after), 5350, accuracy: 0.001,
+                       "the payout really left, so the drawer still shows it gone")
+        let row = try XCTUnwrap(BalanceEngine.accounts(after).rows.first)
+        XCTAssertEqual(row.feePaid, 350, accuracy: 0.001, "his أساسي came down by what he took")
+        XCTAssertEqual(row.balance, 350, accuracy: 0.001, "what he owes for what he ate")
+        XCTAssertEqual(row.standing, 0, accuracy: 0.001, "nothing left standing on him")
+    }
 }
