@@ -49,36 +49,34 @@ struct MiscView: View {
                         .listRowBackground(Theme.card)
                 } else {
                     ForEach(rows) { row in
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Text(row.item).font(.system(size: 14, weight: .semibold))
                                     .foregroundColor(Theme.label)
                                 Spacer()
-                                Text("\(Theme.number(row.available)) \(row.unit)")
-                                    .font(.system(size: 12)).foregroundColor(Theme.muted)
-                                    .environment(\.layoutDirection, .leftToRight)
+                                // اللوحة: الوحدة في شيب على سطر الاسم
+                                Chip("\(Theme.number(row.available)) \(row.unit)", tint: Theme.gold)
                             }
-                            HStack(spacing: 8) {
-                                Text("المتبقي آخر الشهر")
-                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                                TextField("فاضي = اتستهلك كله",
-                                          text: Binding(get: { remaining[row.key] ?? Theme.number(row.remaining) },
-                                                        set: { remaining[row.key] = $0 }))
-                                    .keyboardType(.decimalPad)
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(width: 90)
-                                    .environment(\.layoutDirection, .leftToRight)
-                                Text("مستهلك \(Theme.number(row.usedValue)) جنيه")
-                                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                                    .environment(\.layoutDirection, .leftToRight)
-                                Spacer()
-                            }
+                            // اللوحة: «المتبقي آخر الشهر» عنوان، والبوكس كامل العرض تحته
+                            Text("المتبقي آخر الشهر")
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            TextField("فاضي = اتستهلك كله",
+                                      text: Binding(get: { remaining[row.key] ?? Theme.number(row.remaining) },
+                                                    set: { remaining[row.key] = $0 }))
+                                .keyboardType(.decimalPad)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(maxWidth: .infinity)
+                                .environment(\.layoutDirection, .leftToRight)
+                            Text("مستهلك \(Theme.number(row.usedValue)) جنيه")
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .environment(\.layoutDirection, .leftToRight)
+                            // اللوحة: «حفظ» جوه كارت الصنف نفسه، مش زرار واحد للقايمة كلها
+                            PrimaryButton(title: "حفظ") { Task { await save() } }
                         }
                         .listRowBackground(Theme.card)
                     }
-                    PrimaryButton(title: "حفظ") { Task { await save() } }
-                        .listRowBackground(Theme.card)
-                        .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
                     if let shown = note {
                         MiscNoteLine(text: shown.text, ok: shown.ok)
                     }
