@@ -14,6 +14,8 @@ struct CollectionView: View {
     /// set before the first await, so a second tap on the same button cannot record the collection
     /// twice: it finds the flag up and returns
     @State private var busy = false
+    /// the day picker is open
+    @State private var picking = false
 
     private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
     /// what is still standing between him and the mess: his balance less the fee he already paid.
@@ -82,8 +84,35 @@ struct CollectionView: View {
 
                 FieldRow(label: "الفلوس استلمها مين؟", text: $receivedBy)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "تاريخ التحصيل", text: $date, latin: true, placeholder: model.today)
-                    .listRowBackground(Theme.card)
+                // the day the money came in, printed the way every other date in the app prints:
+                // the ISO string is what the document stores, and it never reaches the screen. The
+                // row reads «الخميس ١٧ ديسمبر», and the picker opens under it on a tap.
+                Button {
+                    picking.toggle()
+                } label: {
+                    HStack {
+                        Text("تاريخ التحصيل")
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.label)
+                        Spacer()
+                        Text(HomeEngine.dayLabel(dayString))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                            .environment(\.layoutDirection, .leftToRight)
+                        Image(systemName: "calendar")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.muted)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("collect.date")
+                .listRowBackground(Theme.card)
+                if picking {
+                    DatePicker("تاريخ التحصيل", selection: dayPick, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .environment(\.locale, Locale(identifier: "ar_EG"))
+                        .listRowBackground(Theme.card)
+                }
 
                 PrimaryButton(title: "تسجيل التحصيل", enabled: typed > 0.005 && !busy) {
                     Task { await save() }
@@ -121,6 +150,15 @@ struct CollectionView: View {
         }
         .navigationTitle("التحصيل")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The stored day, or today when nothing was picked yet.
+    private var dayString: String { date.isEmpty ? model.today : date }
+
+    /// The picker's own binding: a date in, the document's own string out.
+    private var dayPick: Binding<Date> {
+        Binding(get: { DayText.date(dayString) ?? Date() },
+                set: { date = DayText.day($0) })
     }
 
     private func binding(_ id: String) -> Binding<String> {
