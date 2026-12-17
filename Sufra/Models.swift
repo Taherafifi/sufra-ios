@@ -96,14 +96,13 @@ struct BattalionData: Decodable {
     var log: [LogItem] = []
     /// where the manual gas and incidental lines sit in the drawer's book
     var gasD = ""
-    var miscD = ""
 
     private enum K: String, CodingKey {
         case ost, buys, used, waste, adj, meals
         case per, perStart, cash0, ob, fee, gas
         case pays, sp, cl, officers, deps, offGone, short, days, settle
         case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, hand, log
-        case gasD, miscD, att, gasRem
+        case gasD, att, gasRem
     }
 
     init() {}
@@ -143,7 +142,6 @@ struct BattalionData: Decodable {
         handovers = (try? c.decodeIfPresent([Handover].self, forKey: .hand)) ?? []
         log = (try? c.decodeIfPresent([LogItem].self, forKey: .log)) ?? []
         gasD = (try? c.decodeIfPresent(String.self, forKey: .gasD)) ?? ""
-        miscD = (try? c.decodeIfPresent(String.self, forKey: .miscD)) ?? ""
         attendance = (try? c.decodeIfPresent([String: Attendance].self, forKey: .att)) ?? [:]
         gasReminder = try? c.decodeIfPresent(GasReminder.self, forKey: .gasRem)
     }

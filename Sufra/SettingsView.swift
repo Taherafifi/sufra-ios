@@ -20,7 +20,6 @@ struct SettingsView: View {
 
     @State private var cash0 = ""
     @State private var backupDays = ""
-    @State private var miscDate = ""
 
     var body: some View {
         ScreenList("settings.root") {
@@ -52,11 +51,6 @@ struct SettingsView: View {
             }
 
             Section {
-                FieldRow(label: "تاريخ النثريات في دفتر الخزنة", text: $miscDate, latin: true, placeholder: model.today)
-                    .listRowBackground(Theme.card)
-                Text("لو سيبت تاريخ النثريات فاضي، دفتر الخزنة بيحسب الحركة على أول يوم في الفترة.")
-                    .font(.system(size: 11)).foregroundColor(Theme.muted)
-                    .listRowBackground(Theme.card)
                 Text("مفيش خانة للغاز: الغاز بيتوزّع من الأنبوبة على الوجبات اللي استخدمته. ولو دفعت غاز من غير أنبوبة، سجّله من شاشة «مصروف» في المزيد.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
@@ -122,7 +116,6 @@ struct SettingsView: View {
 
         cash0 = Theme.number(model.doc.cash0)
         backupDays = Theme.number((model.rawDoc["backupDays"] as? Double) ?? 7)
-        miscDate = (model.rawDoc["miscD"] as? String) ?? ""
     }
 
     private func save() async {
@@ -134,9 +127,6 @@ struct SettingsView: View {
             doc["fee"] = (feeValue * 100).rounded() / 100
             doc["cash0"] = (cashValue * 100).rounded() / 100
             doc["backupDays"] = parseNumber(backupDays)
-            // where the incidental line sits in the drawer's book. A gas figure left over in an
-            // older document is not read and not rewritten: it is left exactly as it is
-            doc["miscD"] = miscDate
         }
     }
 }

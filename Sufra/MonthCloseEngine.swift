@@ -157,7 +157,6 @@ enum MonthCloseEngine {
             out["officers"] = officers
         }
         out["misc"] = 0
-        out["miscD"] = ""
         out["gas"] = 0
         out["gasD"] = ""
         out["per"] = doc.per + 1
