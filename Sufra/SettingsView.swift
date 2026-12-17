@@ -56,6 +56,18 @@ struct SettingsView: View {
             }
 
             Section {
+                NavigationLink { RemindersView() } label: {
+                    Text("التنبيهات").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
+                }
+                .listRowBackground(Theme.card)
+                Text("تنبيهات الموبايل: قفل الشهر، جرد المخزن، وتنبيه من عندك. بترن من الموبايل نفسه حتى لو التطبيق مقفول.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            } header: {
+                Text("التنبيهات")
+            }
+
+            Section {
                 FieldRow(label: "فكّرني بالنسخة كل (أيام)", text: $backupDays, keyboard: .numberPad, latin: true)
                     .listRowBackground(Theme.card)
                 NavigationLink { BackupView() } label: {
