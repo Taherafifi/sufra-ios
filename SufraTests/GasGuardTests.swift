@@ -43,19 +43,23 @@ final class GasGuardTests: XCTestCase {
         XCTAssertTrue(GasGuard.breaks(r).isEmpty)
     }
 
-    /// A closed cylinder whose remainder was written to zero on purpose is not a break: closing a
-    /// cylinder is history, and refusing it would stop a clean book from saving.
-    func testAClosedCylinderWithAZeroedRemainderIsNotABreak() throws {
+    /// A closed cylinder is not exempt: the database runs the same rule over every cylinder that
+    /// carries a cost, so one closed with its remainder written to zero is a break, and the app has
+    /// to say so rather than let the server refuse it later.
+    func testAClosedCylinderMustStillAddUp() throws {
         let r = try raw("""
         {"per":3,
          "gasCylinders":[{"id":"c1","closed":true,"remainingCents":0,"costCents":20000},
                          {"id":"c2","closed":false,"remainingCents":20000,"costCents":20000}]}
         """)
-        XCTAssertTrue(GasGuard.breaks(r).isEmpty)
+        let hit = try XCTUnwrap(GasGuard.breaks(r).first)
+        XCTAssertEqual(hit.cylinderID, "c1")
+        XCTAssertEqual(hit.difference, 200, accuracy: 0.001)
     }
 
-    /// An extra live cylinder is parked as waiting, and the gas balance is exactly the same
-    /// afterwards: a waiting cylinder keeps its whole value.
+    /// The parking helper is not wired into the save — the database counts `waiting` as open — but
+    /// it stays correct for the day the rule is fixed: a waiting cylinder keeps its whole value, so
+    /// the gas balance is exactly the same afterwards.
     func testAnExtraLiveCylinderIsParkedAndNothingMoves() throws {
         let r = try raw("""
         {"per":3,"cash0":0,

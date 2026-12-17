@@ -465,26 +465,20 @@ final class AppModel: ObservableObject {
             error = Config.readOnlyNote
             return
         }
-        // the gas rules, checked here rather than left to the database: an extra live cylinder is
-        // parked as waiting (its value stays in the gas balance, so no money moves), and a cylinder
-        // whose figures do not add up stops the write with a sentence that says what to do — unless
-        // the document was already in that state when it was loaded, in which case blocking the
-        // write would leave him with no way out at all
-        let parked = GasGuard.parked(docJSON)
-        var finalDoc = parked.doc
-        if GasGuard.breaks(rawDoc).isEmpty, let broken = GasGuard.breaks(finalDoc).first {
+        // the gas rule, checked here rather than left to the database: a cylinder whose cost is not
+        // what is left in it plus what the meals took stops the write, with a sentence that names
+        // the figures and the way out — unless the document was already in that state when it was
+        // loaded, in which case blocking the write would leave him with no way out at all.
+        //
+        // Nothing is parked and nothing is repaired here: the database counts every cylinder with
+        // closed == false as open, `waiting` included, so parking a second live one as waiting is
+        // the very state it refuses. The cylinders are written exactly as the screens left them.
+        if GasGuard.breaks(rawDoc).isEmpty, let broken = GasGuard.breaks(docJSON).first {
             error = broken.text
             return
         }
-        // a cylinder nobody asked to park never changes state without a trace: the log says which
-        // one, and why
-        if !parked.ids.isEmpty {
-            let names = parked.ids.map { String($0.suffix(4)) }.joined(separator: "، ")
-            appendLog(&finalDoc, "أنبوبة " + names + " اتقفلت دورها: كانت شغالة مع أنبوبة تانية، "
-                      + "واللي فاضل فيها لسه محسوب في رصيد الغاز.")
-        }
         let body: [String: Any] = [
-            "data": finalDoc,
+            "data": docJSON,
             "version": expectedVersion + 1,
             "updated_at": ISO8601DateFormatter().string(from: Date())
         ]
@@ -506,7 +500,7 @@ final class AppModel: ObservableObject {
             let message = (error as? ApiError)?.message ?? error.localizedDescription
             // a gas refusal is answered with its own figures and the way out, never with the
             // database's own words
-            self.error = GasGuard.refusal(message, raw: finalDoc) ?? message
+            self.error = GasGuard.refusal(message, raw: docJSON) ?? message
         }
     }
 
