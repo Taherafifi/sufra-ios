@@ -103,9 +103,13 @@ final class SettleClosedTests: XCTestCase {
         let paidRaw = try XCTUnwrap(SettleEngine.markedPaid(recorded, settleID: "s1", net: live))
         let paid = try settleJSON(paidRaw)
         XCTAssertEqual(paid.net, live, accuracy: 0.001, "the record carries the figure that was paid")
-        let pays = try XCTUnwrap(paidRaw["pays"] as? [[String: Any]])
-        XCTAssertEqual(pays.count, 1, "one movement, not two")
-        XCTAssertEqual((pays[0]["a"] as? NSNumber)?.doubleValue ?? 0, live, accuracy: 0.001,
+        // محمود paid more than he ate, so the settle pays him back: the movement is money out of the
+        // drawer, written on «sp» — not money in on «pays». The fixture is a payout, and the test used
+        // to read the wrong side.
+        XCTAssertNil(paidRaw["pays"], "a payout is not also recorded as money in")
+        let spends = try XCTUnwrap(paidRaw["sp"] as? [[String: Any]])
+        XCTAssertEqual(spends.count, 1, "one movement, not two")
+        XCTAssertEqual((spends[0]["a"] as? NSNumber)?.doubleValue ?? 0, abs(live), accuracy: 0.001,
                        "the movement moves the figure that was paid")
         XCTAssertNil(SettleEngine.movedNote(try docJSON(paidRaw), paid),
                      "a paid settle is frozen: nothing more is said about moving")
@@ -113,7 +117,7 @@ final class SettleClosedTests: XCTestCase {
         let again = try XCTUnwrap(SettleEngine.markedPaid(paidRaw, settleID: "s1", net: live + 500))
         XCTAssertEqual(try settleJSON(again).net, live, accuracy: 0.001,
                        "a paid settle does not move again")
-        XCTAssertEqual((again["pays"] as? [[String: Any]])?.count, 1, "and still one movement")
+        XCTAssertEqual((again["sp"] as? [[String: Any]])?.count, 1, "and still one movement")
     }
 
     /// Once his settle is paid his account is closed, so food and payments are refused with a way out.
