@@ -38,20 +38,20 @@ final class MealRuleTests: XCTestCase {
         }
     }
 
-    /// 320 over three eaters is 106.67, 106.67 and 106.66: rounding all three to 106.67 would
-    /// collect 320.01, so the last eater takes the remainder.
+    /// 320 over three eaters is 106.66, 106.66 and 106.68: 106.67 each would collect 320.01, and
+    /// the odd piastres go to the last officer, the same way every other split in the app does.
     func testTheOddPiastreLandsOnTheLastEater() throws {
         let m = try meal(#"{"id":"a","date":"2026-12-15","t":"l","name":"غدا","total":320,"eaters":["o1","o2","o3"]}"#)
         let parts = MealEngine.split(m)
         XCTAssertEqual(parts.heads.count, 3)
-        XCTAssertEqual(parts.heads[0], 106.67, accuracy: 0.0001)
-        XCTAssertEqual(parts.heads[1], 106.67, accuracy: 0.0001)
-        XCTAssertEqual(parts.heads[2], 106.66, accuracy: 0.0001, "the last eater takes the remainder")
+        XCTAssertEqual(parts.heads[0], 106.66, accuracy: 0.0001)
+        XCTAssertEqual(parts.heads[1], 106.66, accuracy: 0.0001)
+        XCTAssertEqual(parts.heads[2], 106.68, accuracy: 0.0001, "the last eater takes the odd piastres")
         XCTAssertEqual(parts.heads.reduce(0.0) { $0 + $1 }, 320, accuracy: 0.0001, "and the shares are the meal, not 320.01")
-        XCTAssertEqual(MealEngine.share(m, for: "o1"), 106.67, accuracy: 0.0001)
-        XCTAssertEqual(MealEngine.share(m, for: "o3"), 106.66, accuracy: 0.0001)
+        XCTAssertEqual(MealEngine.share(m, for: "o1"), 106.66, accuracy: 0.0001)
+        XCTAssertEqual(MealEngine.share(m, for: "o3"), 106.68, accuracy: 0.0001)
         XCTAssertEqual(MealEngine.share(m, for: "nobody"), 0, accuracy: 0.0001)
-        XCTAssertEqual(MealEngine.perPortion(m), 106.67, accuracy: 0.0001, "the printed per-head figure")
+        XCTAssertEqual(MealEngine.perPortion(m), 106.66, accuracy: 0.0001, "the printed per-head figure")
     }
 
     /// A guest pays the same per-head figure, and a meal with guests still adds up exactly.

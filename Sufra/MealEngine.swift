@@ -43,9 +43,10 @@ enum MealEngine {
     static func perPortion(_ m: Meal) -> Double { split(m).guestPerHead }
 
     /// One meal's money split over the people who ate it, in whole piastres, with the last eater
-    /// taking the remainder. The parts add up to the meal exactly, so the mess never collects a
-    /// piastre it did not spend: 320 over three eaters is 106.67, 106.67 and 106.66 — rounding
-    /// all three to 106.67 would collect 320.01.
+    /// taking the odd piastres. The parts add up to the meal exactly, so the mess never collects a
+    /// piastre it did not spend: 320 over three eaters is 106.66, 106.66 and 106.68 — 106.67 each
+    /// would collect 320.01. The odd piastres go to the last officer, the same way every other
+    /// split in this app hands them out (BooksEngine.piastreShares, the cylinder, the deficit).
     struct Split {
         /// what each eater pays, in the order the eaters are listed
         let heads: [Double]
@@ -54,11 +55,11 @@ enum MealEngine {
     }
 
     /// The per-head figure in whole piastres: what every portion pays but the last, which takes
-    /// the remainder.
+    /// the odd piastres.
     static func perHead(total: Double, units: Double) -> Double {
         guard units > 0 else { return 0 }
         let cents = (total * 100).rounded()
-        return (cents / units).rounded() / 100
+        return (cents / units).rounded(.down) / 100
     }
 
     static func split(_ m: Meal) -> Split {
@@ -68,9 +69,9 @@ enum MealEngine {
         let units = Double(eaters) + guests
         guard units > 0 else { return Split(heads: [], guestPerHead: 0) }
         let cents = (m.total * 100).rounded()
-        let base = (cents / units).rounded()
+        let base = (cents / units).rounded(.down)
         var heads = Array(repeating: base / 100, count: eaters)
-        // the last eater takes what is left after every other portion, so the parts are the meal
+        // the last eater takes the odd piastres, so the parts are the meal exactly
         if eaters > 0 { heads[eaters - 1] = (cents - base * (units - 1)) / 100 }
         // a meal with no officer on it has nobody to hand the odd piastres to, so the guests pay
         // the meal in full

@@ -351,7 +351,7 @@ enum BooksEngine {
             // the guests' part are the meal exactly and not a piastre more
             let units = Double(max(1, people))
             let cents = (v * 100).rounded()
-            let base = (cents / units).rounded()
+            let base = (cents / units).rounded(.down)
             var shares = Array(repeating: base / 100, count: eaters.count)
             if !eaters.isEmpty { shares[eaters.count - 1] = (cents - base * (units - 1)) / 100 }
             let charged = rd(shares.reduce(0.0) { $0 + $1 })
