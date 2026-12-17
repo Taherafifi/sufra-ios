@@ -8,6 +8,8 @@ struct SuppliersView: View {
     @State private var paying: String?
     @State private var amount = ""
     @State private var date = ""
+    /// the day picker under the payment is open
+    @State private var picking = false
     @State private var openedSupplier: String?
     /// «مورد جديد»: the name box, the same alert مصروف opens.
     @State private var addingSupplier = false
@@ -113,31 +115,34 @@ struct SuppliersView: View {
     }
 
     /// السطر كامل: الحركة الأخيرة وتاريخها، وبعدها عمر الدين — من أقدم شراء لسه عليه فلوس لحد
-    /// النهاردة، يعني من إمتى الدين واقف. الدين الافتتاحي مالوش تاريخ في المستند (SupplierDebt
-    /// فيه الاسم والمبلغ بس، Models.swift:658-667)، فلو الدين كله افتتاحي مفيش عمر يتحسب ومبنقولش رقم.
+    /// النهاردة، يعني من إمتى الدين واقف. التوزيع (كل سداد بيقفل أقدم شراء لسه مفتوح) في
+    /// `BalanceEngine.oldestOpenBuyDate`، مش هنا، عشان يبقى متست ويبقى بنفس رقم `debts()`. الدين
+    /// الافتتاحي مالوش تاريخ في المستند (Models.swift:658-667)، فلو الدين كله افتتاحي مفيش عمر
+    /// يتحسب ومبنقولش رقم.
     private func lastMoveLine(_ name: String) -> String {
         guard let age = debtAgeText(name) else { return lastMove(name) }
         return lastMove(name) + " · " + age
     }
 
     private func debtAgeText(_ name: String) -> String? {
+        guard let oldest = BalanceEngine.oldestOpenBuyDate(model.doc, supplier: name) else { return nil }
         let today = DayText.date(model.today) ?? Date()
-        var oldest: Date?
-        for buy in model.doc.buys where buy.who == name && buy.del == nil && !buy.d.isEmpty {
-            guard buy.total - buy.paid > 0.005, let day = DayText.date(buy.d) else { continue }
-            if let current = oldest {
-                if day < current { oldest = day }
-            } else {
-                oldest = day
-            }
-        }
-        guard let oldest else { return nil }
         let days = Calendar.current.dateComponents([.day], from: oldest, to: today).day ?? 0
         switch days {
         case ..<1: return "عمر الدين بدأ النهارده"
         case 1: return "عمر الدين يوم"
         default: return "عمر الدين " + Theme.number(Double(days)) + " يوم"
         }
+    }
+
+    /// اللوحة: كل مورد في كارت، وفيه سطر آخر حركة، وزرار «حساب المورد وحركاته» جنب «سداد».
+    /// اليوم اللي السداد بيتسجل عليه: اللي اتختار، أو يوم المستند لما مفيش اختيار.
+    private var dayString: String { date.isEmpty ? model.today : date }
+
+    /// منتقي التاريخ: بيدخل تاريخ وبيطلع اليوم بالشكل اللي المستند بيحفظه.
+    private var dayPick: Binding<Date> {
+        Binding(get: { DayText.date(dayString) ?? Date() },
+                set: { date = DayText.day($0) })
     }
 
     /// اللوحة: كل مورد في كارت، وفيه سطر آخر حركة، وزرار «حساب المورد وحركاته» جنب «سداد».
@@ -166,17 +171,43 @@ struct SuppliersView: View {
                 Spacer(minLength: 0)
             }
             if paying == item.name {
-                HStack(spacing: 8) {
-                    TextField("المبلغ", text: $amount)
-                        .keyboardType(.decimalPad)
-                        .textFieldStyle(.roundedBorder)
-                    Button("سداد") { Task { await settle(item.name) } }
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Theme.onAction)
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Theme.action).clipShape(Capsule())
-                    Button("إلغاء") { paying = nil }
-                        .font(.system(size: 12)).foregroundColor(Theme.muted)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        TextField("المبلغ", text: $amount)
+                            .keyboardType(.decimalPad)
+                            .textFieldStyle(.roundedBorder)
+                            .accessibilityIdentifier("suppliers.amount")
+                        Button("سداد") { Task { await settle(item.name) } }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.onAction)
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(Theme.action).clipShape(Capsule())
+                        Button("إلغاء") { paying = nil }
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                    }
+                    // اليوم اللي الفلوس خرجت فيه، بيتختار مش بيتفترض: سداد اتسلّم امبارح كان
+                    // بيتسجل بتاريخ النهاردة، فاليوم الغلط هو اللي بيتحرك في الخزنة
+                    Button {
+                        picking.toggle()
+                    } label: {
+                        HStack {
+                            Text("تاريخ السداد").font(.system(size: 11)).foregroundColor(Theme.muted)
+                            Spacer(minLength: 0)
+                            Text(HomeEngine.dayLabel(dayString))
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                                .environment(\.layoutDirection, .leftToRight)
+                            Image(systemName: "calendar").font(.system(size: 11))
+                                .foregroundColor(Theme.muted)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("suppliers.date")
+                    if picking {
+                        DatePicker("تاريخ السداد", selection: dayPick, displayedComponents: .date)
+                            .datePickerStyle(.graphical)
+                            .environment(\.locale, Locale(identifier: "ar_EG"))
+                    }
                 }
             } else {
                 // he asked for the way into the supplier's account and his movements back in the card,
@@ -199,6 +230,8 @@ struct SuppliersView: View {
                     Button("سداد") {
                         paying = item.name
                         amount = Theme.number(item.value)
+                        date = ""
+                        picking = false
                     }
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(Theme.onAction)
@@ -233,8 +266,8 @@ struct SuppliersView: View {
 
             // A supplier with nothing owed is still a supplier: the name exists in the books, and a
             // name that shows nowhere is a name he cannot check. Quiet rows, the amount said in
-            // words rather than as a zero, and سداد dead on the row because there is nothing to
-            // settle. The counter above stays «موردين ليهم فلوس» and counts only the ones who are owed.
+            // words rather than as a zero. No button on the row: a «سداد» that can never do anything
+            // reads as broken. The counter above stays «موردين ليهم فلوس» and counts only the owed.
             if !noDebt.isEmpty {
                 SectionHead(title: "موردين مسجلين")
                     .padding(.horizontal, 4)
@@ -250,15 +283,6 @@ struct SuppliersView: View {
                             Text("مفيش مستحقات")
                                 .font(.system(size: 11))
                                 .foregroundColor(Theme.muted)
-                            Button("سداد") { }
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(Theme.muted)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
-                                .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
-                                .buttonStyle(.plain)
-                                .disabled(true)
-                                .opacity(0.5)
                         }
                         .listRowBackground(Theme.card)
                     }
@@ -288,15 +312,6 @@ struct SuppliersView: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundColor(Theme.terra)
                                 .environment(\.layoutDirection, .leftToRight)
-                            Button("سداد") { }
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(Theme.muted)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
-                                .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
-                                .buttonStyle(.plain)
-                                .disabled(true)
-                                .opacity(0.5)
                         }
                         .listRowBackground(Theme.card)
                     }
@@ -410,6 +425,6 @@ struct SuppliersView: View {
                                       at: Date().timeIntervalSince1970 * 1000))
             doc["sp"] = sp
         }
-        if ok { paying = nil; amount = "" }
+        if ok { paying = nil; amount = ""; date = ""; picking = false }
     }
 }

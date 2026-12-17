@@ -443,6 +443,44 @@ enum BalanceEngine {
         return m
     }
 
+    /// The day the money still standing on a supplier's account was first owed.
+    ///
+    /// A payment the drawer makes to a supplier is a spend against his name: it does not sit on any
+    /// one purchase, so `buy.paid` alone cannot say which buy is still open. The allocation is done
+    /// here, the way a shop settles: every payment clears the oldest purchase still open, and
+    /// whatever is left over stands on the newest ones. So a January buy of 1,000 and a December buy
+    /// of 500 with 1,000 paid in December leaves December's 500 open, and the age comes from
+    /// December — which is the same money `debts()` reports.
+    ///
+    /// An opening debt carries no day in the document (`SupplierDebt` is a name and an amount), so a
+    /// supplier whose debt is all opening has no age to report and this returns nil. A supplier who
+    /// has paid everything, or paid more than he was owed, has nothing open either.
+    static func oldestOpenBuyDate(_ doc: BattalionData, supplier: String) -> Date? {
+        let buys: [(day: Date, open: Double)] = doc.buys
+            .filter { $0.who == supplier && !$0.d.isEmpty }
+            .compactMap { buy in
+                guard let day = DayText.date(buy.d) else { return nil }
+                return (day, buy.total - buy.paid)
+            }
+            .sorted { $0.day < $1.day }
+        guard !buys.isEmpty else { return nil }
+        // every payment he has made, as one figure: how they were spaced does not change what is
+        // left, only how much of the oldest purchases they closed
+        var left = doc.spends
+            .filter { $0.who == supplier && $0.k != "settle" }
+            .reduce(0.0) { $0 + $1.amount }
+        for buy in buys {
+            var open = buy.open
+            if left > 0.005 && open > 0.005 {
+                let take = min(open, left)
+                open -= take
+                left -= take
+            }
+            if open > 0.005 { return buy.day }
+        }
+        return nil
+    }
+
     static func departedOwed(_ doc: BattalionData) -> Double {
         doc.gone.filter { $0.how == "debt" }.reduce(0.0) { $0 + rd($1.amount) }
     }
