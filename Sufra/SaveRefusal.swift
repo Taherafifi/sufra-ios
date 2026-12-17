@@ -1,36 +1,49 @@
 import Foundation
 
-/// What save_data_v2 says when it refuses the document. The function answers with a reason, and a
-/// reason that reaches his screen raw is a screen that failed in a language he does not read — or
-/// worse, one that says nothing and leaves him to guess.
+/// What save_data_v2 says when it refuses the document, by its own code. The function is the only
+/// writer, and it answers with a reason: a reason that reaches his screen raw is a screen that failed
+/// in a language he does not read, or said nothing at all and left him to guess.
 enum SaveRefusal {
 
-    /// Whether the refusal is the stale-version one, so the screen can offer the reload as a button
-    /// instead of describing a gesture he has to know.
-    static func isStale(_ raw: String) -> Bool {
-        let text = raw.lowercased()
-        return text.contains("stale_version") || (text.contains("version") && text.contains("mismatch"))
+    /// Somebody else wrote the document after this app read it: PT409 / version_conflict.
+    static func isStale(code: String?, reason: String) -> Bool {
+        if code == "PT409" { return true }
+        let text = reason.lowercased()
+        return text.contains("version_conflict") || text.contains("stale_version")
     }
 
-    static func message(_ raw: String) -> String {
-        let text = raw.lowercased()
-        // somebody else wrote the document after this app read it. Overwriting would throw away his
-        // work, so the sentence names what happened and points at the reload that is already there.
-        if isStale(raw) {
+    static func message(code: String?, reason: String, fallback: String) -> String {
+        if isStale(code: code, reason: reason) {
             return "حد تاني عدّل بيانات الكتيبة بعد ما فتحتها، فمش هكتب فوق شغله. "
                 + "دوس «حمّل الجديد» وشوف اللي اتغير، وبعدها جرّب تاني."
         }
-        if text.contains("permission denied") || text.contains("row-level security") {
+        // PT403 / forbidden: the caller is not a manager of this battalion
+        if code == "PT403" || reason == "forbidden" {
+            return "الحساب ده مش مسؤول الكتيبة دي، فمش مسموح له يعدّل بياناتها. "
+                + "سجّل دخول بحساب المسؤول."
+        }
+        // P0001 / not_found: there is no battalion_data row for this battalion
+        if reason == "not_found" {
+            return "مفيش مستند محفوظ للكتيبة دي على السيرفر، فمفيش حاجة أعدّلها. "
+                + "لو الكتيبة جديدة، افتحها من حساب المسؤول الأول."
+        }
+        if reason == "too_large" {
+            return "المستند كبير أكتر من الحد اللي السيرفر بيقبله، فما اتحفظش. "
+                + "قلّل الصور المرفوعة مع الحركات وجرّب تاني."
+        }
+        if reason.lowercased().contains("permission denied")
+            || reason.lowercased().contains("row-level security") {
             return "مش مسموح للجهاز ده يكتب في الكتيبة. اتأكد إنك مسؤول الكتيبة، "
                 + "أو سجّل خروج ودخول تاني."
         }
-        if text.contains("jwt") || text.contains("token is expired") {
+        if reason.lowercased().contains("jwt") || reason.lowercased().contains("token is expired") {
             return "الجلسة خلصت. سجّل دخول تاني، واللي كتبته هتلاقيه زي ما هو."
         }
-        if text.contains("timeout") || text.contains("timed out") {
+        if reason.lowercased().contains("timeout") || reason.lowercased().contains("timed out") {
             return "السيرفر ما ردّش في الوقت. المستند ما اتسجلش — جرّب تاني."
         }
-        // anything else is the server's own sentence: better a rough answer than a silent one
-        return raw
+        // anything else is the sentence the app already built from the server's own answer: better a
+        // rough answer than a silent one
+        return fallback
     }
 }

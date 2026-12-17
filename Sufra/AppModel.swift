@@ -13,6 +13,11 @@ struct Session: Codable {
 
 struct ApiError: LocalizedError {
     let message: String
+    /// The server's own code and reason, when it gave one. save_data_v2 answers with PT409 /
+    /// version_conflict and the rest, and a refusal that has to be named exactly cannot be read back
+    /// out of a sentence.
+    var code: String? = nil
+    var reason: String? = nil
     var errorDescription: String? { message }
 }
 
@@ -509,22 +514,26 @@ final class AppModel: ObservableObject {
                 extraHeaders: [:]
             )
             guard let newVersion = Self.versionFromRPC(data) else {
-                error = "السيرفر استلم المستند بس ما رجّعش رقم النسخة، فمش متأكد إنه اتسجل. اسحب لتحديث الشاشة."
+                error = "السيرفر رد على الحفظ بشكل مش متوقع (مش رقم نسخة)، فمش متأكد إنه اتسجل. "
+                    + "اسحب لتحديث الشاشة وشوف، ولو المستند مش هناك تاني كلّم مسؤول الميس."
                 return
             }
             version = newVersion
             staleVersion = false
             await loadInventory()
         } catch {
-            let message = (error as? ApiError)?.message ?? error.localizedDescription
+            let api = error as? ApiError
+            let reason = api?.reason ?? ""
+            let code = api?.code
+            let fallback = api?.message ?? error.localizedDescription
             // a gas refusal is answered with its own figures and the way out, never with the
             // database's own words
-            if let refusal = GasGuard.refusal(message, raw: docJSON) {
+            if let refusal = GasGuard.refusal(reason.isEmpty ? fallback : reason, raw: docJSON) {
                 self.error = refusal
                 return
             }
-            staleVersion = SaveRefusal.isStale(message)
-            self.error = SaveRefusal.message(message)
+            staleVersion = SaveRefusal.isStale(code: code, reason: reason)
+            self.error = SaveRefusal.message(code: code, reason: reason, fallback: fallback)
         }
     }
 
@@ -532,13 +541,9 @@ final class AppModel: ObservableObject {
     /// a bare number, or a row keyed by the function's own name.
     static func versionFromRPC(_ data: Data) -> Int? {
         guard let value = try? JSONSerialization.jsonObject(with: data) else { return nil }
-        if let n = value as? Int { return n }
-        if let n = value as? Double { return Int(n) }
-        if let rows = value as? [[String: Any]], let first = rows.first {
-            if let n = first["save_data_v2"] as? Int { return n }
-            if let n = first["save_data_v2"] as? Double { return Int(n) }
-        }
-        return nil
+        // save_data_v2 returns the new version as a plain integer. Anything else is a fault worth
+        // naming, not a shape to guess at.
+        return value as? Int
     }
 
     /// The demo's own write: the document is replaced by what was just written and the version
@@ -631,7 +636,12 @@ final class AppModel: ObservableObject {
 
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         if code >= 400 {
-            throw ApiError(message: Self.arabic(data))
+            let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            let reason = (object?["message"] as? String) ?? ""
+            let refusal = (object?["code"] as? String) ?? ""
+            throw ApiError(message: Self.arabic(data),
+                           code: refusal.isEmpty ? nil : refusal,
+                           reason: reason.isEmpty ? nil : reason)
         }
         return data
     }
