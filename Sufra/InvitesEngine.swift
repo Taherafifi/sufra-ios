@@ -160,10 +160,11 @@ enum InvitesEngine {
     /// Where a code stands, the admin panel's own three answers.
     static func adminState(usedAt: String?, expiresAt: String?, now: Date) -> String {
         if let usedAt, !usedAt.isEmpty { return "مستخدم" }
-        if let expiresAt, let at = PaymentsEngine.millis(expiresAt) {
-            return at >= now.timeIntervalSince1970 * 1000 ? "متاح" : "منتهي"
-        }
-        return "منتهي"
+        // A code with no expiry date written on it has not expired: the server keeps accepting it,
+        // so calling it «منتهي» told the manager a live code was dead. Only a date that is actually
+        // in the past makes it expired.
+        guard let expiresAt, let at = PaymentsEngine.millis(expiresAt) else { return "متاح" }
+        return at >= now.timeIntervalSince1970 * 1000 ? "متاح" : "منتهي"
     }
 
     static func roleLabel(_ role: String) -> String {
