@@ -96,13 +96,13 @@ struct StocktakeView: View {
         // and that loss is named on the men who carry it — the same way هالك is. Without it the
         // close showed a gap nobody had written down.
         let loss = ((delta * line.unitCost) * 100).rounded() / 100
+        var adj = (model.rawDoc["adj"] as? [String: Double]) ?? [:]
+        adj[key] = ((adj[key] ?? 0) + delta)
+        guard var waste = model.writableRows("waste") else { model.refuseRowsWrite(); return }
+        waste.append(["item": line.name, "qty": delta, "src": "i", "v": -loss,
+                      "mode": "d", "p": model.rawDoc["per"] ?? 0])
         _ = await model.writeDoc("جرد \(line.name): الفعلي \(Theme.number(value)) بدل \(Theme.number(line.qty)) — \(Theme.number(abs(loss))) جنيه") { doc in
-            var adj = doc["adj"] as? [String: Double] ?? [:]
-            adj[key] = ((adj[key] ?? 0) + delta)
             doc["adj"] = adj
-            var waste = doc["waste"] as? [[String: Any]] ?? []
-            waste.append(["item": line.name, "qty": delta, "src": "i", "v": -loss,
-                          "mode": "d", "p": doc["per"] ?? 0])
             doc["waste"] = waste
         }
         counted[line.name] = nil
