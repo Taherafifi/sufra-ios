@@ -23,6 +23,23 @@ final class PaymentsEngineTests: XCTestCase {
     // MARK: submitting
 
     /// The two refusals the web app gives, in its own words.
+    /// بند ١٢٦: شاشة طلبات السداد ما تعرضش طلبات حد تاني.
+    /// السيناريو: ضابط عادي فتح الشاشة، والنداء بيجيب `payment_requests` كله وRLS سايبة القراءة
+    /// واسعة، فشاشة «مستني قرارك» عنده كانت بتحط طلبات زمايله. المطلوب: الضابط يشوف طلباته هو،
+    /// والمسؤول يشوف الكتيبة.
+    func testAnOfficerOnlySeesHisOwnRequests() throws {
+        let rows = try JSONDecoder().decode([PaymentRequest].self, from: Data("""
+        [{"id":1,"user_id":"me","officer_ref":"o1","officer_name":"أنا","amount":100,"note":"",
+          "status":"pending","created_at":"2026-12-10T10:00:00Z","decision_note":""},
+         {"id":2,"user_id":"other","officer_ref":"o2","officer_name":"زميلي","amount":200,"note":"",
+          "status":"pending","created_at":"2026-12-10T11:00:00Z","decision_note":""}]
+        """.utf8))
+        let mine = PaymentsEngine.visible(rows, myID: "me", isManager: false)
+        XCTAssertEqual(mine.map { $0.id }, [1], "the other officer's request is not his to see")
+        let all = PaymentsEngine.visible(rows, myID: "me", isManager: true)
+        XCTAssertEqual(all.map { $0.id }, [1, 2], "the manager decides for the battalion")
+    }
+
     func testASubmitNeedsAnAmountAndAProof() {
         XCTAssertEqual(PaymentsEngine.submitProblem(amount: 0, hasProof: true), "اكتب المبلغ")
         XCTAssertEqual(PaymentsEngine.submitProblem(amount: 300, hasProof: false), "ارفع صورة إثبات التحويل")
