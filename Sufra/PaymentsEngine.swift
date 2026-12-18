@@ -108,16 +108,20 @@ enum PaymentsEngine {
     static let notManager = "القرار للمسؤول بس."
     static let officerGone = "الضابط ده مش موجود في الميس حاليا"
     static let badAmount = "مبلغ غلط"
+    static let closedAccount = "حسابه اتقفل بتصفية مدفوعة، والفلوس اتحركت وقتها. الدفعة دلوقتي بتتحسب على حساب مقفول: الخزنة بتتحرك وحسابه بيفضل صفر."
 
     /// Why this manager cannot decide this request, or nil when they can. A decision is only ever
     /// possible once: the request has to still be pending, the decider has to be the manager, and
-    /// the man it belongs to has to still be on the roll.
+    /// the man it belongs to has to still be on the roll — and his account has to still be open.
+    /// A man whose settle is paid left the roll and his account was zeroed by the settle: approving
+    /// a request for him moves the drawer and lands on an account nobody reads any more.
     static func decisionProblem(_ request: PaymentRequest?, officerExists: Bool, isManager: Bool,
-                                approving: Bool, amount: Double) -> String? {
+                                approving: Bool, amount: Double, closed: Bool = false) -> String? {
         guard let request else { return notPending }
         if !request.isPending { return notPending }
         if !isManager { return notManager }
         if !officerExists { return officerGone }
+        if approving && closed { return closedAccount }
         if approving && !(amount > 0) { return badAmount }
         return nil
     }

@@ -100,9 +100,13 @@ extension AppModel {
         // a member whose role did not load is treated as an officer: the decision is the
         // manager's, and guessing the other way would let the wrong person move money
         let isManager = (member?.role ?? "officer") != "officer"
+        // a settled account is closed: the settle zeroed it and moved the money, so an approval now
+        // would take cash out of the drawer and land on a row that reads zero forever
+        let closed = SettleEngine.closedByPaidSettle(doc, officerID: request.officerRef)
         if let problem = PaymentsEngine.decisionProblem(request, officerExists: officerExists,
                                                         isManager: isManager,
-                                                        approving: approving, amount: amount) {
+                                                        approving: approving, amount: amount,
+                                                        closed: closed) {
             error = problem
             return false
         }
