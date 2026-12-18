@@ -143,13 +143,11 @@ extension AppModel {
         let name = request.officerName.isEmpty
             ? (doc.officers.first { $0.id == request.officerRef }?.name ?? "")
             : request.officerName
-        _ = await writeDoc("سداد مؤكد من " + name + " " + Theme.number(amount) + " (إيصال تحويل)") { doc in
-            var pays = doc["pays"] as? [[String: Any]] ?? []
-            pays.append(PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
-                                              amount: amount, day: day,
-                                              id: UUID().uuidString, name: name))
-            doc["pays"] = pays
-        }
+        _ = await appendRow("pays",
+                            row: PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
+                                                       amount: amount, day: day,
+                                                       id: UUID().uuidString, name: name),
+                            log: "سداد مؤكد من " + name + " " + Theme.number(amount) + " (إيصال تحويل)")
     }
 
     private func logRejection(_ request: PaymentRequest, note: String) async {
@@ -176,13 +174,18 @@ extension AppModel {
                                                  officers: roll, now: Date())
         guard !pending.isEmpty else { return }
         let day = today.isEmpty ? DayText.today() : today
+        // a payment confirmed on the server is money in the drawer: it is written whole, or the
+        // write is refused and the same list is offered again on the next load (item 77ب)
+        guard var pays = writableRows("pays") else {
+            refuseRowsWrite()
+            return
+        }
+        for request in pending {
+            pays.append(PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
+                                              amount: request.accepted, day: day,
+                                              id: UUID().uuidString))
+        }
         _ = await writeDoc("سداد مؤكد من السيرفر: " + String(pending.count)) { doc in
-            var pays = doc["pays"] as? [[String: Any]] ?? []
-            for request in pending {
-                pays.append(PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
-                                                  amount: request.accepted, day: day,
-                                                  id: UUID().uuidString))
-            }
             doc["pays"] = pays
         }
     }
