@@ -85,7 +85,9 @@ struct MealPlanView: View {
                                 HStack(spacing: 10) {
                                     Button("سجّل") { Task { await savePlan(day, type.0) } }
                                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
-                                    Text("يفتح الوجبات بنفس اليوم والنوع")
+                                    // the same slot says the promise, or why it cannot keep it yet (١٦٦)
+                                    Text(planGate(day, type.0)
+                                         ?? "يفتح الوجبات بنفس اليوم والنوع")
                                         .font(.system(size: 10)).foregroundColor(Theme.muted)
                                 }
                             }
@@ -134,6 +136,13 @@ struct MealPlanView: View {
         let old: String
         let new: String
         var id: String { key }
+    }
+
+    /// Why «سجّل» in one slot cannot act, or nil when it can (١٦٦).
+    private func planGate(_ day: String, _ type: String) -> String? {
+        let key = planKey(day, type)
+        return ActionReply.blocked([(model.planDraft.text(for: key, saved: plan[key] ?? ""),
+                                     "اكتب الخطة الأول.")])
     }
 
     private func savePlan(_ day: String, _ type: String) async {

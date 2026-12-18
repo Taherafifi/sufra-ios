@@ -139,10 +139,15 @@ struct ClosingView: View {
                 .kitRow()
             }
 
-            PrimaryButton(title: "سجّل عجز الجرد لو في فرق", enabled: countValue != nil) {
+            // a press that cannot record anything says why instead of doing nothing (١٦٦)
+            PrimaryButton(title: "سجّل عجز الجرد لو في فرق", enabled: shortageGate == nil) {
                 Task { await recordShortage() }
             }
             .kitRow()
+            if let reason = shortageGate {
+                Text(reason).font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .kitRow()
+            }
 
             if let err = model.error {
                 Text(err)
@@ -187,6 +192,14 @@ struct ClosingView: View {
     /// One shortage, one row, whichever screen he uses: the figure written is what the drawer is
     /// still off by, so a second press finds nothing left to record and writes nothing. Under half a
     /// pound is taken as agreed, the same slack the close uses.
+    /// Why «سجّل عجز الجرد» cannot act, or nil when it can (١٦٦).
+    private var shortageGate: String? {
+        guard let countValue else { return "اكتب العدّ الأول." }
+        return ActionReply.blocked(amount: countValue - expectedCash,
+                                   below: BalanceEngine.countSlack,
+                                   reason: "مفيش فرق يتسجل — الفرق أقل من نص جنيه.")
+    }
+
     private func recordShortage() async {
         guard let countValue else { return }
         let diff = countValue - expectedCash

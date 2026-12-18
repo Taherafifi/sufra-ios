@@ -88,6 +88,13 @@ struct PeopleView: View {
                                         .foregroundColor(Theme.onAction)
                                         .padding(.horizontal, 12).padding(.vertical, 7)
                                         .background(Theme.action).clipShape(Capsule())
+                                        .disabled(settleGate != nil)
+                                        .opacity(settleGate == nil ? 1 : 0.5)
+                                }
+                                // a press with no amount says what it is waiting for (١٦٦)
+                                if let reason = settleGate {
+                                    Text(reason)
+                                        .font(.system(size: 11)).foregroundColor(Theme.muted)
                                 }
                             } else if !person.settled {
                                 Button("سدّد") { settling = person.id; amount = "" }
@@ -116,6 +123,11 @@ struct PeopleView: View {
         }
         .navigationTitle("حساب الأشخاص")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Why «سدّد» cannot act, or nil when it can (١٦٦).
+    private var settleGate: String? {
+        ActionReply.blocked(amount: parseNumber(amount), reason: "اكتب المبلغ الأول.")
     }
 
     private func settle(_ person: Person) async {

@@ -93,6 +93,9 @@ struct OpenBooksView: View {
                 SecondaryButton(title: "إضافة") {
                     Task { await add("custody", name: custodyName, amount: custodyAmount) }
                 }
+                if let reason = ActionReply.blocked([(custodyName, "اكتب اسم اللي معاه العهدة.")]) {
+                    Text(reason).font(.system(size: 11)).foregroundColor(Theme.muted)
+                }
             }
             .kitRow()
 
@@ -106,6 +109,9 @@ struct OpenBooksView: View {
                 SecondaryButton(title: "إضافة عجز") {
                     Task { await add("shortage", name: shortageName, amount: shortageAmount) }
                 }
+                if let reason = ActionReply.blocked([(shortageName, "اكتب العجز على مين.")]) {
+                    Text(reason).font(.system(size: 11)).foregroundColor(Theme.muted)
+                }
             }
             .kitRow()
 
@@ -118,6 +124,9 @@ struct OpenBooksView: View {
                 LabeledField(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad, id: "books.supplierAmount")
                 SecondaryButton(title: "إضافة دين") {
                     Task { await add("supplier", name: supplierName, amount: supplierAmount) }
+                }
+                if let reason = ActionReply.blocked([(supplierName, "اكتب مدين لمين.")]) {
+                    Text(reason).font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
             }
             .kitRow()

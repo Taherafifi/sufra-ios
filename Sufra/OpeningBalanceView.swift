@@ -194,6 +194,9 @@ struct OpeningBalanceView: View {
                 LabeledField(label: "الكمية", text: $itemQty, keyboard: .decimalPad)
                 LabeledField(label: "قيمة الوحدة", text: $itemValue, keyboard: .decimalPad)
                 SecondaryButton(title: "إضافة بضاعة") { Task { await addStock() } }
+                if let reason = stockGate {
+                    Text(reason).font(.system(size: 11)).foregroundColor(Theme.muted)
+                }
             }
             .kitRow()
 
@@ -328,6 +331,12 @@ struct OpeningBalanceView: View {
             let gasRows: [[String: Any]] = count > 0 ? [["q": count, "uv": unitValue]] : []
             doc["ogas"] = gasRows
         }
+    }
+
+    /// Why «إضافة بضاعة» cannot act, or nil when it can (١٦٦).
+    private var stockGate: String? {
+        if let reason = ActionReply.blocked([(item, "اكتب اسم الصنف.")]) { return reason }
+        return ActionReply.blocked(amount: parseNumber(itemQty), reason: "الكمية لازم تكون أكبر من صفر.")
     }
 
     private func addStock() async {
