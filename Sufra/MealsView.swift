@@ -132,7 +132,9 @@ struct MealsView: View {
 
     @ViewBuilder
     private var mealsBody: some View {
-        if model.doc.meals.isEmpty {
+        if ListState.showsLoading(isLoading: model.loading, isEmpty: model.doc.meals.isEmpty) {
+            LoadingRow()
+        } else if model.doc.meals.isEmpty {
             EmptyState(line: "مفيش وجبات مسجلة. اضغط + وسجّل أول وجبة.")
         } else if shownRows.isEmpty {
             EmptyState(line: "مفيش وجبات من النوع ده في الفترة دي.")
