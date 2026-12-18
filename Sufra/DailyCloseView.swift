@@ -288,15 +288,18 @@ struct DailyCloseView: View {
     }
 
     private var countField: some View {
-        HStack(spacing: 8) {
-            TextField("المبلغ المعدود", text: $countText)
-                .keyboardType(.decimalPad)
-                .font(.system(size: 15))
-                .foregroundColor(Theme.label)
-                .accessibilityIdentifier("day.count")
-            Text("جنيه")
-                .font(.system(size: 12))
-                .foregroundColor(Theme.muted)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                TextField("المبلغ المعدود", text: $countText)
+                    .keyboardType(.decimalPad)
+                    .font(.system(size: 15))
+                    .foregroundColor(Theme.label)
+                    .accessibilityIdentifier("day.count")
+                Text("جنيه")
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.muted)
+            }
+            NumberHint(sentence: NumberField.read(countText).typedRefusal("المبلغ المعدود", need: .countOptional))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
@@ -379,11 +382,13 @@ struct DailyCloseView: View {
 // MARK: - الميزان والتقفيل
 
 extension DailyCloseView {
-    var countValue: Double? {
-        let t = countText.trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty else { return nil }
-        return parseNumber(t)
+    /// The counted drawer (item 44). The day may be closed without counting, so an empty box is
+    /// allowed; text that is not a figure is refused, and a written zero is a mistake, not a count.
+    /// The count closes the day and is written into the document, so it is never invented here.
+    var countTaken: NumberField.Taken {
+        NumberField.read(countText).take("المبلغ المعدود", .countOptional)
     }
+    var countValue: Double? { countTaken.figure }
 
     /// What the count is off by against the ledger. Negative means short.
     var deficit: Double {
@@ -476,11 +481,15 @@ extension DailyCloseView {
     }
 
     func submitClose() async {
+        // a count the app cannot read, or a written zero, stops the close: the day is not closed on
+        // a figure the app invented (item 44)
+        if let why = countTaken.sentence { model.error = why; return }
         var map: [String: Double] = [:]
         if needsAllocation {
             for (k, v) in allocation {
-                let d = parseNumber(v)
-                if d > 0.005 { map[k] = d }
+                let taken = NumberField.read(v).take("توزيع العجز على \(k)", .optional)
+                if let why = taken.sentence { model.error = why; return }
+                if let d = taken.figure, d > 0.005 { map[k] = d }
             }
         }
         await model.closeDay(count: countValue, allocation: map)
