@@ -27,7 +27,7 @@ struct MonthCloseView: View {
     }
     private var counted: Double? {
         guard !countedText.isEmpty else { return nil }
-        return Double(countedText.replacingOccurrences(of: ",", with: ""))
+        return parseNumber(countedText)
     }
 
     /// The meals marked as having used the gas of the cylinder in use that has not been spread

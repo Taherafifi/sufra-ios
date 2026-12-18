@@ -276,7 +276,7 @@ private struct PaySheet: View {
     @State private var payID = "pay:" + UUID().uuidString
 
     private var value: Double {
-        Double(amount.replacingOccurrences(of: ",", with: "")) ?? 0
+        parseNumber(amount)
     }
 
     var body: some View {

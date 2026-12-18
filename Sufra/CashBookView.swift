@@ -10,7 +10,7 @@ struct CashBookView: View {
 
     private var rows: [LedgerRow] { FinanceEngine.ledgerRows(model.doc, today: model.today) }
     private var bookBalance: Double { rows.last?.bal ?? 0 }
-    private var counted: Double? { Double(countText.replacingOccurrences(of: ",", with: "")) }
+    private var counted: Double? { countText.isEmpty ? nil : parseNumber(countText) }
 
     var body: some View {
         ScreenList("cashbook.root") {

@@ -261,7 +261,7 @@ enum MonthCloseEngine {
     private static func number(_ v: Any?) -> Double {
         if let d = v as? Double { return d }
         if let i = v as? Int { return Double(i) }
-        if let s = v as? String { return Double(s) ?? 0 }
+        if let s = v as? String { return parseNumber(s) }
         return 0
     }
 

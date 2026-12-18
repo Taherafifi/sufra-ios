@@ -457,8 +457,8 @@ private struct OfficerSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("حفظ") {
-                        onSave(name, Double(required.replacingOccurrences(of: ",", with: "")) ?? 0,
-                               Double(paid.replacingOccurrences(of: ",", with: "")) ?? 0,
+                        onSave(name, parseNumber(required),
+                               parseNumber(paid),
                                phone,
                                joinFrom.trimmingCharacters(in: .whitespaces))
                         dismiss()
