@@ -17,6 +17,8 @@ struct MembersView: View {
     @State private var codes: [AdminCode] = []
     @State private var battalions: [AdminBattalion] = []
     @State private var newCodeNote = ""
+    /// «اتنسخ» اللي بيظهر بعد النسخ، وبيفضل `Clipboard.feedbackSeconds` وبعدها بيختفي
+    @State private var copiedNote = ""
 
     private var isOwner: Bool { model.member?.role == "owner" }
     /// Invitations are a server feature: the demo shows the screen and the rows it would carry, and
@@ -97,7 +99,7 @@ Text(InvitesEngine.expiryNote)
                                 Text(InvitesEngine.display(invite.code))
                                     .font(.system(size: 12)).foregroundColor(Theme.muted)
                                     .environment(\.layoutDirection, .leftToRight)
-                                Button("انسخ") { UIPasteboard.general.string = InvitesEngine.normalise(invite.code) }
+                                Button("انسخ") { copy(InvitesEngine.normalise(invite.code)) }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
                                 Button("إلغاء") { Task { await revoke(invite.code) } }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
@@ -125,6 +127,16 @@ Text(InvitesEngine.expiryNote)
                         .listRowBackground(Theme.card)
                 }
 
+            }
+
+            if !copiedNote.isEmpty {
+                KitSection {
+                    Text(copiedNote)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.green)
+                        .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("members.copied")
+                }
             }
 
             if let err = model.error {
@@ -174,7 +186,7 @@ Text(InvitesEngine.expiryNote)
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
                     }
                     HStack(spacing: 12) {
-                        Button("انسخ") { UIPasteboard.general.string = InvitesEngine.normalise(code.code) }
+                        Button("انسخ") { copy(InvitesEngine.normalise(code.code)) }
                             .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
                         Button("إلغاء") { Task { await revokeAdmin(code.code) } }
                             .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
@@ -228,7 +240,17 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
     }
 
     private func copyCode(_ row: OfficerInviteRow) {
-        UIPasteboard.general.string = InvitesEngine.normalise(row.code)
+        copy(InvitesEngine.normalise(row.code))
+    }
+
+    /// بينسخ ويقول «اتنسخ» ثانية ونص، وبعدها بيمسح الرد. لو اتداس تاني في النص، الرد بيرجع يبدأ.
+    private func copy(_ text: String) {
+        guard Clipboard.copy(text) else { return }
+        copiedNote = Clipboard.copied
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(Clipboard.feedbackSeconds * 1_000_000_000))
+            copiedNote = ""
+        }
     }
 
     /// The member row behind a list row: the discharge call needs the account, not just the name.

@@ -155,3 +155,25 @@ extension P7TextTests {
         XCTAssertEqual(DailyCloseView.closedDaysShown, 10)
     }
 }
+
+// MARK: - ١٨٥ — «انسخ» بيكتب على الحافظة من غير أي رد فعل
+
+extension P7TextTests {
+
+    /// النسخ بيحصل فعلاً، والرد ليه نص ومدة.
+    func test185CopyWritesTheClipboardAndHasAFeedbackLine() {
+        UIPasteboard.general.string = ""
+        XCTAssertTrue(Clipboard.copy("SUFRA-1234"))
+        XCTAssertEqual(UIPasteboard.general.string, "SUFRA-1234")
+        XCTAssertEqual(Clipboard.copied, "اتنسخ")
+        XCTAssertGreaterThan(Clipboard.feedbackSeconds, 0)
+        XCTAssertLessThanOrEqual(Clipboard.feedbackSeconds, 3)
+    }
+
+    /// مفيش حاجة تنسخ: مفيش كتابة على الحافظة ومفيش رد كداب.
+    func test185CopyingNothingWritesNothing() {
+        UIPasteboard.general.string = "قديم"
+        XCTAssertFalse(Clipboard.copy(""))
+        XCTAssertEqual(UIPasteboard.general.string, "قديم", "الحافظة ما اتلمستش")
+    }
+}

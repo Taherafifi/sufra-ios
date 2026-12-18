@@ -316,7 +316,7 @@ struct ChatView: View {
                         Label("رد", systemImage: "arrowshape.turn.up.left")
                     }
                     Button {
-                        UIPasteboard.general.string = message.body
+                        Clipboard.copy(message.body)
                     } label: {
                         Label("نسخ النص", systemImage: "doc.on.doc")
                     }
