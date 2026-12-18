@@ -110,6 +110,8 @@ struct HandoversView: View {
 
     private var expected: Double { HandoverEngine.cashInHand(model.doc, from) }
     private var diff: Double { parseNumber(given) - expected }
+    /// What the box gives the write (item 44): the figure, or the sentence that stops it.
+    private var givenFigure: NumberField.Taken { NumberField.read(given).take("اللي اتسلّم فعلاً", .figure) }
     private var records: [HandoverEngine.Record] { HandoverEngine.rows(model.doc) }
 
     /// The stored day, or today when nothing was picked yet.
@@ -193,7 +195,8 @@ struct HandoversView: View {
                 }
                 LabeledField(label: "ملاحظات التسليم", text: $note)
                     .listRowBackground(Theme.card)
-                LabeledField(label: "اللي اتسلّم فعلاً (كاش)", text: $given, keyboard: .decimalPad)
+                LabeledField(label: "اللي اتسلّم فعلاً (كاش)", text: $given, keyboard: .decimalPad,
+                             hint: NumberField.read(given).typedRefusal("اللي اتسلّم فعلاً"))
                     .listRowBackground(Theme.card)
                 if !from.isEmpty && abs(diff) > 0.005 {
                     LabeledField(label: "سبب الفرق", text: $reason)
@@ -202,7 +205,7 @@ struct HandoversView: View {
                         .listRowBackground(Theme.card)
                 }
                 PrimaryButton(title: "تسجيل التسليم وحفظ التقرير",
-                              enabled: !from.isEmpty && !to.isEmpty && from != to
+                              enabled: givenFigure.figure != nil && !from.isEmpty && !to.isEmpty && from != to
                                 && (abs(diff) < 0.005 || !reason.trimmingCharacters(in: .whitespaces).isEmpty)) {
                     Task { await save() }
                 }
@@ -293,7 +296,11 @@ struct HandoversView: View {
     }
 
     private func save() async {
-        let value = parseNumber(given)
+        // a blank box is not a zero handover: it stops the write with its own sentence (item 44)
+        guard let value = givenFigure.figure else {
+            model.error = givenFigure.sentence
+            return
+        }
         let day = date.isEmpty ? model.today : date
         let shortfall = max(0, expected - value)
         let reasonText = reason.trimmingCharacters(in: .whitespaces)
@@ -343,6 +350,8 @@ struct CustodyHandoverView: View {
 
     private var expected: Double { HandoverEngine.cashInHand(model.doc, from) }
     private var diff: Double { parseNumber(given) - expected }
+    /// What the box gives the write (item 44): the figure, or the sentence that stops it.
+    private var givenFigure: NumberField.Taken { NumberField.read(given).take("اللي اتسلّم فعلاً", .figure) }
     private var records: [HandoverEngine.Record] {
         HandoverEngine.rows(model.doc).filter { $0.kind == "person" }
     }
@@ -370,7 +379,8 @@ struct CustodyHandoverView: View {
                     .listRowBackground(Theme.card)
                 FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "اللي اتسلّم فعلاً", text: $given, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "اللي اتسلّم فعلاً", text: $given, keyboard: .decimalPad, latin: true,
+                         hint: NumberField.read(given).typedRefusal("اللي اتسلّم فعلاً"))
                     .listRowBackground(Theme.card)
                 if abs(diff) > 0.005 {
                     FieldRow(label: "سبب الفرق", text: $reason, placeholder: "مثال: مصروف نقدي مش مسجل")
@@ -380,7 +390,7 @@ struct CustodyHandoverView: View {
                     .listRowBackground(Theme.card)
 
                 PrimaryButton(title: "تسجيل التسليم",
-                              enabled: !from.isEmpty && !to.isEmpty && from != to
+                              enabled: givenFigure.figure != nil && !from.isEmpty && !to.isEmpty && from != to
                                 && (abs(diff) < 0.005 || !reason.trimmingCharacters(in: .whitespaces).isEmpty)) {
                     Task { await save() }
                 }
@@ -424,7 +434,11 @@ struct CustodyHandoverView: View {
     }
 
     private func save() async {
-        let value = parseNumber(given)
+        // a blank box is not a zero handover: it stops the write with its own sentence (item 44)
+        guard let value = givenFigure.figure else {
+            model.error = givenFigure.sentence
+            return
+        }
         let day = date.isEmpty ? model.today : date
         let shortfall = max(0, expected - value)
         let reasonText = reason.trimmingCharacters(in: .whitespaces)
