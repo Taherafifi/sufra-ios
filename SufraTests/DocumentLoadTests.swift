@@ -6,6 +6,7 @@ import XCTest
 /// The load used to publish the raw document before the typed one: a payload that did not decode left
 /// the raw full and the readable empty, so every screen showed zero while the next write carried the
 /// full document over a version nobody had read. Now the two are published together, or neither is.
+@MainActor
 final class DocumentLoadTests: XCTestCase {
 
     private func data(_ json: String) -> Data { Data(json.utf8) }
