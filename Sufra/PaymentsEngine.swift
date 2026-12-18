@@ -56,10 +56,26 @@ enum PaymentsEngine {
     static let sent = "اتبعت للمسؤول، وهتشوف حالته هنا."
 
     /// Why a request cannot be sent, or nil when it can.
-    static func submitProblem(amount: Double, hasProof: Bool) -> String? {
+    /// `standing` is what he still owes: a request for more than that asks the mess to hold money
+    /// for a man who does not owe it, and the extra would land as credit — an advance, which is
+    /// refused on every path.
+    static func submitProblem(amount: Double, hasProof: Bool, standing: Double) -> String? {
         if !(amount > 0) { return needAmount }
         if !hasProof { return needProof }
-        return nil
+        return collectProblem(standing: standing, amount: amount)
+    }
+
+    /// The row a payment leaves behind when it is refused for being more than the man owes, so the
+    /// money is named on a screen instead of disappearing. Nothing is written to `pays` for it.
+    static func overRow(requestID: Int, officer: String, amount: Double, owed: Double,
+                        why: String, at millis: Double) -> [String: Any] {
+        ["id": "over:" + String(requestID) + ":" + String(Int(millis)),
+         "req": requestID,
+         "o": officer,
+         "a": (amount * 100).rounded() / 100,
+         "owed": (owed * 100).rounded() / 100,
+         "why": why,
+         "at": millis]
     }
 
     /// The idempotency key the server uses to recognise the same submit twice. It is built from a

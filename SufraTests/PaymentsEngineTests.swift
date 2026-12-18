@@ -22,11 +22,52 @@ final class PaymentsEngineTests: XCTestCase {
 
     // MARK: submitting
 
-    /// The two refusals the web app gives, in its own words.
+    /// The refusals the web app gives, in its own words - and the cap: he cannot ask for more than
+    /// he owes, because the extra would land as credit, which is an advance.
     func testASubmitNeedsAnAmountAndAProof() {
-        XCTAssertEqual(PaymentsEngine.submitProblem(amount: 0, hasProof: true), "اكتب المبلغ")
-        XCTAssertEqual(PaymentsEngine.submitProblem(amount: 300, hasProof: false), "ارفع صورة إثبات التحويل")
-        XCTAssertNil(PaymentsEngine.submitProblem(amount: 300, hasProof: true))
+        XCTAssertEqual(PaymentsEngine.submitProblem(amount: 0, hasProof: true, standing: 300), "اكتب المبلغ")
+        XCTAssertEqual(PaymentsEngine.submitProblem(amount: 300, hasProof: false, standing: 300),
+                       "ارفع صورة إثبات التحويل")
+        XCTAssertNil(PaymentsEngine.submitProblem(amount: 300, hasProof: true, standing: 300))
+    }
+
+    /// Exactly what he owes goes through; one piastre more is refused, and the figure is named.
+    func testASubmitCannotAskForMoreThanHeOwes() {
+        XCTAssertNil(PaymentsEngine.submitProblem(amount: 300, hasProof: true, standing: 300))
+        XCTAssertEqual(PaymentsEngine.submitProblem(amount: 300.01, hasProof: true, standing: 300),
+                       "المبلغ أكبر من اللي عليه: 300 جنيه بس.")
+        XCTAssertEqual(PaymentsEngine.submitProblem(amount: 50, hasProof: true, standing: 0),
+                       "مفيش عليه حاجة تتحصّل — اللي بينه وبين الميس 0 جنيه.")
+    }
+
+    /// A refused payment is kept as a row that names the man, the amount and what he owed - never
+    /// written into `pays`.
+    func testARefusedPaymentIsKeptAsItsOwnRow() {
+        let row = PaymentsEngine.overRow(requestID: 7, officer: "o1", amount: 300, owed: 250,
+                                         why: "المبلغ أكبر من اللي عليه: 250 جنيه بس.", at: 1_000)
+        XCTAssertEqual(row["req"] as? Int, 7)
+        XCTAssertEqual(row["o"] as? String, "o1")
+        XCTAssertEqual((row["a"] as? Double) ?? -1, 300, accuracy: 0.001)
+        XCTAssertEqual((row["owed"] as? Double) ?? -1, 250, accuracy: 0.001)
+        XCTAssertEqual(row["why"] as? String, "المبلغ أكبر من اللي عليه: 250 جنيه بس.")
+        XCTAssertTrue((row["id"] as? String ?? "").hasPrefix("over:"))
+    }
+
+    /// And المراقبة names it: a refusal nobody sees is a silent write.
+    func testARefusedPaymentShowsUpInTheReview() throws {
+        let doc = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":3,
+         "officers":[{"id":"o1","name":"محمود"}],
+         "payOver":[{"id":"over:7:1000","req":7,"o":"o1","a":300,"owed":250,
+                     "why":"المبلغ أكبر من اللي عليه: 250 جنيه بس.","at":1000}]}
+        """.utf8))
+        let findings = MonitorEngine.overPaymentFindings(doc)
+        XCTAssertEqual(findings.count, 1)
+        let finding = try XCTUnwrap(findings.first)
+        XCTAssertEqual(finding.severity, "warn")
+        XCTAssertTrue(finding.title.contains("محمود"), finding.title)
+        XCTAssertTrue(finding.title.contains("300"), finding.title)
+        XCTAssertTrue(finding.why.contains("250"), finding.why)
     }
 
     /// The same submit twice carries the same key, so the server can refuse to take the money

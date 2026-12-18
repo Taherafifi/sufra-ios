@@ -36,8 +36,24 @@ enum MonitorEngine {
         findings(doc, today: today).count + panelFigures
     }
 
+    /// Payments the app refused because they were more than the man owes. They are kept on the
+    /// document and named here: money asked for and not taken is the manager's business, and a
+    /// refusal nobody sees is the same as a silent write.
+    static func overPaymentFindings(_ doc: BattalionData) -> [Finding] {
+        doc.payOver.map { row in
+            let name = doc.officers.first { $0.id == row.officer }?.name ?? row.officer
+            return Finding(id: "over:" + row.id,
+                           severity: "warn",
+                           title: name + ": دفعة " + NumberText.plain(row.amount) + " جنيه اترفضت",
+                           why: row.why,
+                           fix: "المستحق عليه " + NumberText.plain(row.owed)
+                               + " جنيه. صحّح المبلغ، ولو الفلوس اتقبضت فعلًا سجّل الباقي كعهدة.",
+                           place: "التحصيل")
+        }
+    }
+
     static func findings(_ doc: BattalionData, today: String) -> [Finding] {
-        var out: [Finding] = []
+        var out: [Finding] = overPaymentFindings(doc)
 
         // 1. meals still carrying a gas cylinder that is closed or gone
         let cylinders = Dictionary(uniqueKeysWithValues: doc.gasCylinders.map { ($0.id, $0) })

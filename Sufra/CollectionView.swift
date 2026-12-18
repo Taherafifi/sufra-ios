@@ -314,6 +314,18 @@ struct CollectionView: View {
             return amount > 0.005 ? (key, amount) : nil
         }
         guard !pairs.isEmpty, !busy else { return }
+        // one collection is written once, so it is checked as a whole: a line asking for more than
+        // that man owes stops the whole collection, and the line is named
+        let standings = Dictionary(accounts.rows.map { ($0.officerID, $0.standing) },
+                                   uniquingKeysWith: { first, _ in first })
+        for pair in pairs {
+            let name = model.doc.officers.first { $0.id == pair.0 }?.name ?? pair.0
+            if let why = PaymentsEngine.collectProblem(standing: standings[pair.0] ?? 0,
+                                                       amount: pair.1) {
+                model.error = "«" + name + "»: " + why
+                return
+            }
+        }
         busy = true
         defer { busy = false }
         saved = 0
