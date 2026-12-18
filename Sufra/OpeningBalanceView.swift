@@ -86,14 +86,17 @@ struct OpeningBalanceView: View {
 
             WhiteCard("١. الكاش") {
                 LabeledField(label: "الكاش اللي في الخزنة دلوقتي", text: $cash,
-                             placeholder: Theme.number(model.doc.cash0), keyboard: .decimalPad)
+                             placeholder: Theme.number(model.doc.cash0), keyboard: .decimalPad,
+                             hint: NumberField.read(cash).typedRefusal("الكاش اللي في الخزنة"))
                 // اللوحة: مبلغ مقدّم بعدد أيامه وقيمته، ونقدية آخر الشهر. المستند مابيحفظش
                 // المبلغ المقدّم ولا أيامه، فالسطرين بيتطبعوا فاضيين ومش بيكتبوا حاجة
                 AmountRow(label: "مبلغ مقدّم — عدد الأيام", figure: "—")
                 AmountRow(label: "مبلغ مقدّم — القيمة", figure: "—")
                 AmountRow(label: "نقدية آخر الشهر", figure: Theme.number(model.doc.cash0), unit: "جنيه")
-                LabeledField(label: "غاز مرحّل — عدد الأنابيب", text: $gasCount, keyboard: .decimalPad)
-                LabeledField(label: "غاز مرحّل — قيمته", text: $gas, keyboard: .decimalPad)
+                LabeledField(label: "غاز مرحّل — عدد الأنابيب", text: $gasCount, keyboard: .decimalPad,
+                             hint: NumberField.read(gasCount).typedRefusal("غاز مرحّل — عدد الأنابيب"))
+                LabeledField(label: "غاز مرحّل — قيمته", text: $gas, keyboard: .decimalPad,
+                             hint: NumberField.read(gas).typedRefusal("غاز مرحّل — قيمته"))
                 PrimaryButton(title: "حفظ الكاش والغاز", enabled: canFixOpening) {
                     Task { await saveCash() }
                 }
@@ -138,8 +141,10 @@ struct OpeningBalanceView: View {
                 AmountRow(label: "قيمة البضاعة", figure: Theme.number(stockValue), unit: "جنيه")
                 LabeledField(label: "الصنف", text: $item)
                 LabeledField(label: "الوحدة", text: $itemUnit, placeholder: "كيلو")
-                LabeledField(label: "الكمية", text: $itemQty, keyboard: .decimalPad)
-                LabeledField(label: "قيمة الوحدة", text: $itemValue, keyboard: .decimalPad)
+                LabeledField(label: "الكمية", text: $itemQty, keyboard: .decimalPad,
+                             hint: NumberField.read(itemQty).typedRefusal("الكمية", need: .count))
+                LabeledField(label: "قيمة الوحدة", text: $itemValue, keyboard: .decimalPad,
+                             hint: NumberField.read(itemValue).typedRefusal("قيمة الوحدة"))
                 SecondaryButton(title: "إضافة بضاعة") { Task { await addStock() } }
             }
             .kitRow()
@@ -149,7 +154,8 @@ struct OpeningBalanceView: View {
                     AmountRow(label: row.who, figure: Theme.number(row.amount), unit: "جنيه")
                 }
                 LabeledField(label: "الاسم", text: $person)
-                LabeledField(label: "المبلغ", text: $personAmount, keyboard: .decimalPad)
+                LabeledField(label: "المبلغ", text: $personAmount, keyboard: .decimalPad,
+                             hint: NumberField.read(personAmount).typedRefusal("المبلغ"))
                 SecondaryButton(title: "إضافة") { Task { await addInHands() } }
                 Text("فلوس كانت مع حد قبل البرنامج: مش استلام عهدة جديد ولا حركة في الخزنة.")
                     .font(.system(size: 11))
@@ -162,7 +168,8 @@ struct OpeningBalanceView: View {
                     AmountRow(label: row.from, figure: Theme.number(row.total), unit: "جنيه")
                 }
                 LabeledField(label: "الاسم", text: $shortage)
-                LabeledField(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad)
+                LabeledField(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad,
+                             hint: NumberField.read(shortageAmount).typedRefusal("المبلغ"))
                 LabeledField(label: "سببه", text: $shortageWhy)
                 SecondaryButton(title: "إضافة عجز") { Task { await addShortage() } }
             }
@@ -190,7 +197,8 @@ struct OpeningBalanceView: View {
                     }
                 }
                 LabeledField(label: "اسم المورد", text: $supplier)
-                LabeledField(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad)
+                LabeledField(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad,
+                             hint: NumberField.read(supplierAmount).typedRefusal("المبلغ"))
                 SecondaryButton(title: "إضافة دين مورد") { Task { await addDebt() } }
             }
             .kitRow()
@@ -206,7 +214,8 @@ struct OpeningBalanceView: View {
                         ForEach(model.doc.officers, id: \.id) { o in Text(o.name).tag(o.id) }
                     }
                     .pickerStyle(.menu)
-                    LabeledField(label: "المبلغ", text: $officerAmount, keyboard: .decimalPad)
+                    LabeledField(label: "المبلغ", text: $officerAmount, keyboard: .decimalPad,
+                                 hint: NumberField.read(officerAmount).typedRefusal("المبلغ"))
                     SecondaryButton(title: "إضافة فلوس على ضابط") { Task { await addOfficerDue() } }
                 } else {
                     EmptyState(line: "ضيف الضباط الأول، وبعدها ترجع هنا.")
@@ -248,6 +257,18 @@ struct OpeningBalanceView: View {
         return name.isEmpty ? "ضابط مش في القايمة" : name
     }
 
+    // The nine boxes this screen writes, each read once (item 44). A blank box is a figure in the
+    // two gas boxes (a man may carry no gas in) and a refusal everywhere else.
+    private var cashTaken: NumberField.Taken { NumberField.read(cash).take("الكاش اللي في الخزنة", .figure) }
+    private var gasTaken: NumberField.Taken { NumberField.read(gas).take("غاز مرحّل — قيمته", .optional) }
+    private var gasCountTaken: NumberField.Taken { NumberField.read(gasCount).take("غاز مرحّل — عدد الأنابيب", .optional) }
+    private var itemQtyTaken: NumberField.Taken { NumberField.read(itemQty).take("الكمية", .count) }
+    private var itemValueTaken: NumberField.Taken { NumberField.read(itemValue).take("قيمة الوحدة", .figure) }
+    private var personAmountTaken: NumberField.Taken { NumberField.read(personAmount).takePositive("المبلغ") }
+    private var shortageAmountTaken: NumberField.Taken { NumberField.read(shortageAmount).takePositive("المبلغ") }
+    private var supplierAmountTaken: NumberField.Taken { NumberField.read(supplierAmount).takePositive("المبلغ") }
+    private var officerAmountTaken: NumberField.Taken { NumberField.read(officerAmount).takePositive("المبلغ") }
+
     private func load() {
         guard cash.isEmpty else { return }
         cash = Theme.number(model.doc.cash0)
@@ -257,9 +278,10 @@ struct OpeningBalanceView: View {
     }
 
     private func saveCash() async {
-        let cashValue = parseNumber(cash)
-        let gasValue = parseNumber(gas)
-        let gasCountValue = parseNumber(gasCount)
+        guard let cashValue = cashTaken.figure else { model.error = cashTaken.sentence; return }
+        if let why = gasTaken.sentence ?? gasCountTaken.sentence { model.error = why; return }
+        let gasValue = gasTaken.figure ?? 0
+        let gasCountValue = gasCountTaken.figure ?? 0
         _ = await model.writeDoc("رصيد البداية: كاش \(Theme.number(cashValue))") { doc in
             doc["cash0"] = (cashValue * 100).rounded() / 100
             // the gas carried in: how many cylinders and what the unit is worth, so the total
@@ -273,10 +295,10 @@ struct OpeningBalanceView: View {
 
     private func addStock() async {
         let name = item.trimmingCharacters(in: .whitespaces)
-        let qty = parseNumber(itemQty)
-        guard !name.isEmpty, qty > 0 else { return }
+        guard !name.isEmpty else { model.error = "اكتب اسم الصنف الأول."; return }
+        guard let qty = itemQtyTaken.figure else { model.error = itemQtyTaken.sentence; return }
         let unit = itemUnit.trimmingCharacters(in: .whitespaces)
-        let value = parseNumber(itemValue)
+        guard let value = itemValueTaken.figure else { model.error = itemValueTaken.sentence; return }
         let ok = await model.appendRow("ost",
                                        row: ["n": name, "u": unit, "q": qty, "uv": value,
                                              "d": DayText.today()],
@@ -297,8 +319,8 @@ struct OpeningBalanceView: View {
 
     private func addInHands() async {
         let name = person.trimmingCharacters(in: .whitespaces)
-        let amount = parseNumber(personAmount)
-        guard !name.isEmpty, amount > 0 else { return }
+        guard !name.isEmpty else { model.error = "اكتب الاسم الأول."; return }
+        guard let amount = personAmountTaken.figure else { model.error = personAmountTaken.sentence; return }
         let ok = await model.appendRow("cl",
                                        row: ["id": "c" + String(UUID().uuidString.prefix(8)),
                                              "k": "oadv", "who": name, "a": amount,
@@ -314,8 +336,8 @@ struct OpeningBalanceView: View {
 
     private func addShortage() async {
         let name = shortage.trimmingCharacters(in: .whitespaces)
-        let amount = parseNumber(shortageAmount)
-        guard !name.isEmpty, amount > 0 else { return }
+        guard !name.isEmpty else { model.error = "اكتب الاسم الأول."; return }
+        guard let amount = shortageAmountTaken.figure else { model.error = shortageAmountTaken.sentence; return }
         let why = shortageWhy.trimmingCharacters(in: .whitespaces)
         // the officer's id next to his name, so a rename does not move the shortage off him
         let ok = await model.appendRow("short",
@@ -333,8 +355,8 @@ struct OpeningBalanceView: View {
 
     private func addDebt() async {
         let name = supplier.trimmingCharacters(in: .whitespaces)
-        let amount = parseNumber(supplierAmount)
-        guard !name.isEmpty, amount > 0 else { return }
+        guard !name.isEmpty else { model.error = "اكتب اسم المورد الأول."; return }
+        guard let amount = supplierAmountTaken.figure else { model.error = supplierAmountTaken.sentence; return }
         let ok = await model.appendRow("odebt",
                                        row: ["who": name, "a": amount, "d": DayText.today()],
                                        log: "رصيد البداية: دين \(name)")
@@ -351,8 +373,8 @@ struct OpeningBalanceView: View {
     }
 
     private func addOfficerDue() async {
-        let amount = parseNumber(officerAmount)
-        guard !officer.isEmpty, amount > 0 else { return }
+        guard !officer.isEmpty else { model.error = "اختار الضابط الأول."; return }
+        guard let amount = officerAmountTaken.figure else { model.error = officerAmountTaken.sentence; return }
         let ok = await model.appendRow("odue",
                                        row: ["o": officer, "a": amount, "d": DayText.today()],
                                        log: "رصيد البداية: على \(officerName(officer))")
