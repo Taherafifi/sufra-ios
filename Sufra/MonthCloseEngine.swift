@@ -146,6 +146,10 @@ enum MonthCloseEngine {
         out["cash0"] = cash
         out["ob"] = carried
         out["count"] = ""
+        // the count's own memory goes with it: a count that was cleared must not leave the figure
+        // the books expected behind for the next count to be compared against
+        out["countExp"] = ""
+        out["countD"] = ""
 
         // the month itself is cleared
         out["meals"] = [[String: Any]]()

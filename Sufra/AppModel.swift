@@ -649,7 +649,14 @@ final class AppModel: ObservableObject {
 
         docJSON["days"] = days
         docJSON["cl"] = custodies
-        if let c = count { docJSON["count"] = rd(c) }
+        if let c = count {
+            docJSON["count"] = rd(c)
+            // the count carries the drawer the books expected when it was taken, so a screen that
+            // shows a difference compares it with that figure and not with the drawer as it stands
+            // today: a payment after the count used to read as a shortage the count never found
+            docJSON["countExp"] = rd(FinanceEngine.ledgerRows(doc, today: today).last?.bal ?? 0)
+            docJSON["countD"] = today
+        }
         if let dg, !rows.isEmpty {
             let what = dg < 0 ? "عجز" : "زيادة"
             let spread = rows.map { $0.who + " " + Theme.number($0.a) }.joined(separator: " · ")
