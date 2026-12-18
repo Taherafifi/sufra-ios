@@ -129,6 +129,10 @@ Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغ�
         KitSection {
             link(.settings, icon: "slider.horizontal.3", title: "الإعدادات",
                  subtitle: "أساسي الميس والنسخة وطريقة العرض والتنبيهات", id: "more.settings")
+            // signing out lives in حسابي, and the simple layout used to drop it: a deputy in the
+            // simple layout had no way out of the account except switching layouts first (١٩٣)
+            link(.account, icon: "person.crop.circle", title: "حسابي",
+                 subtitle: "بياناتك والخروج من الحساب", id: "more.account")
         }
 
         .listRowBackground(Theme.card)
