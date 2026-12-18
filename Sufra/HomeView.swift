@@ -15,6 +15,9 @@ struct HomeView: View {
     @State private var mealType = "l"
 
     @State private var showMealForm = false
+    /// the type the meal form opens on: set by the card that names the meal, empty when the form is
+    /// opened from the shortcuts grid and keeps its own default (١٥٦)
+    @State private var mealFormType = ""
     @State private var showBuyForm = false
     @State private var undoAsk = false
     @State private var showChat = false
@@ -117,7 +120,7 @@ struct HomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { mealType = HomeEngine.nextMealType(model.doc, today: model.today) }
         .sheet(isPresented: $showMealForm) {
-            MealFormView().environmentObject(model)
+            MealFormView(type: mealFormType).environmentObject(model)
         }
         .sheet(isPresented: $showBuyForm) {
             BuyFormView().environmentObject(model)
@@ -218,11 +221,14 @@ struct HomeView: View {
     /// writes it. It sits on the page like the panel's, not inside the white card.
     @ViewBuilder
     private var openMealCard: some View {
-        if let open = openType {
-            MealNudge(title: "\(MealEngine.typeLabel(open)) النهاردة لسه ما اتسجلش",
+        // the card's words and the form's type come from the same target, so the button cannot say
+        // «سجّل فطار» and open a form set to غداء (١٥٦)
+        if let target = MealNudgeTarget.target(open: openType) {
+            MealNudge(title: target.title,
                       note: "سجّله عشان يتخصم من المخزون، ويتحسب على اللي أكل",
-                      button: "سجّل \(MealEngine.typeLabel(open))",
+                      button: target.button,
                       buttonID: "home.registerMeal") {
+                mealFormType = target.type
                 showMealForm = true
             }
             .kitRow()

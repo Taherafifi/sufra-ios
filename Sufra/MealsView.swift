@@ -11,6 +11,8 @@ struct MealsView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var showForm = false
+    /// the type the form opens on when the card named the meal; empty means the form's own default
+    @State private var formType = ""
     @State private var pendingDelete: Meal?
     /// the template being opened as a new meal
     @State private var opened: MealTemplate?
@@ -35,7 +37,7 @@ struct MealsView: View {
             ToolbarItem(placement: .navigationBarTrailing) { addButton }
         }
         .sheet(isPresented: $showForm) {
-            MealFormView()
+            MealFormView(type: formType)
                 .environmentObject(model)
         }
         .sheet(item: $opened) { template in
@@ -84,11 +86,13 @@ struct MealsView: View {
     /// اللوحة: كارت تنبيه بالوجبة اللي لسه ما اتسجلتش النهاردة، وزرار بيفتح الفورم عليها.
     @ViewBuilder
     private var mealNudgeCard: some View {
-        if let open = openMealType {
-            MealNudge(title: "\(MealEngine.typeLabel(open)) النهاردة لسه ما اتسجلش",
+        if let target = MealNudgeTarget.target(open: openMealType) {
+            // same rule as الرئيسية: the card's words and the form's type come from one target (١٥٦)
+            MealNudge(title: target.title,
                       note: "سجّله عشان تكلفته ما تفوتش على الميس",
-                      button: "سجّل \(MealEngine.typeLabel(open)) ",
+                      button: target.button,
                       buttonID: "meal.nudge") {
+                formType = target.type
                 showForm = true
             }
             .kitRow()
@@ -709,10 +713,16 @@ struct MealFormView: View {
 
     /// written out because the draft is private: the generated memberwise initializer would be
     /// private too, and MealsView could not open the form with a dish.
-    init(template: MealTemplate? = nil, editing: Meal? = nil) {
+    /// - Parameter type: the meal the form opens on, when the screen that opened it names one
+    ///   («سجّل فطار»). Empty keeps the form's own default.
+    init(template: MealTemplate? = nil, editing: Meal? = nil, type: String = "") {
         self.template = template
         self.editing = editing
+        self.startType = type
     }
+
+    /// the type the screen that opened the form named, if any (١٥٦)
+    private let startType: String
 
     @State private var draft = MealDraft()
     @State private var saving = false
@@ -736,6 +746,8 @@ struct MealFormView: View {
             return
         }
         fillFromTemplate()
+        // a saved dish names its own type; otherwise the screen that opened the form does
+        if draft.type.isEmpty, !startType.isEmpty { draft.type = startType }
     }
 
     /// A saved dish fills the form once: its name, its type, who ate it, and its ingredient
