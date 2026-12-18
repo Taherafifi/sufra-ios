@@ -304,22 +304,23 @@ struct HandoversView: View {
             "given": (value * 100).rounded() / 100,
             "reason": reasonText, "kind": "officer"
         ]
+        guard var hand = model.writableRows("hand") else { model.refuseRowsWrite(); return }
+        guard var cl = model.writableRows("cl") else { model.refuseRowsWrite(); return }
+        hand.append(record)
+        // the money changes hands in the book, not only in the report: a transfer between two
+        // people moves the custody, and a hand-back to the drawer puts it back in the till. The
+        // shortfall is not written as a second advance — it is already his custody, as money he
+        // still has to produce — so it goes on the movement's own note instead.
+        let shortNote = shortfall > 0.005
+            ? HandoverEngine.shortfallNote(expected: expected, given: value, reason: reasonText)
+            : ""
+        cl.append(contentsOf: HandoverEngine.movements(from: from, to: to, given: value,
+                                                       day: day, period: model.rawDoc["per"] ?? 0,
+                                                       shortfallNote: shortNote))
+
         let ok = await model.writeDoc("تسليم الميس من \(from) إلى \(to) — اتسلّم \(Theme.number(value))"
                                       + (shortfall > 0.005 ? "، عجز \(Theme.number(shortfall))" : "")) { doc in
-            var hand = doc["hand"] as? [[String: Any]] ?? []
-            hand.append(record)
             doc["hand"] = hand
-            // the money changes hands in the book, not only in the report: a transfer between two
-            // people moves the custody, and a hand-back to the drawer puts it back in the till. The
-            // shortfall is not written as a second advance — it is already his custody, as money he
-            // still has to produce — so it goes on the movement's own note instead.
-            var cl = doc["cl"] as? [[String: Any]] ?? []
-            let shortNote = shortfall > 0.005
-                ? HandoverEngine.shortfallNote(expected: expected, given: value, reason: reasonText)
-                : ""
-            cl.append(contentsOf: HandoverEngine.movements(from: from, to: to, given: value,
-                                                           day: day, period: doc["per"] ?? 0,
-                                                           shortfallNote: shortNote))
             doc["cl"] = cl
         }
         if ok {
@@ -434,21 +435,22 @@ struct CustodyHandoverView: View {
             "given": (value * 100).rounded() / 100,
             "reason": reasonText, "kind": "person"
         ]
+        guard var hand = model.writableRows("hand") else { model.refuseRowsWrite(); return }
+        guard var cl = model.writableRows("cl") else { model.refuseRowsWrite(); return }
+        hand.append(record)
+        // the custody leaves him and arrives at the receiver, for the money that actually moved.
+        // The shortfall is not a second advance: it is what is left in his hand, which is where
+        // the claim on him already sits.
+        let shortNote = shortfall > 0.005
+            ? HandoverEngine.shortfallNote(expected: expected, given: value, reason: reasonText)
+            : ""
+        cl.append(contentsOf: HandoverEngine.movements(from: from, to: to, given: value,
+                                                       day: day, period: model.rawDoc["per"] ?? 0,
+                                                       shortfallNote: shortNote))
+
         let ok = await model.writeDoc("تسليم \(Theme.number(value)) من \(from) إلى \(to)"
                                       + (shortfall > 0.005 ? "، عجز \(Theme.number(shortfall))" : "")) { doc in
-            var hand = doc["hand"] as? [[String: Any]] ?? []
-            hand.append(record)
             doc["hand"] = hand
-            // the custody leaves him and arrives at the receiver, for the money that actually moved.
-            // The shortfall is not a second advance: it is what is left in his hand, which is where
-            // the claim on him already sits.
-            var cl = doc["cl"] as? [[String: Any]] ?? []
-            let shortNote = shortfall > 0.005
-                ? HandoverEngine.shortfallNote(expected: expected, given: value, reason: reasonText)
-                : ""
-            cl.append(contentsOf: HandoverEngine.movements(from: from, to: to, given: value,
-                                                           day: day, period: doc["per"] ?? 0,
-                                                           shortfallNote: shortNote))
             doc["cl"] = cl
         }
         if ok { given = ""; reason = ""; note = ""; date = "" }
