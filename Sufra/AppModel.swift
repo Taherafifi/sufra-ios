@@ -649,7 +649,12 @@ final class AppModel: ObservableObject {
 
         docJSON["days"] = days
         docJSON["cl"] = custodies
-        if let c = count { docJSON["count"] = rd(c) }
+        if let c = count {
+            // the count is a fact about the drawer, with the day and the period it belongs to, so a
+            // count taken from تقفيل اليوم reads the same way as one taken from دفتر الخزنة
+            docJSON = CashCount.recorded(docJSON, value: rd(c), day: today,
+                                         at: Date().timeIntervalSince1970 * 1000, period: doc.per)
+        }
         if let dg, !rows.isEmpty {
             let what = dg < 0 ? "عجز" : "زيادة"
             let spread = rows.map { $0.who + " " + Theme.number($0.a) }.joined(separator: " · ")
