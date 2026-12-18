@@ -1,7 +1,8 @@
 import XCTest
 
 /// لقطات شاشات م٥ اللي بتتغيّر: السجل (١٣٩)، ورقة الصنف (٢٠٢)، جرد موجّه (٢١٨).
-final class P5ScreenHelpers: XCTestCase {
+/// مش final: الكلاسات التلاتة تحت بتورث منه.
+class P5ScreenHelpers: XCTestCase {
 
     func shot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
