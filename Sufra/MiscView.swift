@@ -205,7 +205,11 @@ struct MiscView: View {
         var update: [String: Double] = [:]
         for row in rows {
             guard let text = remaining[row.key] else { continue }
-            update[row.key] = text.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : parseNumber(text)
+            // a row he cleared is not a row of zero: he writes the zero if that is what he means
+            // (item 44). An unreadable figure stops the save and names the item.
+            let taken = NumberField.read(text).take("المتبقي في \(row.item)", .figure)
+            guard let value = taken.figure else { model.error = taken.sentence; return }
+            update[row.key] = value
         }
         guard !update.isEmpty else {
             remaining = [:]
