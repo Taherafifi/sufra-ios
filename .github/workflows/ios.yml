@@ -97,8 +97,6 @@ jobs:
               || /usr/libexec/PlistBuddy -c 'Add :SufraAllowProductionWrites bool true' Payload/Sufra.app/Info.plist
           fi
           zip -qry Sufra-unsigned.ipa Payload
-          # بند ٢٤٣: الـipa نفسها لازم يكون جواها البايناري. قبل كده `set -e` مكانش موجود،
-          # فلو النسخ فشل كان الـzip بيطلع فاضي والخطوة بتعدي.
           unzip -l Sufra-unsigned.ipa | grep -q 'Payload/Sufra.app/Sufra$' \
             || { echo "the ipa has no binary in it"; exit 1; }
           echo "--- contents ---"
@@ -121,8 +119,12 @@ jobs:
         run: |
           set -e
           unzip -p Sufra-unsigned.ipa Payload/Sufra.app/Info.plist > /tmp/shipped.plist
-          ACTUAL=$(/usr/libexec/PlistBuddy -c 'Print :SufraAllowProductionWrites' /tmp/shipped.plist 2>/dev/null \
-                   || echo false)
+          # قراءة فاشلة مش «مقفول»: `|| echo false` كانت بتخلي المفتاح الغايب يتقري كأنه false.
+          if ! ACTUAL=$(/usr/libexec/PlistBuddy -c 'Print :SufraAllowProductionWrites' /tmp/shipped.plist 2>/tmp/plist.err); then
+            echo "the shipped plist has no readable SufraAllowProductionWrites key - a broken build, not a read-only one"
+            cat /tmp/plist.err || true
+            exit 1
+          fi
           echo "writes input = ${{ inputs.writes }}, shipped = $ACTUAL"
           if [ "${{ inputs.writes }}" = "true" ]; then
             [ "$ACTUAL" = "true" ] || { echo "asked for a writable build and the app shipped read-only"; exit 1; }
@@ -230,7 +232,6 @@ jobs:
 
       - name: UI test with screenshots
         if: inputs.suite == 'full'
-        continue-on-error: true
         env:
           SUFRA_TEST_EMAIL: ${{ secrets.SUFRA_TEST_EMAIL }}
           SUFRA_TEST_PASSWORD: ${{ secrets.SUFRA_TEST_PASSWORD }}
@@ -273,12 +274,18 @@ jobs:
           echo "--- exported ---"
           find shots -type f | head -40 || true
           ls -l shots || true
+          # صفر لقطة مش نجاح: اللقطات هي الدليل اللي بنبني عليه «عدّى».
+          n=$(find shots -name '*.png' 2>/dev/null | wc -l | tr -d ' ')
+          echo "screenshots: $n"
+          if [ "${{ inputs.suite }}" = "full" ] && [ "$n" = "0" ]; then
+            echo "the run produced no screenshot at all, and the screenshots are the evidence"
+            exit 1
+          fi
 
       - name: Fail if any test failed
         if: always()
         run: |
-          # بند ٢٤٣: غياب الدليل مش نجاح. الخطوة دي كانت بترجع صفر لما test.log ما يتكتبش، فاختبار
-          # واجهة وقع قبل ما يكتب سطر كان بيطلّع بناء أخضر.
+          # غياب الدليل مش نجاح: الخطوة دي كانت بترجع صفر لما test.log ما يتكتبش.
           if [ ! -f test.log ]; then
             if [ "${{ inputs.suite }}" = "build" ]; then
               echo "build-only run: no UI tests were expected"
@@ -295,8 +302,6 @@ jobs:
           grep -q "TEST SUCCEEDED" test.log || { echo "no test result found"; exit 1; }
           echo "tests passed"
 
-      # بند ٢٤٣: كل خطوة تحقق بتفشل لما دليلها يغيب. الـipa والـunit.log بيتحفظوا في الـartifact،
-      # ولو واحد فيهم مش موجود الرفع كان بيكمّل بـwarn.
       - name: The run produced what it promised
         if: always()
         run: |
