@@ -32,7 +32,9 @@ final class P6SilentButtonsUITests: XCTestCase {
         let app = app()
         app.launch()
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
-            XCTFail("الرئيسية did not render in demo mode"); return
+            // الشاشة مش موجودة = فشل، والاختبار بيكمل على app فاضية عشان يقول هو فين
+            XCTFail("الرئيسية did not render in demo mode")
+            return app
         }
         return app
     }
