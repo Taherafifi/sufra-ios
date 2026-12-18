@@ -307,7 +307,7 @@ final class GasEngineTests: XCTestCase {
     /// equation read the same before and after.
     func testFinishingAFreeCylinderReleasesTheMealsAndMovesNoMoney() throws {
         let before = try doc(free)
-        let rawAfter = GasEngine.finished(try raw(free), doc: before, cylinderID: "c1")
+        let rawAfter = try XCTUnwrap(GasEngine.finished(try raw(free), doc: before, cylinderID: "c1"))
         let after = try decode(rawAfter)
 
         let cylinder = try XCTUnwrap(after.gasCylinders.first { $0.id == "c1" })
@@ -421,7 +421,7 @@ final class GasEngineTests: XCTestCase {
     /// carried figure the close writes, which were both short by exactly that amount.
     func testReopeningAStrandedCylinderPutsItsValueBack() throws {
         let before = try doc(strandedDoc)
-        let rawAfter = GasEngine.reopened(try raw(strandedDoc), doc: before, cylinderID: "c9")
+        let rawAfter = try XCTUnwrap(GasEngine.reopened(try raw(strandedDoc), doc: before, cylinderID: "c9"))
         let after = try decode(rawAfter)
 
         XCTAssertTrue(GasEngine.stranded(after).isEmpty)

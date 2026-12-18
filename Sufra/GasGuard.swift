@@ -43,7 +43,7 @@ enum GasGuard {
     static func charged(_ raw: [String: Any]) -> [String: Double] {
         var out: [String: Double] = [:]
         for list in [raw["meals"], raw["arch"]] {
-            for meal in (list as? [[String: Any]] ?? []) {
+            for meal in DocRows.read(list).rows {
                 let id = (meal["gasCylinder"] as? String) ?? ""
                 guard !id.isEmpty else { continue }
                 out[id, default: 0] += number(meal["gasCents"])
@@ -56,7 +56,7 @@ enum GasGuard {
     static func breaks(_ raw: [String: Any]) -> [Break] {
         let took = charged(raw)
         var out: [Break] = []
-        for c in (raw["gasCylinders"] as? [[String: Any]] ?? []) {
+        for c in DocRows.read(raw, "gasCylinders").rows {
             // every cylinder that carries a cost, closed ones included: that is what the database
             // checks, and an app that exempts a closed one accepts a document the server refuses
             let id = (c["id"] as? String) ?? ""
@@ -77,9 +77,10 @@ enum GasGuard {
     /// parking, buying a second and reopening a stranded one are all states it accepts — a waiting
     /// cylinder keeps its whole value in the gas balance and no money moves. This stays unwired
     /// because the screens let him park a cylinder himself, not because the rule forbids it.
-    static func parked(_ raw: [String: Any]) -> (doc: [String: Any], ids: [String]) {
+    /// Nil when the cylinder list holds an entry nobody can read: the list is written whole (item 77ب).
+    static func parked(_ raw: [String: Any]) -> (doc: [String: Any], ids: [String])? {
         var out = raw
-        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        guard var cylinders = DocRows.writable(out["gasCylinders"]) else { return nil }
         var live: [Int] = []
         for (i, c) in cylinders.enumerated() {
             if (c["closed"] as? Bool) != true && (c["waiting"] as? Bool) != true { live.append(i) }
@@ -101,10 +102,10 @@ enum GasGuard {
     /// that has no active cylinder at all: both are refused by the database as
     /// gas_unsettled_not_open, and both are fixed on the gas screen.
     static func unsettled(_ raw: [String: Any]) -> String {
-        let cylinders = raw["gasCylinders"] as? [[String: Any]] ?? []
+        let cylinders = DocRows.read(raw, "gasCylinders").rows
         // a meal marked as using a cylinder whose gas has not been spread yet: a mark, not money
         var pending: [String: Int] = [:]
-        for meal in (raw["meals"] as? [[String: Any]] ?? []) {
+        for meal in DocRows.read(raw, "meals").rows {
             let id = (meal["gasCylinder"] as? String) ?? ""
             guard !id.isEmpty, meal["gasCents"] == nil else { continue }
             pending[id, default: 0] += 1

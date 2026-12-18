@@ -66,7 +66,7 @@ final class GasGuardTests: XCTestCase {
          "gasCylinders":[{"id":"a","closed":false,"remainingCents":12000,"costCents":20000},
                          {"id":"b","closed":false,"remainingCents":30000,"costCents":30000}]}
         """)
-        let parked = GasGuard.parked(r)
+        let parked = try XCTUnwrap(GasGuard.parked(r))
         // The one in use is the one that was open first, not the last row in the document: the
         // extra cylinders are the later buys, and parking the first one would take the gas away
         // from the meals drawing on it and start a cylinder nobody has touched. So b is the one

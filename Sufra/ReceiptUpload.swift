@@ -130,7 +130,7 @@ extension AppModel {
         guard !removed.isEmpty else { return 0 }
 
         var docJSON = rawDoc
-        var buys = docJSON["buys"] as? [[String: Any]] ?? []
+        guard var buys = DocRows.writable(docJSON["buys"]) else { refuseRowsWrite(); return nil }
         for i in buys.indices {
             guard let ph = buys[i]["ph"] as? [String] else { continue }
             buys[i]["ph"] = ph.filter { !removed.contains($0) }

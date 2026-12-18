@@ -78,7 +78,7 @@ enum MonthCloseEngine {
         // the month as it closed, kept the way the web keeps it, with the audit's findings on it:
         // the close clears the meals and the payments, so a finding that came from them cannot be
         // worked out again afterwards and has to be written down while it can still be read
-        var months = out["months"] as? [[String: Any]] ?? []
+        guard var months = DocRows.writable(out["months"]) else { return nil }
         months.append(monthRecord(doc, label: label, today: today))
         out["months"] = months
 
@@ -95,8 +95,8 @@ enum MonthCloseEngine {
         }
 
         // the month's meals are archived, and the stock they drew stays drawn after they are gone
-        let meals = out["meals"] as? [[String: Any]] ?? []
-        var arch = out["arch"] as? [[String: Any]] ?? []
+        let meals = DocRows.read(out, "meals").rows
+        guard var arch = DocRows.writable(out["arch"]) else { return nil }
         for var meal in meals {
             meal["per"] = doc.per
             arch.append(meal)
@@ -176,7 +176,7 @@ enum MonthCloseEngine {
     /// the open period uses. Read only: this returns the rows as they were archived and writes
     /// nothing back.
     static func archivedMeals(_ raw: [String: Any], per: Double) -> [Meal] {
-        (raw["arch"] as? [[String: Any]] ?? []).compactMap { row in
+        DocRows.read(raw, "arch").rows.compactMap { row in
             guard abs(number(row["per"]) - per) < 0.001 else { return nil }
             guard let data = try? JSONSerialization.data(withJSONObject: row) else { return nil }
             return try? JSONDecoder().decode(Meal.self, from: data)
@@ -225,7 +225,7 @@ enum MonthCloseEngine {
               let text = undo["st"] as? String, !text.isEmpty
         else { return nil }
         let per = number(undo["per"])
-        let approved = (raw["months"] as? [[String: Any]] ?? []).contains {
+        let approved = DocRows.read(raw, "months").rows.contains {
             number($0["per"]) == per && (($0["approved"] as? Bool) ?? false)
         }
         return ClosedMonth(label: (undo["label"] as? String) ?? "شهر \(Int(per))",

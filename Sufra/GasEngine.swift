@@ -108,16 +108,17 @@ enum GasEngine {
     /// Finishes a cylinder that holds nothing: it closes at zero, and every meal tagged to it
     /// loses the gas mark. No figure is written on any meal, so no money moves — there was none
     /// to spread.
-    static func finished(_ raw: [String: Any], doc: BattalionData, cylinderID: String) -> [String: Any] {
+    /// Nil when a list it writes holds an entry nobody can read (item 77ب).
+    static func finished(_ raw: [String: Any], doc: BattalionData, cylinderID: String) -> [String: Any]? {
         var out = raw
-        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        guard var cylinders = DocRows.writable(out["gasCylinders"]) else { return nil }
         let carriesACost = ((cylinders.first { (($0["id"] as? String) ?? "") == cylinderID }?["costCents"]
             as? NSNumber)?.doubleValue ?? 0) > 0.5
         // the marks come off the meals only when the cylinder never carried money: taking a charge
         // off a meal that a cylinder was paid for would leave that cylinder's figures short of its
         // cost, which is a state the database refuses
         if !carriesACost {
-            var meals = out["meals"] as? [[String: Any]] ?? []
+            guard var meals = DocRows.writable(out["meals"]) else { return nil }
             for i in meals.indices where ((meals[i]["gasCylinder"] as? String) ?? "") == cylinderID {
                 meals[i]["gasCylinder"] = ""
                 meals[i].removeValue(forKey: "gasCents")
@@ -145,8 +146,14 @@ enum GasEngine {
             return nil
         }
         let holdsNothing = open.remainingCents <= 0
-        var out = holdsNothing ? finished(raw, doc: doc, cylinderID: open.id) : raw
-        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        var out: [String: Any]
+        if holdsNothing {
+            guard let finishedDoc = finished(raw, doc: doc, cylinderID: open.id) else { return nil }
+            out = finishedDoc
+        } else {
+            out = raw
+        }
+        guard var cylinders = DocRows.writable(out["gasCylinders"]) else { return nil }
         for i in cylinders.indices {
             let id = (cylinders[i]["id"] as? String) ?? ""
             if id == open.id && !holdsNothing { cylinders[i]["waiting"] = true }
@@ -202,9 +209,10 @@ enum GasEngine {
     /// Opens a stranded cylinder again so what is left in it counts in the gas balance and in the
     /// carried figure. If another cylinder is in use it comes back as one waiting its turn, which
     /// still counts its value.
-    static func reopened(_ raw: [String: Any], doc: BattalionData, cylinderID: String) -> [String: Any] {
+    /// Nil when the cylinder list holds an entry nobody can read (item 77ب).
+    static func reopened(_ raw: [String: Any], doc: BattalionData, cylinderID: String) -> [String: Any]? {
         var out = raw
-        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        guard var cylinders = DocRows.writable(out["gasCylinders"]) else { return nil }
         let anotherOpen = doc.gasCylinders.contains {
             $0.id != cylinderID && !$0.closed && !$0.waiting
         }

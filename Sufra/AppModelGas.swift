@@ -55,7 +55,11 @@ extension AppModel {
             error = "الأنبوبة دي مش مقفولة وفيها باقي."
             return false
         }
-        var docJSON = GasEngine.reopened(rawDoc, doc: doc, cylinderID: id)
+        guard let next = GasEngine.reopened(rawDoc, doc: doc, cylinderID: id) else {
+            refuseRowsWrite()
+            return false
+        }
+        var docJSON = next
         appendLog(&docJSON, "فتح الأنبوبة " + String(id.suffix(4))
                   + " تاني: كان فيها باقي مش محسوب في المرحّل")
         await push(docJSON, expectedVersion: version)
@@ -169,7 +173,11 @@ extension AppModel {
         // over: the meals tagged to it lose the gas mark, it closes at zero, and no money moves.
         if plan.costCents == 0 {
             let released = doc.meals.filter { $0.gasCylinder == cylinderID }.count
-            var docJSON = GasEngine.finished(rawDoc, doc: doc, cylinderID: cylinderID)
+            guard let next = GasEngine.finished(rawDoc, doc: doc, cylinderID: cylinderID) else {
+                refuseRowsWrite()
+                return false
+            }
+            var docJSON = next
             docJSON = GasReminderEngine.resetting(docJSON, doc: doc,
                                                  at: Date().timeIntervalSince1970 * 1000)
             appendLog(&docJSON, "قفل أنبوبة الغاز المجانية: " + String(released)

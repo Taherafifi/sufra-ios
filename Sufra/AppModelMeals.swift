@@ -199,7 +199,12 @@ extension AppModel {
                                  gasShares: gasShares,
                                  base: base)
         let cylinderToMove = meal.gasCylinder.isEmpty ? gasCylinderID : meal.gasCylinder
-        var docJSON = MealEdit.applied(rawDoc, row: row, cylinderID: cylinderToMove, gasDelta: delta)
+        guard let next = MealEdit.applied(rawDoc, row: row, cylinderID: cylinderToMove,
+                                          gasDelta: delta) else {
+            refuseRowsWrite()
+            return false
+        }
+        var docJSON = next
         appendLog(&docJSON, "تعديل وجبة " + meal.name + " " + HomeEngine.dayLabel(meal.date)
                   + " (" + Theme.number(draft.total) + " جنيه)")
         await push(docJSON, expectedVersion: version)
@@ -246,7 +251,12 @@ extension AppModel {
         let cents = meal.gasCents ?? 0
         var line = "حذف وجبة " + meal.name + " " + HomeEngine.dayLabel(meal.date)
         if cents > 0.5 && !meal.gasCylinder.isEmpty {
-            docJSON = MealEdit.gasGivenBack(docJSON, cylinderID: meal.gasCylinder, cents: cents)
+            guard let givenBack = MealEdit.gasGivenBack(docJSON, cylinderID: meal.gasCylinder,
+                                                        cents: cents) else {
+                refuseRowsWrite()
+                return
+            }
+            docJSON = givenBack
             let from = MealEdit.monthName(rawDoc, per: meal.per > 0 ? meal.per : doc.per)
             line += ": رجّع " + Theme.number(cents / 100) + " جنيه غاز للأنبوبة "
                 + String(meal.gasCylinder.suffix(4)) + " كأصل في الشهر المفتوح — التصحيح على " + from

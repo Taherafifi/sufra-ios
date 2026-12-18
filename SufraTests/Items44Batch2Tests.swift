@@ -428,7 +428,7 @@ final class Items44Batch2Tests: XCTestCase {
         """)
         var mealRow = try XCTUnwrap((start["meals"] as? [[String: Any]])?.first)
         mealRow["gasCents"] = 0
-        let after = try doc(MealEdit.applied(start, row: mealRow, cylinderID: "cA", gasDelta: -5000))
+        let after = try doc(try XCTUnwrap(MealEdit.applied(start, row: mealRow, cylinderID: "cA", gasDelta: -5000)))
         let a = try XCTUnwrap(after.gasCylinders.first { $0.id == "cA" })
         XCTAssertTrue(a.closed, "A stays finished while B is the cylinder in use")
         XCTAssertEqual(a.remainingCents, 5000, accuracy: 0.001, "but the money is back in it")
@@ -522,14 +522,14 @@ final class Items44Batch2Tests: XCTestCase {
             ["id": "c1", "closed": false, "waiting": false, "costCents": 10000, "remainingCents": 4000],
             ["id": "c2", "closed": false, "waiting": false, "costCents": 10000, "remainingCents": 10000]
         ]]
-        let parked = GasGuard.parked(two)
+        let parked = try XCTUnwrap(GasGuard.parked(two))
         XCTAssertEqual(parked.ids.count, 1, "the extra one is parked, not left drawing")
         XCTAssertEqual(GasSource.active(try doc(parked.doc))?.id, "c1")
         XCTAssertEqual(GasSource.waiting(try doc(parked.doc)).count, 1,
                        "and it keeps its whole value while it waits")
 
         // a stranded cylinder reopened while another is in use waits its turn
-        let reopened = try doc(MealEdit.gasGivenBack(two, cylinderID: "c1", cents: 1000))
+        let reopened = try doc(try XCTUnwrap(MealEdit.gasGivenBack(two, cylinderID: "c1", cents: 1000)))
         let c1 = try XCTUnwrap(reopened.gasCylinders.first { $0.id == "c1" })
         XCTAssertFalse(c1.closed, "its value is an asset again")
         XCTAssertTrue(c1.waiting, "but it waits while c2 is the cylinder in use")

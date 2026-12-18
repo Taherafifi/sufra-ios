@@ -47,7 +47,7 @@ final class MealEditTests: XCTestCase {
         raw["gasCylinders"] = cylinders
         raw["months"] = [["per": 3, "label": "ديسمبر"]]
 
-        let after = try doc(MealEdit.gasGivenBack(raw, cylinderID: "g1", cents: cents))
+        let after = try doc(try XCTUnwrap(MealEdit.gasGivenBack(raw, cylinderID: "g1", cents: cents)))
         let cylinder = try XCTUnwrap(after.gasCylinders.first { $0.id == "g1" })
         XCTAssertEqual(cylinder.remainingCents, 9000 + cents, accuracy: 0.001,
                        "the share is back on its own cylinder")
@@ -151,7 +151,7 @@ final class MealEditTests: XCTestCase {
                                  gasCents: gasCents, gasCylinderID: cylinderID,
                                  gasShares: shares, base: base)
         let delta = MealEdit.gasDelta(existing: existing, gasCents: gasCents)
-        let after = MealEdit.applied(rawDoc, row: row, cylinderID: cylinderID, gasDelta: delta)
+        let after = try XCTUnwrap(MealEdit.applied(rawDoc, row: row, cylinderID: cylinderID, gasDelta: delta))
         return try JSONDecoder().decode(BattalionData.self,
                                         from: JSONSerialization.data(withJSONObject: after))
     }
@@ -294,7 +294,7 @@ final class MealEditTests: XCTestCase {
                                  officers: try doc(fixture).officers, per: 3, id: "m1",
                                  at: 0, today: "2026-12-15", gasCents: 0,
                                  gasCylinderID: "", gasShares: [], base: meals[0])
-        let applied = MealEdit.applied(docJSON, row: row, cylinderID: "", gasDelta: 0)
+        let applied = try XCTUnwrap(MealEdit.applied(docJSON, row: row, cylinderID: "", gasDelta: 0))
         let after = try XCTUnwrap((applied["meals"] as? [[String: Any]])?
             .first { (($0["id"] as? String) ?? "") == "m1" })
         XCTAssertEqual(after["somethingNew"] as? String, "من الويب")
@@ -310,7 +310,7 @@ final class MealEditTests: XCTestCase {
                                  officers: try doc(fixture).officers, per: 3, id: "m1",
                                  at: 0, today: "2026-12-15", gasCents: 0,
                                  gasCylinderID: "", gasShares: [])
-        let after = MealEdit.applied(before, row: row, cylinderID: "", gasDelta: 0)
+        let after = try XCTUnwrap(MealEdit.applied(before, row: row, cylinderID: "", gasDelta: 0))
 
         let mealsBefore = try XCTUnwrap(before["meals"] as? [[String: Any]])
         let mealsAfter = try XCTUnwrap(after["meals"] as? [[String: Any]])

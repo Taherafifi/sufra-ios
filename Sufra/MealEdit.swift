@@ -58,14 +58,14 @@ enum MealEdit {
     /// charge — without it the gas on a meal could never be taken off at all.
     static func gasReversed(_ raw: [String: Any], mealID: String) -> [String: Any]? {
         var out = raw
-        var meals = out["meals"] as? [[String: Any]] ?? []
+        guard var meals = DocRows.writable(out["meals"]) else { return nil }
         guard let i = meals.firstIndex(where: { (($0["id"] as? String) ?? "") == mealID })
         else { return nil }
         // what the meal took: the stored figure, or the sum of the shares when the row was written
         // without one. Taking the larger of the two would give the cylinder the same money twice.
         let stored = (meals[i]["gasCents"] as? NSNumber)?.doubleValue ?? 0
         var shared = 0.0
-        for share in (meals[i]["gasShares"] as? [[String: Any]] ?? []) {
+        for share in DocRows.read(meals[i], "gasShares").rows {
             shared += (share["cents"] as? NSNumber)?.doubleValue ?? 0
         }
         let cents = stored > 0.5 ? stored : shared
@@ -80,7 +80,7 @@ enum MealEdit {
         out["meals"] = meals
         guard cents > 0, !cylinderID.isEmpty else { return out }
 
-        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        guard var cylinders = DocRows.writable(out["gasCylinders"]) else { return nil }
         guard let c = cylinders.firstIndex(where: { (($0["id"] as? String) ?? "") == cylinderID })
         else { return out }
         let held = (cylinders[c]["remainingCents"] as? NSNumber)?.doubleValue ?? 0
@@ -98,10 +98,12 @@ enum MealEdit {
     /// The document with a meal's gas share given back to its own cylinder, which opens again so
     /// the value counts as an asset in the open period. The month the charge came from keeps its
     /// record: nothing here touches its months entry, its settlement or its figures.
-    static func gasGivenBack(_ raw: [String: Any], cylinderID: String, cents: Double) -> [String: Any] {
+    /// Nil when the cylinder list holds an entry nobody can read: the list is written whole, and the
+    /// write would drop that entry (item 77ب).
+    static func gasGivenBack(_ raw: [String: Any], cylinderID: String, cents: Double) -> [String: Any]? {
         guard cents > 0.5, !cylinderID.isEmpty else { return raw }
         var out = raw
-        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        guard var cylinders = DocRows.writable(out["gasCylinders"]) else { return nil }
         guard let i = cylinders.firstIndex(where: { (($0["id"] as? String) ?? "") == cylinderID })
         else { return out }
         let held = (cylinders[i]["remainingCents"] as? NSNumber)?.doubleValue ?? 0
@@ -120,7 +122,7 @@ enum MealEdit {
     /// The month a correction came from, as the document labels it: the month the meal was booked
     /// in, or the one the cylinder was settled in, or the open one.
     static func monthName(_ raw: [String: Any], per: Double) -> String {
-        let months = raw["months"] as? [[String: Any]] ?? []
+        let months = DocRows.read(raw, "months").rows
         if let hit = months.last(where: { (($0["per"] as? NSNumber)?.doubleValue ?? 0) == per }),
            let label = hit["label"] as? String, !label.isEmpty {
             return label
@@ -137,10 +139,12 @@ enum MealEdit {
     /// The document with the meal's row replaced and the cylinder moved by the difference. The gas
     /// a meal holds is drawn from one cylinder, so an edit that changes it has to move that same
     /// cylinder by exactly the difference and nothing else.
+    /// Nil when the meal list or the cylinder list holds an entry nobody can read: both are written
+    /// whole here, and the write would drop what it could not read (item 77ب).
     static func applied(_ raw: [String: Any], row: [String: Any], cylinderID: String,
-                        gasDelta: Int) -> [String: Any] {
+                        gasDelta: Int) -> [String: Any]? {
         var out = raw
-        var meals = out["meals"] as? [[String: Any]] ?? []
+        guard var meals = DocRows.writable(out["meals"]) else { return nil }
         let id = (row["id"] as? String) ?? ""
         if let i = meals.firstIndex(where: { (($0["id"] as? String) ?? "") == id }) {
             meals[i] = row
@@ -150,7 +154,7 @@ enum MealEdit {
         out["meals"] = meals
 
         guard gasDelta != 0, !cylinderID.isEmpty else { return out }
-        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        guard var cylinders = DocRows.writable(out["gasCylinders"]) else { return nil }
         guard let i = cylinders.firstIndex(where: { (($0["id"] as? String) ?? "") == cylinderID })
         else { return out }
         let held = (cylinders[i]["remainingCents"] as? NSNumber)?.doubleValue ?? 0
