@@ -15,6 +15,16 @@ final class ChatTests: XCTestCase {
      {"id":4,"user_id":"o3","sender_name":"كريم","body":"اتمسحت","created_at":"2026-12-15T19:10:00Z","deleted_at":"2026-12-15T19:20:00Z","kind":"","reply_to":null}]
     """
 
+    /// بند ٢٤١ (الجزء الأول): أزرار قرار الشكوى للمسؤول بس.
+    /// السيناريو: ضابط عادي فتح «سجل الشكاوى» ولقى أزرار «اتحلت / اترفضت / مقفولة» تحت كل شكوى،
+    /// وكان يقدر يقفل شكوى زميله. المطلوب: القرار لصاحب الكتيبة أو نائبه بس، والضابط بيقرا القرار.
+    func testOnlyAManagerDecidesAComplaint() {
+        XCTAssertTrue(ChatEngine.canDecide(role: "owner"))
+        XCTAssertTrue(ChatEngine.canDecide(role: "deputy"))
+        XCTAssertFalse(ChatEngine.canDecide(role: "officer"))
+        XCTAssertFalse(ChatEngine.canDecide(role: ""), "an unknown role decides nothing")
+    }
+
     func testOnlyUndeliveredOtherPeoplesLinesCount() throws {
         let all = try messages(sample)
         // he has seen up to 1, and his own lines never count against him
