@@ -559,9 +559,12 @@ final class AppModel: ObservableObject {
     static func loadedDocument(_ payloadData: Data) -> LoadedDocument? {
         guard let payloads = try? JSONDecoder().decode([BattalionPayload].self, from: payloadData),
               let payload = payloads.first,
+              // the payload's two halves are optional, and a load with either missing is not a load
+              let doc = payload.data,
+              let version = payload.version,
               let rows = (try? JSONSerialization.jsonObject(with: payloadData)) as? [[String: Any]],
               let raw = rows.first?["data"] as? [String: Any] else { return nil }
-        return LoadedDocument(raw: raw, doc: payload.data, version: payload.version)
+        return LoadedDocument(raw: raw, doc: doc, version: version)
     }
 
     // MARK: cash side
