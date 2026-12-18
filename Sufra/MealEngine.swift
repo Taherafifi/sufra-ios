@@ -191,6 +191,16 @@ enum MealEngine {
     /// The unit an item is measured in, from the store's own lines: the quiet line on a meal row
     /// says «رز ٤ كيلو», not «رز ٤». A piece stays «قطعة», and an item the store does not carry
     /// prints its figure with no unit rather than a made-up one.
+    /// ١٦١ — سعر وحدة الصنف من المخزون (آخر سعر اتدفع فيه). صفر يعني مش معروف.
+    static func unitCost(_ doc: BattalionData, item: String) -> Double {
+        StockEngine.compute(doc).lines.first { $0.name == item }?.unitCost ?? 0
+    }
+
+    /// ١٦١ — وحدة الصنف زي ما هو في المخزون، عشان خانة الكمية تقول الكمية بأي.
+    static func unit(_ doc: BattalionData, item: String) -> String {
+        StockEngine.compute(doc).lines.first { $0.name == item }?.unit ?? unitsByItem(doc)[item] ?? ""
+    }
+
     static func unitsByItem(_ doc: BattalionData) -> [String: String] {
         var out: [String: String] = [:]
         for line in StockEngine.compute(doc).lines where out[line.name] == nil {
