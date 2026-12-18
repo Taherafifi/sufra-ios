@@ -57,12 +57,12 @@ final class TemplateEngineTests: XCTestCase {
     /// Saving the same dish twice leaves one row, holding the newer meal's ingredients.
     func testSameNameReplacesTheSavedDish() throws {
         var doc = try raw("{\"tmpl\":[]}")
-        doc = TemplateEngine.saved(doc, from: try meal(lunch), id: "t1")
+        doc = try XCTUnwrap(TemplateEngine.saved(doc, from: try meal(lunch), id: "t1"))
         let second = """
         {"id":"m9","date":"2026-12-20","t":"d","name":"غدا الضباط","total":700,"eaters":["o3"],
          "ings":[{"n":"فراخ","s":"b","use":3,"p":120}]}
         """
-        doc = TemplateEngine.saved(doc, from: try meal(second), id: "t2")
+        doc = try XCTUnwrap(TemplateEngine.saved(doc, from: try meal(second), id: "t2"))
 
         let all = TemplateEngine.all(doc)
         XCTAssertEqual(all.count, 1)
@@ -76,32 +76,32 @@ final class TemplateEngineTests: XCTestCase {
     /// Two different dishes both stay.
     func testDifferentNamesBothStay() throws {
         var doc = try raw("{}")
-        doc = TemplateEngine.saved(doc, from: try meal(lunch), id: "t1")
+        doc = try XCTUnwrap(TemplateEngine.saved(doc, from: try meal(lunch), id: "t1"))
         let dinner = """
         {"id":"m2","date":"2026-12-16","t":"d","name":"عشا","total":400,"eaters":["o1"],
          "ings":[{"n":"جبنة","s":"b","use":1,"p":90}]}
         """
-        doc = TemplateEngine.saved(doc, from: try meal(dinner), id: "t2")
+        doc = try XCTUnwrap(TemplateEngine.saved(doc, from: try meal(dinner), id: "t2"))
         XCTAssertEqual(TemplateEngine.all(doc).map(\.name), ["غدا الضباط", "عشا"])
     }
 
     /// Deleting a saved dish removes that one row and leaves the rest.
     func testRemoveDropsOnlyThatDish() throws {
         var doc = try raw("{}")
-        doc = TemplateEngine.saved(doc, from: try meal(lunch), id: "t1")
+        doc = try XCTUnwrap(TemplateEngine.saved(doc, from: try meal(lunch), id: "t1"))
         let dinner = """
         {"id":"m2","date":"2026-12-16","t":"d","name":"عشا","total":400,"eaters":["o1"],
          "ings":[{"n":"جبنة","s":"b","use":1,"p":90}]}
         """
-        doc = TemplateEngine.saved(doc, from: try meal(dinner), id: "t2")
-        doc = TemplateEngine.removed(doc, id: "t1")
+        doc = try XCTUnwrap(TemplateEngine.saved(doc, from: try meal(dinner), id: "t2"))
+        doc = try XCTUnwrap(TemplateEngine.removed(doc, id: "t1"))
         XCTAssertEqual(TemplateEngine.all(doc).map(\.id), ["t2"])
     }
 
     /// Opening a saved dish fills the form with the same figures the meal had, as the text the
     /// fields take.
     func testFieldsMapBackToTheForm() throws {
-        let doc = TemplateEngine.saved(try raw("{}"), from: try meal(lunch), id: "t1")
+        let doc = try XCTUnwrap(TemplateEngine.saved(try raw("{}"), from: try meal(lunch), id: "t1"))
         let template = try XCTUnwrap(TemplateEngine.all(doc).first)
         let fields = TemplateEngine.fields(template)
 

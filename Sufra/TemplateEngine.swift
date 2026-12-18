@@ -16,14 +16,14 @@ struct MealTemplate: Identifiable {
 enum TemplateEngine {
 
     static func all(_ raw: [String: Any]) -> [MealTemplate] {
-        let rows = raw["tmpl"] as? [[String: Any]] ?? []
+        let rows = DocRows.read(raw, "tmpl").rows
         return rows.compactMap { row in
             let name = (row["name"] as? String) ?? ""
             guard !name.isEmpty else { return nil }
             return MealTemplate(id: (row["id"] as? String) ?? name,
                                 name: name,
                                 type: (row["t"] as? String) ?? "l",
-                                ings: row["ings"] as? [[String: Any]] ?? [],
+                                ings: DocRows.read(row, "ings").rows,
                                 eaters: row["eaters"] as? [String] ?? [])
         }
     }
@@ -47,18 +47,20 @@ enum TemplateEngine {
 
     /// The document with this meal saved as a template. A template of the same name is replaced,
     /// which is the web app's rule, so the list never holds two versions of one dish.
-    static func saved(_ raw: [String: Any], from meal: Meal, id: String) -> [String: Any] {
+    /// Nil when the template list holds an entry nobody can read: the list is written whole, and the
+    /// write would drop that entry (item 77ب).
+    static func saved(_ raw: [String: Any], from meal: Meal, id: String) -> [String: Any]? {
         var out = raw
-        var rows = out["tmpl"] as? [[String: Any]] ?? []
+        guard var rows = DocRows.writable(out["tmpl"]) else { return nil }
         rows.removeAll { (($0["name"] as? String) ?? "") == meal.name }
         rows.append(row(from: meal, id: id))
         out["tmpl"] = rows
         return out
     }
 
-    static func removed(_ raw: [String: Any], id: String) -> [String: Any] {
+    static func removed(_ raw: [String: Any], id: String) -> [String: Any]? {
         var out = raw
-        var rows = out["tmpl"] as? [[String: Any]] ?? []
+        guard var rows = DocRows.writable(out["tmpl"]) else { return nil }
         rows.removeAll { (($0["id"] as? String) ?? "") == id }
         out["tmpl"] = rows
         return out

@@ -343,14 +343,22 @@ struct MealsView: View {
 
     private func saveTemplate(_ meal: Meal) async {
         let id = "t" + String(UUID().uuidString.prefix(8))
+        guard let next = TemplateEngine.saved(model.rawDoc, from: meal, id: id) else {
+            model.refuseRowsWrite()
+            return
+        }
         _ = await model.writeDoc("حفظ وجبة كقالب: " + meal.name) { doc in
-            doc = TemplateEngine.saved(doc, from: meal, id: id)
+            doc = next
         }
     }
 
     private func removeTemplate(_ template: MealTemplate) async {
+        guard let next = TemplateEngine.removed(model.rawDoc, id: template.id) else {
+            model.refuseRowsWrite()
+            return
+        }
         _ = await model.writeDoc("مسح قالب: " + template.name) { doc in
-            doc = TemplateEngine.removed(doc, id: template.id)
+            doc = next
         }
     }
 }
