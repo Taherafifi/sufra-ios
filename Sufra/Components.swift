@@ -919,9 +919,3 @@ struct LoadingRow: View {
         .accessibilityIdentifier("loading.row")
     }
 }
-
-/// ١٤٦ — إمتى الشاشة تقول «بيحمّل» بدل «مفيش». التحميل بيكسب بس لما القايمة فاضية فعلاً، عشان
-/// تحديث شاشة فيها بيانات ما يقلبهاش على سطر تحميل.
-enum ListState {
-    static func showsLoading(isLoading: Bool, isEmpty: Bool) -> Bool { isLoading && isEmpty }
-}
