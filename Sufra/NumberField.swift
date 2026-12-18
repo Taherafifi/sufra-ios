@@ -33,17 +33,23 @@ enum NumberField: Equatable {
 
     /// The one folding rule (item 115): every digit the phone's keyboard writes — Arabic-Indic,
     /// Persian, and any other Unicode digit — becomes ASCII, the Arabic decimal separator becomes a
-    /// point, and the thousands marks and the spaces around the figure are dropped. Nothing is
-    /// invented here: letters pass through as they are, for `number` to refuse.
-    static func folded(_ text: String) -> String {
+    /// point, and the spaces are dropped. Nothing is invented here: letters pass through as they
+    /// are, for `number` to refuse.
+    ///
+    /// `keepGrouping` keeps the thousands marks in place, for the strict scan that has to check
+    /// where they sit. The display path drops them, which is what `parseNumber` has always done.
+    static func folded(_ text: String, keepGrouping: Bool = false) -> String {
         var out = ""
         for ch in text {
             if ch.isNumber, let digit = ch.wholeNumberValue {
                 out.append(String(digit))
-            } else if ch == "," || ch == "\u{066C}" || ch == " " || ch == "\u{00A0}" {
+            } else if ch == " " || ch == "\u{00A0}" {
                 continue
             } else if ch == "\u{066B}" {                       // ٫ the Arabic decimal separator
                 out.append(".")
+            } else if ch == "," || ch == "\u{066C}" {          // , and ٬ the thousands marks
+                if keepGrouping { out.append(",") }
+                continue
             } else {
                 out.append(ch)
             }
@@ -54,17 +60,32 @@ enum NumberField: Equatable {
     /// The figure the box holds, or nil when what is written is not one figure.
     ///
     /// This is `OpeningEngine.number`'s rule, moved into the one reader (items 44، 264): after
-    /// folding, only digits and at most one point are a figure; a letter, a second point or a sign
-    /// is not, and it is refused rather than read as zero.
+    /// folding, only digits, at most one point, and thousands marks where they belong are a figure.
+    /// A letter, a second point or a sign is not, and it is refused rather than read as zero.
+    ///
+    /// A comma is a thousands mark only when exactly three digits follow it and then a separator or
+    /// the end of the text. `1.234,5` is the European order — a different figure — so it is refused
+    /// and never guessed into either 1234.5 or 1.2345.
     static func number(_ text: String) -> Double? {
-        let s = folded(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        let chars = Array(folded(text.trimmingCharacters(in: .whitespacesAndNewlines),
+                                 keepGrouping: true))
         var out = ""
-        for ch in s {
+        var i = 0
+        while i < chars.count {
+            let ch = chars[i]
             if ch.isNumber {
                 out.append(ch)
+                i += 1
             } else if ch == "." {
                 if out.contains(".") { return nil }
                 out.append(".")
+                i += 1
+            } else if ch == "," {
+                let group = Array(chars[(i + 1)...].prefix(3))
+                let after: Character? = i + 4 < chars.count ? chars[i + 4] : nil
+                guard group.count == 3, group.allSatisfy({ $0.isNumber }),
+                      after == nil || after == "," || after == "." else { return nil }
+                i += 1
             } else {
                 return nil
             }

@@ -48,6 +48,28 @@ final class NumberFieldTests: XCTestCase {
         XCTAssertNil(field.refusal("جرد الخزنة"))
     }
 
+    /// A comma is a thousands mark only when exactly three digits follow it and then a separator or
+    /// the end. Anything else is refused, never guessed (item 44).
+    func testACommaIsOnlyAThousandsMarkWhereItBelongs() {
+        XCTAssertEqual(NumberField.read("12,345"), .number(12345))
+        XCTAssertEqual(NumberField.read("1,234,567.8"), .number(1234567.8))
+        XCTAssertEqual(NumberField.read("1.234,5"), .unreadable("1.234,5"),
+                       "the European order is a different figure: refused, not guessed")
+        XCTAssertEqual(NumberField.read("1,23.5"), .unreadable("1,23.5"))
+        XCTAssertEqual(NumberField.read("123,4567"), .unreadable("123,4567"))
+    }
+
+    /// What the app prints is what it reads. `NumberText.plain` groups with commas and points the
+    /// decimal, and every figure it prints has to come back as the same figure — otherwise the
+    /// display-then-read loop is open again (item 44).
+    func testWhatPlainPrintsReadsBackAsTheSameFigure() {
+        for value in [1234.5, 0.75, 1234.56, 1_234_567.89, 0.0] {
+            let printed = NumberText.plain(value)
+            XCTAssertEqual(NumberField.read(printed).value, value,
+                           "plain(\(value)) printed \(printed)")
+        }
+    }
+
     /// The old reader keeps its answer for the display paths that still use it, over the same
     /// folding and not a second rule (item 115).
     func testParseNumberFoldsTheSameWay() {
