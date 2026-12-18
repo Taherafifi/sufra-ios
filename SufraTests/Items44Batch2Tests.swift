@@ -168,7 +168,7 @@ final class Items44Batch2Tests: XCTestCase {
                                      direction: line.net > 0.005 ? SettleEngine.Direction.incoming
                                                                  : SettleEngine.Direction.outgoing),
             id: id, at: 1000)
-        let recorded = SettleEngine.recorded(rawJSON, row: record)
+        let recorded = try XCTUnwrap(SettleEngine.recorded(rawJSON, row: record))
         let paid = try XCTUnwrap(SettleEngine.markedPaid(recorded, settleID: id))
         return (paid, try doc(paid))
     }
