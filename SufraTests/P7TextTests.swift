@@ -340,3 +340,35 @@ extension P7TextTests {
         XCTAssertFalse(NumberInput.needsFilter("١٢٫٥"))
     }
 }
+
+// MARK: - ١٩٦ج — بحث الدليل مطابقة حرفية
+
+extension P7TextTests {
+
+    /// الأشكال المختلفة للحرف الواحد بتتوحّد، والتشكيل والتطويل بيتشالوا.
+    func test196cArabicIsNormalisedForSearch() {
+        XCTAssertEqual(ArabicText.normalised("آجل"), "اجل")
+        XCTAssertEqual(ArabicText.normalised("أساسي"), "اساسي")
+        XCTAssertEqual(ArabicText.normalised("إجازة"), "اجازه")
+        XCTAssertEqual(ArabicText.normalised("قفلى"), "قفلي")
+        XCTAssertEqual(ArabicText.normalised("مُحَمَّد"), "محمد")
+        XCTAssertEqual(ArabicText.normalised("سُفــرة"), "سفره")
+    }
+
+    /// «اجل» بتلاقي «آجل»، و«قفله» بتلاقي «قفلة».
+    func test196cSearchIgnoresTheShapeOfTheLetter() {
+        XCTAssertTrue(ArabicText.contains("آجل", "اجل"))
+        XCTAssertTrue(ArabicText.contains("قفلة", "قفله"))
+        XCTAssertTrue(ArabicText.contains("إجازة", "اجازه"))
+        XCTAssertFalse(ArabicText.contains("عهدة", "اجل"))
+        XCTAssertTrue(ArabicText.contains("أي حاجة", ""), "بحث فاضي بيطابق الكل")
+    }
+
+    /// البحث في الدليل نفسه بقى بيستخدم التطبيع: أشكال الحرف ما بتفرقش.
+    func test196cTheGuideSearchFindsAcrossShapes() {
+        XCTAssertTrue(GuideView.matches("اجل").contains { $0.id == "debt" }, "«اجل» لازم تلاقي مدخل «آجل»")
+        XCTAssertTrue(GuideView.matches("عهده").contains { $0.id == "custody" }, "«عهده» لازم تلاقي «عهدة»")
+        XCTAssertTrue(GuideView.matches("السله").contains { $0.id == "trash" }, "«السله» لازم تلاقي «السلة»")
+        XCTAssertTrue(GuideView.matches("زززز").isEmpty)
+    }
+}

@@ -68,11 +68,12 @@ struct GuideView: View {
               route: .audit)
     ]
 
-    /// المداخل اللي بتطابق البحث: العنوان أو النص. البحث الفاضي بيرجّع الكل.
+    /// المداخل اللي بتطابق البحث: العنوان أو النص، بعد تطبيع العربي (`ArabicText`)،
+    /// فـ«اجل» بتلاقي «آجل» و«قفله» بتلاقي «قفلة». البحث الفاضي بيرجّع الكل.
     static func matches(_ query: String, in entries: [Entry] = GuideView.entries) -> [Entry] {
         let needle = query.trimmingCharacters(in: .whitespaces)
         guard !needle.isEmpty else { return entries }
-        return entries.filter { $0.title.contains(needle) || $0.body.contains(needle) }
+        return entries.filter { ArabicText.contains($0.title, needle) || ArabicText.contains($0.body, needle) }
     }
 
     private var trimmed: String { search.trimmingCharacters(in: .whitespaces) }
