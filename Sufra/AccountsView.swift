@@ -320,11 +320,7 @@ private struct PaySheet: View {
                             .multilineTextAlignment(.trailing)
                             .accessibilityIdentifier("accounts.pay.amount")
                     }
-                    HStack {
-                        Text("التاريخ").font(.system(size: 13)).foregroundColor(Theme.muted)
-                        TextField("", text: $date)
-                            .multilineTextAlignment(.trailing)
-                    }
+                    DayField(label: "التاريخ", day: $date, id: "accounts.pay.date")
                 }
                 KitSection {
                     Text("الصافي عليه دلوقتي \(Theme.number(row.standing)) جنيه. الدفعة بتتخصم من حسابه في سطره. وتصفية حسابه مع أساسي الميس ليها شاشتها: «تصفية» جنب اسمه.")
