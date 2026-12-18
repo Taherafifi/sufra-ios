@@ -10,8 +10,11 @@ struct PaymentRequestsView: View {
 
     @State private var requests: [PaymentRequest] = []
     @State private var loading = false
-    @State private var confirming: PaymentRequest?
-    @State private var rejecting: PaymentRequest?
+    /// the request a decision is about. Held across the moment the alert closes: it used to be a
+    /// plain optional the alert cleared on dismissal, so «رفض الطلب» ran against nil and nothing
+    /// happened at all (٢٦١)، و«تأكيد» كان بيقرا نفس الحالة الفاضية.
+    @State private var confirming = PendingDecision<PaymentRequest>()
+    @State private var rejecting = PendingDecision<PaymentRequest>()
     @State private var amountText = ""
     @State private var rejectNote = ""
     @State private var proof: String?
@@ -45,13 +48,13 @@ struct PaymentRequestsView: View {
                                     .foregroundColor(Theme.terra)
                                 Button("تأكيد") {
                                     amountText = Theme.number(request.amount)
-                                    confirming = request
+                                    confirming.ask(request)
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.green)
                                 Button("رفض") {
                                     rejectNote = ""
-                                    rejecting = request
+                                    rejecting.ask(request)
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.red)
@@ -114,22 +117,28 @@ struct PaymentRequestsView: View {
         .navigationTitle("طلبات السداد")
         .navigationBarTitleDisplayMode(.inline)
         .alert("المبلغ المؤكد (جنيه)", isPresented: Binding(
-            get: { confirming != nil },
-            set: { if !$0 { confirming = nil } }
+            get: { confirming.isAsking },
+            set: { if !$0 { confirming.cancel() } }
         )) {
             TextField("المبلغ", text: $amountText).keyboardType(.decimalPad)
-            Button("تأكيد") { Task { await confirm() } }
-            Button("إلغاء", role: .cancel) { confirming = nil }
+            Button("تأكيد") {
+                if let request = confirming.take() { Task { await confirm(request) } }
+            }
+            Button("إلغاء", role: .cancel) { confirming.cancel() }
         } message: {
             Text(confirmLine)
         }
         .alert("سبب الرفض (اختياري)", isPresented: Binding(
-            get: { rejecting != nil },
-            set: { if !$0 { rejecting = nil } }
+            get: { rejecting.isAsking },
+            set: { if !$0 { rejecting.cancel() } }
         )) {
             TextField("السبب", text: $rejectNote)
-            Button("رفض الطلب", role: .destructive) { Task { await reject() } }
-            Button("إلغاء", role: .cancel) { rejecting = nil }
+            // the request is taken before the alert closes, otherwise the decision ran against nil
+            // and «رفض الطلب» did nothing (٢٦١)
+            Button("رفض الطلب", role: .destructive) {
+                if let request = rejecting.take() { Task { await reject(request) } }
+            }
+            Button("إلغاء", role: .cancel) { rejecting.cancel() }
         } message: {
             Text("الرفض مش بيسجّل أي مبلغ، وبيوصل للضابط على حالته.")
         }
@@ -165,7 +174,7 @@ struct PaymentRequestsView: View {
 
     /// The confirmation alert's line, worked out before the body so the body carries no lookups.
     private var confirmLine: String {
-        guard let request = confirming else { return "" }
+        guard let request = confirming.row else { return "" }
         return "الطلب من " + name(request) + " بـ " + Theme.number(request.amount)
             + " جنيه. اكتب المبلغ اللي اتأكد فعلًا."
     }
@@ -200,22 +209,18 @@ struct PaymentRequestsView: View {
         }
     }
 
-    private func confirm() async {
-        guard let request = confirming else { return }
+    private func confirm(_ request: PaymentRequest) async {
         let amount = parseNumber(amountText)
         busy = true
         defer { busy = false }
         let ok = await model.decidePayment(request, approving: true, amount: amount, note: "")
-        confirming = nil
         if ok { await load() }
     }
 
-    private func reject() async {
-        guard let request = rejecting else { return }
+    private func reject(_ request: PaymentRequest) async {
         busy = true
         defer { busy = false }
         let ok = await model.decidePayment(request, approving: false, amount: 0, note: rejectNote)
-        rejecting = nil
         if ok { await load() }
     }
 }
