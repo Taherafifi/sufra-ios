@@ -209,3 +209,25 @@ extension P7TextTests {
         XCTAssertFalse(all.contains("armv7"), "armv7 بتقول للجهاز إن المطلوب معمارية ٣٢-بت")
     }
 }
+
+// MARK: - ٢٢١ — شيتين على نفس الليستة
+
+extension P7TextTests {
+
+    private func line(_ name: String) -> StockLine {
+        StockLine(name: name, unit: "كيلو", qty: 3, ratio: 1, unitCost: 10)
+    }
+
+    /// شيت واحد ومسار واحد: فورم الشراء وتفاصيل الصنف هويتهم مختلفة، فمستحيل يغطوا على بعض.
+    func test221TheTwoSheetsHaveDifferentIdentities() {
+        XCTAssertEqual(InventorySheet.buy.id, "buy")
+        XCTAssertEqual(InventorySheet.line(line("أرز")).id, "line:أرز")
+        XCTAssertNotEqual(InventorySheet.buy.id, InventorySheet.line(line("أرز")).id)
+    }
+
+    /// صنفين مختلفين = شيتين مختلفين، ونفس الصنف = نفس الهوية.
+    func test221EachItemKeepsItsOwnSheetIdentity() {
+        XCTAssertNotEqual(InventorySheet.line(line("أرز")).id, InventorySheet.line(line("سكر")).id)
+        XCTAssertEqual(InventorySheet.line(line("أرز")).id, InventorySheet.line(line("أرز")).id)
+    }
+}
