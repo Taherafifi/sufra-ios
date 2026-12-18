@@ -561,6 +561,16 @@ struct IngredientPicker: View {
     let doc: BattalionData
     @Binding var line: MealDraft.Line
 
+    /// What each shelf holds, read from the document the picker was given. These lived on the form
+    /// while the picker called them, and a `private` method does not cross a struct boundary.
+    private func issuedQty(_ name: String) -> Double {
+        StockEngine.computeIssued(doc).lines.first { $0.name == name }?.qty ?? 0
+    }
+
+    private func storeQty(_ name: String) -> Double {
+        StockEngine.compute(doc).lines.first { $0.name == name }?.qty ?? 0
+    }
+
     var body: some View {
         Menu {
             Button("اختار الصنف") { line.n = "" }
@@ -570,7 +580,10 @@ struct IngredientPicker: View {
                     ForEach(food, id: \.name) { item in
                         Button(item.label) {
                             line.n = item.name
-                            line.s = "b"
+                            // the shelf that actually holds it: issued goods are already paid for and
+                            // spoil if they sit, so they go first when there are any
+                            line.s = MealEngine.defaultShelf(issued: issuedQty(item.name),
+                                                             store: storeQty(item.name))
                         }
                     }
                 }
@@ -700,6 +713,26 @@ struct MealDraft {
 
 struct MealFormView: View {
     @EnvironmentObject var model: AppModel
+
+    private func issuedQty(_ name: String) -> Double {
+        StockEngine.computeIssued(model.doc).lines.first { $0.name == name }?.qty ?? 0
+    }
+
+    private func storeQty(_ name: String) -> Double {
+        StockEngine.compute(model.doc).lines.first { $0.name == name }?.qty ?? 0
+    }
+
+    /// What the two shelves hold for this item, printed beside the shelf picker: he chooses with the
+    /// figures in front of him instead of guessing where the goods are.
+    private func shelfNote(_ name: String) -> String {
+        let issued = issuedQty(name)
+        let store = storeQty(name)
+        var parts: [String] = []
+        if issued > 1e-6 { parts.append("في الصرف " + Theme.number(issued)) }
+        if store > 1e-6 { parts.append("في المخزون " + Theme.number(store)) }
+        if parts.isEmpty { return "مش في المخزون ولا في الصرف — سجّل مشتريات أو صرف الأول." }
+        return parts.joined(separator: " · ")
+    }
     @Environment(\.dismiss) private var dismiss
 
     /// when the form is opened from a saved dish, the dish it fills itself from
@@ -835,8 +868,15 @@ struct MealFormView: View {
                                 }
                                 .labelsHidden()
                                 .pickerStyle(.menu)
-                                // a picked item carries its own shelf, the way the web app locks it
-                                .disabled(!line.n.isEmpty)
+                                // he picks the shelf himself: the web locks it to the item, but a
+                                // line whose goods sit on the other shelf could never be corrected,
+                                // and the decision is his to make on the line, not the app's
+                            }
+                            if !line.n.isEmpty {
+                                Text(shelfNote(line.n))
+                                    .font(.system(size: 11))
+                                    .foregroundColor(Theme.muted)
+                                    .accessibilityIdentifier("meal.shelf")
                             }
                             HStack {
                                 TextField("الكمية", text: $line.q)

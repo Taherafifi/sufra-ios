@@ -97,6 +97,13 @@ enum MealEngine {
         return (g.n * split(m).guestPerHead * 100).rounded() / 100
     }
 
+    /// Which shelf a line starts on when he picks an item: the kitchen's shelf when it holds any of
+    /// it, because those goods are already paid for and spoil if they sit, and the store otherwise.
+    /// It is a starting point he can change on the line — the app does not decide it for him.
+    static func defaultShelf(issued: Double, store: Double) -> String {
+        issued > 1e-6 ? "i" : "b"
+    }
+
     /// What the guests at a subsidised meal paid in cash.
     ///
     /// A subsidised meal is spread over the whole battalion, so a guest who pays cash puts his own

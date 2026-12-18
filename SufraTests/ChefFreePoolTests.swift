@@ -44,3 +44,13 @@ final class ChefFreePoolTests: XCTestCase {
         XCTAssertEqual(store.pools["rice"]?.unitCost ?? -1, 32, accuracy: 1e-9)
     }
 }
+
+/// الخانة اللي بيختار بيها الضابط الرف: الافتراضي من اللي عنده بضاعة فعلاً.
+final class MealShelfTests: XCTestCase {
+
+    func testTheShelfStartsOnWhatIsActuallyThere() {
+        XCTAssertEqual(MealEngine.defaultShelf(issued: 3, store: 8), "i", "الصرف الأول: مدفوع وممكن يبوظ")
+        XCTAssertEqual(MealEngine.defaultShelf(issued: 0, store: 8), "b")
+        XCTAssertEqual(MealEngine.defaultShelf(issued: 0, store: 0), "b", "مفيش حاجة، والفورم بيقول كده")
+    }
+}
