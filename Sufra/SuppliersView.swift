@@ -277,15 +277,32 @@ struct SuppliersView: View {
 
                 KitSection {
                     ForEach(noDebt, id: \.name) { item in
-                        HStack(spacing: 10) {
-                            Text(item.name)
-                                .font(.system(size: 13))
-                                .foregroundColor(Theme.label)
-                            Spacer(minLength: 0)
-                            Text("مفيش مستحقات")
-                                .font(.system(size: 11))
-                                .foregroundColor(Theme.muted)
+                        // a supplier whose account is settled still has movements, and the way into
+                        // them lives on his card. The row used to be plain text, so the man who had
+                        // just paid off his account could not open his own history (١٥٥).
+                        Button {
+                            openedSupplier = item.name
+                        } label: {
+                            HStack(spacing: 10) {
+                                Text(item.name)
+                                    .font(.system(size: 13))
+                                    .foregroundColor(Theme.label)
+                                Spacer(minLength: 0)
+                                Text("مفيش مستحقات")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(Theme.muted)
+                                HStack(spacing: 4) {
+                                    Text("حركاته")
+                                    Image(systemName: "chevron.left")
+                                        .font(.system(size: 9, weight: .bold))
+                                }
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                            }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("suppliers.settled")
                         .listRowBackground(Theme.card)
                     }
                 }
