@@ -16,6 +16,8 @@ struct CollectionView: View {
     @State private var busy = false
     /// the day picker is open
     @State private var picking = false
+    /// شيت قرار التفريغ مفتوح (١٨١)
+    @State private var decidingFraction = false
 
     private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
     /// what is still standing between him and the mess: his balance less the fee he already paid.
@@ -95,6 +97,25 @@ struct CollectionView: View {
                                 .stroke(Theme.gold, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
                         )
                         .listRowBackground(Color.clear)
+                    // الجملة كانت بتقول «محتاجين قرار تفريغ» ومفيش وراها حاجة: القرار كان
+                    // بيتنفذ بتعديل المبلغ بإيده واحد واحد. بقى له باب (١٨١).
+                    Button {
+                        decidingFraction = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.down.to.line")
+                                .font(.system(size: 12, weight: .semibold))
+                            Text("قرار التفريغ")
+                                .font(.system(size: 12, weight: .semibold))
+                        }
+                        .foregroundColor(Theme.terra)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("collection.fractionDecision")
                 }
             }
 
@@ -210,6 +231,15 @@ struct CollectionView: View {
         }
         .navigationTitle("التحصيل")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $decidingFraction) {
+            FractionSheet(rows: fractionRows) { amounts = FractionDecision.fill(fractionRows, into: amounts) }
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    /// الصفوف اللي الشيت بيعرضها: اللي عليهم كسر حقيقي بس.
+    private var fractionRows: [FractionDecision.Row] {
+        FractionDecision.rows(accounts.rows.map { (id: $0.officerID, name: $0.name, standing: $0.standing) })
     }
 
     /// The stored day, or today when nothing was picked yet.
@@ -344,6 +374,62 @@ struct CollectionView: View {
             saved = total
             savedCount = pairs.count
             amounts = [:]
+        }
+    }
+}
+
+
+/// قرار التفريغ: الكسور اللي على الضباط، واللي هيتحصّل بعد ما تتفرّغ.
+///
+/// مابيكتبش في الدفتر حاجة: بيملا الخانات الفاضية بالجنيه الصحيح، والضابط بيدوس «تسجيل التحصيل»
+/// بنفسه زي ما بيعمل دلوقتي — إحنا بس شلنا منه الحساب اليدوي (١٨١).
+private struct FractionSheet: View {
+    let rows: [FractionDecision.Row]
+    let apply: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text(FractionDecision.summary(rows))
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.label)
+                }
+                Section("الكسور") {
+                    ForEach(rows) { row in
+                        HStack(spacing: 8) {
+                            Text(row.name).font(.system(size: 13, weight: .semibold))
+                            Spacer(minLength: 4)
+                            Text("واقف \(Theme.number(row.standing))")
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                .environment(\.layoutDirection, .leftToRight)
+                            Text("−\(Theme.number(row.dropped))")
+                                .font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.terra)
+                                .environment(\.layoutDirection, .leftToRight)
+                            Text("= \(Theme.number(row.after))")
+                                .font(.system(size: 12, weight: .semibold))
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
+                    }
+                }
+                Section {
+                    Button("فرّغ الكسور واملا الخانات") {
+                        apply()
+                        dismiss()
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Theme.terra)
+                    .accessibilityIdentifier("fraction.apply")
+                    Button("سيبها زي ما هي", role: .cancel) { dismiss() }
+                        .font(.system(size: 13))
+                } footer: {
+                    Text("بيملا الخانات الفاضية بس. اللي كتبت فيه رقم بنفسك مابنلمسوش، والتسجيل لسه بزر «تسجيل التحصيل».")
+                        .font(.system(size: 11))
+                }
+            }
+            .navigationTitle("قرار التفريغ")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
