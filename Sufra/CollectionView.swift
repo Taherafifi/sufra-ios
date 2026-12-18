@@ -330,14 +330,16 @@ struct CollectionView: View {
         let named = pairs.map { pair in
             (id: pair.0, name: model.doc.officers.first { $0.id == pair.0 }?.name ?? "", amount: pair.1)
         }
+        // the collection is money: the payments list is read whole before a batch of rows goes into
+        // it, and a list with an entry nobody can read is not written over (item 77ب)
+        guard var pays = model.writableRows("pays") else { model.refuseRowsWrite(); return }
+        for row in named {
+            pays.append(SettleEngine.paymentRow(officerID: row.id, name: row.name,
+                                                amount: row.amount, date: day,
+                                                receivedBy: receiver,
+                                                id: "collect:" + batch + ":" + row.id))
+        }
         let ok = await model.writeDoc("تحصيل \(Theme.number(total)) جنيه من \(pairs.count) ضابط — استلمها \(receiver)") { doc in
-            var pays = doc["pays"] as? [[String: Any]] ?? []
-            for row in named {
-                pays.append(SettleEngine.paymentRow(officerID: row.id, name: row.name,
-                                                    amount: row.amount, date: day,
-                                                    receivedBy: receiver,
-                                                    id: "collect:" + batch + ":" + row.id))
-            }
             doc["pays"] = pays
         }
         if ok {
