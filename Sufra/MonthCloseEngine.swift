@@ -137,8 +137,11 @@ enum MonthCloseEngine {
         out["odue"] = [[String: Any]]()
 
         // the fee money is inside the carried balance now, so it stops counting as this period's
+        // income — every row, not only the cash ones. A fee paid outside the drawer is still a fee
+        // he paid, and it was already netted into his carried opening: leaving its row unfolded
+        // counted the same أساسي twice, once inside المرحّل and once again as this period's payment.
         if var deps = out["deps"] as? [[String: Any]] {
-            for i in deps.indices where isCash(deps[i]["cash"]) {
+            for i in deps.indices {
                 deps[i]["folded"] = true
             }
             out["deps"] = deps
@@ -269,13 +272,6 @@ enum MonthCloseEngine {
         if let i = v as? Int { return Double(i) }
         if let s = v as? String { return Double(s) ?? 0 }
         return 0
-    }
-
-    private static func isCash(_ v: Any?) -> Bool {
-        if let b = v as? Bool { return b }
-        if let n = v as? Int { return n == 1 }
-        if let n = v as? Double { return n == 1 }
-        return false
     }
 
     private static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
