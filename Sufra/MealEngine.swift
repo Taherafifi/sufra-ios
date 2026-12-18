@@ -164,7 +164,7 @@ enum MealEngine {
                                                   portions: Double, average: Double) {
         let food = doc.meals.reduce(0.0) { $0 + foodCost($1) }
         let gas = doc.meals.reduce(0.0) { $0 + gasCost($1) }
-        let portions = doc.meals.reduce(0.0) { $0 + portions($1) }
+        let portions = doc.meals.reduce(0.0) { $0 + Self.portions($1) }
         // what a head actually carries: the meal card adds the gas share to the food share (155 =
         // 125 + 30), so an average of food alone would disagree with every row under it
         let average = portions > 0 ? (food + gas) / portions : 0
