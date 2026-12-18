@@ -16,7 +16,8 @@ struct RootView: View {
     private var gate: RootGate.Screen {
         RootGate.screen(hasSession: model.session != nil,
                         memberState: model.memberState,
-                        role: model.member?.role)
+                        role: model.member?.role,
+                        status: model.member?.status)
     }
 
     var body: some View {
@@ -56,6 +57,8 @@ struct RootView: View {
                     NavigationStack { OfficerView() }
                 case .manager:
                     managerTabs
+                case .discharged:
+                    dischargedScreen
                 }
     }
 
@@ -197,6 +200,23 @@ struct RootView: View {
             try? await Task.sleep(nanoseconds: Self.checkDeadline * 1_000_000_000)
             if model.memberState == .loading { checkExpired = true }
         })
+    }
+
+    /// A session whose account was discharged from the battalion. The row keeps its old role, and
+    /// the server refuses every write it could try, so the screen says what happened instead of
+    /// offering buttons that fail.
+    private var dischargedScreen: some View {
+        centered(VStack(spacing: 12) {
+            Text("حسابك اتفصل من الكتيبة")
+                .font(.system(size: 16, weight: .bold)).foregroundColor(Theme.label)
+            Text("مش مسموح لك تشوف شاشات الكتيبة بعد الفصل. لو ده حصل بالغلط، كلّم مسؤول الكتيبة.")
+                .font(.system(size: 12)).foregroundColor(Theme.muted)
+                .multilineTextAlignment(.center)
+            Button("خروج من الحساب") { model.signOut() }
+                .font(.system(size: 13)).foregroundColor(Theme.muted)
+                .accessibilityIdentifier("root.dischargedSignOut")
+        }
+        .padding(24))
     }
 
     /// The member row could not be fetched. Nothing opens until it can: the manager's screens are

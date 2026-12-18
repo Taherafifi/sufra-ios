@@ -9,9 +9,12 @@ struct Member: Decodable {
     let battalionName: String?
     /// links an officer's account to his row in the battalion document
     let officerRef: String?
+    /// `active` or `discharged`. The server already refuses a discharged row everywhere it matters;
+    /// this is here so the app stops offering screens the server will refuse.
+    let status: String?
 
     private enum K: String, CodingKey {
-        case role, display_name, battalion_id, battalions, officer_ref
+        case role, display_name, battalion_id, battalions, officer_ref, status
     }
     private struct Battalion: Decodable { let name: String? }
 
@@ -21,6 +24,7 @@ struct Member: Decodable {
         displayName = try? c.decodeIfPresent(String.self, forKey: .display_name)
         battalionID = try? c.decodeIfPresent(String.self, forKey: .battalion_id)
         officerRef = try? c.decodeIfPresent(String.self, forKey: .officer_ref)
+        status = try? c.decodeIfPresent(String.self, forKey: .status)
         let b = try? c.decodeIfPresent(Battalion.self, forKey: .battalions)
         battalionName = b?.name
     }

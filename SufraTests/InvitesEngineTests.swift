@@ -77,6 +77,20 @@ final class InvitesEngineTests: XCTestCase {
         XCTAssertTrue(InvitesEngine.memberNotFound.contains("مش في قايمة الكتيبة"))
     }
 
+    /// الرفض من السيرفر لازم يوصل عربي. `forbidden` كانت بتوصل للمستخدم كلمة إنجليزي خام، وده
+    /// عيب في حد ذاته بغض النظر عن سببه — ومحدش كان قادر يمسكه في اختبار لأن الدالة كانت private
+    /// جوه `AppModelInvites`.
+    func testARefusalNeverReachesTheScreenAsARawKey() {
+        let forbidden = InvitesEngine.teamMessage("{\"message\":\"forbidden\"}")
+        XCTAssertFalse(forbidden.lowercased().contains("forbidden"),
+                       "the raw key reached the screen: \(forbidden)")
+        XCTAssertTrue(forbidden.contains("مش مسموح"))
+        for key in ["not_manager", "not_owner", "expired"] {
+            XCTAssertFalse(InvitesEngine.teamMessage(key).contains(key),
+                           "\(key) reached the screen as it is")
+        }
+    }
+
     /// بند ٧٧: إلغاء كود أو دعوة بيسأل الأول.
     /// السيناريو: المسؤول داس «إلغاء» على دعوة نائب بالغلط. قبل الإصلاح النداء كان بيروح على طول
     /// والكود بيتلغي، ومفيش رجوع. المطلوب: سؤال بيقول إيه اللي هيتلغي، وإن الإلغاء ما بيرجعش.

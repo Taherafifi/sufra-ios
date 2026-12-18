@@ -24,6 +24,11 @@ enum Authority {
     static func isOwner(_ role: String?) -> Bool { role == owner }
     static func isManager(_ role: String?) -> Bool { managers.contains(role ?? "") }
 
+    /// الحساب المفصول ما يفتحش شاشات الكتيبة، حتى لو دوره لسه مكتوب مسؤول. أي حاجة غير
+    /// `discharged` — بما فيهم قيمة لسه ما وصلتش — بتتعامل كـ`active`، زي `coalesce(status,'active')`
+    /// على السيرفر بالحرف.
+    static func isDischarged(_ status: String?) -> Bool { status == "discharged" }
+
     static let notManager = "الحاجة دي بتتعمل من صاحب الكتيبة أو نائبه."
     static let ownerUntouchable = "صاحب الكتيبة مايتفصلش، ومايتشالش من الكتيبة، ودوره مايتخفّضش."
 

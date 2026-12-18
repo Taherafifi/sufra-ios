@@ -54,6 +54,15 @@ final class AuthorityTests: XCTestCase {
         XCTAssertFalse(Authority.isManager("admin"))
     }
 
+    /// المفصول هو الحالة الوحيدة اللي بتقفل الشاشات. أي قيمة تانية — بما فيها اللي لسه ما وصلتش —
+    /// بتتعامل كـ`active`، زي `coalesce(status,'active')` على السيرفر بالحرف.
+    func testDischargedIsTheOnlyStatusThatClosesTheScreens() {
+        XCTAssertTrue(Authority.isDischarged("discharged"))
+        XCTAssertFalse(Authority.isDischarged("active"))
+        XCTAssertFalse(Authority.isDischarged(nil))
+        XCTAssertFalse(Authority.isDischarged(""))
+    }
+
     /// ضابط عادي ما بيفصلش حد، ولو حاول يوصل للنداء من بره الشاشة.
     func testAnOfficerCannotTouchAnyone() {
         XCTAssertEqual(Authority.dischargeProblem(actor: "officer", target: "officer"),

@@ -23,70 +23,13 @@ extension AppModel {
         let (data, response) = try await URLSession.shared.data(for: req)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let text = String(data: data, encoding: .utf8) ?? ""
-            throw ApiError(message: Self.teamMessage(text))
+            throw ApiError(message: InvitesEngine.teamMessage(text))
         }
         return data
     }
 
-    private static func teamMessage(_ text: String) -> String {
-        if text.contains("not_owner") { return "الدعوة دي للمالك بس." }
-        if text.contains("not_manager") { return "ده للمسؤول بس." }
-        if text.contains("already") { return "الكود ده اتستخدم قبل كده." }
-        if text.contains("expired") { return "الكود ده انتهت صلاحيته. اطلب كود جديد." }
-        if let line = stillAttached(text) { return line }
-        if text.contains("owner") {
-            return InvitesEngine.dischargeProblem(actor: Authority.owner, role: "owner",
-                                                  linkedOfficer: false, found: true)
-                ?? plainServerMessage(text)
-        }
-        return plainServerMessage(text)
-    }
-
-    /// `still_attached:<battalion>:<manager>:<phone>` — the caller is already an active member of a
-    /// battalion, so `join_with_code` refuses before it even looks at the code. The server carries
-    /// the battalion, the manager and his number in the error so the app can say the true thing
-    /// instead of printing the key: a man who is already in a battalion was being told his code was
-    /// wrong, which sends him to the manager for a new code he does not need.
-    private static func stillAttached(_ text: String) -> String? {
-        guard let range = text.range(of: "still_attached:") else { return nil }
-        let rest = text[range.upperBound...]
-        let body = rest.split(separator: "\"", maxSplits: 1, omittingEmptySubsequences: false).first
-        let fields = (body.map(String.init) ?? String(rest))
-            .split(separator: ":", omittingEmptySubsequences: false)
-            .map(String.init)
-        let battalion = fields.count > 0 ? fields[0] : ""
-        let manager = fields.count > 1 ? fields[1] : ""
-        let phone = fields.count > 2 ? fields[2] : ""
-        var line = "انت لسه في كتيبة " + battalion
-        if !manager.isEmpty { line += "، والمسؤول " + manager }
-        if !phone.isEmpty { line += " على " + phone }
-        line += ". حسابك لازم يتفصل من الكتيبة دي الأول، وبعدها انضم بالكود."
-        return line
-    }
-
-    /// The last resort: the server's own sentence, never its raw body and never a bare key. A
-    /// message shaped like `some_code:extra` is a key the app has no words for, and printing it puts
-    /// a server identifier on his screen.
-    private static func plainServerMessage(_ text: String) -> String {
-        let body = messageField(text) ?? text
-        let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return "مش عارف أوصل للسيرفر دلوقتي." }
-        let head = trimmed.split(separator: ":", maxSplits: 1).first.map(String.init) ?? trimmed
-        let looksLikeAKey = trimmed.contains(":") && head.allSatisfy { $0.isASCII && ($0.isLetter || $0 == "_") }
-        if looksLikeAKey {
-            return "السيرفر رفض الطلب، والسبب مش مفهوم للتطبيق. جرّب تاني، ولو فضل كده كلّم المسؤول."
-        }
-        return trimmed
-    }
-
-    /// The `message` field of a PostgREST error body, when the body is one.
-    private static func messageField(_ text: String) -> String? {
-        guard let data = text.data(using: .utf8),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let message = object["message"] as? String
-        else { return nil }
-        return message
-    }
+    // رسايل الرفض بقت في `InvitesEngine.teamMessage` عشان تتغطى باختبار. مكانها هنا كان بيخلي
+    // الرسالة الإنجليزية الخام توصل للمستخدم من غير ما حد يقدر يمسكها في اختبار.
 
     // MARK: members and invites
 
@@ -219,7 +162,7 @@ extension AppModel {
     /// that kept failing (`.failed`, which offers a retry and a way out).
     func reloadMember() async {
         guard let s = session, s.access != "demo" else { return }
-        let path = "/rest/v1/members?select=role,display_name,officer_ref,battalion_id,battalions(name)"
+        let path = "/rest/v1/members?select=role,display_name,officer_ref,battalion_id,status,battalions(name)"
             + "&user_id=eq.\(s.uid)"
         var lastError: String?
         for attempt in 0..<4 {

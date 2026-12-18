@@ -522,7 +522,7 @@ final class AppModel: ObservableObject {
                 persist(s)
             }
             let memberData = try await send(
-                path: "/rest/v1/members?select=role,display_name,officer_ref,battalion_id,battalions(name)&user_id=eq.\(s.uid)",
+                path: "/rest/v1/members?select=role,display_name,officer_ref,battalion_id,status,battalions(name)&user_id=eq.\(s.uid)",
                 method: "GET",
                 body: nil,
                 token: s.access
