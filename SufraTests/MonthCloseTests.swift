@@ -167,13 +167,19 @@ final class MonthCloseTests: XCTestCase {
         XCTAssertTrue(line.label.contains("المرحّل"), "and the label says it holds the carried balances")
     }
 
-    /// A second close on a book nothing has moved in changes no figure: the carried balance is
-    /// already the mess's own money, so it does not grow or shrink by closing again.
+    /// A second close changes no figure: the carried balance is already the mess's own money, so it
+    /// does not grow or shrink by closing again. The new month opens with one movement, because a
+    /// close with nothing in it is refused (٦٤ب) — the money moving from a man's account into the
+    /// drawer is exactly what must not double the carried figure.
     func testClosingTwiceLeavesTheSameNumbers() throws {
         let rawOnce = try XCTUnwrap(MonthCloseEngine.fold(try raw(fixture), doc: try doc(fixture),
                                                           today: today, label: "شهر 3"))
-        let once = try decode(rawOnce)
-        let rawTwice = try XCTUnwrap(MonthCloseEngine.fold(rawOnce, doc: once, today: today, label: "شهر 4"))
+        var moved = rawOnce
+        var pays = moved["pays"] as? [[String: Any]] ?? []
+        pays.append(["id": "p9", "o": "o1", "a": 50, "d": today, "name": "محمود"])
+        moved["pays"] = pays
+        let once = try decode(moved)
+        let rawTwice = try XCTUnwrap(MonthCloseEngine.fold(moved, doc: once, today: today, label: "شهر 4"))
         let twice = try decode(rawTwice)
         XCTAssertEqual(card(twice).carried, card(once).carried, accuracy: 0.001)
         XCTAssertEqual(card(twice).mess, card(once).mess, accuracy: 0.001)

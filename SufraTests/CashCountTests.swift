@@ -92,7 +92,7 @@ final class CashCountTests: XCTestCase {
     func testACountWithNoDayIsNotRead() throws {
         let d = try doc(fixture)
         let problem = try XCTUnwrap(CashCount.problem(["count": 1000], doc: d, today: "2026-12-18"))
-        XCTAssertTrue(problem.contains("من غير"), problem)
+        XCTAssertTrue(problem.contains("مش مكتوب معاه يوم"), problem)
     }
 
     func testNoCountAtAllSaysSo() throws {
