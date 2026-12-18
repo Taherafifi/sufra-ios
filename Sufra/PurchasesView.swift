@@ -719,6 +719,9 @@ struct BuyFormView: View {
     @State private var picked: [PhotosPickerItem] = []
     @State private var saving = false
     @State private var uploading = false
+    /// كلام الرفع حال الفورم نفسه: `model.error` بيتفضّى في `.onAppear`، فالرسالة كانت بتختفي
+    /// لما الكاميرا تقفل أو الرفع يفشل (١٤٨)
+    @State private var uploadNote = ""
 
     /// the camera sheet, and what to say when it cannot open
     @State private var shooting = false
@@ -789,6 +792,13 @@ struct BuyFormView: View {
                             .accessibilityIdentifier("buy.error")
                     }
 
+                }
+                if !uploadNote.isEmpty {
+                    KitSection {
+                        Text(uploadNote).font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                            .accessibilityIdentifier("buy.uploadNote")
+                    }
                 }
                 KitSection("الأصناف") {
                     HStack(spacing: 8) {
@@ -997,12 +1007,17 @@ struct BuyFormView: View {
             guard draft.photos.count < 3 else { break }
             guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
             // the photo goes to the battalion's folder so the deputies see it too
-            if let id = await model.uploadReceipt(data) {
+            let uploaded = await model.uploadReceipt(data)
+            if let id = uploaded {
                 draft.photos.append(id)
-            } else if let id = PhotoStore.save(data) {
-                // no connection: keep it on the phone and say so
-                draft.photos.append(id)
-                model.error = "الصورة اتحفظت على الموبايل بس — مفيش نت يرفعها للكتيبة."
+                uploadNote = ""
+            } else {
+                // no connection: keep it on the phone, and the line saying so stays on the form
+                let kept = PhotoStore.save(data)
+                if let id = kept { draft.photos.append(id) }
+                uploadNote = UploadNote.after(uploaded: false, keptOnPhone: kept != nil,
+                                              serverSaid: model.error)
+                model.error = nil
             }
         }
         picked = []
@@ -1049,9 +1064,13 @@ struct BuyFormView: View {
         defer { uploading = false }
         if let id = await model.uploadReceipt(data) {
             draft.photos.append(id)
-        } else if let id = PhotoStore.save(data) {
-            draft.photos.append(id)
-            model.error = "الصورة اتحفظت على الموبايل بس — مفيش نت يرفعها للكتيبة."
+            uploadNote = ""
+        } else {
+            let kept = PhotoStore.save(data)
+            if let id = kept { draft.photos.append(id) }
+            uploadNote = UploadNote.after(uploaded: false, keptOnPhone: kept != nil,
+                                          serverSaid: model.error)
+            model.error = nil
         }
     }
 
