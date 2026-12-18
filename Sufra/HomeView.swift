@@ -340,19 +340,36 @@ struct HomeView: View {
     private var shortcutsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             QuietHead(title: "اختصارات")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8),
-                                GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                actionTile("تسجيل مشتريات", icon: "cart") { showBuyForm = true }
-                actionTile("تسجيل وجبة", icon: "fork.knife") { showMealForm = true }
-                routeTile(.officers, "الضباط", icon: "person.2", id: "home.officers")
-                routeTile(.dayClose, "تقفيل اليوم", icon: "checkmark.seal", id: "home.dayclose")
-                routeTile(.collection, "تحصيل", icon: "tray.and.arrow.down", id: "home.collection")
-                routeTile(.accounts, "كشف الحساب", icon: "function", id: "home.accounts")
-                routeTile(.suppliers, "الموردين", icon: "shippingbox", id: "home.suppliers")
-                routeTile(.cashbook, "دفتر الخزنة", icon: "book.closed", id: "home.cashbook")
-                routeTile(.audit, "مراجعة الأرقام", icon: "checklist", id: "home.audit")
-                routeTile(.monthClose, "قفل الشهر", icon: "lock", id: "home.monthclose")
-                routeTile(.trash, "سلة المحذوفات", icon: "trash", id: "home.trash")
+            // Two tiles per row, as plain rows. A LazyVGrid inside one List row only hit-tests the
+            // part it laid out last, so a tile sitting below the fold swallowed the tap until the
+            // list was scrolled: «تقفيل اليوم» was at y=707.5 and did nothing, and after one swipe it
+            // moved to y=207.8 and opened (٢٦٢). Eleven tiles gain nothing from being lazy.
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    actionTile("تسجيل مشتريات", icon: "cart") { showBuyForm = true }
+                    actionTile("تسجيل وجبة", icon: "fork.knife") { showMealForm = true }
+                }
+                HStack(spacing: 8) {
+                    routeTile(.officers, "الضباط", icon: "person.2", id: "home.officers")
+                    routeTile(.dayClose, "تقفيل اليوم", icon: "checkmark.seal", id: "home.dayclose")
+                }
+                HStack(spacing: 8) {
+                    routeTile(.collection, "تحصيل", icon: "tray.and.arrow.down", id: "home.collection")
+                    routeTile(.accounts, "كشف الحساب", icon: "function", id: "home.accounts")
+                }
+                HStack(spacing: 8) {
+                    routeTile(.suppliers, "الموردين", icon: "shippingbox", id: "home.suppliers")
+                    routeTile(.cashbook, "دفتر الخزنة", icon: "book.closed", id: "home.cashbook")
+                }
+                HStack(spacing: 8) {
+                    routeTile(.audit, "مراجعة الأرقام", icon: "checklist", id: "home.audit")
+                    routeTile(.monthClose, "قفل الشهر", icon: "lock", id: "home.monthclose")
+                }
+                HStack(spacing: 8) {
+                    routeTile(.trash, "سلة المحذوفات", icon: "trash", id: "home.trash")
+                    // keeps the last tile at half width, where the grid put it
+                    Color.clear.frame(maxWidth: .infinity)
+                }
             }
         }
         .kitRow()
