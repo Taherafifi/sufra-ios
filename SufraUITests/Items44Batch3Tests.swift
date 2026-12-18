@@ -385,7 +385,8 @@ final class Items44Batch3Tests: XCTestCase {
     private func heroValue(_ caption: String, in app: XCUIApplication) throws -> Double {
         let label = app.staticTexts[caption].firstMatch
         guard label.waitForExistence(timeout: 15) else {
-            XCTFail("بداية الحساب does not show «\(caption)», so its figure cannot be read"); return
+            XCTFail("بداية الحساب does not show «\(caption)», so its figure cannot be read")
+            throw XCTSkip("unreachable: the failure above ends the test")
         }
         let frame = label.frame
         var best: (gap: CGFloat, value: Double)?
@@ -398,7 +399,8 @@ final class Items44Batch3Tests: XCTestCase {
             if best == nil || distance < best!.gap { best = (distance, value) }
         }
         guard let found = best else {
-            XCTFail("the «\(caption)» line prints no figure the test can read as a number"); return
+            XCTFail("the «\(caption)» line prints no figure the test can read as a number")
+            throw XCTSkip("unreachable: the failure above ends the test")
         }
         return found.value
     }
@@ -410,7 +412,8 @@ final class Items44Batch3Tests: XCTestCase {
                 return try heroValue(caption, in: app)
             }
         }
-        XCTFail("the card shows no gap line, so there is no difference to read"); return
+        XCTFail("the card shows no gap line, so there is no difference to read")
+        throw XCTSkip("unreachable: the failure above ends the test")
     }
 
     /// The opening screen with the item's figures in it: the cash the caller says the drawer holds, 600
