@@ -13,7 +13,7 @@ final class SpendDeleteTests: XCTestCase {
 
     func testOnlyTheNamedLineIsTakenOut() throws {
         let after = try XCTUnwrap(SpendEngine.removed(doc, id: "s1", label: "سداد مورد اللحوم 300", at: 1000))
-        let rows = after?["sp"] as? [[String: Any]] ?? []
+        let rows = after["sp"] as? [[String: Any]] ?? []
         XCTAssertEqual(rows.count, 1)
         XCTAssertEqual(rows.first?["id"] as? String, "s2", "the other line is untouched")
     }
@@ -22,7 +22,7 @@ final class SpendDeleteTests: XCTestCase {
     /// show it and put it back.
     func testTheLineIsKeptInTheBin() throws {
         let after = try XCTUnwrap(SpendEngine.removed(doc, id: "s1", label: "سداد مورد اللحوم 300", at: 1000))
-        let trash = after?["trash"] as? [[String: Any]] ?? []
+        let trash = after["trash"] as? [[String: Any]] ?? []
         XCTAssertEqual(trash.count, 1)
         XCTAssertEqual(trash.first?["kind"] as? String, "spend")
         XCTAssertEqual(trash.first?["label"] as? String, "سداد مورد اللحوم 300")
@@ -34,8 +34,8 @@ final class SpendDeleteTests: XCTestCase {
     /// A line that is not there changes nothing, rather than writing an empty list over the book.
     func testDeletingALineThatIsNotThereChangesNothing() throws {
         let after = try XCTUnwrap(SpendEngine.removed(doc, id: "nope", label: "x", at: 1000))
-        XCTAssertEqual((after?["sp"] as? [[String: Any]])?.count, 2)
-        XCTAssertNil(after?["trash"])
+        XCTAssertEqual((after["sp"] as? [[String: Any]])?.count, 2)
+        XCTAssertNil(after["trash"])
     }
 
     /// A list with an entry that is not a row is not written over: the spend stays where it is and

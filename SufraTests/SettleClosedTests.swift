@@ -91,10 +91,10 @@ final class SettleClosedTests: XCTestCase {
         XCTAssertEqual(live, standing, accuracy: 0.001,
                        "the live net is the standing the sheet prints, not the standing less the fee again")
 
-        let recorded = SettleEngine.recorded(try rawJSON(noSettle), row: [
+        let recorded = try XCTUnwrap(SettleEngine.recorded(try rawJSON(noSettle), row: [
             "id": "s1", "o": "o1", "n": "محمود", "net": live - 100, "feePaid": 750,
             "feeProrated": 750, "paid": false, "d": "2026-12-31", "why": "تصفية"
-        ])
+        ]))
         let stale = try settleJSON(recorded)
         let note = try XCTUnwrap(SettleEngine.movedNote(try docJSON(recorded), stale),
                                  "the sheet says the numbers moved before the press")

@@ -499,7 +499,7 @@ final class Items44Batch2Tests: XCTestCase {
         let record = SettleEngine.record(line, date: today,
                                          why: SettleEngine.reason(name: row.name, direction: SettleEngine.Direction.outgoing),
                                          id: "s1", at: 1000)
-        let recorded = SettleEngine.recorded(start, row: record)
+        let recorded = try XCTUnwrap(SettleEngine.recorded(start, row: record))
         XCTAssertEqual(FinanceEngine.cash(try doc(recorded)), FinanceEngine.cash(before),
                        accuracy: 0.001, "recording a settle moves nothing")
 

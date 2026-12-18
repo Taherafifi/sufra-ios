@@ -31,7 +31,7 @@ final class SettleTests: XCTestCase {
         let why = SettleEngine.reason(name: line.name,
                                       direction: line.net > 0.005 ? .incoming : .outgoing)
         let record = SettleEngine.record(line, date: date, why: why, id: "s1", at: 1000)
-        let recorded = SettleEngine.recorded(raw, row: record)
+        let recorded = try XCTUnwrap(SettleEngine.recorded(raw, row: record))
         let paid = try XCTUnwrap(SettleEngine.markedPaid(recorded, settleID: "s1"))
         return try JSONDecoder().decode(BattalionData.self,
                                        from: JSONSerialization.data(withJSONObject: paid))

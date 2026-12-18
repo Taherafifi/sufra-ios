@@ -154,12 +154,12 @@ final class SettleRecordTests: XCTestCase {
         let row = SettleEngine.record(line, date: "2026-12-31",
                                       why: SettleEngine.reason(name: line.name, direction: .incoming),
                                       id: "s2", at: 1000)
-        let recordedDoc = try doc(SettleEngine.recorded(raw, row: row))
+        let recordedDoc = try doc(try XCTUnwrap(SettleEngine.recorded(raw, row: row)))
         XCTAssertEqual(FinanceEngine.cash(recordedDoc), FinanceEngine.cash(try doc(raw)),
                        accuracy: 0.001)
 
-        let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(SettleEngine.recorded(raw, row: row),
-                                                                 settleID: "s2")))
+        let firstWrite = try XCTUnwrap(SettleEngine.recorded(raw, row: row))
+        let paid = try doc(try XCTUnwrap(SettleEngine.markedPaid(firstWrite, settleID: "s2")))
         XCTAssertEqual(FinanceEngine.cash(paid) - FinanceEngine.cash(try doc(raw)), 350,
                        accuracy: 0.001)
         XCTAssertEqual(paid.pays.count, 1)
