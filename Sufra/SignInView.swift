@@ -94,7 +94,7 @@ struct SignInView: View {
         }
         .accessibilityIdentifier("signin.root")
         .sheet(isPresented: $showRecovery) {
-            NavigationStack { RecoveryView() }
+            NavigationStack { RecoveryCodeView() }
                 .environmentObject(model)
         }
     }
@@ -444,7 +444,7 @@ struct SignInView: View {
             } label: {
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    Text("دخلت بسؤال الأمان")
+                    Text("عندك كود استرجاع من مسؤول الكتيبة؟")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Theme.terra)
                 }

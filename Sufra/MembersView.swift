@@ -15,6 +15,10 @@ struct MembersView: View {
     /// الكود اللي مستني تأكيد إلغاء، والدعوة كمان: الإلغاء ما بيرجعش
     @State private var revokingInvite: String?
     @State private var revokingAdminCode: String?
+    /// كود استرجاع بيتصدر للمسؤول: العضو المختار، والكود اللي بيتعرض مرة واحدة، والسطر اللي يتقال
+    @State private var recoveryFor = ""
+    @State private var recoveryCode: String?
+    @State private var recoveryNote = ""
     @State private var note = ""
     @State private var admin = false
     @State private var codes: [AdminCode] = []
@@ -127,6 +131,35 @@ Text(InvitesEngine.expiryNote)
                     }
                 }
 
+            }
+
+            if isManager && !members.isEmpty {
+                KitSection("كود استرجاع لعضو") {
+                    Picker("العضو", selection: $recoveryFor) {
+                        ForEach(members, id: \.userID) { m in
+                            Text(m.displayName).tag(m.userID)
+                        }
+                    }
+                    Button("اصدر كود استرجاع") { Task { await issueRecovery() } }
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                        .disabled(busy || recoveryFor.isEmpty)
+                    if !recoveryNote.isEmpty {
+                        Text(recoveryNote).font(.system(size: 12)).foregroundColor(Theme.terra)
+                    }
+                    if let recoveryCode {
+                        HStack(spacing: 12) {
+                            Text(InvitesEngine.display(recoveryCode))
+                                .font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.label)
+                                .environment(\.layoutDirection, .leftToRight)
+                                .accessibilityIdentifier("members.recoveryCode")
+                            Button("انسخ") {
+                                UIPasteboard.general.string = InvitesEngine.normalise(recoveryCode)
+                            }
+                            .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                        }
+                    }
+                }
+                .listRowBackground(Theme.card)
             }
 
             if !note.isEmpty {
@@ -302,6 +335,20 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         }
         removing = nil
         await load()
+    }
+
+    private func issueRecovery() async {
+        busy = true
+        defer { busy = false }
+        recoveryNote = ""
+        recoveryCode = nil
+        let result = await model.issueRecoveryCode(userID: recoveryFor)
+        recoveryCode = result.code
+        if let problem = result.problem {
+            recoveryNote = problem
+        } else if let name = members.first(where: { $0.userID == recoveryFor })?.displayName {
+            recoveryNote = RecoveryCode.issueNote(name)
+        }
     }
 
     private func makeCode() async {

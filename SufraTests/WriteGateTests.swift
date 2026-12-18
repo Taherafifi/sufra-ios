@@ -24,10 +24,17 @@ final class WriteGateTests: XCTestCase {
 
     /// اللي بيخص صاحب الحساب: ينضم، يسجّل كتيبة، يظبّط سؤال الأمان، يحذف حسابه.
     func testAccountLevelCallsPass() {
-        for name in ["join_with_code", "register_battalion", "set_security_key", "delete_my_account"] {
+        for name in ["join_with_code", "register_battalion", "set_security_key", "delete_my_account",
+                     "redeem_recovery_code"] {
             XCTAssertTrue(WriteGate.allows(path: "/rest/v1/rpc/" + name, method: "POST", mayWrite: false),
                           name + " belongs to the account, not to the battalion")
         }
+    }
+
+    /// استرجاع حسابك مش كتابة على مستند الكتيبة: لازم يشتغل حتى في بناء القراءة-بس.
+    func testRecoveringYourOwnAccountIsNotABattalionWrite() {
+        XCTAssertTrue(WriteGate.allows(path: "/rest/v1/rpc/redeem_recovery_code",
+                                       method: "POST", mayWrite: false))
     }
 
     /// واللي بيغيّر الكتيبة أو فلوسها أو عضويتها: مرفوض.

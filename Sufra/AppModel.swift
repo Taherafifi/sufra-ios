@@ -406,6 +406,40 @@ final class AppModel: ObservableObject {
         return outcome
     }
 
+    /// استرجاع بكود من مسؤول الكتيبة: بيغيّر كلمة السر. بيرجّع nil لو نجح، أو الجملة اللي تتقال.
+    /// النداء بيروح من غير توكن: الضابط اللي نسي كلمة السر مش داخل أصلاً.
+    func redeemRecoveryCode(code: String, password: String) async -> String? {
+        let c = RecoveryCode.normalise(code)
+        if let problem = RecoveryCode.problem(code: c, password: password, confirm: password) {
+            return problem
+        }
+        do {
+            _ = try await send(path: "/rest/v1/rpc/redeem_recovery_code", method: "POST",
+                               body: ["p_code": c, "p_new_password": password], token: nil)
+            return nil
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            if let known = RecoveryCode.serverMessage(m) { return known }
+            return m.isEmpty ? "مش عارفين نغيّر كلمة السر دلوقتي. جرّب تاني." : m
+        }
+    }
+
+    /// إصدار كود استرجاع لضابط في كتيبة المسؤول. بيرجّع الكود (بيتعرض مرة واحدة) أو السبب.
+    func issueRecoveryCode(userID: String) async -> (code: String?, problem: String?) {
+        guard let s = session else { return (nil, "مش مسجل الدخول.") }
+        do {
+            let data = try await sendTeam(path: "/rest/v1/rpc/issue_recovery_code", method: "POST",
+                                          body: ["p_officer_user": userID], token: s.access)
+            let text = (String(data: data, encoding: .utf8) ?? "")
+                .trimmingCharacters(in: CharacterSet(charactersIn: "\" \n\r"))
+            return text.isEmpty ? (nil, "السيرفر ما رجّعش كود.") : (text, nil)
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            if let known = RecoveryCode.issueMessage(m) { return (nil, known) }
+            return (nil, m.isEmpty ? "الكود ما اتعملش. جرّب تاني." : m)
+        }
+    }
+
     /// Deleting the account ends it on the server and here, through the web app's own
     /// delete_my_account. The server refuses while he owns a battalion that still has members:
     /// walking away would strand them, so the responsibility has to move first.

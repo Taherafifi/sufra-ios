@@ -15,7 +15,8 @@ enum WriteGate {
 
     /// النداءات اللي بتخص صاحب الحساب، مش الكتيبة. لازم تشتغل على أي بناء.
     static let accountLevel: Set<String> = [
-        "join_with_code", "register_battalion", "set_security_key", "delete_my_account"
+        "join_with_code", "register_battalion", "set_security_key", "delete_my_account",
+        "redeem_recovery_code"
     ]
 
     /// نداءات POST بتقرا بس. إغلاقها في بناء القراءة بيقفل شاشات من غير سبب.
