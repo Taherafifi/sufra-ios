@@ -77,21 +77,21 @@ final class MonthYearTests: XCTestCase {
                 guard var buys = raw["buys"] as? [[String: Any]] else { return }
                 // the row of the month being closed, not the first row of the year: an old row
                 // belongs to a period the audit does not read
-                if let i = buys.lastIndex(where: { num($0["p"]) == per }) {
+                if let i = buys.lastIndex(where: { self.num($0["p"]) == per }) {
                     buys[i]["d"] = "2028-06-01"
                     raw["buys"] = buys
                 }
             },
             Plant(name: "مشترى قبل بداية الفترة", prefix: "audit:outperiod") { raw, d, per in
                 guard var buys = raw["buys"] as? [[String: Any]] else { return }
-                if let i = buys.lastIndex(where: { num($0["p"]) == per }) {
+                if let i = buys.lastIndex(where: { self.num($0["p"]) == per }) {
                     buys[i]["d"] = "2025-01-05"
                     raw["buys"] = buys
                 }
             },
             Plant(name: "سداد زيادة لمورد", prefix: "audit:over") { raw, d, per in
                 guard var spends = raw["sp"] as? [[String: Any]] else { return }
-                if let i = spends.lastIndex(where: { num($0["p"]) == per }) {
+                if let i = spends.lastIndex(where: { self.num($0["p"]) == per }) {
                     spends[i]["a"] = 50000.0
                     raw["sp"] = spends
                 }
