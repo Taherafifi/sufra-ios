@@ -77,9 +77,12 @@ struct OpenBooksView: View {
             .kitRow()
 
             WhiteCard("الموجود") {
-                LabeledField(label: "كاش في الخزنة دلوقتي", text: $cash, keyboard: .decimalPad, id: "books.cash")
-                LabeledField(label: "بضاعة في المخزن (قيمتها)", text: $stock, keyboard: .decimalPad, id: "books.stock")
-                LabeledField(label: "غاز في الأنبوبة (قيمته)", text: $gas, keyboard: .decimalPad, id: "books.gas")
+                LabeledField(label: "كاش في الخزنة دلوقتي", text: $cash, keyboard: .decimalPad, id: "books.cash",
+                             hint: NumberField.read(cash).typedRefusal("كاش في الخزنة"))
+                LabeledField(label: "بضاعة في المخزن (قيمتها)", text: $stock, keyboard: .decimalPad, id: "books.stock",
+                             hint: NumberField.read(stock).typedRefusal("بضاعة في المخزن"))
+                LabeledField(label: "غاز في الأنبوبة (قيمته)", text: $gas, keyboard: .decimalPad, id: "books.gas",
+                             hint: NumberField.read(gas).typedRefusal("غاز في الأنبوبة"))
             }
             .kitRow()
 
@@ -89,7 +92,8 @@ struct OpenBooksView: View {
                               figure: Theme.number((row["amount"] as? Double) ?? 0))
                 }
                 LabeledField(label: "عهدة مع", text: $custodyName, id: "books.custodyName")
-                LabeledField(label: "المبلغ", text: $custodyAmount, keyboard: .decimalPad, id: "books.custodyAmount")
+                LabeledField(label: "المبلغ", text: $custodyAmount, keyboard: .decimalPad, id: "books.custodyAmount",
+                             hint: NumberField.read(custodyAmount).typedRefusal("العهدة"))
                 SecondaryButton(title: "إضافة") {
                     Task { await add("custody", name: custodyName, amount: custodyAmount) }
                 }
@@ -102,7 +106,8 @@ struct OpenBooksView: View {
                               figure: Theme.number((row["amount"] as? Double) ?? 0))
                 }
                 LabeledField(label: "عجز على", text: $shortageName, id: "books.shortName")
-                LabeledField(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad, id: "books.shortAmount")
+                LabeledField(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad, id: "books.shortAmount",
+                             hint: NumberField.read(shortageAmount).typedRefusal("العجز"))
                 SecondaryButton(title: "إضافة عجز") {
                     Task { await add("shortage", name: shortageName, amount: shortageAmount) }
                 }
@@ -115,7 +120,8 @@ struct OpenBooksView: View {
                               figure: Theme.number((row["amount"] as? Double) ?? 0))
                 }
                 LabeledField(label: "مدين لـ", text: $supplierName, id: "books.supplierName")
-                LabeledField(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad, id: "books.supplierAmount")
+                LabeledField(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad, id: "books.supplierAmount",
+                             hint: NumberField.read(supplierAmount).typedRefusal("المبلغ"))
                 SecondaryButton(title: "إضافة دين") {
                     Task { await add("supplier", name: supplierName, amount: supplierAmount) }
                 }
@@ -133,7 +139,8 @@ struct OpenBooksView: View {
                         ForEach(model.doc.officers, id: \.id) { o in Text(o.name).tag(o.id) }
                     }
                     .pickerStyle(.menu)
-                    LabeledField(label: "المبلغ", text: $dueAmount, keyboard: .decimalPad, id: "books.officerAmount")
+                    LabeledField(label: "المبلغ", text: $dueAmount, keyboard: .decimalPad, id: "books.officerAmount",
+                                 hint: NumberField.read(dueAmount).typedRefusal("المبلغ"))
                     SecondaryButton(title: "إضافة فلوس على ضابط") {
                         Task { await addOfficerDue() }
                     }
@@ -186,6 +193,13 @@ struct OpenBooksView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    // The five boxes this screen writes, read once (item 44). The three opening figures have to be
+    // written: «فتح الحساب من صفر» is its own button for a book that opens on nothing.
+    private var cashTaken: NumberField.Taken { NumberField.read(cash).take("كاش في الخزنة", .figure) }
+    private var stockTaken: NumberField.Taken { NumberField.read(stock).take("بضاعة في المخزن", .figure) }
+    private var gasTaken: NumberField.Taken { NumberField.read(gas).take("غاز في الأنبوبة", .figure) }
+    private var dueTaken: NumberField.Taken { NumberField.read(dueAmount).takePositive("المبلغ") }
+
     private func officerName(_ id: String) -> String {
         let name = model.doc.officers.first { $0.id == id }?.name ?? ""
         return name.isEmpty ? "ضابط مش في القايمة" : name
@@ -193,8 +207,8 @@ struct OpenBooksView: View {
 
     /// فلوس على ضابط من قبل: نفس حقل odue اللي «رصيد البداية» بيكتب فيه
     private func addOfficerDue() async {
-        let amount = parseNumber(dueAmount)
-        guard !dueOfficer.isEmpty, amount > 0 else { return }
+        guard !dueOfficer.isEmpty else { model.error = "اختار الضابط الأول."; return }
+        guard let amount = dueTaken.figure else { model.error = dueTaken.sentence; return }
         let ok = await model.appendRow("odue",
                                        row: ["o": dueOfficer, "a": amount, "d": DayText.today()],
                                        log: "بداية الحساب: على \(officerName(dueOfficer))")
@@ -219,10 +233,14 @@ struct OpenBooksView: View {
     }
 
     private func add(_ key: String, name: String, amount: String) async {
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty else { model.error = "اكتب الاسم الأول."; return }
+        // the label the officer sees on the card he is filling (item 44)
+        let label = key == "custody" ? "العهدة" : (key == "shortage" ? "العجز" : "المبلغ")
+        let taken = NumberField.read(amount).take(label, .figure)
+        guard let figure = taken.figure else { model.error = taken.sentence; return }
         var books = (model.rawDoc["books"] as? [String: Any]) ?? [:]
         guard var rows = DocRows.writable(books[key]) else { model.refuseRowsWrite(); return }
-        rows.append(["name": name, "amount": parseNumber(amount)])
+        rows.append(["name": name, "amount": figure])
         books[key] = rows
         _ = await model.writeDoc("بداية الحساب: \(name)") { doc in
             doc["books"] = books
@@ -233,16 +251,21 @@ struct OpenBooksView: View {
     }
 
     private func open() async {
+        // the three opening figures are written into the book, so none of them is invented: a blank
+        // box stops the open with its own sentence (item 44)
+        guard let cashFigure = cashTaken.figure else { model.error = cashTaken.sentence; return }
+        guard let stockFigure = stockTaken.figure else { model.error = stockTaken.sentence; return }
+        guard let gasFigure = gasTaken.figure else { model.error = gasTaken.sentence; return }
         _ = await model.writeDoc("فتح الحساب") { doc in
             var books = doc["books"] as? [String: Any] ?? [:]
             books["open"] = true
-            books["cash"] = parseNumber(cash)
-            books["stock"] = parseNumber(stock)
-            books["gas"] = parseNumber(gas)
+            books["cash"] = cashFigure
+            books["stock"] = stockFigure
+            books["gas"] = gasFigure
             books["equity"] = (equity * 100).rounded() / 100
             books["openedAt"] = Date().timeIntervalSince1970 * 1000
             doc["books"] = books
-            doc["cash0"] = (parseNumber(cash) * 100).rounded() / 100
+            doc["cash0"] = (cashFigure * 100).rounded() / 100
         }
     }
 
