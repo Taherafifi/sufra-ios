@@ -617,7 +617,9 @@ private struct PurchaseCard: View {
                             .frame(width: 40, height: 40)
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    // borderless: الكارت كله بيتداس، وصورة جواه زرار تاني — plain كان بيخلي
+                    // الكارت ياخد اللمسة (١٨٠)
+                    .buttonStyle(.borderless)
                     .accessibilityIdentifier("buy.photoThumb")
                 }
                 VStack(alignment: .leading, spacing: 4) {

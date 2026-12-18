@@ -80,8 +80,13 @@ final class P6SilentButtonsUITests: XCTestCase {
         let app = try launch()
         try open("more.closing", title: "التقفيل", in: app)
         let record = app.buttons["سجّل عجز الجرد لو في فرق"]
+        // الزرار تحت الطية في ليستة تقفيل اليوم: الليستة بترسم اللي بيبان بس، فلازم نسكرول
+        // قبل ما نقول إنه مش موجود
+        for _ in 0..<8 where !(record.exists && record.isHittable) {
+            app.swipeUp()
+        }
         guard record.waitForExistence(timeout: 30) else {
-            XCTFail("«سجّل عجز الجرد» is not on التقفيل in this build"); return
+            XCTFail("«سجّل عجز الجرد» is not on التقفيل even after scrolling"); return
         }
         XCTAssertTrue(app.staticTexts["اكتب العدّ الأول."].waitForExistence(timeout: 15),
                       "«سجّل عجز الجرد» سكت بدل ما يقول إنه مستني العدّ")

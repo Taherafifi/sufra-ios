@@ -401,7 +401,8 @@ struct HomeView: View {
             // the tile's label line opening nothing while a tap 16 points higher opened the screen
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        // نفس سبب المربعات التانية: صف واحد، أكتر من زرار، borderless
+        .buttonStyle(.borderless)
     }
 
     /// A tile that opens a screen: white, maroon text, the same circle. The tap writes one route
@@ -425,7 +426,9 @@ struct HomeView: View {
             .overlay(Capsule().stroke(Theme.hairline, lineWidth: 1))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        // borderless مش plain: صف واحد فيه أكتر من زرار plain بيخلي الصف نفسه ياخد اللمسة،
+        // فالزرار يبان hittable ومابيعملش حاجة (٢٥٩/٢٦٢)
+        .buttonStyle(.borderless)
         .accessibilityIdentifier(id)
     }
 

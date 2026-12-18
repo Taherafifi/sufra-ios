@@ -45,9 +45,14 @@ final class P6TapsUITests: XCTestCase {
         guard deputy.waitForExistence(timeout: 30) else {
             throw XCTSkip("the demo battalion has no deputy row to discharge")
         }
-        let discharge = app.buttons["فصل"].firstMatch
+        // «فصل» بتاع صف النائب هو، مش أول زرار في الشاشة: الأول كان ممكن يكون صف المالك
+        let row = app.cells.containing(.staticText, identifier: "نائب مسؤول الميس (نائب)").firstMatch
+        guard row.waitForExistence(timeout: 20) else {
+            XCTFail("صف النائب مش موجود في القايمة، فمفيش زرار فصل يتداس"); return
+        }
+        let discharge = row.buttons["فصل"]
         guard discharge.waitForExistence(timeout: 20) else {
-            XCTFail("no «فصل» button on the demo members list"); return
+            XCTFail("صف النائب مالوش زرار «فصل»"); return
         }
         discharge.tap()
         let alert = app.alerts.firstMatch

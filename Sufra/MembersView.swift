@@ -497,7 +497,9 @@ struct AdminMemberRowView: View {
             HStack {
                 Text(row.title).font(.system(size: 13)).foregroundColor(Theme.label)
                 Spacer()
-                if row.removable {
+                // صف عنده سبب (صاحب الكتيبة، أو حساب مربوط) مابيعرضش زرار خالص: زر شكله شغال
+                // ومابيعملش حاجة أسوأ من مفيش زر
+                if row.removable && row.why == nil {
                     Button("فصل", action: onRemove)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Theme.red)
