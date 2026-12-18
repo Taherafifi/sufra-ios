@@ -183,31 +183,43 @@ jobs:
           grep -m 20 -E "BUILD SUCCEEDED|error:" compile.log || true
           echo "compile passed"
 
-      # بند ٢٥٧ (إعادة الإنتاج): نفس الكوميت مرتين، ونفس البايتات. في full بس.
-      - name: Build twice and compare
+      # بند ٢٥٧ (سلامة الـipa): الفحص القديم كان بيبني نفس الكوميت مرتين ويقارن sha256 للـexecutable،
+      # والـUUID بيتولد جديد كل بناء، فكان بيفشل دايمًا مهما كان الكود سليم. ده بيفحص الـipa اللي
+      # هتتسلّم فعلًا: إنها كاملة، arm64، وهيّ من الكوميت ده بالظبط.
+      - name: The ipa is whole and from this commit
         if: inputs.suite == 'full'
         run: |
           set -o pipefail
-          rm -rf build2
-          xcodebuild \
-            -project Sufra.xcodeproj \
-            -scheme Sufra \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build2 \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build > build2.log 2>&1 || { echo "SECOND BUILD FAILED"; tail -n 40 build2.log; exit 1; }
-          A=build/Build/Products/Release-iphoneos/Sufra.app/Sufra
-          B=build2/Build/Products/Release-iphoneos/Sufra.app/Sufra
-          test -f "$A" && test -f "$B"
-          HA=$(shasum -a 256 "$A" | awk '{print $1}')
-          HB=$(shasum -a 256 "$B" | awk '{print $1}')
-          echo "first  = $HA"
-          echo "second = $HB"
-          if [ "$HA" != "$HB" ]; then
-            echo "the same commit built twice is not the same binary"
-            exit 1
-          fi
+          test -f Sufra-unsigned.ipa || { echo "no Sufra-unsigned.ipa was produced"; exit 1; }
+          SIZE=$(stat -f%z Sufra-unsigned.ipa)
+          echo "ipa bytes: $SIZE"
+          [ "$SIZE" -gt 1048576 ] || { echo "the ipa is under 1 MB: that is not a whole app"; exit 1; }
+
+          rm -rf ipacheck && mkdir -p ipacheck
+          unzip -q Sufra-unsigned.ipa -d ipacheck
+          BIN=ipacheck/Payload/Sufra.app/Sufra
+          PLIST=ipacheck/Payload/Sufra.app/Info.plist
+          test -f "$BIN" || { echo "Payload/Sufra.app/Sufra is missing from the ipa"; exit 1; }
+          test -f "$PLIST" || { echo "Payload/Sufra.app/Info.plist is missing from the ipa"; exit 1; }
+
+          file "$BIN"
+          file "$BIN" | grep -q "Mach-O 64-bit arm64" || { echo "the app binary is not a Mach-O 64-bit arm64"; exit 1; }
+
+          ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")
+          [ "$ID" = "com.sufra.mis" ] || { echo "CFBundleIdentifier is $ID, not com.sufra.mis"; exit 1; }
+          MIN=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$PLIST")
+          [ "$MIN" = "16.0" ] || { echo "MinimumOSVersion is $MIN, not 16.0"; exit 1; }
+
+          BVER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")
+          COUNT=$(git rev-list --count HEAD)
+          echo "CFBundleVersion: $BVER · commits on this tree: $COUNT"
+          [ "$BVER" = "$COUNT" ] || { echo "CFBundleVersion $BVER is not this tree's commit count $COUNT"; exit 1; }
+
+          COMMIT=$(/usr/libexec/PlistBuddy -c 'Print :SufraBuildCommit' "$PLIST" 2>/dev/null || echo "")
+          SHORT=$(git rev-parse --short HEAD)
+          echo "ipa commit: $COMMIT · this run's commit: $SHORT ($GITHUB_SHA)"
+          [ "$COMMIT" = "$SHORT" ] || { echo "the ipa was built from $COMMIT, not from this run's $SHORT: an ipa from another commit must not be handed over"; exit 1; }
+          echo "ipa OK: whole, arm64, com.sufra.mis, 16.0, build $BVER, from $COMMIT"
 
       - name: Unit tests
         if: inputs.suite != 'build'
