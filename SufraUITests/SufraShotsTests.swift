@@ -13,8 +13,12 @@ final class SufraShotsTests: XCTestCase {
     /// screen or a figure did not appear, and a line in the log is a note nobody reads. Two sites
     /// stay notes on purpose (a deliberate duplicate-avoidance and a layout that drops the tab by
     /// design) and say so where they are.
-    private func shotMiss(_ reason: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func shotMiss(_ reason: String, _ app: XCUIApplication,
+                          file: StaticString = #filePath, line: UInt = #line) {
         print("SHOT-MISS: \(reason)")
+        // the tree, once: a figure that is not in it is not a rendering delay, and guessing why
+        // costs a whole run. Printed next to the reason so one log line answers «why not».
+        print("SHOT-TREE: \(reason)\n\(app.debugDescription)")
         XCTFail("SHOT-MISS: " + reason, file: file, line: line)
     }
 
@@ -81,7 +85,7 @@ final class SufraShotsTests: XCTestCase {
         if reveal(dayClose, in: app) {
             dayClose.tap()
         } else {
-            shotMiss("home.dayclose shortcut never became tappable")
+            shotMiss("home.dayclose shortcut never became tappable", app)
         }
         // day.net still exists (QuietHead's trailingID on the "حركة اليوم" band), but that band sits
         // below the fold, and a row that is not on screen is not in the accessibility tree, so a
@@ -89,7 +93,7 @@ final class SufraShotsTests: XCTestCase {
         // the push landed.
         let dayRoot = app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
         if dayRoot.waitForExistence(timeout: 60) { shot(app, "03-today") }
-        else { shotMiss("day.root did not render behind home.dayclose") }
+        else { shotMiss("day.root did not render behind home.dayclose", app) }
 
         let countField = app.textFields["day.count"]
         if reveal(countField, in: app) {
@@ -101,7 +105,7 @@ final class SufraShotsTests: XCTestCase {
             sleep(1)
             shot(app, "04-closing-with-shortfall")
         } else {
-            shotMiss("day.count never became tappable")
+            shotMiss("day.count never became tappable", app)
             shot(app, "04-closing-with-shortfall-missing")
         }
 
@@ -126,7 +130,7 @@ final class SufraShotsTests: XCTestCase {
             app.navigationBars.buttons.element(boundBy: 0).tap()
             sleep(2)
         } else {
-            shotMiss("no back button out of تقفيل اليوم")
+            shotMiss("no back button out of تقفيل اليوم", app)
         }
 
         // المشتريات: the list, one receipt photo, and the price history sheet.
@@ -152,25 +156,25 @@ final class SufraShotsTests: XCTestCase {
                 if app.buttons["تم"].exists { app.buttons["تم"].tap() }
                 sleep(1)
             } else {
-                shotMiss("buy.prices not found in the navigation bar")
+                shotMiss("buy.prices not found in the navigation bar", app)
             }
         }
 
         // الوجبات
         app.tapTab("الوجبات")
         if waitFor(app.staticTexts["meal.cost"]) { shot(app, "09-meals") }
-        else { shotMiss("meal.cost did not render on the meals tab") }
+        else { shotMiss("meal.cost did not render on the meals tab", app) }
 
         // المخزون is its own tab now
         app.tapTab("المخزون")
         if waitFor(app.staticTexts["inventory.total"], 30) { shot(app, "09b-inventory") }
-        else { shotMiss("inventory.total did not render on the stock tab") }
+        else { shotMiss("inventory.total did not render on the stock tab", app) }
 
         // المزيد → المراقبة (a pushed screen), then back with the edge swipe
         app.tapTab("المزيد")
         let monitorRow = app.staticTexts["المراقبة"]
         guard waitFor(monitorRow, 30) else {
-            shotMiss("المزيد never rendered")
+            shotMiss("المزيد never rendered", app)
             return
         }
         shot(app, "10-more")
@@ -180,11 +184,11 @@ final class SufraShotsTests: XCTestCase {
         if officersRow.waitForExistence(timeout: 20) {
             officersRow.tap()
             if waitFor(app.navigationBars["الضباط"], 30) { shot(app, "10d-officers") }
-            else { shotMiss("الضباط did not open") }
+            else { shotMiss("الضباط did not open", app) }
             app.navigationBars.buttons.element(boundBy: 0).tap()
             sleep(2)
         } else {
-            shotMiss("الضباط row not found on المزيد")
+            shotMiss("الضباط row not found on المزيد", app)
         }
 
         // الصرف: the issue screen and its balance
@@ -192,11 +196,11 @@ final class SufraShotsTests: XCTestCase {
         if issuesRow.waitForExistence(timeout: 20) {
             issuesRow.tap()
             if waitFor(app.navigationBars["الصرف"], 30) { shot(app, "10e-issues") }
-            else { shotMiss("الصرف did not open") }
+            else { shotMiss("الصرف did not open", app) }
             app.navigationBars.buttons.element(boundBy: 0).tap()
             sleep(2)
         } else {
-            shotMiss("الصرف row not found on المزيد")
+            shotMiss("الصرف row not found on المزيد", app)
         }
 
         let accountRow = app.staticTexts["حسابي"]
@@ -239,7 +243,7 @@ final class SufraShotsTests: XCTestCase {
             logRow.tap()
             if waitFor(app.navigationBars["السجل"], 30) { shot(app, "13-log") }
         } else {
-            shotMiss("السجل row not found on المزيد")
+            shotMiss("السجل row not found on المزيد", app)
         }
     }
 

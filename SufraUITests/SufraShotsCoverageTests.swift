@@ -59,8 +59,12 @@ final class SufraShotsCoverageTests: XCTestCase {
     /// screen or a figure did not appear, and a line in the log is a note nobody reads. Two sites
     /// stay notes on purpose (a deliberate duplicate-avoidance and a layout that drops the tab by
     /// design) and say so where they are.
-    private func shotMiss(_ reason: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func shotMiss(_ reason: String, _ app: XCUIApplication,
+                          file: StaticString = #filePath, line: UInt = #line) {
         print("SHOT-MISS: \(reason)")
+        // the tree, once: a figure that is not in it is not a rendering delay, and guessing why
+        // costs a whole run. Printed next to the reason so one log line answers «why not».
+        print("SHOT-TREE: \(reason)\n\(app.debugDescription)")
         XCTFail("SHOT-MISS: " + reason, file: file, line: line)
     }
 
@@ -139,11 +143,11 @@ final class SufraShotsCoverageTests: XCTestCase {
                       "الرئيسية did not render")
 
         guard app.tapTab("المزيد") else {
-            shotMiss("the المزيد tab is not in the tab bar")
+            shotMiss("the المزيد tab is not in the tab bar", app)
             return
         }
         guard app.navigationBars["المزيد"].waitForExistence(timeout: 30) else {
-            shotMiss("المزيد did not open")
+            shotMiss("المزيد did not open", app)
             return
         }
         Thread.sleep(forTimeInterval: 1.0)
@@ -153,7 +157,7 @@ final class SufraShotsCoverageTests: XCTestCase {
         for screen in screens {
             let element = row(screen.id, in: app)
             guard reveal(element, in: app) else {
-                shotMiss("\(screen.id) never became tappable on المزيد")
+                shotMiss("\(screen.id) never became tappable on المزيد", app)
                 missed.append(screen.id)
                 continue
             }
@@ -163,7 +167,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 shot(app, screen.name)
                 taken += 1
             } else {
-                shotMiss("\(screen.id) did not open")
+                shotMiss("\(screen.id) did not open", app)
                 missed.append(screen.id)
             }
             back(app)
@@ -222,12 +226,12 @@ final class SufraShotsCoverageTests: XCTestCase {
                 shot(app, "tab-price-history")
                 dismissSheet(app)
             } else {
-                shotMiss("tab-price-history, the buy.prices button is not on المشتريات")
+                shotMiss("tab-price-history, the buy.prices button is not on المشتريات", app)
             }
         } else {
-            shotMiss("tab-price-history, the المشتريات tab is not in the tab bar")
+            shotMiss("tab-price-history, the المشتريات tab is not in the tab bar", app)
         }
-        shotMiss("tab-buy-detail, purchase rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
+        shotMiss("tab-buy-detail, purchase rows carry no accessibility identifier, so a row cannot be opened by name without fixtures", app)
 
         // المخزون: the stocktake push. The stock detail rows have no identifier either.
         if app.tapTab("المخزون", timeout: 20) {
@@ -239,12 +243,12 @@ final class SufraShotsCoverageTests: XCTestCase {
                 shot(app, "tab-stocktake")
                 popBack(app)
             } else {
-                shotMiss("tab-stocktake, inventory.stocktake never became tappable")
+                shotMiss("tab-stocktake, inventory.stocktake never became tappable", app)
             }
         } else {
             shotNote("tab-stocktake, the المخزون tab is not in the tab bar, the simple layout drops it")
         }
-        shotMiss("tab-stock-detail, stock rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
+        shotMiss("tab-stock-detail, stock rows carry no accessibility identifier, so a row cannot be opened by name without fixtures", app)
 
         // الوجبات: the meal plan push behind the المزيد menu, then the new-meal form.
         if app.tapTab("الوجبات", timeout: 20) {
@@ -260,10 +264,10 @@ final class SufraShotsCoverageTests: XCTestCase {
                     shot(app, "tab-meal-plan")
                     popBack(app)
                 } else {
-                    shotMiss("tab-meal-plan, the الجدول row is not in the meals menu")
+                    shotMiss("tab-meal-plan, the الجدول row is not in the meals menu", app)
                 }
             } else {
-                shotMiss("tab-meal-plan, the meals.more menu is not on الوجبات")
+                shotMiss("tab-meal-plan, the meals.more menu is not on الوجبات", app)
             }
 
             let add = app.buttons["meal.add"]
@@ -273,10 +277,10 @@ final class SufraShotsCoverageTests: XCTestCase {
                 shot(app, "tab-meal-new")
                 dismissSheet(app)
             } else {
-                shotMiss("tab-meal-new, the meal.add button is not on الوجبات")
+                shotMiss("tab-meal-new, the meal.add button is not on الوجبات", app)
             }
         } else {
-            shotMiss("tab-meal-plan, the الوجبات tab is not in the tab bar")
+            shotMiss("tab-meal-plan, the الوجبات tab is not in the tab bar", app)
         }
 
         // The officer page, its statement and its payment sheet are photographed by
