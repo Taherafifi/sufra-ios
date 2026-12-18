@@ -435,7 +435,7 @@ struct SignInView: View {
                     .foregroundColor(resetBusy ? Theme.muted : Theme.terra)
                 }
                 .buttonStyle(.plain)
-                .disabled(resetBusy)
+                .disabled(resetBusy || !SignInRules.resetReady(email))
                 .accessibilityIdentifier("signin.forgot")
             }
             Button {
