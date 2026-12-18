@@ -74,6 +74,19 @@ struct PrivacyView: View {
             }
 
 
+            KitSection("الخروج") {
+                Button(role: .destructive) {
+                    model.signOut()
+                } label: {
+                    Text("تسجيل الخروج").font(.system(size: 14, weight: .semibold))
+                }
+                .listRowBackground(Theme.card)
+                .accessibilityIdentifier("privacy.signOut")
+                Text("الخروج بيمسح الجلسة من الجهاز. بيانات الكتيبة على السيرفر مش بتتأثر.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            }
+
             if let err = model.error {
                 KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
