@@ -183,26 +183,31 @@ func parseNumber(_ text: String) -> Double {
 }
 
 /// Arabic-first date helper: today as yyyy-MM-dd in the device's own calendar.
+///
+/// المنسّق كان ثابت ومكتوب مرة واحدة، ومنطقته الزمنية بتتقرا أول مرة بس. جهاز سافر أو غيّر
+/// منطقته كان بيفضل يكتب «النهاردة» بمنطقة تانية حوالين نص الليل. بقى المنسّق بيتعمل وقت
+/// النداء بمنطقة النداء نفسها، وبيتقبل منطقة صريحة عشان يتختبر.
 enum DayText {
-    static func today() -> String { day(Date()) }
+    static func today(zone: TimeZone = .current) -> String { day(Date(), zone: zone) }
 
-    /// A date as the document stores it: yyyy-MM-dd in the device's own calendar.
-    static func day(_ date: Date) -> String {
-        formatter.string(from: date)
+    /// A date as the document stores it: yyyy-MM-dd in the zone in force at the call.
+    static func day(_ date: Date, zone: TimeZone = .current) -> String {
+        formatter(zone).string(from: date)
     }
 
     /// A stored day as a date, so a picker opens on what is in the document.
-    static func date(_ day: String) -> Date? {
-        formatter.date(from: day)
+    static func date(_ day: String, zone: TimeZone = .current) -> Date? {
+        formatter(zone).date(from: day)
     }
 
-    private static let formatter: DateFormatter = {
+    /// منسّق جديد كل نداء، بمنطقة اللي بيتنادي وقتها.
+    private static func formatter(_ zone: TimeZone) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
+        formatter.timeZone = zone
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter
-    }()
+    }
 }
 
 enum ScreenKit {

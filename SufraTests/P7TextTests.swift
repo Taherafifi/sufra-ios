@@ -372,3 +372,31 @@ extension P7TextTests {
         XCTAssertTrue(GuideView.matches("زززز").isEmpty)
     }
 }
+
+// MARK: - ١٩٦ب — المنسّق الثابت بيجمّد المنطقة الزمنية
+
+extension P7TextTests {
+
+    /// نفس اللحظة بتتكتب بتاريخين حسب المنطقة: «النهاردة» بتتقرا بالمنطقة اللي في إيد الجهاز
+    /// دلوقتي، مش بالمنطقة اللي كانت أول مرة اتقرا فيها.
+    func test196bTheSameInstantIsTwoDaysInTwoZones() throws {
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let tokyo = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+        var parts = DateComponents()
+        parts.year = 2026; parts.month = 12; parts.day = 18; parts.hour = 23; parts.minute = 30
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = utc
+        let instant = try XCTUnwrap(cal.date(from: parts))
+
+        XCTAssertEqual(DayText.day(instant, zone: utc), "2026-12-18")
+        XCTAssertEqual(DayText.day(instant, zone: tokyo), "2026-12-19")
+    }
+
+    /// اليوم اللي بيتكتب بيتقرا تاني في نفس المنطقة.
+    func test196bAStoredDayReadsBackInTheSameZone() throws {
+        let cairo = try XCTUnwrap(TimeZone(identifier: "Africa/Cairo"))
+        let text = DayText.day(Date(), zone: cairo)
+        let back = try XCTUnwrap(DayText.date(text, zone: cairo))
+        XCTAssertEqual(DayText.day(back, zone: cairo), text)
+    }
+}
