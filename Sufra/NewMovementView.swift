@@ -30,17 +30,27 @@ struct NewMovementView: View {
         model.doc.officers.map { $0.name }.filter { eaters.contains($0) }
     }
 
+    // The two boxes this movement writes, read once (item 44). The guests box is optional: a
+    // movement with no guests is a movement.
+    private var amountTaken: NumberField.Taken { NumberField.read(amount).take(kind.amountLabel, .figure) }
+    private var guestsTaken: NumberField.Taken { NumberField.read(guests).take("عدد الضيوف على الميس", .optional) }
+
     private var built: BooksEngine.Built {
         BooksEngine.build(type, BooksEngine.Input(officer: officer,
                                                   who: who,
                                                   item: item,
-                                                  amount: parseNumber(amount),
+                                                  amount: amountTaken.figure ?? 0,
                                                   eaters: chosenEaters,
-                                                  guests: parseNumber(guests),
+                                                  guests: guestsTaken.figure ?? 0,
                                                   countedCash: snapshot.cash))
     }
 
-    private var canSave: Bool { built.ok && built.balanced && built.debitTotal > 0 }
+    /// The press is closed while either box holds something that is not a figure: the figure here is
+    /// written into the books, so it is never the zero the old reader invented.
+    private var canSave: Bool {
+        built.ok && built.balanced && built.debitTotal > 0
+            && amountTaken.figure != nil && guestsTaken.sentence == nil
+    }
 
     var body: some View {
         ScreenList("movement.root") {
@@ -135,11 +145,13 @@ struct NewMovementView: View {
 
                     if type == "meal" {
                         FieldRow(label: "عدد الضيوف على الميس", text: $guests,
+                             hint: NumberField.read(guests).typedRefusal("عدد الضيوف على الميس", need: .optional),
                                  keyboard: .decimalPad, latin: true, placeholder: "0")
                             .listRowBackground(Theme.card)
                     }
 
-                    FieldRow(label: kind.amountLabel, text: $amount, keyboard: .decimalPad, latin: true)
+                    FieldRow(label: kind.amountLabel, text: $amount, keyboard: .decimalPad, latin: true,
+                             hint: NumberField.read(amount).typedRefusal(kind.amountLabel))
                         .listRowBackground(Theme.card)
 
                     FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
@@ -236,9 +248,13 @@ struct NewMovementView: View {
     }
 
     private func save() async {
+        if let why = amountTaken.sentence ?? guestsTaken.sentence { model.error = why; return }
         let day = date.isEmpty ? model.today : date
         let made = built
-        guard made.ok, made.balanced else { return }
+        guard made.ok, made.balanced else {
+            model.error = "الحركة مش متوازنة أو ناقصة: راجع الحساب والطرفين قبل التسجيل."
+            return
+        }
         let entry: [String: Any] = [
             "id": "e" + String(UUID().uuidString.prefix(8)),
             "d": day,
