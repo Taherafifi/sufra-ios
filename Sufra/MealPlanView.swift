@@ -82,9 +82,13 @@ struct MealPlanView: View {
                                                         set: { model.planDraft.set($0, for: planKey(day, type.0)) }))
                                     .font(.system(size: 12))
                                     .textFieldStyle(.roundedBorder)
+                                    .accessibilityIdentifier("plan.text.\(day).\(type.0)")
                                 HStack(spacing: 10) {
                                     Button("سجّل") { Task { await savePlan(day, type.0) } }
                                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                                        // إثبات الدوس: الزرار ده جوه قايمة الأيام، ومن غير اسم مفيش
+                                        // UI test يقدر يلمسه ويتأكد إن الضغطة بتوصل (١٦٦)
+                                        .accessibilityIdentifier("plan.save.\(day).\(type.0)")
                                     // what the button does, said in the same slot: it writes the planned
                                     // dish for this slot. It never opened الوجبات, and the promise said it
                                     // did (١٧٩).
