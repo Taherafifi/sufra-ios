@@ -420,13 +420,11 @@ struct SuppliersView: View {
         // id, and an id-less row decoded to "" — so deleting one payment took the first id-less row
         // in the document instead, and a different supplier's debt moved
         let id = UUID().uuidString
-        let ok = await model.writeDoc("سداد \(Theme.number(value)) جنيه لـ \(supplier)") { doc in
-            var sp = doc["sp"] as? [[String: Any]] ?? []
-            sp.append(SpendEngine.row(who: supplier, amount: value, date: day,
-                                      period: doc["per"] as? Double ?? 0, id: id,
-                                      at: Date().timeIntervalSince1970 * 1000))
-            doc["sp"] = sp
-        }
+        let row = SpendEngine.row(who: supplier, amount: value, date: day,
+                                  period: model.rawDoc["per"] as? Double ?? 0, id: id,
+                                  at: Date().timeIntervalSince1970 * 1000)
+        let ok = await model.appendRow("sp", row: row,
+                                       log: "سداد \(Theme.number(value)) جنيه لـ \(supplier)")
         if ok { paying = nil; amount = ""; date = ""; picking = false }
     }
 }
