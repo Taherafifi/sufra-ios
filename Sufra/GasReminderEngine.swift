@@ -85,7 +85,9 @@ enum GasReminderEngine {
     static func changed(_ raw: [String: Any], doc: BattalionData, at millis: Double, day: String) -> [String: Any] {
         var out = resetting(raw, doc: doc, at: millis)
         var rem = out["gasRem"] as? [String: Any] ?? [:]
-        var hist = rem["hist"] as? [[String: Any]] ?? []
+        // the change history is a short list, not money: it is read row by row and rewritten with
+        // what it could read, and the count of what could not be read shows in «المزيد» (item 113)
+        var hist = DocRows.read(rem, "hist").rows
         hist.append(["d": day, "n": Double(count(doc))])
         if hist.count > 12 { hist.removeFirst(hist.count - 12) }
         rem["hist"] = hist
