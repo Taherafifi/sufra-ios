@@ -76,15 +76,27 @@ extension AppModel {
         error = nil
 
         let item = draft.item.trimmingCharacters(in: .whitespaces)
-        let qty = draft.num(draft.qty)
-        let total = draft.num(draft.total)
         let who = draft.who.trimmingCharacters(in: .whitespaces)
         let day = draft.d.isEmpty ? today : draft.d
 
-        if item.isEmpty { error = "اكتب الصنف"; return false }
-        if qty <= 0 { error = "اكتب الكمية"; return false }
-        if total <= 0 { error = "اكتب إجمالي السعر"; return false }
+        // the boxes are read once (item 44): a figure the app cannot read is refused with its own
+        // sentence, and a written zero is a figure the checks below still refuse as a purchase
+        let qtyTaken = NumberField.read(draft.qty).take("الكمية", .count)
+        let totalTaken = NumberField.read(draft.total).take("إجمالي السعر", .figure)
+        let piecesTaken = NumberField.read(draft.pieces).take("عدد القطع", .optional)
+        if let why = qtyTaken.sentence ?? totalTaken.sentence ?? piecesTaken.sentence {
+            error = why
+            return false
+        }
+        let qty = qtyTaken.figure ?? 0
+        let total = totalTaken.figure ?? 0
 
+        if item.isEmpty { error = "اكتب الصنف"; return false }
+
+        if draft.mode == "p", let why = NumberField.read(draft.paidPart).take("المبلغ المدفوع", .figure).sentence {
+            error = why
+            return false
+        }
         let paid = draft.paid
         if draft.mode == "p" && !(paid > 0 && paid < total) {
             error = "اكتب المبلغ المدفوع (أقل من الإجمالي)"
@@ -117,7 +129,7 @@ extension AppModel {
             "by": member?.displayName ?? "",
             "ph": draft.photos
         ]
-        let pieces = draft.num(draft.pieces)
+        let pieces = piecesTaken.figure ?? 0
         row["cnt"] = pieces > 0 ? pieces : NSNull()
 
         var docJSON = rawDoc
