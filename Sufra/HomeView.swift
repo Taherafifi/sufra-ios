@@ -374,6 +374,9 @@ struct HomeView: View {
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity)
             .background(Capsule().fill(Theme.action))
+            // the whole capsule takes the tap, not just the words in it: run #53 measured a tap on
+            // the tile's label line opening nothing while a tap 16 points higher opened the screen
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -397,6 +400,7 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
             .background(Capsule().fill(Theme.card))
             .overlay(Capsule().stroke(Theme.hairline, lineWidth: 1))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)

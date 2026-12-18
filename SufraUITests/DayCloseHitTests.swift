@@ -104,6 +104,25 @@ final class DayCloseHitTests: XCTestCase {
             }
         }
 
+        // a sweep down the tile, five points at a time: the first run showed the label's line dead
+        // while the tile's top band opened, so the whole height is walked to find the exact band
+        let top = tf.minY
+        var y = top + 3
+        while y < tf.maxY {
+            let point = CGPoint(x: tf.midX, y: y)
+            let coord = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: point.x, dy: point.y))
+            coord.tap()
+            let opened = root.waitForExistence(timeout: 6)
+            print("MEASURE sweep y=\(y) opened=\(opened)")
+            if opened, app.navigationBars.buttons.element(boundBy: 0).exists {
+                app.navigationBars.buttons.element(boundBy: 0)
+                    .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                Thread.sleep(forTimeInterval: 1.2)
+            }
+            y += 5
+        }
+
         // the tree around the tile, so the log carries what sits over it
         print("MEASURE ---- tree lines that matter ----")
         for line in app.debugDescription.split(separator: "\n") {
