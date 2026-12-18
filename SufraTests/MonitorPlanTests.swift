@@ -116,8 +116,8 @@ final class MonitorPlanTests: XCTestCase {
     /// Two undos in a row walk back two operations, newest first.
     func testTwoUndosWalkBackInOrder() throws {
         var doc = try raw(fixture)
-        doc = UndoStack.push(doc, label: "أول", at: 1_000)
-        doc = UndoStack.push(doc, label: "تاني", at: 2_000)
+        doc = try XCTUnwrap(UndoStack.push(doc, label: "أول", at: 1_000))
+        doc = try XCTUnwrap(UndoStack.push(doc, label: "تاني", at: 2_000))
 
         let one = try XCTUnwrap(UndoStack.pop(doc))
         XCTAssertEqual(one.label, "تاني")

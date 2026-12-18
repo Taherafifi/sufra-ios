@@ -121,7 +121,7 @@ final class Items44Batch1Tests: XCTestCase {
                                      direction: line.net > 0.005 ? SettleEngine.Direction.incoming
                                                                  : SettleEngine.Direction.outgoing),
             id: id, at: 1000)
-        return (SettleEngine.recorded(rawJSON, row: record), line)
+        return (try XCTUnwrap(SettleEngine.recorded(rawJSON, row: record)), line)
     }
 
     /// The document after «اتدفع»: `net` nil pays the figure the record carries, a number pays the

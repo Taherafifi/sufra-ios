@@ -49,7 +49,7 @@ final class SettleRecordTests: XCTestCase {
                                       why: SettleEngine.reason(name: line.name,
                                                                direction: line.net > 0.005 ? .incoming : .outgoing),
                                       id: "s1", at: 1000)
-        return (SettleEngine.recorded(raw, row: row), "s1")
+        return (try XCTUnwrap(SettleEngine.recorded(raw, row: row)), "s1")
     }
 
     /// Recording it moves nothing: the amount is on the record, the state is «لسه», and the till is
@@ -116,9 +116,8 @@ final class SettleRecordTests: XCTestCase {
     func testRecordingTwiceKeepsOneOpenSettle() throws {
         let (first, id) = try recorded(owed)
         let (_, line2) = try line(owed)
-        let second = SettleEngine.recorded(first, row: SettleEngine.record(line2, date: "2026-12-31",
-                                                                          why: "تصفية محمود — خرج من الميس",
-                                                                          id: id, at: 2000))
+        let second = try XCTUnwrap(SettleEngine.recorded(first, row: SettleEngine.record(
+            line2, date: "2026-12-31", why: "تصفية محمود — خرج من الميس", id: id, at: 2000)))
         let settled = try doc(second)
         XCTAssertEqual(settled.settles.count, 1)
         XCTAssertEqual(settled.settles.first?.id, id)
