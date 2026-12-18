@@ -39,3 +39,24 @@ enum DeviceCheckFigures {
         return Result(detail: shown + " — طلعت لاتينية مش عربية على الجهاز ده", level: "warn")
     }
 }
+
+/// ١٢٧ — فحص الاتصال. الشاشة كانت بتقرا «مفيش رسائل» على إنه «مفيش رد من السيرفر»، لأن الطلب
+/// الفاشل والشات الفاضي بيرجعوا نفس القايمة الفاضية. السطر بقى بيفرّق بين التلات حالات.
+enum DeviceCheckNet {
+
+    struct Line: Equatable {
+        let detail: String
+        let level: String   // ok, warn, bad
+    }
+
+    static func line(answered: Bool, count: Int, seconds: Double) -> Line {
+        let time = String(format: "%.1f", seconds)
+        guard answered else {
+            return Line(detail: "مفيش رد من السيرفر في \(time) ثانية. اتأكد من النت.", level: "bad")
+        }
+        if count == 0 {
+            return Line(detail: "السيرفر رد في \(time) ثانية، ومفيش رسائل في الشات لسه", level: "ok")
+        }
+        return Line(detail: "رد في \(time) ثانية", level: seconds > 6 ? "warn" : "ok")
+    }
+}

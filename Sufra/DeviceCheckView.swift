@@ -83,19 +83,18 @@ struct DeviceCheckView: View {
         running = true
         checks = []
 
-        // 1. the connection to the project, timed
+        // 1. the connection to the project, timed — an empty chat is an answer, not a failure
         let started = Date()
-        let messages = await model.chatMessages()
+        let fetch = await model.chatFetch()
         let seconds = Date().timeIntervalSince(started)
-        if messages.isEmpty {
-            checks.append(Check(id: "net", title: "الاتصال بالسيرفر",
-                                detail: "مفيش رد من السيرفر في \(String(format: "%.1f", seconds)) ثانية. اتأكد من النت.",
-                                level: "bad"))
-        } else {
-            let level = seconds > 6 ? "warn" : "ok"
-            checks.append(Check(id: "net", title: "الاتصال بالسيرفر",
-                                detail: "رد في \(String(format: "%.1f", seconds)) ثانية", level: level))
+        let answered: Bool
+        let count: Int
+        switch fetch {
+        case .answered(let list): answered = true; count = list.count
+        case .failed: answered = false; count = 0
         }
+        let net = DeviceCheckNet.line(answered: answered, count: count, seconds: seconds)
+        checks.append(Check(id: "net", title: "الاتصال بالسيرفر", detail: net.detail, level: net.level))
 
         // 2. the session and how long it has left
         if let session = model.session {
