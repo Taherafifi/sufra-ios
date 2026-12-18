@@ -403,8 +403,9 @@ struct SuppliersView: View {
     }
 
     private func settle(_ supplier: String) async {
-        let value = parseNumber(amount)
-        guard value > 0.005 else { return }
+        // the amount paid to the supplier (item 44): a figure bigger than zero, or its sentence
+        let taken = NumberField.read(amount).takePositive("المبلغ")
+        guard let value = taken.figure else { model.error = taken.sentence; return }
         // A payment bigger than the debt is refused. It leaves the debt negative, he drops off every
         // list that shows a debt, and the difference is money the drawer paid with nothing on any
         // screen pointing at it. An advance may be something he wants one day; it cannot be something
