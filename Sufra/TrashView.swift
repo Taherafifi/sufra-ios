@@ -138,31 +138,31 @@ struct TrashView: View {
     }
 
     private func restore(_ item: Item) async {
+        guard var trash = model.writableRows("trash") else { model.refuseRowsWrite(); return }
+        trash.removeAll { TrashView.key($0) == item.id }
+        var restored: [String: [[String: Any]]] = [:]
+        switch item.kind {
+        case "officer":
+            guard var officers = model.writableRows("officers") else { model.refuseRowsWrite(); return }
+            officers.append(item.row)
+            restored["officers"] = officers
+        case "spend":
+            guard var spends = model.writableRows("sp") else { model.refuseRowsWrite(); return }
+            spends.append(item.row)
+            restored["sp"] = spends
+        default:
+            break
+        }
         _ = await model.writeDoc("استرجاع \(item.label) من السلة") { doc in
-            var trash = doc["trash"] as? [[String: Any]] ?? []
-            trash.removeAll { TrashView.key($0) == item.id }
             doc["trash"] = trash
-            switch item.kind {
-            case "officer":
-                var officers = doc["officers"] as? [[String: Any]] ?? []
-                officers.append(item.row)
-                doc["officers"] = officers
-            case "spend":
-                var spends = doc["sp"] as? [[String: Any]] ?? []
-                spends.append(item.row)
-                doc["sp"] = spends
-            default:
-                break
-            }
+            for (key, rows) in restored { doc[key] = rows }
         }
     }
 
     private func purge(_ item: Item) async {
-        _ = await model.writeDoc("حذف نهائي: \(item.label)") { doc in
-            var trash = doc["trash"] as? [[String: Any]] ?? []
-            trash.removeAll { TrashView.key($0) == item.id }
-            doc["trash"] = trash
-        }
+        guard var trash = model.writableRows("trash") else { model.refuseRowsWrite(); return }
+        trash.removeAll { TrashView.key($0) == item.id }
+        _ = await model.writeDoc("حذف نهائي: \(item.label)") { doc in doc["trash"] = trash }
     }
 
     private func empty() async {

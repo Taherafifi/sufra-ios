@@ -624,8 +624,14 @@ final class AppModel: ObservableObject {
 
         let who = member?.displayName ?? "مسؤول الميس"
         var docJSON = rawDoc
-        var days = docJSON["days"] as? [[String: Any]] ?? []
-        var custodies = docJSON["cl"] as? [[String: Any]] ?? []
+        // the day is written over both arrays, so both have to be readable whole first (item 77ب)
+        guard let dayRows = DocRows.writable(docJSON, "days"),
+              let custodyRows = DocRows.writable(docJSON, "cl") else {
+            error = "السجل فيه سطر مش مقروء، فمش هقفل اليوم فوقه."
+            return
+        }
+        var days = dayRows
+        var custodies = custodyRows
 
         // A gap is written only for what the drawer is still off by: this screen and التقفيل both
         // compare the count against the drawer as it stands, so the same gap recorded twice — in
