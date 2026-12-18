@@ -53,4 +53,18 @@ final class MealShelfTests: XCTestCase {
         XCTAssertEqual(MealEngine.defaultShelf(issued: 0, store: 8), "b")
         XCTAssertEqual(MealEngine.defaultShelf(issued: 0, store: 0), "b", "مفيش حاجة، والفورم بيقول كده")
     }
+
+    /// The picker and the note under the line read the two shelves from one place, so the figure he
+    /// picks with and the figure he reads are the same number.
+    func testBothScreensReadTheShelvesFromOnePlace() throws {
+        let doc = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":3,
+         "buys":[{"item":"أرز","unit":"كيلو","qty":7,"total":224,"paid":224,"d":"2026-12-01","p":3}],
+         "iss":[{"k":"f","item":"أرز","unit":"كيلو","qty":3,"p":3,"d":"2026-12-02"}]}
+        """.utf8))
+        let shelf = MealEngine.shelf(doc, item: "أرز")
+        XCTAssertEqual(shelf.issued, 3, accuracy: 0.001)
+        XCTAssertEqual(shelf.store, 7, accuracy: 0.001)
+        XCTAssertEqual(MealEngine.defaultShelf(issued: shelf.issued, store: shelf.store), "i")
+    }
 }

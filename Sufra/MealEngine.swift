@@ -104,6 +104,15 @@ enum MealEngine {
         issued > 1e-6 ? "i" : "b"
     }
 
+    /// What each shelf holds for one item. The picker picks with these figures and the note under
+    /// the line prints them, so both read the same two numbers from one place instead of each
+    /// struct keeping its own copy of the lookup.
+    static func shelf(_ doc: BattalionData, item: String) -> (issued: Double, store: Double) {
+        let issued = StockEngine.computeIssued(doc).lines.first { $0.name == item }?.qty ?? 0
+        let store = StockEngine.compute(doc).lines.first { $0.name == item }?.qty ?? 0
+        return (issued, store)
+    }
+
     /// What the guests at a subsidised meal paid in cash.
     ///
     /// A subsidised meal is spread over the whole battalion, so a guest who pays cash puts his own

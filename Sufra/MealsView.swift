@@ -561,16 +561,6 @@ struct IngredientPicker: View {
     let doc: BattalionData
     @Binding var line: MealDraft.Line
 
-    /// What each shelf holds, read from the document the picker was given. These lived on the form
-    /// while the picker called them, and a `private` method does not cross a struct boundary.
-    private func issuedQty(_ name: String) -> Double {
-        StockEngine.computeIssued(doc).lines.first { $0.name == name }?.qty ?? 0
-    }
-
-    private func storeQty(_ name: String) -> Double {
-        StockEngine.compute(doc).lines.first { $0.name == name }?.qty ?? 0
-    }
-
     var body: some View {
         Menu {
             Button("اختار الصنف") { line.n = "" }
@@ -582,8 +572,9 @@ struct IngredientPicker: View {
                             line.n = item.name
                             // the shelf that actually holds it: issued goods are already paid for and
                             // spoil if they sit, so they go first when there are any
-                            line.s = MealEngine.defaultShelf(issued: issuedQty(item.name),
-                                                             store: storeQty(item.name))
+                            let shelf = MealEngine.shelf(doc, item: item.name)
+                            line.s = MealEngine.defaultShelf(issued: shelf.issued,
+                                                             store: shelf.store)
                         }
                     }
                 }
@@ -621,19 +612,12 @@ struct IngredientPicker: View {
 struct MealFormView: View {
     @EnvironmentObject var model: AppModel
 
-    private func issuedQty(_ name: String) -> Double {
-        StockEngine.computeIssued(model.doc).lines.first { $0.name == name }?.qty ?? 0
-    }
-
-    private func storeQty(_ name: String) -> Double {
-        StockEngine.compute(model.doc).lines.first { $0.name == name }?.qty ?? 0
-    }
-
     /// What the two shelves hold for this item, printed beside the shelf picker: he chooses with the
     /// figures in front of him instead of guessing where the goods are.
     private func shelfNote(_ name: String) -> String {
-        let issued = issuedQty(name)
-        let store = storeQty(name)
+        let shelf = MealEngine.shelf(model.doc, item: name)
+        let issued = shelf.issued
+        let store = shelf.store
         var parts: [String] = []
         if issued > 1e-6 { parts.append("في الصرف " + Theme.number(issued)) }
         if store > 1e-6 { parts.append("في المخزون " + Theme.number(store)) }
