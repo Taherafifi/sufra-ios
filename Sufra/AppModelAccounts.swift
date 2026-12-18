@@ -24,7 +24,7 @@ extension AppModel {
         }
         // a collection is capped at what he actually owes: a larger figure collects money for an
         // account that does not owe it, and the extra then sits on no screen at all
-        let standing = BalanceEngine.accounts(doc).first { $0.officerID == officerID }?.standing ?? 0
+        let standing = BalanceEngine.accounts(doc).rows.first { $0.officerID == officerID }?.standing ?? 0
         if let why = PaymentsEngine.collectProblem(standing: standing, amount: amount) {
             error = why
             return false
