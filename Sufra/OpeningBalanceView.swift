@@ -277,11 +277,10 @@ struct OpeningBalanceView: View {
         guard !name.isEmpty, qty > 0 else { return }
         let unit = itemUnit.trimmingCharacters(in: .whitespaces)
         let value = parseNumber(itemValue)
-        let ok = await model.writeDoc("رصيد البداية: بضاعة \(name)") { doc in
-            var rows = doc["ost"] as? [[String: Any]] ?? []
-            rows.append(["n": name, "u": unit, "q": qty, "uv": value, "d": DayText.today()])
-            doc["ost"] = rows
-        }
+        let ok = await model.appendRow("ost",
+                                       row: ["n": name, "u": unit, "q": qty, "uv": value,
+                                             "d": DayText.today()],
+                                       log: "رصيد البداية: بضاعة \(name)")
         if ok {
             item = ""
             itemUnit = ""
@@ -291,24 +290,22 @@ struct OpeningBalanceView: View {
     }
 
     private func removeStock(_ index: Int) async {
-        _ = await model.writeDoc("رصيد البداية: حذف بضاعة") { doc in
-            var rows = doc["ost"] as? [[String: Any]] ?? []
-            if rows.indices.contains(index) { rows.remove(at: index) }
-            doc["ost"] = rows
-        }
+        guard var rows = model.writableRows("ost") else { model.refuseRowsWrite(); return }
+        if rows.indices.contains(index) { rows.remove(at: index) }
+        _ = await model.writeDoc("رصيد البداية: حذف بضاعة") { doc in doc["ost"] = rows }
     }
 
     private func addInHands() async {
         let name = person.trimmingCharacters(in: .whitespaces)
         let amount = parseNumber(personAmount)
         guard !name.isEmpty, amount > 0 else { return }
-        let ok = await model.writeDoc("رصيد البداية: فلوس في إيد \(name)") { doc in
-            var rows = doc["cl"] as? [[String: Any]] ?? []
-            rows.append(["id": "c" + String(UUID().uuidString.prefix(8)), "k": "oadv", "who": name,
-                         "a": amount, "d": DayText.today(), "p": doc["per"] ?? 0,
-                         "by": "", "note": "من رصيد البداية"])
-            doc["cl"] = rows
-        }
+        let ok = await model.appendRow("cl",
+                                       row: ["id": "c" + String(UUID().uuidString.prefix(8)),
+                                             "k": "oadv", "who": name, "a": amount,
+                                             "d": DayText.today(),
+                                             "p": model.rawDoc["per"] ?? 0,
+                                             "by": "", "note": "من رصيد البداية"],
+                                       log: "رصيد البداية: فلوس في إيد \(name)")
         if ok {
             person = ""
             personAmount = ""
@@ -320,13 +317,13 @@ struct OpeningBalanceView: View {
         let amount = parseNumber(shortageAmount)
         guard !name.isEmpty, amount > 0 else { return }
         let why = shortageWhy.trimmingCharacters(in: .whitespaces)
-        let ok = await model.writeDoc("رصيد البداية: عجز \(name)") { doc in
-            var rows = doc["short"] as? [[String: Any]] ?? []
-            // the officer's id next to his name, so a rename does not move the shortage off him
-            rows.append(["from": name, "oid": BalanceEngine.officerID(for: name, in: model.doc), "kind": "cash", "total": amount, "pays": [], "got": [],
-                         "reason": why, "op": true, "d": DayText.today()])
-            doc["short"] = rows
-        }
+        // the officer's id next to his name, so a rename does not move the shortage off him
+        let ok = await model.appendRow("short",
+                                       row: ["from": name,
+                                             "oid": BalanceEngine.officerID(for: name, in: model.doc),
+                                             "kind": "cash", "total": amount, "pays": [], "got": [],
+                                             "reason": why, "op": true, "d": DayText.today()],
+                                       log: "رصيد البداية: عجز \(name)")
         if ok {
             shortage = ""
             shortageAmount = ""
@@ -338,11 +335,9 @@ struct OpeningBalanceView: View {
         let name = supplier.trimmingCharacters(in: .whitespaces)
         let amount = parseNumber(supplierAmount)
         guard !name.isEmpty, amount > 0 else { return }
-        let ok = await model.writeDoc("رصيد البداية: دين \(name)") { doc in
-            var rows = doc["odebt"] as? [[String: Any]] ?? []
-            rows.append(["who": name, "a": amount, "d": DayText.today()])
-            doc["odebt"] = rows
-        }
+        let ok = await model.appendRow("odebt",
+                                       row: ["who": name, "a": amount, "d": DayText.today()],
+                                       log: "رصيد البداية: دين \(name)")
         if ok {
             supplier = ""
             supplierAmount = ""
@@ -350,21 +345,17 @@ struct OpeningBalanceView: View {
     }
 
     private func removeDebt(_ index: Int) async {
-        _ = await model.writeDoc("رصيد البداية: حذف دين") { doc in
-            var rows = doc["odebt"] as? [[String: Any]] ?? []
-            if rows.indices.contains(index) { rows.remove(at: index) }
-            doc["odebt"] = rows
-        }
+        guard var rows = model.writableRows("odebt") else { model.refuseRowsWrite(); return }
+        if rows.indices.contains(index) { rows.remove(at: index) }
+        _ = await model.writeDoc("رصيد البداية: حذف دين") { doc in doc["odebt"] = rows }
     }
 
     private func addOfficerDue() async {
         let amount = parseNumber(officerAmount)
         guard !officer.isEmpty, amount > 0 else { return }
-        let ok = await model.writeDoc("رصيد البداية: على \(officerName(officer))") { doc in
-            var rows = doc["odue"] as? [[String: Any]] ?? []
-            rows.append(["o": officer, "a": amount, "d": DayText.today()])
-            doc["odue"] = rows
-        }
+        let ok = await model.appendRow("odue",
+                                       row: ["o": officer, "a": amount, "d": DayText.today()],
+                                       log: "رصيد البداية: على \(officerName(officer))")
         if ok {
             officer = ""
             officerAmount = ""
