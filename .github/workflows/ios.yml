@@ -15,6 +15,11 @@ on:
         type: string
         required: false
         default: ""
+      device:
+        description: "Simulator for the UI tests: iPhone 16 is 393pt wide, iPhone SE is 320pt"
+        type: choice
+        options: ["iPhone 16", "iPhone SE (3rd generation)"]
+        default: "iPhone 16"
 
 jobs:
   build:
@@ -157,7 +162,7 @@ jobs:
           xcodebuild test \
             -project Sufra.xcodeproj \
             -scheme Sufra \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination 'platform=iOS Simulator,name=${{ inputs.device }}' \
             $ONLY_ARGS \
             -resultBundlePath Test.xcresult \
             > test.log 2>&1 || true
