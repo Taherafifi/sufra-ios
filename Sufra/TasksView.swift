@@ -131,12 +131,11 @@ struct TasksView: View {
 
     private func approve(_ task: Equipment) async {
         let value = parseNumber(actual[task.id] ?? Theme.number(task.actual))
+        guard var rows = model.writableRows("eq") else { model.refuseRowsWrite(); return }
+        guard let index = rows.firstIndex(where: { ($0["id"] as? String) == task.id }) else { return }
+        rows[index]["actual"] = (value * 100).rounded() / 100
         let ok = await model.writeDoc("اعتماد جرد \(task.item): الفعلي \(Theme.number(value))") { doc in
-            var rows = doc["eq"] as? [[String: Any]] ?? []
-            if let index = rows.firstIndex(where: { ($0["id"] as? String) == task.id }) {
-                rows[index]["actual"] = (value * 100).rounded() / 100
-                doc["eq"] = rows
-            }
+            doc["eq"] = rows
         }
         if ok { actual[task.id] = nil }
     }
