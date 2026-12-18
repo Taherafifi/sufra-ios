@@ -144,3 +144,67 @@ extension P7EngineTests {
         XCTAssertEqual(cached.flatMap { $0.entries.map(\.text) }, direct.flatMap { $0.entries.map(\.text) })
     }
 }
+
+// MARK: - ١٦٥ — البارسر والاقتراح: أرقام
+
+extension P7EngineTests {
+
+    /// «بطاطس» بتبدأ بباء، فكانت بتاخد مكان السعر، والكمية (٥) كانت بتتقرا سعر (٥ جنيه).
+    func test165AVegetableStartingWithBaIsNotAPrice() throws {
+        let parsed = try XCTUnwrap(SentenceParser.parse("اشتريت خمسة كيلو بطاطس"))
+        XCTAssertEqual(parsed.qty, 5, accuracy: 0.001)
+        XCTAssertEqual(parsed.unit, "كيلو")
+        XCTAssertEqual(parsed.item, "بطاطس")
+        XCTAssertEqual(parsed.total, 0, accuracy: 0.001, "مفيش سعر في الجملة، فالحقل بيفضل فاضي")
+    }
+
+    /// «بصل بخمسين»: السعر ٥٠ مش ٥. الكلمة اللي بعد «ب» هي اللي بتحدد.
+    func test165ThePriceIsTheOneAfterBaNotTheQuantity() throws {
+        let parsed = try XCTUnwrap(SentenceParser.parse("اشتريت خمسة كيلو بصل بخمسين"))
+        XCTAssertEqual(parsed.qty, 5, accuracy: 0.001)
+        XCTAssertEqual(parsed.total, 50, accuracy: 0.001)
+    }
+
+    /// «ب12» سعر لأن اللي بعد الباء رقم.
+    func test165ADigitAfterBaIsAPrice() throws {
+        let parsed = try XCTUnwrap(SentenceParser.parse("كيلو طماطم ب12"))
+        XCTAssertEqual(parsed.total, 12, accuracy: 0.001)
+    }
+
+    /// رقم لوحده من غير ب ولا جنيه = السعر، ورقم الكمية ما بيتاخدش مكانه.
+    func test165ABareNumberIsAPriceOnlyWhenItIsNotTheQuantity() throws {
+        let bare = try XCTUnwrap(SentenceParser.parse("طماطم 50"))
+        XCTAssertEqual(bare.total, 50, accuracy: 0.001)
+        let withQty = try XCTUnwrap(SentenceParser.parse("اشتريت 3 كيلو أرز 45"))
+        XCTAssertEqual(withQty.qty, 3, accuracy: 0.001)
+        XCTAssertEqual(withQty.total, 45, accuracy: 0.001)
+    }
+
+    /// جملة فيها كلمة باء وبس: مفيش قراءة، مفيش تخمين.
+    func test165ASentenceWithNothingToReadIsRefused() {
+        XCTAssertNil(SentenceParser.parse("بصل"))
+        XCTAssertNil(SentenceParser.parse("كلام من غير أرقام"))
+    }
+
+    /// صفر ناس = مفيش خطة، والمخزون ما بيتلمسش. كان بيطلع خطة كاملة لواحد مش موجود.
+    func test165ZeroPeopleMakeNoPlan() {
+        let store = ChefEngine.Store(pools: ["rice": ChefEngine.Pool(free: 0, paid: 500, unitCost: 10)],
+                                     unknown: [], order: ["rice"])
+        let planned = ChefEngine.plan(people: 0, days: 3, types: ["l"], start: "2026-12-18", store: store)
+        XCTAssertTrue(planned.slots.isEmpty, "مفيش ناس، مفيش خطة")
+        XCTAssertEqual(planned.left.pools["rice"]?.paid ?? 0, 500, "المخزون ما اتلمسش")
+    }
+
+    /// الحالة العادية لسه بتشتغل: عشرين واحد وفيه مكوّنات = خطة.
+    func test165TheOrdinaryPlanStillPlans() throws {
+        let dish = try XCTUnwrap(ChefEngine.recipes.first { $0.types.contains("l") })
+        var pools: [String: ChefEngine.Pool] = [:]
+        for item in dish.core {
+            pools[item.key] = ChefEngine.Pool(free: 0, paid: 1_000, unitCost: 10)
+        }
+        let store = ChefEngine.Store(pools: pools, unknown: [], order: Array(pools.keys))
+        let planned = ChefEngine.plan(people: 20, days: 1, types: ["l"], start: "2026-12-18", store: store)
+        XCTAssertEqual(planned.slots.count, 1)
+        XCTAssertNotNil(planned.slots.first?.recipe)
+    }
+}
