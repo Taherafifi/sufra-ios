@@ -175,11 +175,30 @@ struct ScreenList<Content: View>: View {
     }
 }
 
-/// A number the reader can type, kept as text so an empty box stays empty.
+/// One reader for every figure the manager types (item 115). A number the reader can type is kept
+/// as text so an empty box stays empty, and this is the only place that text becomes a number.
+///
+/// The screens used to read numbers two ways: some stripped only the ASCII comma, others also
+/// handled the Arabic decimal separator, and none of them folded Arabic-Indic digits — so the same
+/// amount typed in Arabic was zero on one screen and a number on another. Everything goes through
+/// here now: the digits are folded to ASCII, the Arabic decimal separator becomes a point, and both
+/// thousands marks and the spaces around the figure are dropped.
 func parseNumber(_ text: String) -> Double {
-    Double(text.replacingOccurrences(of: ",", with: "")
-        .replacingOccurrences(of: "٫", with: ".")
-        .trimmingCharacters(in: .whitespaces)) ?? 0
+    var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !s.isEmpty else { return 0 }
+    let digits: [Character: Character] = [
+        "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+        "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+        "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
+        "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9"
+    ]
+    s = String(s.map { digits[$0] ?? $0 })
+    s = s.replacingOccurrences(of: "\u{066B}", with: ".")   // ٫ the Arabic decimal separator
+    s = s.replacingOccurrences(of: "\u{066C}", with: "")    // ٬ the Arabic thousands mark
+    s = s.replacingOccurrences(of: ",", with: "")
+    s = s.replacingOccurrences(of: " ", with: "")
+    s = s.replacingOccurrences(of: "\u{00A0}", with: "")
+    return Double(s) ?? 0
 }
 
 /// Arabic-first date helper: today as yyyy-MM-dd in the device's own calendar.

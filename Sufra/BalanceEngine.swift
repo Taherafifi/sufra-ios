@@ -266,14 +266,34 @@ enum BalanceEngine {
 
     // MARK: custody and shortages
 
-    static func custodyBalance(_ doc: BattalionData, _ who: String) -> Double {
-        let adv = doc.custodies.filter { $0.who == who && $0.kind == "adv" }.reduce(0.0) { $0 + $1.amount }
-        let ret = doc.custodies.filter { $0.who == who && $0.kind == "ret" }.reduce(0.0) { $0 + $1.amount }
-        let spent = doc.buys.filter { $0.cu == who }.reduce(0.0) { $0 + $1.paid }
-        let trOut = doc.custodies.filter { $0.who == who && $0.kind == "tr" }.reduce(0.0) { $0 + $1.amount }
-        let trIn = doc.custodies.filter { $0.to == who && $0.kind == "tr" }.reduce(0.0) { $0 + $1.amount }
-        let written = doc.custodies.filter { $0.who == who && $0.kind == "wo" }.reduce(0.0) { $0 + $1.amount }
-        let old = doc.custodies.filter { $0.who == who && $0.kind == "oadv" }.reduce(0.0) { $0 + $1.amount }
+    /// The id a new row writes next to the name: the officer's, when exactly one man on the roll
+    /// carries that name. A shared or unknown name writes nothing rather than a guess — the same rule
+    /// the readers refuse on (item 13, decision 44).
+    static func officerID(for name: String, in doc: BattalionData) -> String {
+        let matches = doc.officers.filter { $0.name == name }
+        return matches.count == 1 ? matches[0].id : ""
+    }
+
+    /// A row belongs to the man when it names his id or his name: rows written since the link exists
+    /// carry `oid`, rows written before it carry only the name, and a man who renames himself keeps
+    /// the money either way (item 13). `key` is an officer id for a man on the roll, or a name for
+    /// anyone else.
+    static func custodyBalance(_ doc: BattalionData, _ key: String, alsoName name: String = "") -> Double {
+        func either(_ value: String) -> Bool { value == key || (!name.isEmpty && value == name) }
+        func his(_ rowOfficer: String, _ rowName: String) -> Bool {
+            if !rowOfficer.isEmpty && either(rowOfficer) { return true }
+            return either(rowName)
+        }
+        let mine = doc.custodies.filter { his($0.officer, $0.who) }
+        let adv = mine.filter { $0.kind == "adv" }.reduce(0.0) { $0 + $1.amount }
+        let ret = mine.filter { $0.kind == "ret" }.reduce(0.0) { $0 + $1.amount }
+        let spent = doc.buys.filter { either($0.cu) }.reduce(0.0) { $0 + $1.paid }
+        let trOut = mine.filter { $0.kind == "tr" }.reduce(0.0) { $0 + $1.amount }
+        let trIn = doc.custodies
+            .filter { $0.kind == "tr" && (either($0.to) || (!($0.officer.isEmpty) && either($0.officer))) }
+            .reduce(0.0) { $0 + $1.amount }
+        let written = mine.filter { $0.kind == "wo" }.reduce(0.0) { $0 + $1.amount }
+        let old = mine.filter { $0.kind == "oadv" }.reduce(0.0) { $0 + $1.amount }
         return adv - ret - spent - trOut + trIn - written + old
     }
 
@@ -382,6 +402,20 @@ enum BalanceEngine {
         let shareByOfficer = BooksEngine.weightedPiastreShares(indirect, ids: periodRoll, weights: weights)
         let subByOfficer = BooksEngine.weightedPiastreShares(subsTotal, ids: periodRoll, weights: weights)
 
+        // An eater is written as his id, but rows from before that link — and rows written by the
+        // movement screen — carry his name. Reading the name as an id charged nobody, and two men
+        // who share a name would have shared one charge (item 13). The id is asked for first, and
+        // the name is only how it is found.
+        let officerIDs = Set(doc.officers.map { $0.id })
+        var idByName: [String: String] = [:]
+        for officer in doc.officers where idByName[officer.name] == nil {
+            idByName[officer.name] = officer.id
+        }
+        func eaterID(_ written: String) -> String {
+            if officerIDs.contains(written) { return written }
+            return idByName[written] ?? written
+        }
+
         var own: [String: Double] = [:]
         var mealCount: [String: Double] = [:]
         var gasByOfficer: [String: Double] = [:]
@@ -389,13 +423,15 @@ enum BalanceEngine {
             // his own share of the meal, in whole piastres, with the odd piastres on the last
             // eater, so the shares add up to the meal exactly (MealEngine.split)
             let parts = MealEngine.split(m)
-            for (i, id) in m.eaters.enumerated() {
+            for (i, written) in m.eaters.enumerated() {
+                let id = eaterID(written)
                 mealCount[id, default: 0] += 1
                 if !m.sub, i < parts.heads.count { own[id, default: 0] += parts.heads[i] }
                 gasByOfficer[id, default: 0] += gasShare(m, id)
             }
             if m.guest?.mode == "o", !m.sub, let host = m.guest?.host {
-                own[host, default: 0] += MealEngine.guestCost(m)
+                // the host is written the same way an eater is: an id, or a name in older rows
+                own[eaterID(host), default: 0] += MealEngine.guestCost(m)
             }
         }
         let portions = doc.meals.reduce(0.0) { $0 + Double($1.eaters.count) }

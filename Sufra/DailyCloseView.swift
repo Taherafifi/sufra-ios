@@ -399,11 +399,7 @@ extension DailyCloseView {
     var countValue: Double? {
         let t = countText.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return nil }
-        let normalised = t
-            .replacingOccurrences(of: "\u{066B}", with: ".")
-            .replacingOccurrences(of: "\u{066C}", with: "")
-            .replacingOccurrences(of: ",", with: "")
-        return Double(normalised)
+        return parseNumber(t)
     }
 
     /// What the count is off by against the ledger. Negative means short.
@@ -500,7 +496,8 @@ extension DailyCloseView {
         var map: [String: Double] = [:]
         if needsAllocation {
             for (k, v) in allocation {
-                if let d = Double(v.replacingOccurrences(of: ",", with: "")), d > 0.005 { map[k] = d }
+                let d = parseNumber(v)
+                if d > 0.005 { map[k] = d }
             }
         }
         await model.closeDay(count: countValue, allocation: map)

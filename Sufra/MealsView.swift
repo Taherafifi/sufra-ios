@@ -666,13 +666,7 @@ struct MealDraft {
         var pieces = false
     }
 
-    func num(_ s: String) -> Double {
-        let t = s.trimmingCharacters(in: .whitespaces)
-            .replacingOccurrences(of: "\u{066B}", with: ".")
-            .replacingOccurrences(of: "\u{066C}", with: "")
-            .replacingOccurrences(of: ",", with: "")
-        return Double(t) ?? 0
-    }
+    func num(_ s: String) -> Double { parseNumber(s) }
 
     var total: Double {
         let used = lines.filter { !$0.n.isEmpty && num($0.q) > 0 }

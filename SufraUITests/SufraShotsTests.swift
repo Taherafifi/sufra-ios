@@ -5,33 +5,18 @@ import XCTest
 /// The build exports these attachments as the PNGs that go to the user.
 final class SufraShotsTests: XCTestCase {
 
-    /// Every screen the run did not reach. A test that prints and returns still says it passed,
-    /// which is a proof that lies: the number of screens behind it is lower than the number the
-    /// test claims to have walked (item 254).
-    private var missed: [String] = []
-
     override func setUpWithError() throws {
         continueAfterFailure = true
-        missed = []
     }
 
-    override func tearDownWithError() throws {
-        XCTAssertTrue(missed.isEmpty,
-                      "لقطات ناقصة: " + missed.joined(separator: " · "))
-    }
+    /// Every screen this run claims to photograph and could not. The suite's own name is the claim,
+    /// so a miss is a failure, not a line in the log: build 17 came out with eleven pictures and a
+    /// green test, and the review gate took it (item 254).
+    private var missed: [String] = []
 
-    /// One screen the walk did not reach. It is recorded here and fails the run at the end.
-    /// The app the walk is driving, so a miss can say what was actually on screen.
-    private var appUnderTest: XCUIApplication?
-
-    private func miss(_ what: String) {
-        missed.append(what)
-        print("SHOT-MISS: \(what)")
-        // the difference between "the screen is missing" and "the thing is there but hidden" is in
-        // the tree, so a miss prints it: the next run answers that question with evidence
-        if let app = appUnderTest {
-            print("SHOT-TREE[\(what)]: \(app.debugDescription.prefix(6000))")
-        }
+    private func miss(_ why: String) {
+        print("SHOT-MISS: " + why)
+        missed.append(why)
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
@@ -72,7 +57,6 @@ final class SufraShotsTests: XCTestCase {
     /// The sign-in screen, with no demo data and no account.
     func test01_SignIn() throws {
         let app = app(demo: false)
-        appUnderTest = app
         app.launch()
         XCTAssertTrue(waitFor(app.textFields["signin.email"]), "sign-in did not render")
         shot(app, "01-sign-in")
@@ -81,7 +65,6 @@ final class SufraShotsTests: XCTestCase {
     /// Every manager screen, in the order they sit on the tab bar.
     func test02_ManagerScreens() throws {
         let app = app(demo: true)
-        appUnderTest = app
         app.launch()
 
         XCTAssertTrue(waitFor(app.staticTexts["home.cash"]), "الرئيسية did not render")
@@ -183,13 +166,7 @@ final class SufraShotsTests: XCTestCase {
         app.tapTab("المزيد")
         let monitorRow = app.staticTexts["المراقبة"]
         guard waitFor(monitorRow, 30) else {
-            // returning here would leave the rest of the walk unrecorded, and an unrecorded screen is
-            // the same lie as a silent pass: every point behind this one is named as missed
             miss("المزيد never rendered")
-            for name in ["10-more", "10d-officers", "10e-issues", "10c-account",
-                         "11-monitoring", "12-back-on-more", "13-log"] {
-                miss("\(name) was never reached: المزيد never rendered")
-            }
             return
         }
         shot(app, "10-more")
@@ -260,12 +237,14 @@ final class SufraShotsTests: XCTestCase {
         } else {
             miss("السجل row not found on المزيد")
         }
+
+        XCTAssertTrue(missed.isEmpty,
+                      "pictures this run could not take: " + missed.joined(separator: " | "))
     }
 
     /// The officer's own page, which is a different root for an officer account.
     func test03_OfficerPage() throws {
         let app = app(demo: true, role: "officer")
-        appUnderTest = app
         app.launch()
         XCTAssertTrue(waitFor(app.staticTexts["officer.balance"]), "officer page did not render")
         shot(app, "14-officer-account")
@@ -280,6 +259,9 @@ final class SufraShotsTests: XCTestCase {
             sleep(1)
             shot(app, "16-officer-payments")
         }
+
+        XCTAssertTrue(missed.isEmpty,
+                      "pictures this run could not take: " + missed.joined(separator: " | "))
     }
 }
 

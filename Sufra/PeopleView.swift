@@ -10,40 +10,9 @@ struct PeopleView: View {
     @State private var kind = "custody"
     @State private var amount = ""
 
-    private struct Person: Identifiable {
-        let id: String
-        let custody: Double
-        let goods: Double
-        let account: Double
-
-        /// The cash shortage is already inside `custody` — it is written as an advance against his
-        /// name — so it is counted there and nowhere else.
-        var total: Double { custody + goods + account }
-        var settled: Bool { abs(total) < 0.5 }
-    }
-
-    private var people: [Person] {
-        let accounts = BalanceEngine.accounts(model.doc)
-        var names = Set<String>()
-        for c in model.doc.custodies { names.insert(c.who); if !c.to.isEmpty { names.insert(c.to) } }
-        for o in model.doc.officers { names.insert(o.name) }
-        for s in model.doc.shortages { if !s.from.isEmpty { names.insert(s.from) } }
-
-        return names.map { name in
-            let officer = model.doc.officers.first { $0.name == name }
-            let account = officer.flatMap { o in
-                accounts.rows.first { $0.officerID == o.id }?.standing
-            } ?? 0
-            let goods = model.doc.shortages
-                .filter { $0.from == name }
-                .reduce(0.0) { $0 + BalanceEngine.shortageRemaining($1) }
-            return Person(id: name,
-                          custody: BalanceEngine.custodyBalance(model.doc, name),
-                          goods: goods,
-                          account: account)
-        }
-        .sorted { $0.total > $1.total }
-    }
+    /// The rows come from the engine, keyed by who the man is (item 13): a name two officers share
+    /// is refused there instead of being guessed onto one of them.
+    private var people: [PeopleEngine.Person] { PeopleEngine.rows(model.doc) }
 
     /// What is owed to the mess and what it owes, added up once instead of inside the card.
     private var totalOwed: Double { people.reduce(0.0) { $0 + max(0, $1.total) } }
@@ -66,8 +35,10 @@ struct PeopleView: View {
                 } else {
                     ForEach(people) { person in
                         VStack(alignment: .leading, spacing: 8) {
-                            KitRow(name: person.id,
-                                   note: "معاه \(Theme.number(person.custody)) · بضاعة \(Theme.number(person.goods)) · حسابه \(Theme.number(person.account))",
+                            KitRow(name: person.name,
+                                   note: person.refusal.isEmpty
+                                       ? "معاه \(Theme.number(person.custody)) · بضاعة \(Theme.number(person.goods)) · حسابه \(Theme.number(person.account))"
+                                       : person.refusal,
                                    figure: person.settled ? "مخالص" : Theme.number(person.total),
                                    figureTint: person.settled ? Theme.muted : Theme.red,
                                    divider: false)
@@ -118,20 +89,20 @@ struct PeopleView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func settle(_ person: Person) async {
+    private func settle(_ person: PeopleEngine.Person) async {
         let value = parseNumber(amount)
         guard value > 0.005 else { return }
         let kind = self.kind
-        let ok = await model.writeDoc("سداد \(Theme.number(value)) جنيه من \(person.id) — \(kind == "custody" ? "عهدة" : kind == "goods" ? "بضاعة" : "عجز كاش")") { doc in
+        let ok = await model.writeDoc("سداد \(Theme.number(value)) جنيه من \(person.name) — \(kind == "custody" ? "عهدة" : kind == "goods" ? "بضاعة" : "عجز كاش")") { doc in
             switch kind {
             case "custody":
                 var cl = doc["cl"] as? [[String: Any]] ?? []
-                cl.append(["k": "ret", "who": person.id, "a": (value * 100).rounded() / 100,
+                cl.append(["k": "ret", "who": person.name, "a": (value * 100).rounded() / 100,
                            "d": DayText.today(), "p": doc["per"] ?? 0])
                 doc["cl"] = cl
             case "goods":
                 var short = doc["short"] as? [[String: Any]] ?? []
-                if let index = short.firstIndex(where: { ($0["from"] as? String) == person.id }) {
+                if let index = short.firstIndex(where: { ($0["from"] as? String) == person.name }) {
                     var pays = short[index]["pays"] as? [[String: Any]] ?? []
                     pays.append(["a": (value * 100).rounded() / 100, "p": doc["per"] ?? 0])
                     short[index]["pays"] = pays
@@ -139,7 +110,7 @@ struct PeopleView: View {
                 }
             default:
                 var cl = doc["cl"] as? [[String: Any]] ?? []
-                cl.append(["k": "ret", "who": person.id, "a": (value * 100).rounded() / 100,
+                cl.append(["k": "ret", "who": person.name, "a": (value * 100).rounded() / 100,
                            "d": DayText.today(), "p": doc["per"] ?? 0, "note": "سداد عجز كاش"])
                 doc["cl"] = cl
             }

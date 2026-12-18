@@ -117,6 +117,26 @@ final class AppModel: ObservableObject {
         expiringReceipts = [StoredReceipt(id: "phdemo1",
                                           createdAt: Date().addingTimeInterval(-29.4 * 86_400),
                                           bytes: 148_000)]
+        openDemoBooks()
+    }
+
+    /// The demo's books open on their own, with the figures the document already holds.
+    ///
+    /// «بداية الحساب» is a form: its asset side is what the manager types, so an untouched demo
+    /// shows nothing there and the fee already in the drawer reads as a difference — and the open
+    /// button refuses any difference at all (`OpeningRules.canFix`), so every screen that needs the
+    /// books stayed shut in demo mode (item 263). This writes the same record the screen writes,
+    /// from the document's own figures, with the difference kept as the mess's equity — which is
+    /// what the equity line is for. Demo only: a real battalion still goes through the screen, and
+    /// nothing here runs when the session is not the demo.
+    private func openDemoBooks() {
+        guard session?.access == "demo" else { return }
+        var raw = rawDoc
+        var books = raw["books"] as? [String: Any] ?? [:]
+        for (key, value) in DemoBooks.opening(doc) { books[key] = value }
+        raw["books"] = books
+        rawDoc = raw
+        print("DEMO-BOOKS open=\(books["open"] ?? "-") cash=\(books["cash"] ?? "-") stock=\(books["stock"] ?? "-") gas=\(books["gas"] ?? "-") equity=\(books["equity"] ?? "-")")
     }
     #endif
 
@@ -437,7 +457,20 @@ final class AppModel: ObservableObject {
         notice = nil
         locked = false
         stock = StockResult(lines: [], totalValue: 0)
+        clearDocument()
         error = nil
+    }
+
+    /// Nothing of the previous account survives a sign-out or a load that came back without a
+    /// document (item 47). The screens read `rawDoc` and `doc`, so a leftover document is another
+    /// battalion's money drawn as this one's.
+    func clearDocument() {
+        rawDoc = [:]
+        doc = BattalionData()
+        version = 0
+        battalionID = ""
+        stock = StockResult(lines: [], totalValue: 0)
+        lastLoaded = nil
     }
 
     private func refreshSession(refreshToken: String) async throws -> Session {
@@ -505,24 +538,54 @@ final class AppModel: ObservableObject {
                 body: nil,
                 token: s.access
             )
-            let payloads = (try? JSONDecoder().decode([BattalionPayload].self, from: payloadData)) ?? []
-            let payload = payloads.first
-            version = payload?.version ?? 0
-            battalionID = m.battalionID ?? ""
-            if let rows = (try? JSONSerialization.jsonObject(with: payloadData)) as? [[String: Any]],
-               let first = rows.first,
-               let raw = first["data"] as? [String: Any] {
-                rawDoc = raw
+            // the readable document and the raw one are published together or not at all: a payload
+            // that does not decode used to leave the raw full and the readable empty, so the screens
+            // read zero while the next write carried the full document over a version nobody had
+            // read (item 38)
+            guard let loaded = Self.loadedDocument(payloadData) else {
+                // an answer with no readable document in it is not a document: the one from the
+                // account that was here before does not stand in for it (item 47)
+                clearDocument()
+                self.error = "المستند مش مقروء، فمفيش شاشات لحد ما ييجي صح."
+                return
             }
-            doc = payload?.data ?? BattalionData()
+            // a different battalion is a different document: nothing of the old one is kept
+            if !DocumentLoad.sameAccount(previous: battalionID, next: m.battalionID ?? "") {
+                clearDocument()
+            }
+            battalionID = m.battalionID ?? ""
+            rawDoc = loaded.raw
+            doc = loaded.doc
+            version = loaded.version
             stock = StockEngine.compute(doc)
             today = Self.dayString(Date())
             lastLoaded = Date()
         } catch {
             // an answer we could not get is not an answer: no screens until it comes
             if member == nil { memberState = .failed }
+            clearDocument()
             self.error = (error as? ApiError)?.message ?? error.localizedDescription
         }
+    }
+
+    /// What the screens read and what a write carries back, taken from the same bytes.
+    struct LoadedDocument {
+        let raw: [String: Any]
+        let doc: BattalionData
+        let version: Int
+    }
+
+    /// The document in a load's answer, or nil when any part of it does not decode. Pure, so the
+    /// two halves can be held against each other in a test (item 38).
+    static func loadedDocument(_ payloadData: Data) -> LoadedDocument? {
+        guard let payloads = try? JSONDecoder().decode([BattalionPayload].self, from: payloadData),
+              let payload = payloads.first,
+              // the payload's two halves are optional, and a load with either missing is not a load
+              let doc = payload.data,
+              let version = payload.version,
+              let rows = (try? JSONSerialization.jsonObject(with: payloadData)) as? [[String: Any]],
+              let raw = rows.first?["data"] as? [String: Any] else { return nil }
+        return LoadedDocument(raw: raw, doc: doc, version: version)
     }
 
     // MARK: cash side
@@ -580,8 +643,14 @@ final class AppModel: ObservableObject {
 
         let who = member?.displayName ?? "مسؤول الميس"
         var docJSON = rawDoc
-        var days = docJSON["days"] as? [[String: Any]] ?? []
-        var custodies = docJSON["cl"] as? [[String: Any]] ?? []
+        // the day is written over both arrays, so both have to be readable whole first (item 77ب)
+        guard let dayRows = DocRows.writable(docJSON, "days"),
+              let custodyRows = DocRows.writable(docJSON, "cl") else {
+            error = "السجل فيه سطر مش مقروء، فمش هقفل اليوم فوقه."
+            return
+        }
+        var days = dayRows
+        var custodies = custodyRows
 
         // A gap is written only for what the drawer is still off by: this screen and التقفيل both
         // compare the count against the drawer as it stands, so the same gap recorded twice — in
@@ -664,11 +733,18 @@ final class AppModel: ObservableObject {
 
     func push(_ docJSON: [String: Any], expectedVersion: Int) async {
         guard let s = session else { return }
+        // a document written by a build that knows a shape this one does not is not ours to write
+        // over, and the refusal says so in a sentence (item 40)
+        guard !DocSchema.tooNew(docJSON) else {
+            error = DocSchema.tooNewNote
+            return
+        }
+        let stamped = DocSchema.stamped(docJSON)
         // a demo battalion is a real document, and a write to it lands exactly as it would on the
         // server: in the document the screens read, with the version moving under it. Nothing is
         // sent anywhere, and nothing is dropped — a write that cannot be read back says so.
         if s.access == "demo" {
-            applyDemo(docJSON)
+            applyDemo(stamped)
             return
         }
         // the guard: a verification build must never write to his real document
@@ -698,7 +774,7 @@ final class AppModel: ObservableObject {
             let data = try await sendRaw(
                 path: "/rest/v1/rpc/save_data_v2",
                 method: "POST",
-                body: ["p_base": expectedVersion, "p_data": docJSON],
+                body: ["p_base": expectedVersion, "p_data": stamped],
                 token: s.access,
                 extraHeaders: [:]
             )
@@ -878,3 +954,30 @@ final class AppModel: ObservableObject {
         return raw
     }
 }
+
+#if DEBUG
+/// The opening the demo writes, kept apart from the writing so a test can hold it against the
+/// arithmetic the opening screen does for the same figures.
+///
+/// The three figures come from the same engines the screen's card reads — the drawer, the stock and
+/// the gas — and the equity is that card's own difference for them. Demo only.
+enum DemoBooks {
+    static func opening(_ doc: BattalionData) -> [String: Any] {
+        let cashValue = rd(FinanceEngine.cash(doc))
+        let stockValue = rd(StockEngine.compute(doc).totalValue)
+        let gasValue = rd(BalanceEngine.gasBalance(doc))
+        let equity = rd(OpeningMath.gap(exists: cashValue + stockValue + gasValue,
+                                        onPeople: 0, lost: 0,
+                                        intoMays: rd(FinanceEngine.depositsCash(doc)),
+                                        supplierDebt: 0))
+        return ["open": true,
+                "cash": cashValue,
+                "stock": stockValue,
+                "gas": gasValue,
+                "equity": equity,
+                "openedAt": Date().timeIntervalSince1970 * 1000]
+    }
+
+    static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
+}
+#endif

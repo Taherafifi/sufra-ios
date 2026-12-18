@@ -46,7 +46,7 @@ struct LogItem: Decodable {
     private enum K: String, CodingKey { case t, u, a }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
-        t = (try? c.decodeIfPresent(Double.self, forKey: .t)) ?? 0
+        t = Loose.double(c, .t)
         u = (try? c.decodeIfPresent(String.self, forKey: .u)) ?? ""
         a = (try? c.decodeIfPresent(String.self, forKey: .a)) ?? ""
     }
@@ -100,6 +100,9 @@ struct BattalionData: Decodable {
     var log: [LogItem] = []
     /// where the manual gas and incidental lines sit in the drawer's book
     var gasD = ""
+    /// How many entries in the document could not be read (items 77ج، 113). Nothing is dropped
+    /// quietly: the screens warn with this number instead of showing a zero it cannot explain.
+    var rejectedRows = 0
 
     private enum K: String, CodingKey {
         case ost, buys, used, waste, adj, meals
@@ -113,41 +116,49 @@ struct BattalionData: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
-        opening = (try? c.decodeIfPresent([OpeningItem].self, forKey: .ost)) ?? []
-        allBuys = (try? c.decodeIfPresent([Buy].self, forKey: .buys)) ?? []
-        used = (try? c.decodeIfPresent([String: Double].self, forKey: .used)) ?? [:]
-        waste = (try? c.decodeIfPresent([WasteItem].self, forKey: .waste)) ?? []
-        adj = (try? c.decodeIfPresent([String: Double].self, forKey: .adj)) ?? [:]
-        meals = (try? c.decodeIfPresent([Meal].self, forKey: .meals)) ?? []
-        per = (try? c.decodeIfPresent(Double.self, forKey: .per)) ?? 0
+        var rejected = 0
+        // The rows of one key, and the entries in it that are not rows at all (item 77ج).
+        func rows<T: Decodable>(_ type: T.Type, _ key: K) -> [T] {
+            let read = LossyArray<T>.read(c, key)
+            rejected += read.rejected
+            return read.items
+        }
+        opening = rows(OpeningItem.self, .ost)
+        allBuys = rows(Buy.self, .buys)
+        used = Loose.map(c, .used)
+        waste = rows(WasteItem.self, .waste)
+        adj = Loose.map(c, .adj)
+        meals = rows(Meal.self, .meals)
+        per = Loose.double(c, .per)
         perStart = (try? c.decodeIfPresent(String.self, forKey: .perStart)) ?? ""
-        cash0 = (try? c.decodeIfPresent(Double.self, forKey: .cash0)) ?? 0
-        carried = (try? c.decodeIfPresent(Double.self, forKey: .ob)) ?? 0
-        fee = (try? c.decodeIfPresent(Double.self, forKey: .fee)) ?? 0
-        gas = (try? c.decodeIfPresent(Double.self, forKey: .gas)) ?? 0
-        pays = (try? c.decodeIfPresent([Payment].self, forKey: .pays)) ?? []
-        settles = (try? c.decodeIfPresent([SettleRecord].self, forKey: .settle)) ?? []
-        spends = (try? c.decodeIfPresent([Spend].self, forKey: .sp)) ?? []
-        custodies = (try? c.decodeIfPresent([Custody].self, forKey: .cl)) ?? []
-        officers = (try? c.decodeIfPresent([Officer].self, forKey: .officers)) ?? []
-        deposits = (try? c.decodeIfPresent([Deposit].self, forKey: .deps)) ?? []
-        gone = (try? c.decodeIfPresent([GoneOfficer].self, forKey: .offGone)) ?? []
-        shortages = (try? c.decodeIfPresent([Shortage].self, forKey: .short)) ?? []
-        days = (try? c.decodeIfPresent([DayRecord].self, forKey: .days)) ?? []
-        open = (try? c.decodeIfPresent([String: Double].self, forKey: .open)) ?? [:]
-        supplierDebts = (try? c.decodeIfPresent([SupplierDebt].self, forKey: .odebt)) ?? []
-        officerDues = (try? c.decodeIfPresent([OfficerDue].self, forKey: .odue)) ?? []
-        oldGas = (try? c.decodeIfPresent([OldGas].self, forKey: .ogas)) ?? []
-        gasCylinders = (try? c.decodeIfPresent([GasCylinder].self, forKey: .gasCylinders)) ?? []
+        cash0 = Loose.double(c, .cash0)
+        carried = Loose.double(c, .ob)
+        fee = Loose.double(c, .fee)
+        gas = Loose.double(c, .gas)
+        pays = rows(Payment.self, .pays)
+        settles = rows(SettleRecord.self, .settle)
+        spends = rows(Spend.self, .sp)
+        custodies = rows(Custody.self, .cl)
+        officers = rows(Officer.self, .officers)
+        deposits = rows(Deposit.self, .deps)
+        gone = rows(GoneOfficer.self, .offGone)
+        shortages = rows(Shortage.self, .short)
+        days = rows(DayRecord.self, .days)
+        open = Loose.map(c, .open)
+        supplierDebts = rows(SupplierDebt.self, .odebt)
+        officerDues = rows(OfficerDue.self, .odue)
+        oldGas = rows(OldGas.self, .ogas)
+        gasCylinders = rows(GasCylinder.self, .gasCylinders)
         miscStock = (try? c.decodeIfPresent([String: MiscStock].self, forKey: .mst)) ?? [:]
-        miscRemaining = (try? c.decodeIfPresent([String: Double].self, forKey: .mrem)) ?? [:]
-        issues = (try? c.decodeIfPresent([Issue].self, forKey: .iss)) ?? []
-        leaves = (try? c.decodeIfPresent([Leave].self, forKey: .leaves)) ?? []
-        handovers = (try? c.decodeIfPresent([Handover].self, forKey: .hand)) ?? []
-        log = (try? c.decodeIfPresent([LogItem].self, forKey: .log)) ?? []
+        miscRemaining = Loose.map(c, .mrem)
+        issues = rows(Issue.self, .iss)
+        leaves = rows(Leave.self, .leaves)
+        handovers = rows(Handover.self, .hand)
+        log = rows(LogItem.self, .log)
         gasD = (try? c.decodeIfPresent(String.self, forKey: .gasD)) ?? ""
         attendance = (try? c.decodeIfPresent([String: Attendance].self, forKey: .att)) ?? [:]
         gasReminder = try? c.decodeIfPresent(GasReminder.self, forKey: .gasRem)
+        rejectedRows = rejected
     }
 }
 
@@ -164,9 +175,9 @@ struct GasReminder: Decodable {
     private enum K: String, CodingKey { case at, life, snooze }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
-        at = (try? c.decodeIfPresent(Double.self, forKey: .at)) ?? 0
-        life = (try? c.decodeIfPresent(Double.self, forKey: .life)) ?? 0
-        snooze = (try? c.decodeIfPresent(Double.self, forKey: .snooze)) ?? 0
+        at = Loose.double(c, .at)
+        life = Loose.double(c, .life)
+        snooze = Loose.double(c, .snooze)
     }
 }
 
@@ -180,8 +191,8 @@ struct Attendance: Decodable {
     private enum K: String, CodingKey { case e, g }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
-        eaters = (try? c.decodeIfPresent([String].self, forKey: .e)) ?? []
-        guests = (try? c.decodeIfPresent(Double.self, forKey: .g)) ?? 0
+        eaters = LossyArray<String>.read(c, .e).items
+        guests = Loose.double(c, .g)
     }
 }
 
@@ -198,8 +209,8 @@ struct OpeningItem: Decodable {
         let c = try decoder.container(keyedBy: K.self)
         n = (try? c.decodeIfPresent(String.self, forKey: .n)) ?? ""
         u = (try? c.decodeIfPresent(String.self, forKey: .u)) ?? ""
-        q = (try? c.decodeIfPresent(Double.self, forKey: .q)) ?? 0
-        uv = (try? c.decodeIfPresent(Double.self, forKey: .uv)) ?? 0
+        q = Loose.double(c, .q)
+        uv = Loose.double(c, .uv)
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
     }
 }
@@ -233,19 +244,19 @@ struct Buy: Decodable {
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         item = (try? c.decodeIfPresent(String.self, forKey: .item)) ?? ""
         unit = (try? c.decodeIfPresent(String.self, forKey: .unit)) ?? ""
-        qty = (try? c.decodeIfPresent(Double.self, forKey: .qty)) ?? 0
-        total = (try? c.decodeIfPresent(Double.self, forKey: .total)) ?? 0
-        cnt = try? c.decodeIfPresent(Double.self, forKey: .cnt)
+        qty = Loose.double(c, .qty)
+        total = Loose.double(c, .total)
+        cnt = Loose.optionalDouble(c, .cnt)
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         k = try? c.decodeIfPresent(String.self, forKey: .k)
-        paid = (try? c.decodeIfPresent(Double.self, forKey: .paid)) ?? 0
+        paid = Loose.double(c, .paid)
         cu = (try? c.decodeIfPresent(String.self, forKey: .cu)) ?? ""
-        per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
-        at = try? c.decodeIfPresent(Double.self, forKey: .at)
+        per = Loose.double(c, .p)
+        at = Loose.optionalDouble(c, .at)
         who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
         by = (try? c.decodeIfPresent(String.self, forKey: .by)) ?? ""
-        ph = (try? c.decodeIfPresent([String].self, forKey: .ph)) ?? []
-        del = try? c.decodeIfPresent(Double.self, forKey: .del)
+        ph = LossyArray<String>.read(c, .ph).items
+        del = Loose.optionalDouble(c, .del)
     }
 
     init(id: String, item: String, unit: String, qty: Double, total: Double, cnt: Double?,
@@ -283,11 +294,11 @@ struct WasteItem: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         item = (try? c.decodeIfPresent(String.self, forKey: .item)) ?? ""
-        qty = (try? c.decodeIfPresent(Double.self, forKey: .qty)) ?? 0
+        qty = Loose.double(c, .qty)
         src = (try? c.decodeIfPresent(String.self, forKey: .src)) ?? ""
-        value = (try? c.decodeIfPresent(Double.self, forKey: .v)) ?? 0
+        value = Loose.double(c, .v)
         mode = (try? c.decodeIfPresent(String.self, forKey: .mode)) ?? ""
-        per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
+        per = Loose.double(c, .p)
     }
 }
 
@@ -321,7 +332,7 @@ struct Meal: Decodable {
         private enum K: String, CodingKey { case n, mode, who, host }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: K.self)
-            n = (try? c.decodeIfPresent(Double.self, forKey: .n)) ?? 0
+            n = Loose.double(c, .n)
             mode = (try? c.decodeIfPresent(String.self, forKey: .mode)) ?? ""
             who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
             host = (try? c.decodeIfPresent(String.self, forKey: .host)) ?? ""
@@ -335,7 +346,7 @@ struct Meal: Decodable {
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: K.self)
             id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
-            cents = (try? c.decodeIfPresent(Double.self, forKey: .cents)) ?? 0
+            cents = Loose.double(c, .cents)
         }
     }
 
@@ -347,18 +358,18 @@ struct Meal: Decodable {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         t = (try? c.decodeIfPresent(String.self, forKey: .t)) ?? "l"
-        gasCents = try? c.decodeIfPresent(Double.self, forKey: .gasCents)
+        gasCents = Loose.optionalDouble(c, .gasCents)
         gasCylinder = (try? c.decodeIfPresent(String.self, forKey: .gasCylinder)) ?? ""
-        ings = (try? c.decodeIfPresent([Ingredient].self, forKey: .ings)) ?? []
+        ings = LossyArray<Ingredient>.read(c, .ings).items
         date = (try? c.decodeIfPresent(String.self, forKey: .date)) ?? ""
         name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
-        total = (try? c.decodeIfPresent(Double.self, forKey: .total)) ?? 0
-        sub = (try? c.decodeIfPresent(Bool.self, forKey: .sub)) ?? false
-        eaters = (try? c.decodeIfPresent([String].self, forKey: .eaters)) ?? []
+        total = Loose.double(c, .total)
+        sub = Loose.flag(c, .sub)
+        eaters = LossyArray<String>.read(c, .eaters).items
         guest = try? c.decodeIfPresent(Guest.self, forKey: .g)
-        at = try? c.decodeIfPresent(Double.self, forKey: .at)
-        gasShares = (try? c.decodeIfPresent([GasShare].self, forKey: .gasShares)) ?? []
-        per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
+        at = Loose.optionalDouble(c, .at)
+        gasShares = LossyArray<GasShare>.read(c, .gasShares).items
+        per = Loose.double(c, .p)
     }
 }
 
@@ -379,10 +390,10 @@ struct Ingredient: Decodable {
         let c = try decoder.container(keyedBy: K.self)
         n = (try? c.decodeIfPresent(String.self, forKey: .n)) ?? ""
         s = (try? c.decodeIfPresent(String.self, forKey: .s)) ?? ""
-        p = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
+        p = Loose.double(c, .p)
         b = (try? c.decodeIfPresent(String.self, forKey: .b)) ?? ""
-        use = try? c.decodeIfPresent(Double.self, forKey: .use)
-        q = try? c.decodeIfPresent(Double.self, forKey: .q)
+        use = Loose.optionalDouble(c, .use)
+        q = Loose.optionalDouble(c, .q)
     }
 }
 
@@ -424,10 +435,10 @@ struct Payment: Decodable {
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         officer = (try? c.decodeIfPresent(String.self, forKey: .o)) ?? ""
         officerName = (try? c.decodeIfPresent(String.self, forKey: .n)) ?? ""
-        amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
+        amount = Loose.double(c, .a)
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         receivedBy = (try? c.decodeIfPresent(String.self, forKey: .r)) ?? ""
-        at = try? c.decodeIfPresent(Double.self, forKey: .at)
+        at = Loose.optionalDouble(c, .at)
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
     }
 }
@@ -450,10 +461,10 @@ struct Spend: Decodable {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
-        amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
+        amount = Loose.double(c, .a)
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
-        per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
-        at = try? c.decodeIfPresent(Double.self, forKey: .at)
+        per = Loose.double(c, .p)
+        at = Loose.optionalDouble(c, .at)
         k = (try? c.decodeIfPresent(String.self, forKey: .k)) ?? ""
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
     }
@@ -472,25 +483,31 @@ struct Custody: Decodable {
     let note: String
     /// set on the rows the app itself writes when a count does not match the ledger
     let sg: String
+    /// the officer's id, when the row was written by a build that knows it. The name stays for the
+    /// display and for the rows written before this field existed (item 13): a man who renames
+    /// himself keeps the money that was handed to him.
+    let officer: String
 
-    private enum K: String, CodingKey { case id, k, who, to, a, d, p, at, by, note, sg }
+    private enum K: String, CodingKey { case id, k, who, to, a, d, p, at, by, note, sg, oid }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         kind = (try? c.decodeIfPresent(String.self, forKey: .k)) ?? ""
         who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
         to = (try? c.decodeIfPresent(String.self, forKey: .to)) ?? ""
-        amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
+        amount = Loose.double(c, .a)
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
-        per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
-        at = try? c.decodeIfPresent(Double.self, forKey: .at)
+        per = Loose.double(c, .p)
+        at = Loose.optionalDouble(c, .at)
         by = (try? c.decodeIfPresent(String.self, forKey: .by)) ?? ""
         note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
         sg = (try? c.decodeIfPresent(String.self, forKey: .sg)) ?? ""
+        officer = (try? c.decodeIfPresent(String.self, forKey: .oid)) ?? ""
     }
 
     init(id: String, kind: String, who: String, to: String, amount: Double,
-         d: String, per: Double, at: Double?, by: String, note: String, sg: String) {
+         d: String, per: Double, at: Double?, by: String, note: String, sg: String,
+         officer: String = "") {
         self.id = id
         self.kind = kind
         self.who = who
@@ -502,6 +519,7 @@ struct Custody: Decodable {
         self.by = by
         self.note = note
         self.sg = sg
+        self.officer = officer
     }
 }
 
@@ -524,10 +542,10 @@ struct Officer: Decodable {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
         name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
-        dep = try? c.decodeIfPresent(Double.self, forKey: .dep)
-        req = try? c.decodeIfPresent(Double.self, forKey: .req)
+        dep = Loose.optionalDouble(c, .dep)
+        req = Loose.optionalDouble(c, .req)
         ph = (try? c.decodeIfPresent(String.self, forKey: .ph)) ?? ""
-        pat = (try? c.decodeIfPresent([String: Bool].self, forKey: .pat)) ?? [:]
+        pat = Loose.flags(c, .pat)
         from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? ""
     }
 }
@@ -549,12 +567,12 @@ struct Deposit: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         officer = (try? c.decodeIfPresent(String.self, forKey: .o)) ?? ""
-        amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
+        amount = Loose.double(c, .a)
         cash = Deposit.flag(c, .cash)
         folded = Deposit.flag(c, .folded)
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
         kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? ""
-        at = try? c.decodeIfPresent(Double.self, forKey: .at)
+        at = Loose.optionalDouble(c, .at)
     }
 
     /// A flag a document may hold as a real boolean, as 1/0, or as "1"/"true". A number is not
@@ -576,12 +594,12 @@ struct GoneOfficer: Decodable {
     private enum K: String, CodingKey { case dep, how, a, per, p }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
-        dep = (try? c.decodeIfPresent(Double.self, forKey: .dep)) ?? 0
+        dep = Loose.double(c, .dep)
         how = (try? c.decodeIfPresent(String.self, forKey: .how)) ?? ""
-        amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
+        amount = Loose.double(c, .a)
         // the web app reads x.per, older rows carry p
-        let direct = try? c.decodeIfPresent(Double.self, forKey: .per)
-        per = (direct ?? (try? c.decodeIfPresent(Double.self, forKey: .p))) ?? 0
+        let direct = Loose.optionalDouble(c, .per)
+        per = (direct ?? (Loose.optionalDouble(c, .p))) ?? 0
     }
 }
 
@@ -590,13 +608,26 @@ struct Shortage: Decodable {
     let pays: [ShortPay]
     let total: Double
     let got: [ShortGot]
+    /// the officer's id when the row carries one; the name is kept for the display and for the rows
+    /// written before this field existed (item 13)
+    let officer: String
+
+    private enum K: String, CodingKey { case from, pays, total, got, oid }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? ""
+        pays = LossyArray<ShortPay>.read(c, .pays).items
+        total = Loose.double(c, .total)
+        got = LossyArray<ShortGot>.read(c, .got).items
+        officer = (try? c.decodeIfPresent(String.self, forKey: .oid)) ?? ""
+    }
 
     struct ShortGot: Decodable {
         let v: Double
         private enum K: String, CodingKey { case v }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: K.self)
-            v = (try? c.decodeIfPresent(Double.self, forKey: .v)) ?? 0
+            v = Loose.double(c, .v)
         }
     }
 
@@ -606,19 +637,11 @@ struct Shortage: Decodable {
         private enum K: String, CodingKey { case a, p }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: K.self)
-            amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
-            per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
+            amount = Loose.double(c, .a)
+            per = Loose.double(c, .p)
         }
     }
 
-    private enum K: String, CodingKey { case from, pays, total, got }
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: K.self)
-        from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? ""
-        pays = (try? c.decodeIfPresent([ShortPay].self, forKey: .pays)) ?? []
-        total = (try? c.decodeIfPresent(Double.self, forKey: .total)) ?? 0
-        got = (try? c.decodeIfPresent([ShortGot].self, forKey: .got)) ?? []
-    }
 }
 
 struct DayRecord: Decodable {
@@ -639,16 +662,16 @@ struct DayRecord: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
-        at = try? c.decodeIfPresent(Double.self, forKey: .at)
-        inn = (try? c.decodeIfPresent(Double.self, forKey: .inn)) ?? 0
-        out = (try? c.decodeIfPresent(Double.self, forKey: .out)) ?? 0
-        net = (try? c.decodeIfPresent(Double.self, forKey: .net)) ?? 0
-        cash = (try? c.decodeIfPresent(Double.self, forKey: .cash)) ?? 0
-        gap = (try? c.decodeIfPresent(Double.self, forKey: .gap)) ?? 0
-        n = (try? c.decodeIfPresent(Double.self, forKey: .n)) ?? 0
-        cnt = try? c.decodeIfPresent(Double.self, forKey: .cnt)
-        exp = try? c.decodeIfPresent(Double.self, forKey: .exp)
-        dg = try? c.decodeIfPresent(Double.self, forKey: .dg)
+        at = Loose.optionalDouble(c, .at)
+        inn = Loose.double(c, .inn)
+        out = Loose.double(c, .out)
+        net = Loose.double(c, .net)
+        cash = Loose.double(c, .cash)
+        gap = Loose.double(c, .gap)
+        n = Loose.double(c, .n)
+        cnt = Loose.optionalDouble(c, .cnt)
+        exp = Loose.optionalDouble(c, .exp)
+        dg = Loose.optionalDouble(c, .dg)
         by = (try? c.decodeIfPresent(String.self, forKey: .by)) ?? ""
     }
 }
@@ -662,7 +685,7 @@ struct SupplierDebt: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
-        amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
+        amount = Loose.double(c, .a)
     }
 }
 
@@ -673,7 +696,7 @@ struct OfficerDue: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         officer = (try? c.decodeIfPresent(String.self, forKey: .o)) ?? ""
-        amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
+        amount = Loose.double(c, .a)
     }
 }
 
@@ -683,8 +706,8 @@ struct OldGas: Decodable {
     private enum K: String, CodingKey { case q, uv }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
-        qty = (try? c.decodeIfPresent(Double.self, forKey: .q)) ?? 0
-        unitValue = (try? c.decodeIfPresent(Double.self, forKey: .uv)) ?? 0
+        qty = Loose.double(c, .q)
+        unitValue = Loose.double(c, .uv)
     }
 }
 
@@ -718,10 +741,10 @@ struct GasCylinder: Decodable {
         private enum K: String, CodingKey { case period, remainingCents, percent, mealIds }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: K.self)
-            period = (try? c.decodeIfPresent(Double.self, forKey: .period)) ?? 0
-            remainingCents = (try? c.decodeIfPresent(Double.self, forKey: .remainingCents)) ?? 0
-            percent = (try? c.decodeIfPresent(Double.self, forKey: .percent)) ?? 0
-            mealIds = (try? c.decodeIfPresent([String].self, forKey: .mealIds)) ?? []
+            period = Loose.double(c, .period)
+            remainingCents = Loose.double(c, .remainingCents)
+            percent = Loose.double(c, .percent)
+            mealIds = LossyArray<String>.read(c, .mealIds).items
         }
     }
 
@@ -731,12 +754,12 @@ struct GasCylinder: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
-        closed = (try? c.decodeIfPresent(Bool.self, forKey: .closed)) ?? false
-        waiting = (try? c.decodeIfPresent(Bool.self, forKey: .waiting)) ?? false
-        remainingCents = (try? c.decodeIfPresent(Double.self, forKey: .remainingCents)) ?? 0
-        costCents = (try? c.decodeIfPresent(Double.self, forKey: .costCents)) ?? 0
+        closed = Loose.flag(c, .closed)
+        waiting = Loose.flag(c, .waiting)
+        remainingCents = Loose.double(c, .remainingCents)
+        costCents = Loose.double(c, .costCents)
         source = (try? c.decodeIfPresent(String.self, forKey: .source)) ?? ""
-        settledPeriod = try? c.decodeIfPresent(Double.self, forKey: .settledPeriod)
+        settledPeriod = Loose.optionalDouble(c, .settledPeriod)
         lastAllocation = try? c.decodeIfPresent(Allocation.self, forKey: .lastAllocation)
     }
 }
@@ -753,8 +776,8 @@ struct MiscStock: Decodable {
         src = (try? c.decodeIfPresent(String.self, forKey: .src)) ?? ""
         item = (try? c.decodeIfPresent(String.self, forKey: .item)) ?? ""
         unit = (try? c.decodeIfPresent(String.self, forKey: .unit)) ?? ""
-        qty = (try? c.decodeIfPresent(Double.self, forKey: .q)) ?? 0
-        value = (try? c.decodeIfPresent(Double.self, forKey: .v)) ?? 0
+        qty = Loose.double(c, .q)
+        value = Loose.double(c, .v)
     }
 }
 
@@ -775,11 +798,11 @@ struct Issue: Decodable {
         kind = (try? c.decodeIfPresent(String.self, forKey: .k)) ?? ""
         item = (try? c.decodeIfPresent(String.self, forKey: .item)) ?? ""
         unit = (try? c.decodeIfPresent(String.self, forKey: .unit)) ?? ""
-        qty = (try? c.decodeIfPresent(Double.self, forKey: .qty)) ?? 0
-        cnt = try? c.decodeIfPresent(Double.self, forKey: .cnt)
+        qty = Loose.double(c, .qty)
+        cnt = Loose.optionalDouble(c, .cnt)
         note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
-        per = (try? c.decodeIfPresent(Double.self, forKey: .p)) ?? 0
+        per = Loose.double(c, .p)
     }
 }
 
@@ -805,8 +828,8 @@ struct Handover: Decodable {
         note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
         reason = (try? c.decodeIfPresent(String.self, forKey: .reason)) ?? ""
         kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? "officer"
-        expected = (try? c.decodeIfPresent(Double.self, forKey: .expected)) ?? 0
-        given = (try? c.decodeIfPresent(Double.self, forKey: .given)) ?? 0
+        expected = Loose.double(c, .expected)
+        given = Loose.double(c, .given)
     }
 }
 

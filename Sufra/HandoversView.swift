@@ -297,7 +297,7 @@ struct HandoversView: View {
         let reasonText = reason.trimmingCharacters(in: .whitespaces)
         let record: [String: Any] = [
             "id": "h" + String(UUID().uuidString.prefix(8)),
-            "from": from, "to": to, "d": day, "note": note,
+            "from": from, "oid": BalanceEngine.officerID(for: from, in: model.doc), "to": to, "d": day, "note": note,
             "expected": (expected * 100).rounded() / 100,
             "given": (value * 100).rounded() / 100,
             "reason": reasonText, "kind": "officer"
@@ -427,7 +427,7 @@ struct CustodyHandoverView: View {
         let reasonText = reason.trimmingCharacters(in: .whitespaces)
         let record: [String: Any] = [
             "id": "h" + String(UUID().uuidString.prefix(8)),
-            "from": from, "to": to, "d": day, "note": note,
+            "from": from, "oid": BalanceEngine.officerID(for: from, in: model.doc), "to": to, "d": day, "note": note,
             "expected": (expected * 100).rounded() / 100,
             "given": (value * 100).rounded() / 100,
             "reason": reasonText, "kind": "person"

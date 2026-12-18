@@ -40,24 +40,34 @@ extension AppModel {
 
     /// Reads and writes a named array inside the document, which is how most of the small
     /// screens keep their rows.
+    ///
+    /// The array is read row by row before it is written back. One entry that was not a row used
+    /// to fail the whole cast, so this write put its one row in place of every row already there
+    /// (item 77ب).
     func appendRow(_ key: String, row: [String: Any], log: String) async -> Bool {
-        await writeDoc(log) { doc in
-            var rows = doc[key] as? [[String: Any]] ?? []
-            rows.append(row)
-            doc[key] = rows
-        }
+        guard var rows = DocRows.writable(rawDoc, key) else { return refuseRowsWrite() }
+        rows.append(row)
+        return await writeDoc(log) { doc in doc[key] = rows }
     }
 
     func removeRow(_ key: String, where match: (([String: Any]) -> Bool), log: String) async -> Bool {
-        await writeDoc(log) { doc in
-            var rows = doc[key] as? [[String: Any]] ?? []
-            rows.removeAll(where: match)
-            doc[key] = rows
-        }
+        guard var rows = DocRows.writable(rawDoc, key) else { return refuseRowsWrite() }
+        rows.removeAll(where: match)
+        return await writeDoc(log) { doc in doc[key] = rows }
+    }
+
+    /// The rows a screen may rewrite. nil when the array holds an entry that is not a row.
+    func writableRows(_ key: String) -> [[String: Any]]? { DocRows.writable(rawDoc, key) }
+
+    /// Says why a write did not happen, in a sentence, and answers false for the caller to return.
+    @discardableResult
+    func refuseRowsWrite() -> Bool {
+        error = "القايمة فيها سطر مش مقروء، فمش هكتب فوقها. شوف السطر الغريب الأول."
+        return false
     }
 
     /// The rows of a named array, newest last.
     func rows(_ key: String) -> [[String: Any]] {
-        rawDoc[key] as? [[String: Any]] ?? []
+        DocRows.read(rawDoc, key).rows
     }
 }

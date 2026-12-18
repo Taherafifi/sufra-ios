@@ -13,6 +13,9 @@ struct TrashView: View {
         let label: String
         let at: Double
         let row: [String: Any]
+        /// false when the row kept no payload to put back: it is shown so it can be purged, and it
+        /// does not offer a restore it cannot carry out
+        let canRestore: Bool
 
         var daysLeft: Int {
             let deleted = Date(timeIntervalSince1970: at / 1000)
@@ -25,8 +28,11 @@ struct TrashView: View {
     /// bin keeps the newest two hundred. The web drops the old ones as it writes; the app reads
     /// the same bin, so it applies the same window on the way out rather than showing a line
     /// that says «باقي ٠ يوم» and can never come back.
-    static func kept(_ at: Double, now: Double = Date().timeIntervalSince1970 * 1000) -> Bool {
-        guard at > 0 else { return false }
+    /// A row is past its thirty days only when it says when it went. A row with no deletion time —
+    /// written before every entry carried one, or written by a path that forgot it — used to be
+    /// filtered out, which deleted it for good without a word (item 45).
+    static func kept(_ at: Double?, now: Double = Date().timeIntervalSince1970 * 1000) -> Bool {
+        guard let at, at > 0 else { return true }
         return now - at < 30 * 24 * 3600 * 1000
     }
 
@@ -40,10 +46,12 @@ struct TrashView: View {
     }
 
     private var items: [Item] {
-        let live = model.rows("trash").filter { TrashView.kept(($0["at"] as? Double) ?? 0) }
+        let live = model.rows("trash").filter { TrashView.kept($0["at"] as? Double) }
         let newestFirst = Array(live.suffix(200).reversed())
         return newestFirst.enumerated().compactMap { index, row in
-            guard let payload = row["row"] as? [String: Any] else { return nil }
+            // a row whose payload is not a document is still a row the manager deleted: it is
+            // shown so it can be purged on purpose, and it offers no restore it cannot do
+            let payload = row["row"] as? [String: Any] ?? [:]
             let kind = (row["kind"] as? String) ?? ""
             let label = (row["label"] as? String)
                 ?? (payload["name"] as? String)
@@ -51,7 +59,8 @@ struct TrashView: View {
                 ?? (payload["title"] as? String)
                 ?? "سطر محذوف"
             return Item(id: TrashView.key(row), kind: kind, label: label,
-                        at: (row["at"] as? Double) ?? 0, row: payload)
+                        at: (row["at"] as? Double) ?? 0, row: payload,
+                        canRestore: row["row"] is [String: Any])
         }
     }
 
@@ -74,8 +83,10 @@ struct TrashView: View {
                             Text(kindLabel(item.kind))
                                 .font(.system(size: 11)).foregroundColor(Theme.muted)
                             HStack(spacing: 10) {
-                                Button("استرجاع") { Task { await restore(item) } }
-                                    .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                                if item.canRestore {
+                                    Button("استرجاع") { Task { await restore(item) } }
+                                        .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                                }
                                 Button("حذف نهائي") { Task { await purge(item) } }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
                             }
@@ -127,31 +138,31 @@ struct TrashView: View {
     }
 
     private func restore(_ item: Item) async {
+        guard var trash = model.writableRows("trash") else { model.refuseRowsWrite(); return }
+        trash.removeAll { TrashView.key($0) == item.id }
+        var restored: [String: [[String: Any]]] = [:]
+        switch item.kind {
+        case "officer":
+            guard var officers = model.writableRows("officers") else { model.refuseRowsWrite(); return }
+            officers.append(item.row)
+            restored["officers"] = officers
+        case "spend":
+            guard var spends = model.writableRows("sp") else { model.refuseRowsWrite(); return }
+            spends.append(item.row)
+            restored["sp"] = spends
+        default:
+            break
+        }
         _ = await model.writeDoc("استرجاع \(item.label) من السلة") { doc in
-            var trash = doc["trash"] as? [[String: Any]] ?? []
-            trash.removeAll { TrashView.key($0) == item.id }
             doc["trash"] = trash
-            switch item.kind {
-            case "officer":
-                var officers = doc["officers"] as? [[String: Any]] ?? []
-                officers.append(item.row)
-                doc["officers"] = officers
-            case "spend":
-                var spends = doc["sp"] as? [[String: Any]] ?? []
-                spends.append(item.row)
-                doc["sp"] = spends
-            default:
-                break
-            }
+            for (key, rows) in restored { doc[key] = rows }
         }
     }
 
     private func purge(_ item: Item) async {
-        _ = await model.writeDoc("حذف نهائي: \(item.label)") { doc in
-            var trash = doc["trash"] as? [[String: Any]] ?? []
-            trash.removeAll { TrashView.key($0) == item.id }
-            doc["trash"] = trash
-        }
+        guard var trash = model.writableRows("trash") else { model.refuseRowsWrite(); return }
+        trash.removeAll { TrashView.key($0) == item.id }
+        _ = await model.writeDoc("حذف نهائي: \(item.label)") { doc in doc["trash"] = trash }
     }
 
     private func empty() async {

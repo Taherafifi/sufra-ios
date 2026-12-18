@@ -298,8 +298,8 @@ struct IssuesView: View {
     }
 
     private func submit() {
-        let amount = Double(qty.replacingOccurrences(of: ",", with: "")) ?? 0
-        let pieces = Double(count.replacingOccurrences(of: ",", with: ""))
+        let amount = parseNumber(qty)
+        let pieces = count.isEmpty ? nil : parseNumber(count)
         if let id = editingID {
             Task {
                 await model.updateIssue(id: id, date: date.isEmpty ? model.today : date,
