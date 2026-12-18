@@ -382,6 +382,20 @@ enum BalanceEngine {
         let shareByOfficer = BooksEngine.weightedPiastreShares(indirect, ids: periodRoll, weights: weights)
         let subByOfficer = BooksEngine.weightedPiastreShares(subsTotal, ids: periodRoll, weights: weights)
 
+        // An eater is written as his id, but rows from before that link — and rows written by the
+        // movement screen — carry his name. Reading the name as an id charged nobody, and two men
+        // who share a name would have shared one charge (item 13). The id is asked for first, and
+        // the name is only how it is found.
+        let officerIDs = Set(doc.officers.map { $0.id })
+        var idByName: [String: String] = [:]
+        for officer in doc.officers where idByName[officer.name] == nil {
+            idByName[officer.name] = officer.id
+        }
+        func eaterID(_ written: String) -> String {
+            if officerIDs.contains(written) { return written }
+            return idByName[written] ?? written
+        }
+
         var own: [String: Double] = [:]
         var mealCount: [String: Double] = [:]
         var gasByOfficer: [String: Double] = [:]
@@ -389,13 +403,15 @@ enum BalanceEngine {
             // his own share of the meal, in whole piastres, with the odd piastres on the last
             // eater, so the shares add up to the meal exactly (MealEngine.split)
             let parts = MealEngine.split(m)
-            for (i, id) in m.eaters.enumerated() {
+            for (i, written) in m.eaters.enumerated() {
+                let id = eaterID(written)
                 mealCount[id, default: 0] += 1
                 if !m.sub, i < parts.heads.count { own[id, default: 0] += parts.heads[i] }
                 gasByOfficer[id, default: 0] += gasShare(m, id)
             }
             if m.guest?.mode == "o", !m.sub, let host = m.guest?.host {
-                own[host, default: 0] += MealEngine.guestCost(m)
+                // the host is written the same way an eater is: an id, or a name in older rows
+                own[eaterID(host), default: 0] += MealEngine.guestCost(m)
             }
         }
         let portions = doc.meals.reduce(0.0) { $0 + Double($1.eaters.count) }
