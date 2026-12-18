@@ -49,7 +49,8 @@ struct MembersView: View {
     private var adminRows: [AdminMemberRow] {
         admins.map { member in
             let why = InvitesEngine.dischargeProblem(role: member.role,
-                                                     linkedOfficer: !member.officerRef.isEmpty)
+                                                     linkedOfficer: !member.officerRef.isEmpty,
+                                                     found: true)
             let removable = isOwner && why == nil
             return AdminMemberRow(id: member.userID,
                                   name: member.displayName,
@@ -206,7 +207,12 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
 
     private func load() async {
         loading = true
-        members = await model.battalionMembers()
+        if let rows = await model.battalionMembers() {
+            members = rows
+        } else {
+            members = []
+            note = InvitesEngine.rosterMissing
+        }
         invites = await model.openInvites()
         if await model.isAdmin() {
             admin = true
@@ -260,7 +266,13 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         guard let member = removing else { return }
         busy = true
         defer { busy = false }
-        _ = await model.dischargeMember(userID: member.userID, name: member.displayName)
+        note = ""
+        if await model.dischargeMember(userID: member.userID, name: member.displayName) {
+            note = "تم فصل " + member.displayName + "."
+        } else if model.error == nil {
+            // the model sets its own sentence; this is only the floor under it
+            note = InvitesEngine.rosterMissing
+        }
         removing = nil
         await load()
     }

@@ -137,13 +137,22 @@ enum InvitesEngine {
     /// Why this member cannot be removed, or nil when they can. The owner is never removed, and a
     /// member tied to an officer goes through that officer's departure, so his money is settled
     /// before the account is cut loose.
-    static func dischargeProblem(role: String, linkedOfficer: Bool) -> String? {
+    static func dischargeProblem(role: String, linkedOfficer: Bool, found: Bool) -> String? {
+        if !found { return rosterMissing }
         if role == "owner" { return "صاحب الكتيبة مش بيتفصل." }
         if linkedOfficer {
             return "العضو ده مربوط بضابط في الميس. سجّل إنه مشي من شاشة الضباط الأول، عشان حسابه يتقفل صح، وبعدها افصله من هنا."
         }
         return nil
     }
+
+    /// Said instead of removing anybody when the member list could not be read. A failed read used to
+    /// fall through as an empty role, which read as "no reason to refuse", and the removal went ahead
+    /// on a member nobody had actually seen.
+    static let rosterMissing = "مش عارفين نجيب قايمة الأعضاء دلوقتي، فمش هنفصل حد من غير ما نشوفه. اسحب الشاشة وجرّب تاني."
+
+    /// The member the row was for is not in the list the server returned.
+    static let memberNotFound = "العضو ده مش في قايمة الكتيبة دلوقتي. اسحب الشاشة وجرّب تاني."
 
     /// Why a joined officer's account is not cut from the members screen: it is tied to an officer
     /// on the roll, and cutting it loose before his money is settled loses what he owes and what he
