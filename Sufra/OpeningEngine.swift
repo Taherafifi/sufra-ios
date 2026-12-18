@@ -43,4 +43,43 @@ enum OpeningEngine {
         guard !out.isEmpty, out != "." else { return nil }
         return Double(out)
     }
+
+    // MARK: opening the books
+
+    /// The words the confirmation shows before the books open: every figure that is about to be
+    /// written, and that opening is final. The books used to open on one tap — the button went
+    /// from «افتح الحساب» to a closed book with no way back, and nothing asked anything in between.
+    static func openConfirmation(cash: Double, stock: Double, gas: Double, equity: Double) -> String {
+        "هيفتح الحساب بكاش " + NumberText.plain(cash)
+            + "، بضاعة " + NumberText.plain(stock)
+            + "، غاز " + NumberText.plain(gas)
+            + "، حق الميس " + NumberText.plain(equity)
+            + " — بعد كده مفيش تعديل على أرصدة أول المدة."
+    }
+
+    /// «من صفر» is just as final, so it asks too — and says what it zeroes.
+    static func openEmptyConfirmation() -> String {
+        "هيفتح الحساب من صفر: كاش وبضاعة وغاز وحق الميس كلهم صفر"
+            + " — بعد كده مفيش تعديل على أرصدة أول المدة."
+    }
+
+    /// The document with the books opened at those figures. `openingCash` is the drawer the cash
+    /// book starts from; nil for «من صفر», which leaves the stored figure alone exactly as it did
+    /// before.
+    static func opened(_ doc: [String: Any], cash: Double, stock: Double, gas: Double,
+                       equity: Double, at: Double, openingCash: Double?) -> [String: Any] {
+        var out = doc
+        var books = out["books"] as? [String: Any] ?? [:]
+        books["open"] = true
+        books["cash"] = cash
+        books["stock"] = stock
+        books["gas"] = gas
+        books["equity"] = rd(equity)
+        books["openedAt"] = at
+        out["books"] = books
+        if let openingCash { out["cash0"] = rd(openingCash) }
+        return out
+    }
+
+    private static func rd(_ v: Double) -> Double { (v * 100).rounded() / 100 }
 }

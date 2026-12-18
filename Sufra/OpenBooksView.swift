@@ -19,6 +19,9 @@ struct OpenBooksView: View {
     @State private var dueOfficer = ""
     @State private var dueAmount = ""
     @State private var confirmDemo = false
+    /// فتح الحساب نهائي: الاتنين بيسألوا الأول، وبيقولوا الأرقام اللي هتتكتب
+    @State private var confirmOpen = false
+    @State private var confirmOpenEmpty = false
 
     private var books: [String: Any] { model.rawDoc["books"] as? [String: Any] ?? [:] }
     /// The journal reads `books.open`; the screen used to write `books.opened`, so a book it had
@@ -147,9 +150,24 @@ struct OpenBooksView: View {
 
             WhiteCard {
                 // اللوحة: «افتح الحساب» هو الزرار الأساسي الوحيد، والاتنين التانيين أهدى بنفس نصوصهم.
-                PrimaryButton(title: "افتح الحساب", enabled: !opened) { Task { await open() } }
+                PrimaryButton(title: "افتح الحساب", enabled: !opened) { confirmOpen = true }
+                    .confirmationDialog("افتح الحساب؟", isPresented: $confirmOpen, titleVisibility: .visible) {
+                        Button("افتح الحساب", role: .destructive) { Task { await open() } }
+                        Button("إلغاء", role: .cancel) { }
+                    } message: {
+                        Text(OpeningEngine.openConfirmation(cash: parseNumber(cash),
+                                                           stock: parseNumber(stock),
+                                                           gas: parseNumber(gas),
+                                                           equity: equity))
+                    }
                 SecondaryButton(title: "افتح من صفر (مفيش أرصدة قديمة)", enabled: !opened) {
-                    Task { await openEmpty() }
+                    confirmOpenEmpty = true
+                }
+                .confirmationDialog("افتح الحساب من صفر؟", isPresented: $confirmOpenEmpty, titleVisibility: .visible) {
+                    Button("افتح من صفر", role: .destructive) { Task { await openEmpty() } }
+                    Button("إلغاء", role: .cancel) { }
+                } message: {
+                    Text(OpeningEngine.openEmptyConfirmation())
                 }
                 Button {
                     confirmDemo = true
@@ -235,29 +253,20 @@ struct OpenBooksView: View {
     }
 
     private func open() async {
+        let cashValue = parseNumber(cash)
         _ = await model.writeDoc("فتح الحساب") { doc in
-            var books = doc["books"] as? [String: Any] ?? [:]
-            books["open"] = true
-            books["cash"] = parseNumber(cash)
-            books["stock"] = parseNumber(stock)
-            books["gas"] = parseNumber(gas)
-            books["equity"] = (equity * 100).rounded() / 100
-            books["openedAt"] = Date().timeIntervalSince1970 * 1000
-            doc["books"] = books
-            doc["cash0"] = (parseNumber(cash) * 100).rounded() / 100
+            doc = OpeningEngine.opened(doc, cash: cashValue, stock: parseNumber(stock),
+                                       gas: parseNumber(gas), equity: equity,
+                                       at: Date().timeIntervalSince1970 * 1000,
+                                       openingCash: cashValue)
         }
     }
 
     private func openEmpty() async {
         _ = await model.writeDoc("فتح الحساب من صفر") { doc in
-            var books = doc["books"] as? [String: Any] ?? [:]
-            books["open"] = true
-            books["cash"] = 0
-            books["stock"] = 0
-            books["gas"] = 0
-            books["equity"] = 0
-            books["openedAt"] = Date().timeIntervalSince1970 * 1000
-            doc["books"] = books
+            doc = OpeningEngine.opened(doc, cash: 0, stock: 0, gas: 0, equity: 0,
+                                       at: Date().timeIntervalSince1970 * 1000,
+                                       openingCash: nil)
         }
     }
 
