@@ -6,7 +6,15 @@ import SwiftUI
 struct AuditView: View {
     @EnvironmentObject var model: AppModel
 
-    private var findings: [Finding] { AuditEngine.findings(model.doc, today: model.today) }
+    /// ١٦٣ — المراقبة بتفold مراجعة الأرقام في قايمتها، فجمع الاتنين زي ما هما بيطلع كل ملاحظة
+    /// مرتين؛ واللوحة كانت بتتحسب من مراجعة الأرقام بس، فشاشة فيها ملاحظات من المراقبة كانت
+    /// بتطلع خضرا «كل الأرقام متسقة».
+    private var findings: [Finding] {
+        var seen = Set<String>()
+        return (AuditEngine.findings(model.doc, today: model.today)
+                + MonitorEngine.findings(model.doc, today: model.today))
+            .filter { seen.insert($0.id).inserted }
+    }
     private var states: [AuditEngine.CheckState] { AuditEngine.checkStates(model.doc, today: model.today) }
     private var okCount: Int { states.filter { $0.ok }.count }
 
@@ -138,7 +146,18 @@ struct AuditView: View {
             }
             Spacer(minLength: 6)
             if !state.ok {
-                Chip("\(state.findings.count)", tint: Theme.gold)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Chip("\(state.findings.count)", tint: Theme.gold)
+                    // ١٦٣ — الكارت بيقول الملاحظة مكانها فين فعلًا، بدل ما القارئ يفتكر إن الغلط
+                    // في الشاشة اللي الكارت بيتكلم عنها
+                    let places = Array(Set(state.findings.map { $0.place }.filter { !$0.isEmpty })).sorted()
+                    if !places.isEmpty {
+                        Text(places.joined(separator: "، "))
+                            .font(.system(size: 9.5))
+                            .foregroundColor(Theme.muted)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
             }
         }
         .padding(12)

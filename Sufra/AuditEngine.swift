@@ -323,11 +323,17 @@ extension AuditEngine {
     /// ١٣١ — سطر اللوحة التاني. كان جملة ثابتة («الفحص ما لقاش ملاحظات محتاجة انتباهك») مطبوعة
     /// تحت عنوان بيقول العكس، فشاشة فيها اختلافات كانت بتطمّن. العنوان والسطر بقوا من مكان واحد.
     static func heroLines(brokenChecks: Int, findings: Int) -> (title: String, subtitle: String) {
-        guard brokenChecks > 0 || findings > 0 else {
+        guard findings > 0 else {
             return ("كل الأرقام متسقة", "الفحص ما لقاش ملاحظات محتاجة انتباهك")
         }
-        let checks = brokenChecks == 1 ? "فحص واحد فيه اختلاف" : "\(brokenChecks) فحوص فيهم اختلاف"
         let notes = findings == 1 ? "ملاحظة واحدة" : "\(findings) ملاحظة"
+        // ١٦٣ — الفحوص السبعة سليمة والملاحظات جاية من المراقبة: الشاشة ماينفعش تقول «كل الأرقام
+        // متسقة» والمراقبة عندها حاجة.
+        if brokenChecks == 0 {
+            return ("في " + notes + " من المراقبة",
+                    "الفحوص السبعة كلها سليمة، والملاحظات جاية من المراقبة — التفاصيل تحت")
+        }
+        let checks = brokenChecks == 1 ? "فحص واحد فيه اختلاف" : "\(brokenChecks) فحوص فيهم اختلاف"
         return ("في " + checks, "الفحص لقى " + notes + " — التفاصيل تحت")
     }
 

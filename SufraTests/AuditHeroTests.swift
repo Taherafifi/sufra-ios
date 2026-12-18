@@ -28,6 +28,14 @@ final class AuditHeroTests: XCTestCase {
         XCTAssertEqual(lines.subtitle, "الفحص لقى ملاحظة واحدة — التفاصيل تحت")
     }
 
+    /// ١٦٣ — الفحوص السبعة سليمة والمراقبة عندها ملاحظات: اللوحة ماينفعش تقول «كل الأرقام متسقة».
+    func testFindingsFromTheMonitorAreNotAnAllClear() {
+        let lines = AuditEngine.heroLines(brokenChecks: 0, findings: 3)
+        XCTAssertEqual(lines.title, "في 3 ملاحظة من المراقبة")
+        XCTAssertFalse(lines.subtitle.contains("ما لقاش"), lines.subtitle)
+        XCTAssertTrue(lines.subtitle.contains("المراقبة"), lines.subtitle)
+    }
+
     func testNoRunYetSaysSo() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         XCTAssertEqual(AuditEngine.lastRunText(nil, now: now), "لسه ما اتعملش فحص على الجهاز ده")
