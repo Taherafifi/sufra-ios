@@ -67,7 +67,7 @@ enum PurchasesEngine {
             let points: [PricePoint] = rows
                 .filter { canConvert($0.unit, base) && $0.qty > 0 }
                 .map { b in
-                    let q = Units.convert(b.qty, from: b.unit, to: base)
+                    let q = Units.convert(b.qty, from: b.unit, to: base) ?? 0
                     return PricePoint(d: b.d, who: b.who, unitPrice: q > 0 ? b.total / q : 0)
                 }
                 .sorted { $0.d < $1.d }

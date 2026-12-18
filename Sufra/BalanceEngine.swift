@@ -198,7 +198,7 @@ enum BalanceEngine {
             var r = rows[key] ?? Build()
             if r.item.isEmpty { r.item = b.item }
             if r.unit.isEmpty { r.unit = b.unit }
-            r.boughtQty += Units.convert(b.qty, from: b.unit, to: r.unit)
+            r.boughtQty += Units.convert(b.qty, from: b.unit, to: r.unit) ?? 0
             r.boughtValue += b.total
             rows[key] = r
         }
@@ -208,7 +208,7 @@ enum BalanceEngine {
             var r = rows[key] ?? Build()
             if r.item.isEmpty { r.item = i.item }
             if r.unit.isEmpty { r.unit = i.unit }
-            r.boughtQty += Units.convert(i.qty, from: i.unit, to: r.unit)
+            r.boughtQty += Units.convert(i.qty, from: i.unit, to: r.unit) ?? 0
             rows[key] = r
         }
 

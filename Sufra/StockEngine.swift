@@ -64,9 +64,15 @@ enum StockEngine {
 
         for o in data.opening where !o.n.isEmpty {
             ensure(o.n, o.u)
-            qty[o.n, default: 0] += o.q
-            ppu[o.n] = o.uv
-            lots[o.n, default: []].append(Lot(d: o.d, i: ix, q: o.q, c: o.uv))
+            // an opening row in another unit of the same family is read in the item's own unit:
+            // 500 grams of rice on top of a kilo used to come out as 501
+            let target = unit[o.n] ?? o.u
+            let q = Units.convert(o.q, from: o.u, to: target) ?? o.q
+            let uv: Double
+            if let per = Units.convert(1, from: o.u, to: target), per > 0 { uv = o.uv / per } else { uv = o.uv }
+            qty[o.n, default: 0] += q
+            ppu[o.n] = uv
+            lots[o.n, default: []].append(Lot(d: o.d, i: ix, q: q, c: uv))
             ix += 1
         }
 
@@ -74,7 +80,10 @@ enum StockEngine {
             if b.k == "m" || b.k == "gas" { continue }
             ensure(b.item, b.unit)
             let target = unit[b.item] ?? b.unit
-            let q = Units.convert(b.qty, from: b.unit, to: target)
+            // a unit the app cannot size (a carton on an item kept in pieces) adds nothing here:
+            // the same number in another unit is a made-up quantity, and the units check in المراقبة
+            // names the purchase instead. The money still counts as spent.
+            let q = Units.convert(b.qty, from: b.unit, to: target) ?? 0
             qty[b.item, default: 0] += q
             if q != 0 { ppu[b.item] = b.total / q }
             if let cnt = b.cnt, cnt > 0, q != 0 { ratio[b.item] = cnt / q }
@@ -164,7 +173,7 @@ enum StockEngine {
             out.append(StockMove(d: o.d, label: "أول المدة", qty: o.q, unit: o.u, note: ""))
         }
         for b in data.buys where b.item == name && b.k != "m" && b.k != "gas" {
-            let q = Units.convert(b.qty, from: b.unit, to: unit)
+            let q = Units.convert(b.qty, from: b.unit, to: unit) ?? 0
             if q != 0 {
                 out.append(StockMove(d: b.d, label: "مشتريات", qty: q, unit: unit, note: b.who))
             }
@@ -227,8 +236,15 @@ enum Units {
         }
     }
 
-    static func convert(_ q: Double, from: String, to: String) -> Double {
-        guard let a = info(from), let b = info(to), a.0 == b.0 else { return q }
+    /// The value of `q` read in `to`'s unit, or nil when the two units are not the same family or
+    /// either one is a unit the app cannot size (كيس، علبة، كرتونة، شيكارة).
+    ///
+    /// It used to hand the number back unchanged, so three cartons of eggs became three eggs in the
+    /// store and a sack of rice became a kilo: a wrong figure written into the document that no
+    /// screen called out.
+    static func convert(_ q: Double, from: String, to: String) -> Double? {
+        if normalized(from) == normalized(to) { return q }
+        guard let a = info(from), let b = info(to), a.0 == b.0 else { return nil }
         return q * a.1 / b.1
     }
 }

@@ -61,8 +61,9 @@ enum PurchaseDeleteGuard {
         }
         // البضاعة اللي جت من المشتريات دي لو اتاكلت خلاص، الصف مش غلطة تتشال: الوجبات لسه شايلة
         // استهلاكها، فالمخزون هينزل تحت الصفر.
-        if let line = StockEngine.compute(doc).lines.first(where: { $0.name == row.item }) {
-            let brought = Units.convert(row.qty, from: row.unit, to: line.unit)
+        if let line = StockEngine.compute(doc).lines.first(where: { $0.name == row.item }),
+           // a unit that does not convert says nothing about what was eaten, so it cannot refuse
+           let brought = Units.convert(row.qty, from: row.unit, to: line.unit) {
             if line.qty < brought - 0.005 {
                 return row.item + " اللي جت من المشتريات دي اتاكلت، فاضل "
                     + Theme.number(max(0, line.qty)) + " " + line.unit + " من "
