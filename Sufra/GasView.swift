@@ -28,10 +28,13 @@ struct GasView: View {
         guard let cylinder else { return [] }
         return model.doc.meals.filter { $0.gasCylinder == cylinder.id && $0.gasCents != nil }
     }
-    private var leftValue: Double? {
-        let text = leftText.trimmingCharacters(in: .whitespaces)
-        return text.isEmpty ? nil : parseNumber(text)
+    /// What is left in the cylinder (item 44). Empty means «مش عارف»: no plan, nothing written.
+    /// Text that is not a figure is refused rather than read as zero, because the gas is money that
+    /// gets spread over the meals.
+    private var leftTaken: NumberField.Taken {
+        NumberField.read(leftText).take("فاضل كام جنيه في الأنبوبة", .optional)
     }
+    private var leftValue: Double? { leftTaken.figure }
     private var plan: GasEngine.Plan? {
         guard let cylinder, let left = leftValue else { return nil }
         return GasEngine.plan(model.doc, cylinderID: cylinder.id, leftInCylinder: left)
@@ -95,7 +98,8 @@ struct GasView: View {
             } else if cylinder != nil {
                 KitSection("توزيع الغاز") {
                     FieldRow(label: "فاضل كام جنيه في الأنبوبة؟", text: $leftText,
-                             keyboard: .decimalPad, latin: true)
+                             keyboard: .decimalPad, latin: true,
+                             hint: NumberField.read(leftText).typedRefusal("فاضل كام جنيه في الأنبوبة", need: .optional))
                         .listRowBackground(Theme.card)
                     if let plan {
                         if plan.ok {
@@ -270,7 +274,9 @@ struct GasView: View {
     }
 
     private func commit() async {
-        guard let cylinder, let left = leftValue else { return }
+        guard let cylinder else { return }
+        if let why = leftTaken.sentence { model.error = why; return }
+        guard let left = leftTaken.figure else { return }
         busy = true
         defer { busy = false }
         _ = await model.distributeGas(cylinderID: cylinder.id, leftInCylinder: left)
