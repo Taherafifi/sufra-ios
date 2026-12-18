@@ -178,6 +178,7 @@ struct SignInView: View {
                     step = 1
                     code = ""
                     emailAgain = ""
+                    password = ""
                     passwordAgain = ""
                     note = ""
                     resetNote = ""
