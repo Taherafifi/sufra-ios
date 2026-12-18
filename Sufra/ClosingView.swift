@@ -193,20 +193,20 @@ struct ClosingView: View {
         guard abs(diff) >= BalanceEngine.countSlack else { return }
         let today = model.today
         let amount = (abs(diff) * 100).rounded() / 100
+        guard var cl = model.writableRows("cl") else { model.refuseRowsWrite(); return }
+        var row: [String: Any] = ["id": UUID().uuidString,
+                                  "who": "الميس", "a": amount, "d": today,
+                                  "at": Date().timeIntervalSince1970 * 1000,
+                                  "p": model.rawDoc["per"] ?? 0, "sg": today]
+        if diff < 0 {
+            row["k"] = "adv"
+            row["note"] = "عجز جرد"
+        } else {
+            row["k"] = "ret"
+            row["note"] = "زيادة عدّ"
+        }
+        cl.append(row)
         _ = await model.writeDoc("عجز جرد \(Theme.number(amount)) جنيه — العدّ \(Theme.number(countValue)) والمتوقع \(Theme.number(expectedCash))") { doc in
-            var cl = doc["cl"] as? [[String: Any]] ?? []
-            var row: [String: Any] = ["id": UUID().uuidString,
-                                      "who": "الميس", "a": amount, "d": today,
-                                      "at": Date().timeIntervalSince1970 * 1000,
-                                      "p": doc["per"] ?? 0, "sg": today]
-            if diff < 0 {
-                row["k"] = "adv"
-                row["note"] = "عجز جرد"
-            } else {
-                row["k"] = "ret"
-                row["note"] = "زيادة عدّ"
-            }
-            cl.append(row)
             doc["cl"] = cl
         }
     }
