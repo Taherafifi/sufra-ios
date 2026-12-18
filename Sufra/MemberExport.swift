@@ -112,6 +112,63 @@ enum MemberExport {
         return (confirmed, unsure)
     }
 
+    // MARK: سجل العمليات
+
+    /// سطر في سجل الكتيبة: مين عمل إيه وامتى. النص اللي جاي من السيرفر **مش بيتطبع**، لأنه بيحمل
+    /// مبالغ وأسماء وحالة الكتيبة. اللي بيتطبع وسم من جدول عندنا، فمهما كان في السطر، الملف ما
+    /// بيخرجش منه حاجة.
+    struct LogEntry: Equatable {
+        let at: String
+        let action: String
+        let officer: String
+    }
+
+    static let battalionOnlyReason = "السطر ده بيخص الكتيبة مش حسابك"
+
+    /// الأوسمة المسموحة. المفتاح كلمة في نص العملية، والوسم جملة ثابتة مكتوبة هنا.
+    static let logLabels: [(key: String, label: String)] = [
+        ("وجب", "سجّلت أو عدّلت وجبة"),
+        ("مشتر", "سجّلت مشترى"),
+        ("صرف", "سجّلت صرف"),
+        ("عهد", "حرّكت عهدة"),
+        ("خزن", "حرّكت الخزنة"),
+        ("دفع", "سجّلت دفعة"),
+        ("مسح", "مسحت سطر"),
+        ("حذف", "مسحت سطر"),
+        ("تعديل", "عدّلت سطر"),
+        ("تسليم", "عملت تسليم")
+    ]
+
+    /// وسم آمن، أو nil لو العملية مش معروفة. nil معناها السطر ما يتطبعش: التنقيح بالنص مش مضمون،
+    /// واللي مش مضمون ما بيتحطش في ملف بيطلع من عندنا.
+    static func logLabel(_ action: String) -> String? {
+        for row in logLabels where action.contains(row.key) { return row.label }
+        return nil
+    }
+
+    /// سطور السجل: بتنسب له الأول (زي أي سطر في المستند)، وبعدها بتتحول لوسم. اللي مالوش وسم بيروح
+    /// «مش مؤكد» بسببه، مش بيتشال ومش بيتطبع زي ما هو.
+    static func logLines(_ entries: [LogEntry], amongOfficers names: [String])
+        -> (statement: [Line], unconfirmed: [Line]) {
+        var confirmed: [Line] = []
+        var unsure: [Line] = []
+        for entry in entries {
+            switch attribution(name: entry.officer, amongOfficers: names) {
+            case .unconfirmed(let why):
+                unsure.append(Line(date: entry.at, kind: "", amount: nil, note: "", reason: why))
+            case .his:
+                if let label = logLabel(entry.action) {
+                    confirmed.append(Line(date: entry.at, kind: label, amount: nil, note: "",
+                                          reason: nil))
+                } else {
+                    unsure.append(Line(date: entry.at, kind: "", amount: nil, note: "",
+                                       reason: battalionOnlyReason))
+                }
+            }
+        }
+        return (confirmed, unsure)
+    }
+
     // MARK: الملخص المقروء
 
     static func summary(_ package: Package) -> String {

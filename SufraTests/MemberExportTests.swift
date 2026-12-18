@@ -120,7 +120,40 @@ final class MemberExportTests: XCTestCase {
         XCTAssertNotNil(object["excluded"])
     }
 
-    /// نفس البيانات تطلع نفس الملف بالحرف — عشان لو حد قارن نسختين يعرف إنهم نفس الحاجة.
+    /// سطر السجل بيتحوّل لوسم من عندنا، مش لنص السيرفر. الوسم فيه نوع العملية والتاريخ، ومفيهوش
+    /// رقم ولا اسم حد تاني ولا حالة الكتيبة.
+    func testALogLineBecomesOurOwnLabelNotTheServersText() {
+        let entry = MemberExport.LogEntry(at: "2026-12-01", action: "عدّل وجبة بقيمة 1200 ج لسيد",
+                                          officer: "سيد")
+        let result = MemberExport.logLines([entry], amongOfficers: ["سيد", "محمد"])
+        XCTAssertEqual(result.statement.count, 1)
+        let line = result.statement[0]
+        XCTAssertEqual(line.kind, "سجّلت أو عدّلت وجبة")
+        XCTAssertNil(line.amount)
+        XCTAssertFalse(line.kind.contains("1200"))
+        XCTAssertFalse(line.kind.contains("سيد"))
+    }
+
+    /// عملية مش معروفة: ما بتتطبعش. التنقيح بالنص مش مضمون، فالسطر بيروح «مش مؤكد» بسببه.
+    func testAnUnknownLogActionIsNeverPrinted() {
+        let entry = MemberExport.LogEntry(at: "2026-12-01", action: "عمل حاجة غريبة 900",
+                                          officer: "سيد")
+        let result = MemberExport.logLines([entry], amongOfficers: ["سيد"])
+        XCTAssertTrue(result.statement.isEmpty)
+        XCTAssertEqual(result.unconfirmed.count, 1)
+        XCTAssertEqual(result.unconfirmed[0].reason, MemberExport.battalionOnlyReason)
+        XCTAssertFalse(result.unconfirmed[0].kind.contains("900"))
+    }
+
+    /// سطر سجل باسم مكرر: مش منسوب، وسببه هو سبب التكرار مش سبب الكتيبة.
+    func testALogLineWithADuplicateNameIsNotAttributed() {
+        let entry = MemberExport.LogEntry(at: "2026-12-01", action: "سجل مشترى", officer: "محمد")
+        let result = MemberExport.logLines([entry], amongOfficers: ["محمد", "محمد"])
+        XCTAssertTrue(result.statement.isEmpty)
+        XCTAssertEqual(result.unconfirmed[0].reason, MemberExport.duplicateNameReason)
+    }
+
+    /// نفس البيانات تطلع نفس الملف بالحرف    /// نفس البيانات تطلع نفس الملف بالحرف — عشان لو حد قارن نسختين يعرف إنهم نفس الحاجة.
     func testTheSameAccountProducesTheSameFile() {
         let p = package([.init(date: "2026-12-01", kind: "دفعة", amount: 500, note: "", reason: nil)], [])
         XCTAssertEqual(MemberExport.json(p), MemberExport.json(p))
