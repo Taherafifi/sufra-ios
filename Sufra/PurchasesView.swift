@@ -599,12 +599,17 @@ private struct PurchaseCard: View {
         WhiteCard {
             HStack(alignment: .top, spacing: 10) {
                 if let thumbnail {
-                    Image(uiImage: thumbnail)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 40, height: 40)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .onTapGesture { onPhoto(buy) }
+                    // زرار مش onTapGesture: الكارت كله بيدوس على التفاصيل، فالدوسة على الصورة
+                    // كانت بتت swallowed وتفتح التفاصيل بدل الفاتورة (١٨٠)
+                    Button { onPhoto(buy) } label: {
+                        Image(uiImage: thumbnail)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 40, height: 40)
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("buy.photoThumb")
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(buy.item)
