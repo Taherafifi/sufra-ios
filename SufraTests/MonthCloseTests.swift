@@ -412,4 +412,55 @@ final class MonthCloseTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(MonthCloseEngine.backupAt(old)),
                        now.timeIntervalSince1970 * 1000 - 7 * 3600_000, accuracy: 0.5)
     }
+
+    // MARK: - what the close refuses, and the drawer it carries
+
+    private let plainMonth = """
+    {"per":3, "perStart":"2026-12-01", "cash0":1000,
+     "officers":[{"id":"o1","name":"محمود","req":100}],
+     "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}]}
+    """
+
+    /// A second close with nothing in the new month is refused: it would archive an empty month and
+    /// write over the copy that takes him back to the month that really closed.
+    func testASecondCloseWithNothingInTheNewMonthIsRefused() throws {
+        let (folded, after) = try closedRaw(plainMonth)
+        XCTAssertTrue(MonthCloseEngine.isLocked(folded), "the close marks the document closed")
+        XCTAssertEqual(MonthCloseEngine.periodActivity(after), 0, "and the new month has nothing in it")
+        let copy = (folded["closeUndo"] as? [String: Any])?["st"] as? String
+        XCTAssertNil(MonthCloseEngine.fold(folded, doc: after, today: today, label: "شهر 4"),
+                     "the second close is refused")
+        XCTAssertEqual((folded["closeUndo"] as? [String: Any])?["st"] as? String, copy,
+                       "and the way back to the first month is still there")
+    }
+
+    /// A drawer count that disagrees with the book has to be booked before the month folds: the
+    /// close would carry a figure the books never explained, and it used to carry the book's own
+    /// figure instead and drop the count entirely.
+    func testAFreshCountThatDisagreesWithTheBookIsRefused() throws {
+        let raw = try self.raw(plainMonth)
+        let book = FinanceEngine.cash(try doc(plainMonth))
+        let short = CashCount.recorded(raw, value: book - 100, day: "2026-12-16", at: 0, period: 3)
+        let problem = try XCTUnwrap(MonthCloseEngine.rawCloseProblem(short, doc: try doc(plainMonth),
+                                                                     today: today))
+        XCTAssertTrue(problem.contains("الفرق"), problem)
+        let matching = CashCount.recorded(raw, value: book, day: "2026-12-16", at: 0, period: 3)
+        XCTAssertNil(MonthCloseEngine.rawCloseProblem(matching, doc: try doc(plainMonth), today: today))
+    }
+
+    /// A month whose drawer is empty closes: a count of zero is a count, and the new period opens
+    /// with nothing in the drawer and no figure waiting on it.
+    func testAMonthWithAnEmptyDrawerCloses() throws {
+        let empty = """
+        {"per":3, "perStart":"2026-12-01", "cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}]}
+        """
+        let raw = CashCount.recorded(try self.raw(empty), value: 0, day: "2026-12-16", at: 0, period: 3)
+        let folded = try XCTUnwrap(MonthCloseEngine.fold(raw, doc: try doc(empty), today: today,
+                                                         label: "شهر 3"))
+        XCTAssertEqual((folded["cash0"] as? Double) ?? -1, 0, accuracy: 0.001, "the drawer is empty")
+        XCTAssertEqual((folded["count"] as? String) ?? "?", "", "the new period starts with no count")
+        XCTAssertNil(CashCount.value(folded), "and no figure left on it")
+    }
 }

@@ -123,12 +123,19 @@ struct MonthCloseView: View {
     }
 
     private var allDone: Bool { steps.allSatisfy { $0.ok } }
-    /// The same two things the write refuses on: gas that was never spread, and a settle recorded
-    /// and never paid. Neither can be forced past, because the close itself will not take them.
-    private var canLock: Bool {
-        gasProblem == nil && SettleEngine.unpaid(model.doc).isEmpty
-            && (allDone || (forceOn && confirmForce))
+    /// Everything the write refuses on: the gas that was never spread, the settle recorded and never
+    /// paid, a month that closed and left nothing behind it, and a drawer count that disagrees with
+    /// the book. None of them can be forced past, because the close itself will not take them.
+    private var closeProblem: String? {
+        MonthCloseEngine.rawCloseProblem(model.rawDoc, doc: model.doc, today: model.today)
     }
+    /// The refusals the gas section does not carry, so each one is said in its own place instead of
+    /// being folded into a message about gas.
+    private var otherProblem: String? {
+        guard let problem = closeProblem, problem != gasProblem else { return nil }
+        return problem
+    }
+    private var canLock: Bool { closeProblem == nil && (allDone || (forceOn && confirmForce)) }
 
     var body: some View {
         ScreenList("monthclose.root") {
@@ -244,6 +251,15 @@ struct MonthCloseView: View {
 
             }
 
+            if let problem = otherProblem {
+                KitSection("مش هينفع تقفل الشهر دلوقتي") {
+                    Text(problem)
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                        .listRowBackground(Theme.card)
+                }
+
+            }
+
             KitSection("القفل") {
                 if !allDone {
                     Toggle("اقفل حتى لو في خطوات ناقصة", isOn: Binding(
@@ -344,8 +360,9 @@ struct MonthCloseView: View {
         let doc = model.doc
         let today = DayText.today()
         // the screen has already shown this above the button; the engine refuses it as well, so
-        // the month cannot be closed over undistributed gas from any path
-        if let problem = MonthCloseEngine.closeProblem(doc) {
+        // the month cannot be closed over undistributed gas, an unbooked drawer difference or a
+        // period with nothing in it, from any path
+        if let problem = closeProblem {
             lockNote = problem
             return
         }
@@ -357,7 +374,7 @@ struct MonthCloseView: View {
             }
             raw = folded
         }
-        lockNote = refused ? (MonthCloseEngine.closeProblem(doc) ?? "الشهر مش جاهز للقفل.") : ""
+        lockNote = refused ? (closeProblem ?? "الشهر مش جاهز للقفل.") : ""
         if ok && !refused { confirmForce = false }
     }
 }
