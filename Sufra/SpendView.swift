@@ -52,6 +52,11 @@ extension SpendEngine {
         if spend.k == "settle" {
             return "السطر ده سطر تصفية، مش مصروف. بيتشال من شاشة التصفية مع التصفية نفسها."
         }
+        // a row with no period is not a closed month's row: it is a row the app cannot place, and
+        // calling it «من فترة مقفولة» told him something about it that nobody knows
+        if spend.per <= 0.005 {
+            return "السطر ده مالوش فترة مسجّلة — عيب في السطر نفسه، ومينفعش يتمسح من هنا."
+        }
         return spend.per == currentPeriod ? nil : "السطر ده من فترة مقفولة، ومينفعش يتمسح من هنا."
     }
 
@@ -301,6 +306,13 @@ struct SpendView: View {
         let value = parseNumber(amount)
         let name = payee
         if let problem = SpendEngine.payProblem(supplier: name, amount: value) {
+            model.error = problem
+            return
+        }
+        // the day and the period are written together: a day from a closed month would put the
+        // money in a month it does not belong to
+        if let problem = SpendDates.problem(date: DayText.day(date),
+                                            periodStart: model.doc.perStart) {
             model.error = problem
             return
         }
