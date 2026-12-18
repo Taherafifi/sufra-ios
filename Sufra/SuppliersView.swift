@@ -396,7 +396,14 @@ struct SuppliersView: View {
             get: { openedSupplier.map { SupplierTarget(id: $0) } },
             set: { openedSupplier = $0?.id }
         )) { target in
-            SupplierDetailView(name: target.id, doc: model.doc)
+            SupplierDetailView(name: target.id, doc: model.doc) {
+                // the account screen's «سداد» lands on the same flow the row's «سداد» starts (١٨٤)
+                openedSupplier = nil
+                paying = target.id
+                amount = Theme.number(BalanceEngine.debts(model.doc)[target.id] ?? 0)
+                date = ""
+                picking = false
+            }
         }
         .navigationTitle("الموردين والعهد")
         .navigationBarTitleDisplayMode(.inline)

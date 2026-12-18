@@ -10,17 +10,19 @@ struct SupplierTarget: Identifiable {
 struct SupplierDetailView: View {
     let name: String
     let doc: BattalionData
+    /// starts the payment on الموردين, where the settle flow lives: the account screen used to send
+    /// him back there with a line of text and no button (١٨٤)
+    var onSettle: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
 
-    private var unpaid: [Buy] {
-        doc.buys.filter { $0.who == name && $0.total - $0.paid > 0.005 }
-    }
+    /// every purchase from him, settled or not (١٨٤)
+    private var lines: [SupplierAccount.Line] { SupplierAccount.lines(doc, supplier: name) }
+    private var purchases: [Buy] { doc.buys.filter { $0.who == name } }
     private var entries: [SupplierDebt] {
         doc.supplierDebts.filter { $0.who == name && $0.amount > 0.005 }
     }
-    private var total: Double {
-        unpaid.reduce(0.0) { $0 + max(0, $1.total - $1.paid) }
-    }
+    private var total: Double { SupplierAccount.owed(lines) }
+    @State private var detail: Buy?
 
     var body: some View {
         NavigationStack {
@@ -38,10 +40,15 @@ struct SupplierDetailView: View {
 
                 .listRowBackground(Theme.card)
 
-                if !unpaid.isEmpty {
-                    KitSection("بضاعة ما اتدفعتش") {
-                        ForEach(unpaid, id: \.id) { buy in
-                            buyRow(buy)
+                if !lines.isEmpty {
+                    KitSection("بضاعته") {
+                        ForEach(purchases, id: \.id) { buy in
+                            Button {
+                                detail = buy
+                            } label: {
+                                buyRow(buy)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
 
@@ -63,8 +70,16 @@ struct SupplierDetailView: View {
 
                 }
 
+                if total > 0.005 {
+                    KitSection {
+                        SecondaryButton(title: "سداد") { onSettle() }
+                            .accessibilityIdentifier("supplier.settle")
+                            .listRowBackground(Theme.card)
+                    }
+                }
+
                 KitSection {
-                    Text("السداد من سطر المورد في «الموردين»: زر «سداد» جنب الاسم. الدفعة بتتخصم من أول بضاعة ليه لآخرها.")
+                    Text("الدفعة بتتخصم من أول بضاعة ليه لآخرها.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .listRowBackground(Color.clear)
@@ -82,6 +97,9 @@ struct SupplierDetailView: View {
                         .foregroundColor(Theme.terra)
                 }
             }
+            .sheet(item: $detail) { buy in
+                BuyDetailView(buy: buy)
+            }
         }
     }
 
@@ -94,9 +112,12 @@ struct SupplierDetailView: View {
                     .environment(\.layoutDirection, .leftToRight)
             }
             Spacer(minLength: 6)
-            Text(Theme.number(max(0, buy.total - buy.paid)))
+            // a settled purchase says so instead of showing a zero (١٨٤)
+            Text(buy.total - buy.paid > 0.005
+                 ? Theme.number(max(0, buy.total - buy.paid))
+                 : "مسدّد")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(Theme.red)
+                .foregroundColor(buy.total - buy.paid > 0.005 ? Theme.red : Theme.muted)
                 .environment(\.layoutDirection, .leftToRight)
         }
         .listRowBackground(Theme.card)
