@@ -23,7 +23,7 @@ final class P6SilentButtonsUITests: XCTestCase {
 
     private func open(_ id: String, title: String, in app: XCUIApplication) throws {
         guard app.tapTab("المزيد") else {
-            throw XCTSkip("المزيد tab never appeared, so «\(title)» cannot be opened")
+            XCTFail("المزيد tab never appeared, so «\(title)» cannot be opened"); return
         }
         try app.openMoreRow(id, title: title)
     }
@@ -32,7 +32,7 @@ final class P6SilentButtonsUITests: XCTestCase {
         let app = app()
         app.launch()
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         return app
     }
@@ -56,7 +56,7 @@ final class P6SilentButtonsUITests: XCTestCase {
         try open("more.opening", title: "رصيد البداية", in: app)
         let add = app.buttons["إضافة بضاعة"]
         guard add.waitForExistence(timeout: 30) else {
-            throw XCTSkip("«إضافة بضاعة» is not on رصيد البداية in this build")
+            XCTFail("«إضافة بضاعة» is not on رصيد البداية in this build"); return
         }
         XCTAssertTrue(app.staticTexts["اكتب اسم الصنف."].waitForExistence(timeout: 15),
                       "«إضافة بضاعة» سكتت بدل ما تقول إنها مستنية اسم")
@@ -67,7 +67,7 @@ final class P6SilentButtonsUITests: XCTestCase {
         let app = try launch()
         try open("more.openbooks", title: "بداية الحساب", in: app)
         guard app.buttons["إضافة"].firstMatch.waitForExistence(timeout: 30) else {
-            throw XCTSkip("بداية الحساب has no «إضافة» button in this build")
+            XCTFail("بداية الحساب has no «إضافة» button in this build"); return
         }
         XCTAssertTrue(app.staticTexts["اكتب اسم اللي معاه العهدة."].waitForExistence(timeout: 15),
                       "«إضافة» سكتت بدل ما تقول إنها مستنية اسم")
@@ -79,7 +79,7 @@ final class P6SilentButtonsUITests: XCTestCase {
         try open("more.closing", title: "التقفيل", in: app)
         let record = app.buttons["سجّل عجز الجرد لو في فرق"]
         guard record.waitForExistence(timeout: 30) else {
-            throw XCTSkip("«سجّل عجز الجرد» is not on التقفيل in this build")
+            XCTFail("«سجّل عجز الجرد» is not on التقفيل in this build"); return
         }
         XCTAssertTrue(app.staticTexts["اكتب العدّ الأول."].waitForExistence(timeout: 15),
                       "«سجّل عجز الجرد» سكت بدل ما يقول إنه مستني العدّ")

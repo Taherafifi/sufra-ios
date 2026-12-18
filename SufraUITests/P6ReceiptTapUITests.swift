@@ -20,10 +20,10 @@ final class P6ReceiptTapUITests: XCTestCase {
         app.launch()
 
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         guard app.tapTab("المشتريات") else {
-            throw XCTSkip("المشتريات tab never appeared")
+            XCTFail("المشتريات tab never appeared"); return
         }
 
         let thumb = app.buttons["buy.photoThumb"].firstMatch

@@ -22,12 +22,12 @@ final class P6HomeTileTapUITests: XCTestCase {
         app.launch()
 
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
 
         let tile = app.buttons["home.dayclose"]
         guard tile.waitForExistence(timeout: 30) else {
-            throw XCTSkip("«تقفيل اليوم» was not on the screen")
+            XCTFail("«تقفيل اليوم» was not on the screen"); return
         }
         // what the run prints before it fails, so a red run says where the tile was instead of
         // sending us back to investigate: hittable, frame, and where the bar starts

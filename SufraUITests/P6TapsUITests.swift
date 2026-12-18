@@ -23,7 +23,7 @@ final class P6TapsUITests: XCTestCase {
     /// opened, because the root identifier also exists on المزيد's own screen.
     private func open(_ id: String, title: String, in app: XCUIApplication) throws {
         guard app.tapTab("المزيد") else {
-            throw XCTSkip("المزيد tab never appeared, so «\(title)» cannot be opened")
+            XCTFail("المزيد tab never appeared, so «\(title)» cannot be opened"); return
         }
         try app.openMoreRow(id, title: title)
     }
@@ -37,7 +37,7 @@ final class P6TapsUITests: XCTestCase {
         let app = app()
         app.launch()
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         try open("more.members", title: "الدعوات والأعضاء", in: app)
 
@@ -47,12 +47,12 @@ final class P6TapsUITests: XCTestCase {
         }
         let discharge = app.buttons["فصل"].firstMatch
         guard discharge.waitForExistence(timeout: 20) else {
-            throw XCTSkip("no «فصل» button on the demo members list")
+            XCTFail("no «فصل» button on the demo members list"); return
         }
         discharge.tap()
         let alert = app.alerts.firstMatch
         guard alert.waitForExistence(timeout: 15) else {
-            throw XCTSkip("the discharge question never appeared")
+            XCTFail("the discharge question never appeared"); return
         }
         alert.buttons["فصل"].tap()
 
@@ -70,7 +70,7 @@ final class P6TapsUITests: XCTestCase {
         let app = app()
         app.launch()
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         try open("more.payrequests", title: "طلبات السداد", in: app)
 
@@ -81,7 +81,7 @@ final class P6TapsUITests: XCTestCase {
         reject.tap()
         let alert = app.alerts.firstMatch
         guard alert.waitForExistence(timeout: 15) else {
-            throw XCTSkip("the rejection question never appeared")
+            XCTFail("the rejection question never appeared"); return
         }
         alert.buttons["رفض الطلب"].tap()
 
@@ -98,14 +98,14 @@ final class P6TapsUITests: XCTestCase {
         let app = app()
         app.launch()
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         let tile = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
         guard tile.waitForExistence(timeout: 20) else {
-            throw XCTSkip("«تقفيل اليوم» is not on الرئيسية")
+            XCTFail("«تقفيل اليوم» is not on الرئيسية"); return
         }
         guard tile.isHittable else {
-            throw XCTSkip("«تقفيل اليوم» is drawn below the fold in this layout, so a tap cannot be made without scrolling")
+            XCTFail("«تقفيل اليوم» is drawn below the fold in this layout, so a tap cannot be made without scrolling"); return
         }
         tile.tap()
         XCTAssertTrue(app.staticTexts["day.cash"].waitForExistence(timeout: 30),

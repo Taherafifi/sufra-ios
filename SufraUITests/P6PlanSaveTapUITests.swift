@@ -20,26 +20,26 @@ final class P6PlanSaveTapUITests: XCTestCase {
         app.launch()
 
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         guard app.tapTab("الوجبات") else {
-            throw XCTSkip("الوجبات tab never appeared")
+            XCTFail("الوجبات tab never appeared"); return
         }
         let more = app.buttons["meals.more"]
         guard more.waitForExistence(timeout: 30) else {
-            throw XCTSkip("قايمة الوجبات did not open")
+            XCTFail("قايمة الوجبات did not open"); return
         }
         more.tap()
         let plan = app.buttons["الجدول"]
         guard plan.waitForExistence(timeout: 20) else {
-            throw XCTSkip("«الجدول» was not in the menu")
+            XCTFail("«الجدول» was not in the menu"); return
         }
         plan.tap()
 
         // the first slot the screen draws: its field and its own «سجّل»
         let field = app.textFields.matching(NSPredicate(format: "identifier BEGINSWITH %@", "plan.text.")).firstMatch
         guard field.waitForExistence(timeout: 30) else {
-            throw XCTSkip("خطة الوجبات did not draw a slot")
+            XCTFail("خطة الوجبات did not draw a slot"); return
         }
         let slot = field.identifier.replacingOccurrences(of: "plan.text.", with: "")
         field.tap()

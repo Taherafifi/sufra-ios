@@ -121,7 +121,6 @@ jobs:
 
       - name: UI test with screenshots
         if: inputs.suite == 'full'
-        continue-on-error: true
         env:
           SUFRA_TEST_EMAIL: ${{ secrets.SUFRA_TEST_EMAIL }}
           SUFRA_TEST_PASSWORD: ${{ secrets.SUFRA_TEST_PASSWORD }}
@@ -149,18 +148,33 @@ jobs:
             -destination 'platform=iOS Simulator,name=${{ inputs.device }}' \
             $ONLY_ARGS \
             -resultBundlePath Test.xcresult \
-            > test.log 2>&1 || true
+            > test.log 2>&1
+          STATUS=$?
           grep -m 80 -E "Test Case|UITEST|error:|TEST (SUCCEEDED|FAILED)" test.log || true
           tail -n 30 test.log
+          # the step's own exit code is the run's: no continue-on-error, no || true. A red test is
+          # a red run — the screenshots still export, because that step runs on always()
+          exit $STATUS
 
       - name: Export screenshots
-        if: always()
+        if: always() && inputs.suite == 'full'
         run: |
+          if [ ! -d Test.xcresult ]; then
+            echo "no Test.xcresult: the UI step never produced a bundle"
+            exit 1
+          fi
           mkdir -p shots
-          xcrun xcresulttool export attachments --path Test.xcresult --output-path shots || true
+          # the pictures come out of this run's own bundle; a failed export is a failed run, not a
+          # note in the log
+          xcrun xcresulttool export attachments --path Test.xcresult --output-path shots
           echo "--- exported ---"
-          find shots -type f | head -40 || true
-          ls -l shots || true
+          find shots -type f | head -40
+          COUNT=$(find shots -type f -name '*.png' | wc -l | tr -d ' ')
+          echo "screenshots: $COUNT"
+          if [ "$COUNT" -eq 0 ]; then
+            echo "no screenshots in the bundle: the shots harness did not run or attached nothing"
+            exit 1
+          fi
 
       - name: Fail if any test failed
         if: always()
