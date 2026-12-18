@@ -117,7 +117,9 @@ struct RootView: View {
                             .tabItem { Label("المخزون", systemImage: "shippingbox") }
                             .tag(RootTab.stock)
                     }
-                    NavigationStack { MoreView() }
+                    // MoreView carries its own stack: its rows append a route to a path, which is
+                    // what makes one tap open one screen.
+                    MoreView()
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
                         .tag(RootTab.more)

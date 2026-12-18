@@ -91,9 +91,21 @@ final class SufraShotsTests: XCTestCase {
             shot(app, "04-closing-with-shortfall-missing")
         }
 
-        // الميزان sits below the closing block
-        for _ in 1...2 { app.swipeUp(); sleep(1) }
-        shot(app, "05-balance")
+        // الميزان sits below the closing block. Wait for its own heading before the picture: two
+        // blind swipes that do not move the page produce a second copy of 04 under a different name,
+        // which is what 04 and 05 were in build 25.
+        let balance = app.staticTexts["الميزان"].firstMatch
+        var sawBalance = false
+        for _ in 1...4 {
+            app.swipeUp()
+            sleep(1)
+            if balance.exists && balance.isHittable { sawBalance = true; break }
+        }
+        if sawBalance {
+            shot(app, "05-balance")
+        } else {
+            print("SHOT-MISS: الميزان never came on screen, so 05-balance would be a second copy of 04")
+        }
 
         // back to الرئيسية, then the tabs in their new order
         if app.navigationBars.buttons.element(boundBy: 0).exists {

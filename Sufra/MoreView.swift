@@ -30,24 +30,31 @@ struct MoreView: View {
     @AppStorage(AppMode.storeKey) private var simple = false
     @AppStorage(ThemeChoice.storeKey) private var theme = ThemeChoice.system.rawValue
 
+    /// المزيد's own stack. The rows append a route to `path` and the stack pushes exactly that one;
+    /// a `NavigationLink` inside one of the cards could not do that, because a List arms every link
+    /// in the same row at once and one tap pushed the whole card's worth of screens.
+    @State private var path: [MoreRoute] = []
+
     var body: some View {
-        ScreenList("more.root") {
-            if simple {
-                simpleLinks
-            } else {
-                fullLinks
+        NavigationStack(path: $path) {
+            ScreenList("more.root") {
+                if simple {
+                    simpleLinks
+                } else {
+                    fullLinks
+                }
+                appearance
             }
-            appearance
+            .navigationDestination(for: MoreRoute.self) { route in
+                destination(route)
+            }
+            .navigationTitle("المزيد")
+            .navigationBarTitleDisplayMode(.inline)
+            // the header band is opaque: rows scrolling under a transparent bar read as cut off,
+            // which is what the first row looked like in his recording
+            .toolbarBackground(Theme.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
-        .navigationDestination(for: MoreRoute.self) { route in
-            destination(route)
-        }
-        .navigationTitle("المزيد")
-        .navigationBarTitleDisplayMode(.inline)
-        // the header band is opaque: rows scrolling under a transparent bar read as cut off, which
-        // is what the first row looked like in his recording
-        .toolbarBackground(Theme.bg, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
     }
 
     /// The screen a route names. One place, so a row cannot open something the switch does not
@@ -240,9 +247,12 @@ Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغ�
         .listRowBackground(Theme.card)
     }
 
+    /// One row, one push. A Button rather than a `NavigationLink`: the cards group several rows into
+    /// a single List row, and a List arms every link in that row at once, so tapping «حسابي» used to
+    /// push the rest of its card behind it and back had to be pressed once per screen.
     private func link(_ route: MoreRoute, icon: String,
                       title: String, subtitle: String, id: String) -> some View {
-        NavigationLink(value: route) {
+        Button { path.append(route) } label: {
             row(icon: icon, title: title, subtitle: subtitle)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())

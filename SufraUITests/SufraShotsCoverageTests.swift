@@ -63,8 +63,12 @@ final class SufraShotsCoverageTests: XCTestCase {
         print("SHOT: \(name)")
     }
 
+    /// A row of المزيد is a `NavigationLink`, which XCUITest exposes as a button carrying the row's
+    /// identifier (MoreView.swift:243-252). The identifier also sits on the row's container, and that
+    /// container is never hittable: querying every descendant matched it, so every row in the list
+    /// read «never became tappable» while the phone opened the same rows fine.
     private func row(_ id: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: id).firstMatch
+        app.buttons[id].firstMatch
     }
 
     /// Scrolls until the row can actually be tapped, so a picture never depends on where a row
@@ -73,6 +77,12 @@ final class SufraShotsCoverageTests: XCTestCase {
         for _ in 0..<tries {
             if element.exists && element.isHittable { return true }
             app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        // a short list can be overshot: come back up before giving up on the row
+        for _ in 0..<tries {
+            if element.exists && element.isHittable { return true }
+            app.swipeDown()
             Thread.sleep(forTimeInterval: 0.5)
         }
         return element.exists && element.isHittable

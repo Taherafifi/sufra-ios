@@ -135,7 +135,6 @@ Text("جهّز الكشف، شاركه من هنا، وبعدها «تم». ال
 
     private func makeFile(_ officer: Officer) {
         guard let row = accounts.rows.first(where: { $0.officerID == officer.id }) else { return }
-        let meals = StatementEngine.meals(model.doc, officerID: officer.id)
         let data = StatementDocument.pdf(doc: model.doc, row: row, name: row.name,
                                          meta: .init(issuer: model.member?.displayName ?? "",
                                                      issued: StatementDocument.stamp()))

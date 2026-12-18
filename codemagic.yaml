@@ -126,7 +126,6 @@ workflows:
           shasum -a 256 Sufra-unsigned.ipa
 
       - name: Run the unit tests
-        ignore_failure: true
         script: |
           rm -rf unit.xcresult
           xcodebuild test \

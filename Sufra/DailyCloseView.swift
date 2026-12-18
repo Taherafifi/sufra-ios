@@ -360,10 +360,14 @@ struct DailyCloseView: View {
         return parts.joined(separator: " · ")
     }
 
-    private func timeText(_ at: Double?) -> String? {
-        // a movement with no instant prints no time at all: the opening balance is a carried figure
-        // with no moment of its own, and «وقت مش مسجل» on a row read as a fault in the screen
-        guard let at else { return nil }
+    /// The movement's own instant, «١٠:٢٠», under its name.
+    ///
+    /// A movement that carries no instant says so in one quiet word instead of printing nothing: the
+    /// row used to drop the line entirely, and a screen where every movement had a time but none was
+    /// printed read as the time having been removed from the design. The opening balance is a carried
+    /// figure with no moment of its own, so it is the one row that really has none.
+    private func timeText(_ at: Double?) -> String {
+        guard let at else { return "من غير وقت" }
         let date = Date(timeIntervalSince1970: at / 1000)
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -513,9 +517,9 @@ extension Double {
 /// One movement in the drawer's day: what it was, when, and the figure with its sign.
 struct DayMovementRow: View {
     let title: String
-    /// nil when the movement carries no instant of its own: no line is printed rather than a
-    /// placeholder that reads like a fault
-    let time: String?
+    /// The movement's own instant, or «من غير وقت» when the row carries none: the line is always
+    /// printed, so a movement without a time is stated rather than silently missing.
+    let time: String
     let inflow: Double
     let outflow: Double
 
@@ -528,9 +532,7 @@ struct DayMovementRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 14)).foregroundColor(Theme.label)
-                if let time {
-                    Text(time).font(.system(size: 11)).foregroundColor(Theme.muted)
-                }
+                Text(time).font(.system(size: 11)).foregroundColor(Theme.muted)
             }
             Spacer(minLength: 6)
             Text(sign + Theme.number(amount))

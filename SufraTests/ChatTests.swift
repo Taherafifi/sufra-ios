@@ -49,6 +49,7 @@ final class ChatTests: XCTestCase {
     }
 
     /// The sample chat demo mode shows has to parse, or the screen is empty in demo mode.
+    @MainActor
     func testTheDemoChatParses() throws {
         let demo = try messages(AppModel.demoChat)
         XCTAssertEqual(demo.count, 3)
