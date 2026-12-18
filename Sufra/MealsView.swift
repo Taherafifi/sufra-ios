@@ -20,6 +20,9 @@ struct MealsView: View {
     @State private var editing: Meal?
     /// the chip the meals list is filtered by: -1 is «الكل»
     @State private var filter = -1
+    /// the meal waiting to be kept as a template, when a template of that name is already saved (٢٠٩)
+    @State private var replacingTemplate = PendingDecision<Meal>()
+    @State private var replacedTemplateName = ""
 
     private var templates: [MealTemplate] { TemplateEngine.all(model.rawDoc) }
 
@@ -50,6 +53,18 @@ struct MealsView: View {
         }
         .confirmationDialog("تحذف الوجبة دي؟", isPresented: deleteAsk, titleVisibility: .visible) {
             deleteButtons
+        }
+        .confirmationDialog("فيه قالب بنفس الاسم",
+                            isPresented: Binding(get: { replacingTemplate.isAsking },
+                                                 set: { if !$0 { replacingTemplate.cancel() } }),
+                            titleVisibility: .visible) {
+            Button("استبدل القالب", role: .destructive) {
+                // taken before the dialog closes, like every other decision on a row
+                if let meal = replacingTemplate.take() { Task { await saveTemplate(meal) } }
+            }
+            Button("سيب القديم", role: .cancel) { replacingTemplate.cancel() }
+        } message: {
+            Text("القالب «" + replacedTemplateName + "» هيتستبدل بالنسخة الجديدة.")
         }
     }
 
@@ -332,6 +347,13 @@ struct MealsView: View {
     }
 
     private func keepAsTemplate(_ meal: Meal) {
+        // a template of the same name is replaced by the web app's rule; the app says so first,
+        // because the old version is gone once it is written (٢٠٩)
+        if let existing = TemplateEngine.existing(model.rawDoc, name: meal.name) {
+            replacedTemplateName = existing.name
+            replacingTemplate.ask(meal)
+            return
+        }
         Task { await saveTemplate(meal) }
     }
 

@@ -45,6 +45,14 @@ enum TemplateEngine {
                 "eaters": meal.eaters]
     }
 
+    /// The template already saved under this name, or nil. Saving a second dish with the same name
+    /// replaces the first (the web app's rule), so the screen asks before it does (٢٠٩).
+    static func existing(_ raw: [String: Any], name: String) -> MealTemplate? {
+        let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !wanted.isEmpty else { return nil }
+        return all(raw).first { $0.name == wanted }
+    }
+
     /// The document with this meal saved as a template. A template of the same name is replaced,
     /// which is the web app's rule, so the list never holds two versions of one dish.
     static func saved(_ raw: [String: Any], from meal: Meal, id: String) -> [String: Any] {
