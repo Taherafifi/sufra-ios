@@ -143,3 +143,70 @@ final class StatementPaperTests: XCTestCase {
         XCTAssertFalse(StatementDocument.clock(1765800000000).isEmpty)
     }
 }
+
+// MARK: - ١٦٥ — شكل الورقة: هيدر الجدول وارتفاع العنوان
+
+extension StatementPaperTests {
+
+    private func table(header: Bool, rows: Int, label: String) -> StatementPaper.Table {
+        StatementPaper.Table(
+            fractions: [0.55, 0.45],
+            header: header ? [StatementPaper.Cell("بند"), StatementPaper.Cell("مبلغ")] : nil,
+            rows: (0..<rows).map { index in
+                StatementPaper.Row([StatementPaper.Cell("\(label) \(index)"),
+                                    StatementPaper.Cell("\(index * 10)")])
+            })
+    }
+
+    /// صفحة صفوفها كلها من جدول مالوش هيدر مالهاش هيدر خالص — مش هيدر الجدول اللي قبله.
+    func testAContinuationPageNeverBorrowsAnotherTablesHeader() {
+        let pages = StatementPaper.paginate([.table(table(header: true, rows: 40, label: "نثريات")),
+                                             .table(table(header: false, rows: 80, label: "حساب"))])
+        XCTAssertGreaterThan(pages.count, 2, "الورقة لازم تتقسم لصفحتين على الأقل")
+
+        var pagesOfHeaderlessRows = 0
+        for page in pages {
+            let tables = page.compactMap { piece -> StatementPaper.Table? in
+                if case .row(_, let table) = piece { return table }
+                return nil
+            }
+            let headers = page.filter { piece in
+                if case .header = piece { return true }
+                return false
+            }
+            guard !tables.isEmpty, tables.allSatisfy({ $0.header == nil }) else { continue }
+            pagesOfHeaderlessRows += 1
+            XCTAssertTrue(headers.isEmpty, "صفوف جدول بلا هيدر ما بتاخدش هيدر جدول تاني")
+        }
+        XCTAssertGreaterThan(pagesOfHeaderlessRows, 0, "الحالة لازم تكون حصلت فعلاً")
+    }
+
+    /// صفحة صفوفها من جدول ليه هيدر: الهيدر اللي فوقها هو هيدره هو.
+    func testAContinuationPageRepeatsItsOwnHeader() {
+        let pages = StatementPaper.paginate([.table(table(header: true, rows: 80, label: "نثريات"))])
+        XCTAssertGreaterThan(pages.count, 1)
+        for page in pages.dropFirst() {
+            let headers = page.compactMap { piece -> [StatementPaper.Cell]? in
+                if case .header(let cells, _) = piece { return cells }
+                return nil
+            }
+            XCTAssertEqual(headers.count, 1, "كل صفحة متابعة بتبدأ بهيدر واحد")
+            XCTAssertEqual(headers.first?.first?.runs.first?.text, "بند")
+        }
+    }
+
+    /// عنوان طويل بيلف سطرين بياخد ارتفاعه، مش ارتفاع سطر واحد.
+    func testALongSectionTitleTakesTheHeightItNeeds() {
+        let short = StatementPaper.Piece.h2("قفل الشهر")
+        let long = StatementPaper.Piece.h2(String(repeating: "قفل الشهر والترحيل والكشوف ", count: 6))
+        XCTAssertGreaterThan(long.height, short.height, "العنوان الطويل ما بيركبش على اللي تحته")
+    }
+
+    /// ملاحظة طويلة بتاخد ارتفاعها هي كمان.
+    func testALongNoteTakesTheHeightItNeeds() {
+        let short = StatementPaper.Piece.note("ملاحظة", green: false)
+        let long = StatementPaper.Piece.note(String(repeating: "ملاحظة طويلة على الورقة ", count: 12),
+                                             green: false)
+        XCTAssertGreaterThan(long.height, short.height)
+    }
+}

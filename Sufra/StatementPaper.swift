@@ -163,15 +163,29 @@ enum StatementPaper {
         case row(Row, Table)
         case closing(String)
 
+        /// الارتفاع المقيس للنص، مش سطر واحد ثابت: عنوان طويل كان بياخد ارتفاع سطر ويركب على
+        /// اللي تحته، وملاحظة بتلف سطرين كانت بتتكتب فوق السطر اللي بعدها.
         var height: CGFloat {
             switch self {
-            case .h1: return h1Size * lineHeight + 10
-            case .strip: return baseSize * lineHeight + padV * 2 + 8
-            case .note: return baseSize * lineHeight + 5
-            case .h2: return h2Size * lineHeight + 10
+            case .h1(let text):
+                return StatementPaper.textHeight([Run(text, size: StatementPaper.h1Size, bold: true)],
+                                                 width: StatementPaper.contentWidth) + 10
+            case .strip(let left, let right):
+                let half = (StatementPaper.contentWidth - StatementPaper.padH * 2) / 2
+                let tall = max(StatementPaper.textHeight([Run(left, size: StatementPaper.baseSize)], width: half),
+                               StatementPaper.textHeight([Run(right, size: StatementPaper.baseSize)], width: half))
+                return tall + StatementPaper.padV * 2 + 8
+            case .note(let text, _):
+                return StatementPaper.textHeight([Run(text, size: StatementPaper.baseSize)],
+                                                 width: StatementPaper.contentWidth) + 5
+            case .h2(let text):
+                return StatementPaper.textHeight([Run(text, size: StatementPaper.h2Size, bold: true)],
+                                                 width: StatementPaper.contentWidth) + 10
             case .header(_, let table): return rowHeight(Row(headerCells(table)), table: table)
             case .row(let row, let table): return rowHeight(row, table: table)
-            case .closing: return baseSize * lineHeight + 10
+            case .closing(let text):
+                return StatementPaper.textHeight([Run(text, size: StatementPaper.baseSize)],
+                                                 width: StatementPaper.contentWidth) + 10
             }
         }
     }
@@ -202,12 +216,15 @@ enum StatementPaper {
 
     /// Pack the pieces into pages. A row is never split; a table that continues repeats its column
     /// headers; a title never ends a page with nothing under it.
+    ///
+    /// الهيدر اللي بيتكرر هو هيدر **الجدول اللي الصف بتاعه**، مش آخر هيدر اتشاف في الورقة.
+    /// «آخر هيدر» كانت بتخلي صف في جدول مالوش هيدر (جدول الحساب) ياخد هيدر الجدول اللي قبله —
+    /// يعني صف حساب بيتطبع تحته «النثريات».
     static func paginate(_ blocks: [Block]) -> [[Piece]] {
         let pieces = flatten(blocks)
         var pages: [[Piece]] = []
         var current: [Piece] = []
         var used: CGFloat = 0
-        var lastHeader: Piece? = nil
 
         func startPage(repeating header: Piece?) {
             pages.append(current)
@@ -220,7 +237,6 @@ enum StatementPaper {
         }
 
         for (index, piece) in pieces.enumerated() {
-            if case .header = piece { lastHeader = piece }
             var needed = piece.height
             if index + 1 < pieces.count {
                 switch piece {
@@ -232,7 +248,9 @@ enum StatementPaper {
             }
             if used + needed > contentBottom - margin && !current.isEmpty {
                 var repeatHeader: Piece? = nil
-                if case .row = piece { repeatHeader = lastHeader }
+                if case .row(_, let table) = piece, let header = table.header, !header.isEmpty {
+                    repeatHeader = .header(header, table)
+                }
                 startPage(repeating: repeatHeader)
             }
             current.append(piece)
