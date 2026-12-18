@@ -20,6 +20,11 @@ on:
         type: choice
         options: ["iPhone 16", "iPhone SE (3rd generation)"]
         default: "iPhone 16"
+      writes:
+        description: "May the packaged app write to the real battalion? false = read-only build"
+        type: choice
+        options: ["false", "true"]
+        default: "false"
 
 jobs:
   build:
@@ -46,6 +51,18 @@ jobs:
           xcodegen --version
           xcodegen generate
 
+      # بند ٢٥٧: أدوات Tools مكانت في أي بناء. دي فحوصات بتشتغل في ثانية وبتوقف البناء.
+      - name: Tools checkers
+        run: |
+          set -e
+          for f in row_check model_check member_check view_check binding_check \
+                   call_check init_check foreach_check scope_check shadow_check; do
+            echo "--- $f"
+            python3 "Tools/$f.py"
+          done
+          echo "--- error_check (against the baseline it shipped with)"
+          python3 Tools/error_check.py --baseline Tools/error_check_baseline.txt
+
       - name: Build unsigned device app
         if: inputs.suite == 'full'
         run: |
@@ -66,6 +83,12 @@ jobs:
           rm -rf Payload Sufra-unsigned.ipa
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Sufra.app Payload/
+          # بند ٤١: الـipa بتطلع للقراءة بس. الكتابة على الكتيبة الحقيقية بتتفتح بشرط، والافتراضي
+          # false، والخطوة اللي بعد الباكدج بتفشل البناء لو الشرط ده اتشال.
+          if [ "${{ inputs.writes }}" = "true" ]; then
+            /usr/libexec/PlistBuddy -c 'Set :SufraAllowProductionWrites true' Payload/Sufra.app/Info.plist 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c 'Add :SufraAllowProductionWrites bool true' Payload/Sufra.app/Info.plist
+          fi
           zip -qry Sufra-unsigned.ipa Payload
           echo "--- contents ---"
           unzip -l Sufra-unsigned.ipa | sed -n '1,20p'
@@ -79,6 +102,22 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :SufraBuildCommit' Payload/Sufra.app/Info.plist || true
           ls -l Sufra-unsigned.ipa
           shasum -a 256 Sufra-unsigned.ipa
+
+      # بند ٤١: التست على الوركفلو نفسه، مش على القيمة. اللي بيشيل الـif من خطوة الكتابة بيخلي الـipa
+      # تكتب، والخطوة دي بتقرا اللي في الـipa نفسها وبتفشل.
+      - name: The packaged app writes only when it was asked to
+        if: inputs.suite == 'full'
+        run: |
+          set -e
+          unzip -p Sufra-unsigned.ipa Payload/Sufra.app/Info.plist > /tmp/shipped.plist
+          ACTUAL=$(/usr/libexec/PlistBuddy -c 'Print :SufraAllowProductionWrites' /tmp/shipped.plist 2>/dev/null \
+                   || echo false)
+          echo "writes input = ${{ inputs.writes }}, shipped = $ACTUAL"
+          if [ "${{ inputs.writes }}" = "true" ]; then
+            [ "$ACTUAL" = "true" ] || { echo "asked for a writable build and the app shipped read-only"; exit 1; }
+          else
+            [ "$ACTUAL" != "true" ] || { echo "the build was not asked to write and the app can write - the gate is gone"; exit 1; }
+          fi
 
       # The same commit, built for the simulator, kept as its own artifact: a separate test tool
       # runs its own tests on exactly this build instead of building the app a second time. The
@@ -128,6 +167,32 @@ jobs:
             > compile.log 2>&1 || { echo "COMPILE FAILED"; grep -m 60 -E "error:" compile.log || true; tail -n 40 compile.log; exit 1; }
           grep -m 20 -E "BUILD SUCCEEDED|error:" compile.log || true
           echo "compile passed"
+
+      # بند ٢٥٧ (إعادة الإنتاج): نفس الكوميت مرتين، ونفس البايتات. في full بس.
+      - name: Build twice and compare
+        if: inputs.suite == 'full'
+        run: |
+          set -o pipefail
+          rm -rf build2
+          xcodebuild \
+            -project Sufra.xcodeproj \
+            -scheme Sufra \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build2 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build2.log 2>&1 || { echo "SECOND BUILD FAILED"; tail -n 40 build2.log; exit 1; }
+          A=build/Build/Products/Release-iphoneos/Sufra.app/Sufra
+          B=build2/Build/Products/Release-iphoneos/Sufra.app/Sufra
+          test -f "$A" && test -f "$B"
+          HA=$(shasum -a 256 "$A" | awk '{print $1}')
+          HB=$(shasum -a 256 "$B" | awk '{print $1}')
+          echo "first  = $HA"
+          echo "second = $HB"
+          if [ "$HA" != "$HB" ]; then
+            echo "the same commit built twice is not the same binary"
+            exit 1
+          fi
 
       - name: Unit tests
         if: inputs.suite != 'build'
