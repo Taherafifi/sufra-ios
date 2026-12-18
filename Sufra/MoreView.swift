@@ -106,10 +106,10 @@ struct MoreView: View {
             }
             .pickerStyle(.segmented)
             .listRowBackground(Theme.card)
-Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغيّر معاه لو الموبايل اتغيّر والتطبيق مفتوح.")
+            Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغيّر معاه لو الموبايل اتغيّر والتطبيق مفتوح.")
                 .font(.system(size: 11)).foregroundColor(Theme.muted)
-                .listRowBackground(Color.clear)
-}
+                .listRowBackground(Theme.card)
+        }
 
     }
 

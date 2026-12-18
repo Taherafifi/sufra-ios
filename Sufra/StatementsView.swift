@@ -83,7 +83,7 @@ struct StatementsView: View {
 
 
             KitSection {
-Text("جهّز الكشف، شاركه من هنا، وبعدها «تم». العلامة دي اللي قفل الشهر بيقراها، فمفيش علامة من غير مشاركة.")
+                Text("جهّز الكشف، شاركه من هنا، وبعدها «تم». العلامة دي اللي قفل الشهر بيقراها، فمفيش علامة من غير مشاركة.")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)

@@ -217,8 +217,11 @@ struct MembersView: View {
                 }
                 .listRowBackground(Theme.card)
             }
-Text("بتشوف الأسماء والأعداد بس، مش بيانات الميس.")
-}
+            Text("بتشوف الأسماء والأعداد بس، مش بيانات الميس.")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+                .listRowBackground(Theme.card)
+        }
 
     }
 

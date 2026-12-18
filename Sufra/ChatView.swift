@@ -768,8 +768,11 @@ struct MealRefSheet: View {
                                 .foregroundColor(Theme.terra)
                         }
                         .listRowBackground(Theme.card)
-Text("لو الوجبة في كتيبة تانية، مش هتظهر هنا: الشاشة دي بتقرا بيانات كتيبتك.")
-}
+                    Text("لو الوجبة في كتيبة تانية، مش هتظهر هنا: الشاشة دي بتقرا بيانات كتيبتك.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
 
                 }
                 .navigationTitle("مرجع وجبة")
