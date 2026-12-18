@@ -1,0 +1,7 @@
+# row_check baseline: findings that were already there when the check joined the build.
+# A new finding fails the build. Fixing one only removes its line.
+Sufra/AuditView.swift: view row carries 0 closure lookup(s) and 3 ternar(y|ies) (limit 1 / 2) — hoist it into a named sub-view
+Sufra/Components.swift: view row carries 0 closure lookup(s) and 3 ternar(y|ies) (limit 1 / 2) — hoist it into a named sub-view
+Sufra/HandoversView.swift: view row carries 3 closure lookup(s) and 0 ternar(y|ies) (limit 1 / 2) — hoist it into a named sub-view
+Sufra/OfficerView.swift: view row carries 0 closure lookup(s) and 3 ternar(y|ies) (limit 1 / 2) — hoist it into a named sub-view
+Sufra/PurchasesView.swift: view row carries 0 closure lookup(s) and 3 ternar(y|ies) (limit 1 / 2) — hoist it into a named sub-view

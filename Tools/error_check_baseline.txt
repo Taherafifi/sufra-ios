@@ -14,7 +14,7 @@ Sufra/InventoryView.swift	child #5 of List
 Sufra/IssuesView.swift	child #4 of List
 Sufra/MealPlanView.swift	child #5 of ScreenList("mealplan.root")
 Sufra/MealsView.swift	child #4 of Form
-Sufra/MembersView.swift	child #8 of ScreenList("members.root")
+Sufra/MembersView.swift	child #10 of ScreenList("members.root")
 Sufra/MiscView.swift	child #11 of ScreenList("misc.root")
 Sufra/MonitorView.swift	child #9 of List
 Sufra/MonthCloseView.swift	child #17 of ScreenList("monthclose.root")

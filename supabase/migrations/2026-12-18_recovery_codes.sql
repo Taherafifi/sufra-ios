@@ -13,20 +13,23 @@
 --   ٥) `redeem_recovery_code`: من غير تسجيل دخول، حد محاولات، والكود بيتحرق بعد الاستخدام،
 --      وبيغيّر كلمة السر وبيقطع الجلسات القديمة.
 --
--- **اللي لازم يتأكد قبل التنفيذ (مش مخمّن، ومقفول عليه في الملف):**
---   • اسم عمود الكتيبة في `public.members`: مكتوب هنا `battalion_id`، وما اتأكدش من المخطط.
---   • `public.sufra_is_manager(uuid)` لازم تكون موجودة: هي في
---     `supabase/migrations/2026-12-18_rpc_authorization.sql`، فلازم ذاك يتنفذ الأول.
---   • `extensions.crypt` و`extensions.gen_salt('bf', 10)` لازم يبقوا متاحين، وإن GoTrue بيقرا
---     الـbcrypt اللي بيتكتب هنا (الـcost متخزن في الهاش نفسه، فالقراءة المفروض تشتغل — يتأكد بحساب
---     اختبار على الاستيجينج، ومفيش استيجينج، فالتأكد بيبقى على حساب اختبار في الإنتاج بإذن).
---   • `auth.refresh_tokens.user_id` نص، فمكتوب `::text` صريح.
---   • سياسات RLS على `security_keys` و`recovery_codes`: الجدولين بيتقراوا من دوال SECURITY DEFINER
---     بس، فالأفضل RLS عليهم مقفولة تمامًا (مفيش policy). ده محتاج قراءة الحالة الحالية.
+-- **اللي اتأكد من مخطط الإنتاج (فحص قراءة، ٢٠٢٦-١٢-١٨):**
+--   • `members.battalion_id` موجود، نوعه `uuid`. و`payment_requests.battalion_id` كمان.
+--   • `security_keys` أعمده: `user_id, question, answer_len, salt, nonce, ciphertext, iters,
+--     updated_at`. مفيش عمود للإجابة نفسها، الطول بس — يعني الجواب عمره ما اتخزن.
+--   • `security_keys` فيه **صفر صفوف**: مفيش نصوص مشفّرة قديمة، فمفيش مسح مطلوب.
+--   • `pgcrypto` في schema `extensions`.
+--   • `public.sufra_is_manager` **مش موجودة**، فبتتكتب في الملف ده نفسه قبل `issue_recovery_code`.
 --
--- **قرار مفتوح لطاهر:** النصوص المشفّرة القديمة في `security_keys` (الإيميل وكلمة السر مشفّرين) لسه
--- موجودة. قفل الدالة بيمنع الوصول ليها، بس الأحسن تمسح. مسح بيانات على الإنتاج مش هعمله من غير
--- كلمة منه.
+-- **اللي لسه لازم يتأكد قبل التنفيذ:**
+--   • **قيم `role` الفعلية.** اللي في `sufra_is_manager` مكتوب `('owner','deputy')`، ومحتاج يتطابق
+--     مع القيم الحقيقية في الجدول. مكانها واحد ومعلّم تحت.
+--   • **حالة العضوية.** لو `members` فيه عمود حالة (زي `status`) وصف العضو المفصول بيفضل موجود،
+--     فلازم شرط إضافي عشان المفصول ما يبقاش «مسؤول». اسم العمود ما اتأكدش، فمتكتبش.
+--   • `extensions.crypt` و`gen_salt('bf', 10)`: GoTrue بيقرا الـbcrypt ده لأن الـcost متخزن في الهاش
+--     نفسه. أول استخدام يبقى على حساب اختبار، مش على حساب ضابط، لحد ما يتأكد.
+--   • `auth.refresh_tokens.user_id` نص، فمكتوب `::text` صريح.
+--   • سياسات RLS الحالية على `security_keys`: تتقري الأول، وبعدها تتقفل القراءة المباشرة.
 
 -- ١) الاسترجاع بالسؤال يتقفل
 create or replace function public.recover_key(p_name text)
@@ -58,7 +61,31 @@ end $function$;
 comment on function public.set_security_key(text, integer, text, text, text, integer) is
   'مقفولة بقرار ٢٠٢٦-١٢-١٨: مفيش سؤال أمان جديد بيتخزن.';
 
--- ٣) أكواد الاسترجاع
+-- ٣) المسؤول: صاحب الكتيبة أو نائبها. الدالة دي كانت في migration تاني، ولسه مش موجودة في القاعدة،
+-- فبتتكتب هنا عشان الملف يتنفذ لوحده.
+create or replace function public.sufra_is_manager(p_battalion uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to 'public'
+as $$
+  -- ⚠ القيم دي لازم تتطابق مع `members.role` الحقيقي. مكانها هنا واحد بس.
+  select exists (
+    select 1 from public.members me
+     where me.user_id = auth.uid()
+       and me.battalion_id = p_battalion
+       and me.role in ('owner', 'deputy')
+  );
+$$;
+
+comment on function public.sufra_is_manager(uuid) is
+  'هل اللي بينادي مسؤول (صاحب أو نائب) في الكتيبة دي؟ المصدر auth.uid() وmembers.role.';
+
+revoke all on function public.sufra_is_manager(uuid) from public;
+grant execute on function public.sufra_is_manager(uuid) to authenticated;
+
+-- ٤) أكواد الاسترجاع
 create table if not exists public.recovery_codes (
   id uuid primary key default gen_random_uuid(),
   battalion_id uuid not null,
@@ -86,7 +113,7 @@ create table if not exists public.recovery_redeem_attempts (
 create index if not exists recovery_redeem_attempts_at on public.recovery_redeem_attempts (at);
 alter table public.recovery_redeem_attempts enable row level security;
 
--- ٤) إصدار كود: مسؤول الكتيبة، لضابط في كتيبته
+-- ٥) إصدار كود: مسؤول الكتيبة، لضابط في كتيبته
 create or replace function public.issue_recovery_code(p_officer_user uuid)
 returns text
 language plpgsql
@@ -126,7 +153,7 @@ begin
   return out_code;  -- يتعرض للمسؤول مرة واحدة، ومش بيتخزن نصًا في أي مكان
 end $function$;
 
--- ٥) استخدام الكود: من غير تسجيل دخول، بحد، وبحرق
+-- ٦) استخدام الكود: من غير تسجيل دخول، بحد، وبحرق
 create or replace function public.redeem_recovery_code(p_code text, p_new_password text)
 returns void
 language plpgsql
@@ -171,7 +198,7 @@ begin
   delete from auth.refresh_tokens where user_id = row.user_id::text;
 end $function$;
 
--- ٦) الصلاحيات: مفيش نداء من anon على الإصدار، والاستخدام مفتوح للجميع لأنه لازم يشتغل قبل الدخول
+-- ٧) الصلاحيات: مفيش نداء من anon على الإصدار، والاستخدام مفتوح للجميع لأنه لازم يشتغل قبل الدخول
 revoke all on function public.recover_key(text) from public;
 grant execute on function public.recover_key(text) to anon, authenticated;
 
@@ -185,8 +212,7 @@ grant execute on function public.issue_recovery_code(uuid) to authenticated;
 revoke all on function public.redeem_recovery_code(text, text) from public;
 grant execute on function public.redeem_recovery_code(text, text) to anon, authenticated;
 
--- ٧) خطوات معلّقة (مش هعملها من غير قراءة الحالة الحالية):
+-- ٨) خطوات معلّقة:
 --   • سياسات RLS الحالية على `security_keys` — تتقري الأول، وبعدها تتقفل القراءة المباشرة.
---   • مسح النصوص المشفّرة القديمة من `security_keys` — قرار طاهر.
---   • واجهة التطبيق: شاشة «كود من مسؤول الكتيبة» (كود + كلمة سر جديدة) بدل شاشة السؤال. السطح
---     الجديد ده محتاج موافقة قبل ما يتنفذ.
+--   • واجهة التطبيق خلصت: `RecoveryCodeView` (كود + كلمة سر جديدة) بدل شاشة السؤال، وقسم إصدار
+--     الكود عند المسؤول في شاشة الأعضاء.

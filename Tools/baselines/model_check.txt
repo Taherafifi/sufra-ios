@@ -1,0 +1,3 @@
+# model_check baseline: findings that were already there when the check joined the build.
+# A new finding fails the build. Fixing one only removes its line.
+Sufra/MealEngine.swift: 'total' is a field of  but is used bare, not through a value
