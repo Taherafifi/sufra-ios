@@ -5,7 +5,8 @@ import SwiftUI
 struct MealPlanView: View {
     @EnvironmentObject var model: AppModel
 
-    @State private var planDraft: [String: String] = [:]
+    /// the plan line a save would replace, asked about before anything is written (١٤٢)
+    @State private var overwriting: PlanOverwrite?
     @State private var weekOffset = 0
     @State private var details: Meal?
 
@@ -73,9 +74,12 @@ struct MealPlanView: View {
                                     .foregroundColor(Theme.terra)
                             }
                             if existing == nil {
+                                // the draft lives on the model: a line typed here survives leaving the
+                                // screen instead of disappearing with the view (١٤٣)
                                 TextField("المخطط (اختياري)",
-                                          text: Binding(get: { planDraft[planKey(day, type.0)] ?? plan[planKey(day, type.0)] ?? "" },
-                                                        set: { planDraft[planKey(day, type.0)] = $0 }))
+                                          text: Binding(get: { model.planDraft.text(for: planKey(day, type.0),
+                                                                                  saved: plan[planKey(day, type.0)] ?? "") },
+                                                        set: { model.planDraft.set($0, for: planKey(day, type.0)) }))
                                     .font(.system(size: 12))
                                     .textFieldStyle(.roundedBorder)
                                 HStack(spacing: 10) {
@@ -105,18 +109,54 @@ struct MealPlanView: View {
         .sheet(item: $details) { meal in
             MealDetailsSheet(meal: meal).environmentObject(model)
         }
+        .confirmationDialog("فيه خطة مكتوبة في اليوم ده",
+                            isPresented: Binding(get: { overwriting != nil },
+                                                 set: { if !$0 { overwriting = nil } }),
+                            titleVisibility: .visible) {
+            Button("استبدل الخطة", role: .destructive) {
+                // taken before the dialog closes, like every other decision on a row (٢٦٠/٢٦١)
+                if let target = overwriting {
+                    overwriting = nil
+                    Task { await writePlan(target.day, target.type, target.new) }
+                }
+            }
+            Button("سيبها زي ما هي", role: .cancel) { overwriting = nil }
+        } message: {
+            Text("المكتوب دلوقتي: " + (overwriting?.old ?? "") + ". لو كمّلت، ده هيحل محله.")
+        }
+    }
+
+    /// The slot a save would write over, held so the question can be asked with the old words in it.
+    private struct PlanOverwrite: Identifiable {
+        let key: String
+        let day: String
+        let type: String
+        let old: String
+        let new: String
+        var id: String { key }
     }
 
     private func savePlan(_ day: String, _ type: String) async {
         let key = planKey(day, type)
-        let text = (planDraft[key] ?? "").trimmingCharacters(in: .whitespaces)
+        let text = model.planDraft.text(for: key, saved: plan[key] ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        // a plan already written by hand is not replaced quietly: ask first (١٤٢)
+        if let old = model.planDraft.replaced(key: key, saved: plan[key] ?? "", with: text) {
+            overwriting = PlanOverwrite(key: key, day: day, type: type, old: old, new: text)
+            return
+        }
+        await writePlan(day, type, text)
+    }
+
+    private func writePlan(_ day: String, _ type: String, _ text: String) async {
+        let key = planKey(day, type)
         _ = await model.writeDoc("خطة \(day) \(type == "b" ? "فطار" : type == "l" ? "غداء" : "عشاء"): \(text)") { doc in
             var plan = doc["plan"] as? [String: String] ?? [:]
             plan[key] = text
             doc["plan"] = plan
         }
-        planDraft[key] = nil
+        model.planDraft.clear(key)
     }
 }
 

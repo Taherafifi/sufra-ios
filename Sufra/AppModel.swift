@@ -34,6 +34,9 @@ final class AppModel: ObservableObject {
     /// this exists for.
     @Published var notice: String?
     @Published var lockoutUntil: Date?
+    /// what he has typed into الجدول but not saved yet. On the model so leaving the screen does
+    /// not throw it away (١٤٣).
+    @Published var planDraft = PlanDraft()
 
     @Published var member: Member?
     /// where the member row stands. The gate reads this, not `member`, so a session that has not
