@@ -2,7 +2,7 @@ import XCTest
 @testable import Sufra
 
 /// م٢ الران ٣ — رقم واحد بحالتين، ووجبة مكررة بقاعدتين، وتحصيل بلا سقف.
-/// بنود: ١٩، ٢٠، ٩٤.
+/// بنود: ١٩، ٢٠، ٣٠، ٩٤.
 final class MoneyBatch3Tests: XCTestCase {
 
     private func doc(_ json: String) throws -> BattalionData {
@@ -76,5 +76,22 @@ final class MoneyBatch3Tests: XCTestCase {
         """)
         let duplicates = MonitorEngine.findings(d, today: "2026-12-18").filter { $0.title.contains("وجبة مكررة") }
         XCTAssertEqual(duplicates.count, 1, "one row for one duplicate, not one per rule")
+    }
+
+    // MARK: - ٣٠ — التحصيل محدود باللي على الضابط
+
+    func testACollectionCannotExceedWhatHeOwes() {
+        let why = PaymentsEngine.collectProblem(standing: 100, amount: 150)
+        let text = why ?? ""
+        XCTAssertTrue(text.contains("100"), text)
+        XCTAssertNil(PaymentsEngine.collectProblem(standing: 100, amount: 100),
+                     "exactly what he owes is allowed")
+    }
+
+    func testACollectionFromSomeoneWhoOwesNothingIsRefused() {
+        XCTAssertNotNil(PaymentsEngine.collectProblem(standing: 0, amount: 50))
+        XCTAssertNotNil(PaymentsEngine.collectProblem(standing: -50, amount: 50),
+                        "the mess owes him, so there is nothing to collect")
+        XCTAssertNotNil(PaymentsEngine.collectProblem(standing: 100, amount: 0))
     }
 }

@@ -194,6 +194,22 @@ enum PaymentsEngine {
         return log.contains { (($0["a"] as? String) ?? "").contains(marker) }
     }
 
+    /// Why a collection cannot be recorded, or nil when it can.
+    ///
+    /// The cap is what he actually has standing between him and the mess: a payment larger than that
+    /// takes money for an account that does not owe it, and the difference then sits on no screen.
+    /// `standing` is the same figure الضباط and التصفية print for him.
+    static func collectProblem(standing: Double, amount: Double) -> String? {
+        guard amount > 0.005 else { return "اكتب مبلغ أكبر من صفر" }
+        guard standing > 0.005 else {
+            return "مفيش عليه حاجة تتحصّل — اللي بينه وبين الميس " + NumberText.plain(standing) + " جنيه."
+        }
+        guard amount <= standing + 0.005 else {
+            return "المبلغ أكبر من اللي عليه: " + NumberText.plain(standing) + " جنيه بس."
+        }
+        return nil
+    }
+
     /// The ids already written into the document, from its own rows.
     static func writtenRequestIDs(_ raw: [String: Any]) -> Set<Int> {
         var ids: Set<Int> = []
