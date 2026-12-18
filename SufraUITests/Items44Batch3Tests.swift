@@ -60,7 +60,7 @@ final class Items44Batch3Tests: XCTestCase {
     private func open(_ route: String, title: String, in app: XCUIApplication,
                       file: StaticString = #filePath, line: UInt = #line) throws {
         guard app.tapTab("المزيد") else {
-            throw XCTSkip("المزيد tab never appeared, so «\(title)» cannot be opened")
+            XCTFail("المزيد tab never appeared, so «\(title)» cannot be opened"); return
         }
         try app.openMoreRow(route, title: title)
     }
@@ -108,22 +108,22 @@ final class Items44Batch3Tests: XCTestCase {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
 
         let shortcut = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
         guard reveal(shortcut, in: app) else {
-            throw XCTSkip("the تقفيل اليوم shortcut never became tappable")
+            XCTFail("the تقفيل اليوم shortcut never became tappable"); return
         }
         shortcut.tap()
 
         guard let before = figure("day.cash", in: app) else {
-            throw XCTSkip("day.cash did not render, so the drawer figure cannot be read")
+            XCTFail("day.cash did not render, so the drawer figure cannot be read"); return
         }
 
         let count = app.textFields["day.count"]
         guard reveal(count, in: app) else {
-            throw XCTSkip("day.count never became tappable")
+            XCTFail("day.count never became tappable"); return
         }
         count.tap()
         count.typeText(String(Int((before - 40).rounded())))
@@ -138,7 +138,7 @@ final class Items44Batch3Tests: XCTestCase {
 
         let close = app.buttons["day.close"]
         guard reveal(close, in: app) else {
-            throw XCTSkip("day.close never became tappable")
+            XCTFail("day.close never became tappable"); return
         }
         close.tap()
 
@@ -148,7 +148,7 @@ final class Items44Batch3Tests: XCTestCase {
                       "the close must record the 40 it counted short — it says: \(summary.label)")
 
         guard let after = figure("day.cash", in: app) else {
-            throw XCTSkip("day.cash could not be read after the close")
+            XCTFail("day.cash could not be read after the close"); return
         }
         XCTAssertEqual(before - after, 40, accuracy: 0.01,
                        "the drawer goes down by the 40 once: it was \(before) and reads \(after)")
@@ -164,13 +164,13 @@ final class Items44Batch3Tests: XCTestCase {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         try open("more.people", title: "حساب الأشخاص", in: app)
 
         let notes = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "معاه "))
         guard notes.count > 0 else {
-            throw XCTSkip("حساب الأشخاص shows no person rows, so a shortage row cannot be read")
+            XCTFail("حساب الأشخاص shows no person rows, so a shortage row cannot be read"); return
         }
 
         var sawGoods = false
@@ -202,26 +202,26 @@ final class Items44Batch3Tests: XCTestCase {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         try open("more.misc", title: "النثريات", in: app)
 
         let fields = app.textFields.matching(
             NSPredicate(format: "placeholderValue == %@", "فاضي = اتستهلك كله"))
         guard fields.count >= 1 else {
-            throw XCTSkip("النثريات shows no incidentals row, so there is nothing to leave alone")
+            XCTFail("النثريات shows no incidentals row, so there is nothing to leave alone"); return
         }
         let note = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@", "مستهلك ")).firstMatch
         guard note.waitForExistence(timeout: 15) else {
-            throw XCTSkip("the incidentals row prints no «مستهلك» note to compare")
+            XCTFail("the incidentals row prints no «مستهلك» note to compare"); return
         }
         let noteBefore = note.label
         let fieldBefore = fields.element(boundBy: 0).value as? String ?? ""
 
         let save = app.buttons["حفظ"]
         guard reveal(save, in: app) else {
-            throw XCTSkip("the incidentals «حفظ» button never became tappable")
+            XCTFail("the incidentals «حفظ» button never became tappable"); return
         }
         save.tap()
         sleep(2)
@@ -240,23 +240,23 @@ final class Items44Batch3Tests: XCTestCase {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
 
-        guard app.tapTab("المخزون") else { throw XCTSkip("the المخزون tab never appeared") }
+        guard app.tapTab("المخزون") else { XCTFail("the المخزون tab never appeared"); return }
         guard waitFor(app.staticTexts["inventory.total"], 30) else {
-            throw XCTSkip("المخزون did not render")
+            XCTFail("المخزون did not render"); return
         }
         guard let before = number(app.staticTexts["inventory.total"].label) else {
-            throw XCTSkip("inventory.total could not be read as a figure")
+            XCTFail("inventory.total could not be read as a figure"); return
         }
 
         let entry = app.buttons["جرد موجّه"].exists ? app.buttons["جرد موجّه"]
                                                    : app.descendants(matching: .any).matching(identifier: "جرد موجّه").firstMatch
-        guard reveal(entry, in: app) else { throw XCTSkip("«جرد موجّه» is not on المخزون") }
+        guard reveal(entry, in: app) else { XCTFail("«جرد موجّه» is not on المخزون"); return }
         entry.tap()
         guard waitFor(app.descendants(matching: .any).matching(identifier: "stocktake.root").firstMatch, 30) else {
-            throw XCTSkip("جرد موجّه did not open")
+            XCTFail("جرد موجّه did not open"); return
         }
 
         // the line's own balance: the field that prints one, whatever row it sits on. The first field
@@ -265,23 +265,23 @@ final class Items44Batch3Tests: XCTestCase {
             firstNumber($0.placeholderValue ?? "") != nil
                 || firstNumber(($0.value as? String) ?? "") != nil
         }), reveal(field, in: app) else {
-            throw XCTSkip("no count field prints a balance, so «one unit short» cannot be counted")
+            XCTFail("no count field prints a balance, so «one unit short» cannot be counted"); return
         }
         guard let held = firstNumber(field.placeholderValue ?? "")
                 ?? firstNumber((field.value as? String) ?? ""), held > 0 else {
-            throw XCTSkip("the first stock line's balance could not be read, so «one unit short» cannot be counted")
+            XCTFail("the first stock line's balance could not be read, so «one unit short» cannot be counted"); return
         }
         type(typed(held - 1), into: field, in: app)
         app.swipeUp()
         let commit = app.buttons["جرد"].firstMatch
-        guard reveal(commit, in: app) else { throw XCTSkip("the «جرد» button never became tappable") }
+        guard reveal(commit, in: app) else { XCTFail("the «جرد» button never became tappable"); return }
         commit.tap()
         sleep(2)
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
         sleep(2)
         guard let after = number(app.staticTexts["inventory.total"].label) else {
-            throw XCTSkip("inventory.total could not be read after the adjustment")
+            XCTFail("inventory.total could not be read after the adjustment"); return
         }
         XCTAssertLessThan(after, before, "the store is worth less by what was counted missing")
     }
@@ -302,7 +302,7 @@ final class Items44Batch3Tests: XCTestCase {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         try open("more.openbooks", title: "بداية الحساب", in: app)
 
@@ -328,7 +328,7 @@ final class Items44Batch3Tests: XCTestCase {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         try open("more.openbooks", title: "بداية الحساب", in: app)
 
@@ -360,7 +360,7 @@ final class Items44Batch3Tests: XCTestCase {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         try open("more.openbooks", title: "بداية الحساب", in: app)
 
@@ -368,7 +368,7 @@ final class Items44Batch3Tests: XCTestCase {
         try creditStockFixture(in: app, cash: intoMays)
 
         let openButton = app.buttons["افتح الحساب"].firstMatch
-        guard reveal(openButton, in: app) else { throw XCTSkip("«افتح الحساب» never became tappable") }
+        guard reveal(openButton, in: app) else { XCTFail("«افتح الحساب» never became tappable"); return }
         XCTAssertTrue(app.staticTexts["الطرفين متساويين"].exists,
                       "cash of \(intoMays) that came into the Mays plus 600 of stock on credit needs "
                       + "the 600 owed to the supplier on the other side")
@@ -385,7 +385,7 @@ final class Items44Batch3Tests: XCTestCase {
     private func heroValue(_ caption: String, in app: XCUIApplication) throws -> Double {
         let label = app.staticTexts[caption].firstMatch
         guard label.waitForExistence(timeout: 15) else {
-            throw XCTSkip("بداية الحساب does not show «\(caption)», so its figure cannot be read")
+            XCTFail("بداية الحساب does not show «\(caption)», so its figure cannot be read"); return
         }
         let frame = label.frame
         var best: (gap: CGFloat, value: Double)?
@@ -398,7 +398,7 @@ final class Items44Batch3Tests: XCTestCase {
             if best == nil || distance < best!.gap { best = (distance, value) }
         }
         guard let found = best else {
-            throw XCTSkip("the «\(caption)» line prints no figure the test can read as a number")
+            XCTFail("the «\(caption)» line prints no figure the test can read as a number"); return
         }
         return found.value
     }
@@ -410,7 +410,7 @@ final class Items44Batch3Tests: XCTestCase {
                 return try heroValue(caption, in: app)
             }
         }
-        throw XCTSkip("the card shows no gap line, so there is no difference to read")
+        XCTFail("the card shows no gap line, so there is no difference to read"); return
     }
 
     /// The opening screen with the item's figures in it: the cash the caller says the drawer holds, 600
@@ -434,30 +434,30 @@ final class Items44Batch3Tests: XCTestCase {
         // only puts the ones on screen in the accessibility tree, so counting `app.textFields` read
         // 7 of the 9 and skipped (run #40). Each field now carries its own name (OpenBooksView).
         let cashField = app.textFields["books.cash"]
-        guard reveal(cashField, in: app) else { throw XCTSkip("the cash field never became tappable") }
+        guard reveal(cashField, in: app) else { XCTFail("the cash field never became tappable"); return }
         type(typed(amount), into: cashField, in: app)
 
         let stockField = app.textFields["books.stock"]
-        guard reveal(stockField, in: app) else { throw XCTSkip("the stock field never became tappable") }
+        guard reveal(stockField, in: app) else { XCTFail("the stock field never became tappable"); return }
         type("600", into: stockField, in: app)
 
         let supplierName = app.textFields["books.supplierName"]
         guard reveal(supplierName, in: app) else {
-            throw XCTSkip("«مدين لمين» never came on screen, so the 600 owed cannot be typed")
+            XCTFail("«مدين لمين» never came on screen, so the 600 owed cannot be typed"); return
         }
         type("مورد", into: supplierName, in: app)
 
         let supplierAmount = app.textFields["books.supplierAmount"]
         guard reveal(supplierAmount, in: app) else {
-            throw XCTSkip("the supplier's amount field never became tappable")
+            XCTFail("the supplier's amount field never became tappable"); return
         }
         type("600", into: supplierAmount, in: app)
 
         let addDebt = app.buttons["إضافة دين"].firstMatch
-        guard reveal(addDebt, in: app) else { throw XCTSkip("«إضافة دين» never became tappable") }
+        guard reveal(addDebt, in: app) else { XCTFail("«إضافة دين» never became tappable"); return }
         addDebt.tap()
         guard app.staticTexts["مورد"].waitForExistence(timeout: 10) else {
-            throw XCTSkip("«إضافة دين» put no supplier on the card, so the 600 owed was never entered")
+            XCTFail("«إضافة دين» put no supplier on the card, so the 600 owed was never entered"); return
         }
     }
 
@@ -479,7 +479,7 @@ final class Items44Batch3Tests: XCTestCase {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
 
         // the drawer's book as it stands, before anything is collected
@@ -495,23 +495,23 @@ final class Items44Batch3Tests: XCTestCase {
         // who the collection will write a row for: the men whose «كامل» ceiling is above zero
         let owing = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "عليه ")).count
         guard owing > 0 else {
-            throw XCTSkip("التحصيل shows no officer with a balance to collect, so there is nothing to write")
+            XCTFail("التحصيل shows no officer with a balance to collect, so there is nothing to write"); return
         }
 
         let fillAll = app.buttons["املا الكل بالمتبقي"].firstMatch
-        guard reveal(fillAll, in: app) else { throw XCTSkip("«املا الكل بالمتبقي» never became tappable") }
+        guard reveal(fillAll, in: app) else { XCTFail("«املا الكل بالمتبقي» never became tappable"); return }
         fillAll.tap()
         sleep(1)
 
         let save = app.buttons["تسجيل التحصيل"].firstMatch
-        guard reveal(save, in: app) else { throw XCTSkip("«تسجيل التحصيل» never became tappable") }
+        guard reveal(save, in: app) else { XCTFail("«تسجيل التحصيل» never became tappable"); return }
         save.tap()
         save.tap()
 
         // what the screen says it wrote: «اتسجل ✓ — X جنيه من N ضابط»
         let note = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@", "اتسجل")).firstMatch
-        guard waitFor(note, 30) else { throw XCTSkip("the collection left no «اتسجل» line to read") }
+        guard waitFor(note, 30) else { XCTFail("the collection left no «اتسجل» line to read"); return }
         let written = officers(note.label)
         XCTAssertEqual(written, owing,
                        "one press records one payment for each officer it collected from — "
@@ -543,14 +543,14 @@ final class Items44Batch3Tests: XCTestCase {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
-            throw XCTSkip("الرئيسية did not render in demo mode")
+            XCTFail("الرئيسية did not render in demo mode"); return
         }
         try open("more.spend", title: "مصروف", in: app)
 
         let deletes = app.buttons.matching(identifier: "spend.delete")
         let before = deletes.count
         guard before > 0 else {
-            throw XCTSkip("the demo battalion shows no spend row, so nothing can be deleted")
+            XCTFail("the demo battalion shows no spend row, so nothing can be deleted"); return
         }
 
         deletes.element(boundBy: 0).tap()
