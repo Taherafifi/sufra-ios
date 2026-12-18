@@ -93,27 +93,35 @@ struct PeopleView: View {
         let value = parseNumber(amount)
         guard value > 0.005 else { return }
         let kind = self.kind
-        let ok = await model.writeDoc("سداد \(Theme.number(value)) جنيه من \(person.name) — \(kind == "custody" ? "عهدة" : kind == "goods" ? "بضاعة" : "عجز كاش")") { doc in
-            switch kind {
-            case "custody":
-                var cl = doc["cl"] as? [[String: Any]] ?? []
-                cl.append(["k": "ret", "who": person.name, "a": (value * 100).rounded() / 100,
-                           "d": DayText.today(), "p": doc["per"] ?? 0])
-                doc["cl"] = cl
-            case "goods":
-                var short = doc["short"] as? [[String: Any]] ?? []
-                if let index = short.firstIndex(where: { ($0["from"] as? String) == person.name }) {
-                    var pays = short[index]["pays"] as? [[String: Any]] ?? []
-                    pays.append(["a": (value * 100).rounded() / 100, "p": doc["per"] ?? 0])
-                    short[index]["pays"] = pays
-                    doc["short"] = short
-                }
-            default:
-                var cl = doc["cl"] as? [[String: Any]] ?? []
-                cl.append(["k": "ret", "who": person.name, "a": (value * 100).rounded() / 100,
-                           "d": DayText.today(), "p": doc["per"] ?? 0, "note": "سداد عجز كاش"])
-                doc["cl"] = cl
+        let period = model.rawDoc["per"] ?? 0
+        // the list this settle writes is read whole first: a row that could not be read would be
+        // dropped by the write, and a settle is money (item 77ب)
+        var updates: [String: [[String: Any]]] = [:]
+        switch kind {
+        case "custody":
+            guard var cl = model.writableRows("cl") else { model.refuseRowsWrite(); return }
+            cl.append(["k": "ret", "who": person.name, "a": (value * 100).rounded() / 100,
+                       "d": DayText.today(), "p": period])
+            updates["cl"] = cl
+        case "goods":
+            guard var short = model.writableRows("short") else { model.refuseRowsWrite(); return }
+            guard let index = short.firstIndex(where: { ($0["from"] as? String) == person.name })
+            else { return }
+            guard var pays = DocRows.writable(short[index]["pays"]) else {
+                model.refuseRowsWrite()
+                return
             }
+            pays.append(["a": (value * 100).rounded() / 100, "p": period])
+            short[index]["pays"] = pays
+            updates["short"] = short
+        default:
+            guard var cl = model.writableRows("cl") else { model.refuseRowsWrite(); return }
+            cl.append(["k": "ret", "who": person.name, "a": (value * 100).rounded() / 100,
+                       "d": DayText.today(), "p": period, "note": "سداد عجز كاش"])
+            updates["cl"] = cl
+        }
+        let ok = await model.writeDoc("سداد \(Theme.number(value)) جنيه من \(person.name) — \(kind == "custody" ? "عهدة" : kind == "goods" ? "بضاعة" : "عجز كاش")") { doc in
+            for (key, rows) in updates { doc[key] = rows }
         }
         if ok { settling = nil; amount = "" }
     }
