@@ -148,6 +148,39 @@ final class GasEngineTests: XCTestCase {
                      "the meal no longer carries the gas the distribution put on it")
     }
 
+    /// Reversing one distribution leaves every statement mark where it was. It used to clear the
+    /// whole map, so one cylinder reversed told every officer in the mess his statement was unsent.
+    /// The gas share only moves the figures of the men who ate those meals, and their marks stop
+    /// counting by themselves.
+    func testAReversalLeavesTheStatementMarksAlone() throws {
+        let twoOfficers = """
+        {"per":3,"perStart":"2026-12-01",
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"}],
+         "gasCylinders":[{"id":"c1","closed":false,"remainingCents":20000,"percent":57,"settledPeriod":3,
+                          "lastAllocation":{"period":3,"remainingCents":28000,"percent":80,"mealIds":["m1"]}}],
+         "meals":[{"id":"m1","date":"2026-12-02","total":100,"eaters":["o1"],"gasCylinder":"c1",
+                   "gasCents":8000,"gasShares":[{"id":"o1","cents":8000}]}]}
+        """
+        let before = try doc(twoOfficers)
+        var raw = try self.raw(twoOfficers)
+        var marks: [String: String] = [:]
+        for row in BalanceEngine.accounts(before).rows {
+            marks[row.officerID] = StatementsEngine.mark(stamp: "2026-12-16 10:00",
+                                                         fingerprint: StatementsEngine.fingerprint(row))
+        }
+        raw["sent"] = marks
+
+        let reversed = try XCTUnwrap(GasEngine.reversed(raw, doc: before, cylinderID: "c1"))
+        XCTAssertEqual(reversed.cents, 8000, accuracy: 0.001)
+        XCTAssertEqual(StatementsEngine.sent(reversed.doc).count, 2, "no mark was cleared")
+        XCTAssertEqual(StatementsEngine.sent(reversed.doc)["o2"], marks["o2"],
+                       "the man who did not eat it keeps his mark")
+        let after = try decode(reversed.doc)
+        XCTAssertEqual(StatementsEngine.current(reversed.doc, rows: BalanceEngine.accounts(after).rows)
+                        .keys.sorted(), ["o2"],
+                       "only the man whose figures did not move keeps his mark")
+    }
+
     // MARK: the plan
 
     /// 280.00 in the cylinder and 200.00 left in it: 80.00 is charged to the three meals, a

@@ -243,6 +243,41 @@ enum GasEngine {
         let percent: Double
     }
 
+    /// What a reversal changes on the document, and what it took off the cylinder.
+    struct Reversed {
+        let doc: [String: Any]
+        /// the piastres the distribution had put on the meals, for the log line
+        let cents: Double
+    }
+
+    /// The document with one distribution taken back: the meals lose their gas, the cylinder gets
+    /// its remainder and percentage back and opens again. Nil when the reversal is not allowed.
+    ///
+    /// The statements' marks are left exactly as they are. The gas share moves the figures on the
+    /// officers who ate those meals, and a mark whose figures moved stops counting by itself
+    /// (StatementsEngine.fingerprint); clearing the whole map, the way this used to, told every
+    /// officer in the mess that his statement was unsent because one cylinder was reversed.
+    static func reversed(_ raw: [String: Any], doc: BattalionData, cylinderID: String) -> Reversed? {
+        guard let reverse = reverseCheck(doc, cylinderID: cylinderID) else { return nil }
+        var out = raw
+        var meals = out["meals"] as? [[String: Any]] ?? []
+        for i in meals.indices where reverse.mealIds.contains((meals[i]["id"] as? String) ?? "") {
+            meals[i].removeValue(forKey: "gasCents")
+            meals[i].removeValue(forKey: "gasShares")
+        }
+        out["meals"] = meals
+        var cylinders = out["gasCylinders"] as? [[String: Any]] ?? []
+        if let i = cylinders.firstIndex(where: { ($0["id"] as? String) == cylinderID }) {
+            cylinders[i]["remainingCents"] = reverse.remainingCents
+            cylinders[i]["percent"] = reverse.percent
+            cylinders[i]["closed"] = false
+            cylinders[i].removeValue(forKey: "settledPeriod")
+            cylinders[i].removeValue(forKey: "lastAllocation")
+            out["gasCylinders"] = cylinders
+        }
+        return Reversed(doc: out, cents: reverse.cents)
+    }
+
     static func reverseCheck(_ doc: BattalionData, cylinderID: String) -> Reverse? {
         guard let cylinder = doc.gasCylinders.first(where: { $0.id == cylinderID }),
               let allocation = cylinder.lastAllocation
