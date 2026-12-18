@@ -10,7 +10,12 @@ struct CashBookView: View {
 
     private var rows: [LedgerRow] { FinanceEngine.ledgerRows(model.doc, today: model.today) }
     private var bookBalance: Double { rows.last?.bal ?? 0 }
-    private var counted: Double? { countText.isEmpty ? nil : parseNumber(countText) }
+    /// The counted drawer, read once (item 44): an empty box compares nothing, text that is not a
+    /// figure is refused, and a written zero in a cash count is a mistake rather than a count.
+    private var countedTaken: NumberField.Taken {
+        NumberField.read(countText).take("العدّ الفعلي", .countOptional)
+    }
+    private var counted: Double? { countedTaken.figure }
 
     var body: some View {
         ScreenList("cashbook.root") {
@@ -26,7 +31,8 @@ struct CashBookView: View {
 
 
             KitSection("مقارنة بالعدّ") {
-                FieldRow(label: "العدّ الفعلي (اختياري)", text: $countText, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "العدّ الفعلي (اختياري)", text: $countText, keyboard: .decimalPad, latin: true,
+                         hint: NumberField.read(countText).typedRefusal("العدّ الفعلي", need: .countOptional))
                     .listRowBackground(Theme.card)
             }
 
