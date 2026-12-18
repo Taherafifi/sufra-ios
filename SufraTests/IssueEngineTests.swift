@@ -14,7 +14,7 @@ final class IssueEngineTests: XCTestCase {
             {"k":"f","item":"أرز","unit":"كيلو","qty":5,"p":3,"d":"2026-12-10"},
             {"k":"m","item":"صابون","unit":"قطعة","qty":6,"p":3,"d":"2026-12-05"},
             {"k":"f","item":"سكر","unit":"كيلو","qty":4,"p":2,"d":"2026-11-20"}],
-     "adj":{"أرز":1.5},
+     "adjI":{"أرز":1.5},
      "meals":[{"date":"2026-12-15","name":"غدا","total":300,"eaters":["o1"],
                "ings":[{"n":"أرز","s":"i","use":6},{"n":"صابون","s":"i","use":2}]}]}
     """
@@ -30,10 +30,15 @@ final class IssueEngineTests: XCTestCase {
         XCTAssertFalse(rice.isEmpty)
     }
 
-    func testAnItemFromAnotherPeriodIsNotInThisPeriodsBalance() throws {
+    /// A close never deletes an issue row, so an item issued last month is still in the kitchen.
+    /// Reading only this period used to drop it, and the balance vanished from every screen the
+    /// day the month closed.
+    func testAnItemFromAnotherPeriodStaysInTheBalance() throws {
         let d = try doc(fixture)
-        XCTAssertNil(IssueEngine.rows(d).first { $0.item == "سكر" })
-        XCTAssertEqual(IssueEngine.balance(d, item: "سكر"), 0, accuracy: 0.001)
+        let sugar = try XCTUnwrap(IssueEngine.rows(d).first { $0.item == "سكر" })
+        XCTAssertEqual(sugar.issued, 4, accuracy: 0.001)
+        XCTAssertEqual(sugar.balance, 4, accuracy: 0.001)
+        XCTAssertEqual(IssueEngine.balance(d, item: "سكر"), 4, accuracy: 0.001)
     }
 
     func testAnIssuedItemIsListedEvenBeforeAnyMealUsesIt() throws {

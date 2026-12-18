@@ -39,13 +39,19 @@ enum IssueEngine {
 
     /// How much of an item the meals took from the issue side. A meal records the quantity
     /// it used in the same unit the issue was written in, so the quantities add directly.
+    ///
+    /// The months that closed left their meals behind — the close archives them and keeps their
+    /// total in `usedI`, the way `used` carries what the store gave. So the figure is the carried
+    /// total plus what this month's meals have taken. Without it the kitchen's balance came back
+    /// to the whole issued quantity the moment a month closed.
     static func usedInMeals(_ doc: BattalionData, item: String) -> Double {
-        doc.meals.reduce(0.0) { total, meal in
-            meal.ings.reduce(total) { sum, ing in
-                guard ing.s == "i", ing.n == item else { return sum }
-                return sum + (ing.use ?? ing.q ?? 0)
+        var total = doc.usedI[item] ?? 0
+        for meal in doc.meals {
+            for ing in meal.ings where ing.s == "i" && ing.n == item {
+                total += ing.use ?? ing.q ?? 0
             }
         }
+        return total
     }
 
     static func rows(_ doc: BattalionData) -> [Row] {
@@ -53,7 +59,10 @@ enum IssueEngine {
         var issued: [String: Double] = [:]
         var units: [String: String] = [:]
 
-        for issue in doc.issues where issue.per == doc.per {
+        // every issue the document holds, not only this month's. A close never deletes an issue
+        // row, so reading one period made the balance drop to zero on every screen the day the
+        // month closed — the goods were still in the kitchen and nothing said they had moved.
+        for issue in doc.issues where !issue.item.isEmpty {
             if issued[issue.item] == nil { order.append(issue.item) }
             issued[issue.item, default: 0] += issue.qty
             if units[issue.item] == nil || units[issue.item]!.isEmpty { units[issue.item] = issue.unit }
@@ -69,7 +78,10 @@ enum IssueEngine {
             let unit = units[item] ?? ""
             let used = usedInMeals(doc, item: item)
             let total = issued[item] ?? 0
-            let counted = doc.adj[item] ?? 0
+            // the issued store's own count (`adjI`). The store's count (`adj`) is already applied
+            // by StockEngine to the store's quantity, so reading it here applied one count to both
+            // stores and made the same shortage show twice.
+            let counted = doc.adjI[item] ?? 0
             return Row(id: item, item: item, unit: unit, issued: total,
                        usedInMeals: used, balance: total - used, counted: counted)
         }
