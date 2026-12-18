@@ -265,6 +265,7 @@ struct AccountsView: View {
 
 private struct PaySheet: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var model: AppModel
     let row: AccountRow
     let onSave: (Double, String, String) async -> Bool
 
@@ -275,9 +276,10 @@ private struct PaySheet: View {
     /// same payment twice even if the first write is still in flight.
     @State private var payID = "pay:" + UUID().uuidString
 
-    private var value: Double {
-        parseNumber(amount)
-    }
+    /// What the box gives the payment (item 44): a figure bigger than zero, or the sentence that
+    /// stops it. A payment is money leaving his account, so it is never written from a guess.
+    private var valueTaken: NumberField.Taken { NumberField.read(amount).takePositive("المبلغ") }
+    private var value: Double { valueTaken.figure ?? 0 }
 
     var body: some View {
         NavigationStack {
@@ -290,6 +292,7 @@ private struct PaySheet: View {
                             .multilineTextAlignment(.trailing)
                             .accessibilityIdentifier("accounts.pay.amount")
                     }
+                    NumberHint(sentence: NumberField.read(amount).typedRefusal("المبلغ"))
                     HStack {
                         Text("التاريخ").font(.system(size: 13)).foregroundColor(Theme.muted)
                         TextField("", text: $date)
@@ -308,7 +311,7 @@ private struct PaySheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(busy ? "بيحفظ..." : "حفظ") { Task { await submit() } }
-                        .disabled(busy || value <= 0)
+                        .disabled(busy || valueTaken.figure == nil)
                 }
             }
         }
@@ -318,6 +321,7 @@ private struct PaySheet: View {
     /// button finds it set and returns instead of writing the payment again.
     private func submit() async {
         guard !busy else { return }
+        guard let value = valueTaken.figure else { model.error = valueTaken.sentence; return }
         busy = true
         defer { busy = false }
         if await onSave(value, date, payID) { dismiss() }
