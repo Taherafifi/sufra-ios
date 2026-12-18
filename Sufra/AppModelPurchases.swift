@@ -121,7 +121,9 @@ extension AppModel {
         row["cnt"] = pieces > 0 ? pieces : NSNull()
 
         var docJSON = rawDoc
-        var buys = docJSON["buys"] as? [[String: Any]] ?? []
+        // the purchase list is read whole before it is written: a write over an entry nobody can
+        // read drops that entry, and a purchase is money (item 77ب)
+        guard var buys = DocRows.writable(docJSON["buys"]) else { refuseRowsWrite(); return false }
         buys.append(row)
         docJSON["buys"] = buys
 
@@ -129,7 +131,10 @@ extension AppModel {
         // what it holds, and it waits its turn if one is still open.
         if draft.kind == "gas" {
             let cents = (total * 100).rounded()
-            var cylinders = docJSON["gasCylinders"] as? [[String: Any]] ?? []
+            guard var cylinders = DocRows.writable(docJSON["gasCylinders"]) else {
+                refuseRowsWrite()
+                return false
+            }
             cylinders.append([
                 "id": "c" + String(UUID().uuidString.prefix(8)),
                 "date": day,
@@ -181,7 +186,7 @@ extension AppModel {
         // القراءة بتستخدم `BattalionData.buys` اللي بيتخطى الممسوح، فالصف ما بيدخلش في أي مجموع،
         // وبيفضل مقروء للتاريخ من `allBuys`.
         var docJSON = rawDoc
-        var buys = docJSON["buys"] as? [[String: Any]] ?? []
+        guard var buys = DocRows.writable(docJSON["buys"]) else { refuseRowsWrite(); return }
         let stamp = (Date().timeIntervalSince1970 * 1000).rounded()
         if let i = buys.firstIndex(where: { ($0["id"] as? String) == buy.id }) {
             buys[i]["del"] = stamp
@@ -200,7 +205,7 @@ extension AppModel {
         guard !ids.isEmpty else { return }
         guard session != nil, !battalionID.isEmpty else { return }
         var docJSON = rawDoc
-        var buys = docJSON["buys"] as? [[String: Any]] ?? []
+        guard var buys = DocRows.writable(docJSON["buys"]) else { refuseRowsWrite(); return }
         guard let idx = buys.firstIndex(where: { ($0["id"] as? String) == buyID }) else { return }
         var ph = buys[idx]["ph"] as? [String] ?? []
         let room = max(0, 3 - ph.count)
@@ -220,7 +225,9 @@ extension AppModel {
 /// and keeps the log at 600 lines.
 extension AppModel {
     func appendLog(_ docJSON: inout [String: Any], _ text: String) {
-        var log = docJSON["log"] as? [[String: Any]] ?? []
+        // the log is the one list that is read row by row and rewritten with what it could read: a
+        // line nobody can read is not money, and the count of it already shows in «المزيد» (item 113)
+        var log = DocRows.read(docJSON, "log").rows
         log.append([
             "t": Date().timeIntervalSince1970 * 1000,
             "u": member?.displayName ?? "",
@@ -241,9 +248,9 @@ extension AppModel {
         guard session != nil, !battalionID.isEmpty, !clean.isEmpty else { return false }
         error = nil
         if BalanceEngine.debts(doc).keys.contains(where: { $0 == clean }) { return true }
+        guard var rows = writableRows("odebt") else { return refuseRowsWrite() }
+        rows.append(["who": clean, "a": 0])
         return await writeDoc("تسجيل مورد جديد: " + clean) { doc in
-            var rows = doc["odebt"] as? [[String: Any]] ?? []
-            rows.append(["who": clean, "a": 0])
             doc["odebt"] = rows
         }
     }
