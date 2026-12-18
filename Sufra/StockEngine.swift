@@ -195,6 +195,10 @@ enum StockEngine {
 extension StockEngine {
     /// ٢٠٢ — سطر «بالقطعة» في ورقة الصنف كان بيختفي خالص لو الحقل فاضي، فالصف بيغيّر شكله من
     /// غير ما يقول ليه. بقى دايمًا موجود، واللي مش متسجل بيتقال.
+    /// ١٦٢ — كل الأصناف اللي خلصت. شاشة المخزون كانت بتعرض أول واحد بس في «محتاج انتباه»
+    /// والباقي بيختفي من القايمة (لأنه خلص) ومن الكارت (لأنه مش الأول) — يعني بيتمسح من الشاشة.
+    static func finished(_ lines: [StockLine]) -> [StockLine] { lines.filter { $0.qty <= 0.005 } }
+
     static func piecesText(_ pieces: Double?) -> String {
         guard let pieces, pieces > 0 else { return "مش متسجل" }
         return NumberText.plain(pieces) + " قطعة"
