@@ -36,6 +36,55 @@ enum StatementsEngine {
         return parts.joined(separator: "-") + ".pdf"
     }
 
+    /// The mark on one statement: the stamp the row shows, then a fingerprint of the figures it was
+    /// built on. A statement whose numbers moved after it went out is not a statement he has seen,
+    /// so the mark stops counting for the close: the stamp alone used to live forever, and the step
+    /// went green over a paper that had changed under it.
+    static let markSeparator: Character = "|"
+
+    /// What the figures on one officer's statement are, as one short value. Two statements with the
+    /// same figures carry the same fingerprint, and any movement in his account changes it.
+    static func fingerprint(_ row: AccountRow) -> String {
+        let figures = [row.own, row.nc, row.opening, row.total, row.paid, row.feePaid, row.standing]
+            .map { NumberText.plain($0) }
+            + [String(Int(row.meals.rounded()))]
+        var hash: UInt32 = 2_166_136_261
+        for byte in figures.joined(separator: ",").utf8 {
+            hash = (hash ^ UInt32(byte)) &* 16_777_619
+        }
+        return String(hash, radix: 16)
+    }
+
+    /// The string a share writes as the mark.
+    static func mark(stamp: String, fingerprint: String) -> String {
+        stamp + String(markSeparator) + fingerprint
+    }
+
+    /// The stamp a mark carries, without the fingerprint, for the row's own line.
+    static func display(_ mark: String) -> String {
+        String(mark.split(separator: markSeparator, maxSplits: 1).first ?? "")
+    }
+
+    /// Whether this mark was built on these figures. A mark written before fingerprints existed
+    /// carries none, and reads stale: the app cannot claim a paper it never tied to a figure.
+    static func isCurrent(_ mark: String?, fingerprint: String) -> Bool {
+        guard let mark else { return false }
+        let parts = mark.split(separator: markSeparator, maxSplits: 1)
+        guard parts.count == 2 else { return false }
+        return String(parts[1]) == fingerprint
+    }
+
+    /// The marks that still stand for the officers' figures as they are now.
+    static func current(_ raw: [String: Any], rows: [AccountRow]) -> [String: String] {
+        let marks = sent(raw)
+        var out: [String: String] = [:]
+        for row in rows {
+            let mark = marks[row.officerID]
+            if isCurrent(mark, fingerprint: fingerprint(row)), let mark { out[row.officerID] = mark }
+        }
+        return out
+    }
+
     /// The officers whose statement has not been marked yet, in the document's own order.
     static func left(officers: [Officer], sent: [String: String]) -> [Officer] {
         officers.filter { sent[$0.id] == nil }

@@ -17,7 +17,9 @@ struct StatementsView: View {
 
     private var officers: [Officer] { model.doc.officers }
     private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
-    private var sent: [String: String] { StatementsEngine.sent(model.rawDoc) }
+    /// The marks that still stand for the officers' figures: a mark whose statement has moved on is
+    /// not a statement he has seen, so the row reads unsent and the close's step stays open.
+    private var sent: [String: String] { StatementsEngine.current(model.rawDoc, rows: accounts.rows) }
     private var left: [Officer] { StatementsEngine.left(officers: officers, sent: sent) }
     private var markedCount: Int { max(0, officers.count - left.count) }
     private var doneFraction: Double {
@@ -95,7 +97,7 @@ Text("جهّز الكشف، شاركه من هنا، وبعدها «تم». ال
                     StatementOfficerRow(name: officer.name,
                                         phone: officer.ph,
                                         hasFile: files[officer.id] != nil,
-                                        stamp: sent[officer.id],
+                                        stamp: sent[officer.id].map(StatementsEngine.display),
                                         canMark: shared.contains(officer.id),
                                         busy: busy,
                                         onPrepare: { makeFile(officer) },
@@ -157,8 +159,13 @@ Text("جهّز الكشف، شاركه من هنا، وبعدها «تم». ال
         busy = true
         defer { busy = false }
         let stamp = StatementsEngine.stamp(Date())
+        // the mark carries the figures it was built on, so a later movement in his account shows
+        // the statement as unsent instead of leaving a green mark on a paper that changed
+        let row = accounts.rows.first { $0.officerID == officer.id }
+        let mark = StatementsEngine.mark(stamp: stamp,
+                                         fingerprint: row.map(StatementsEngine.fingerprint) ?? "")
         let ok = await model.writeDoc("إرسال كشف " + officer.name) { doc in
-            let next = StatementsEngine.marked(doc, officerID: officer.id, stamp: stamp)
+            let next = StatementsEngine.marked(doc, officerID: officer.id, stamp: mark)
             doc["sent"] = next["sent"] ?? doc["sent"] ?? [:]
         }
         // a mark that did not reach the document leaves the row saying «لسه», which reads as a

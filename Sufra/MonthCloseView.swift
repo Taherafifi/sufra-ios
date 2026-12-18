@@ -49,7 +49,11 @@ struct MonthCloseView: View {
         AuditEngine.findings(model.doc, today: model.today).filter { $0.severity == "bad" }
     }
 
-    private var sentMap: [String: Any] { model.rawDoc["sent"] as? [String: Any] ?? [:] }
+    /// The marks that still stand for the officers' figures as they are now: a statement whose
+    /// numbers moved after it went out is one he has not seen.
+    private var sentMap: [String: String] {
+        StatementsEngine.current(model.rawDoc, rows: accounts.rows)
+    }
     private var allStatementsSent: Bool {
         !model.doc.officers.isEmpty && model.doc.officers.allSatisfy { sentMap[$0.id] != nil }
     }
