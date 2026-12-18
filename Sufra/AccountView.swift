@@ -267,6 +267,9 @@ struct ChangeEmailView: View {
         note = outcome.message
         done = outcome.isSuccess
         if done { password = ""; newEmail = ""; confirm = "" }
+        // الشاشة كانت بتفضل تقول «كلمة السر صح» بعد المحاولة، فتغيير تاني في نفس الشيت بيعدي من
+        // خطوة كلمة السر من غير كلمة سر. التحقق بيتصفّر مع كل محاولة.
+        verified = false
         busy = false
     }
 }
