@@ -373,6 +373,7 @@ private struct AddLeaveSheet: View {
 
 private struct OfficerSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var model: AppModel
     let row: RosterEngine.Row
     let fee: Double
     /// the period's first day, so the field can say what empty means
@@ -408,8 +409,10 @@ private struct OfficerSheet: View {
                 Section("أساسي الميس") {
                     TextField("المطلوب منه", text: $required)
                         .keyboardType(.decimalPad)
+                    NumberHint(sentence: NumberField.read(required).typedRefusal("أساسي الميس"))
                     TextField("اللي دفعه", text: $paid)
                         .keyboardType(.decimalPad)
+                    NumberHint(sentence: NumberField.read(paid).typedRefusal("المدفوع منه"))
                     if row.shortfall > 0.005 {
                         Text("ناقص \(Theme.number(row.shortfall)) جنيه من أساسي الميس")
                             .font(.system(size: 12)).foregroundColor(Theme.red)
@@ -457,8 +460,16 @@ private struct OfficerSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("حفظ") {
-                        onSave(name, parseNumber(required),
-                               parseNumber(paid),
+                        // the two figures written on the officer (item 44): read once, refused with
+                        // their own sentence, never the zero the old reader invented
+                        let requiredTaken = NumberField.read(required).take("أساسي الميس", .figure)
+                        let paidTaken = NumberField.read(paid).take("المدفوع منه", .figure)
+                        if let why = requiredTaken.sentence ?? paidTaken.sentence {
+                            model.error = why
+                            return
+                        }
+                        onSave(name, requiredTaken.figure ?? 0,
+                               paidTaken.figure ?? 0,
                                phone,
                                joinFrom.trimmingCharacters(in: .whitespaces))
                         dismiss()
