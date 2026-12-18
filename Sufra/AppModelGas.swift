@@ -13,14 +13,17 @@ extension AppModel {
             return false
         }
         var docJSON = rawDoc
-        var meals = docJSON["meals"] as? [[String: Any]] ?? []
+        guard var meals = DocRows.writable(docJSON["meals"]) else { refuseRowsWrite(); return false }
         for i in meals.indices where reverse.mealIds.contains((meals[i]["id"] as? String) ?? "") {
             meals[i].removeValue(forKey: "gasCents")
             meals[i].removeValue(forKey: "gasShares")
         }
         docJSON["meals"] = meals
 
-        var cylinders = docJSON["gasCylinders"] as? [[String: Any]] ?? []
+        guard var cylinders = DocRows.writable(docJSON["gasCylinders"]) else {
+            refuseRowsWrite()
+            return false
+        }
         if let i = cylinders.firstIndex(where: { ($0["id"] as? String) == cylinderID }) {
             cylinders[i]["remainingCents"] = reverse.remainingCents
             cylinders[i]["percent"] = reverse.percent
@@ -102,7 +105,10 @@ extension AppModel {
             return false
         }
         var docJSON = rawDoc
-        var cylinders = docJSON["gasCylinders"] as? [[String: Any]] ?? []
+        guard var cylinders = DocRows.writable(docJSON["gasCylinders"]) else {
+            refuseRowsWrite()
+            return false
+        }
         if let i = cylinders.firstIndex(where: { ($0["id"] as? String) == id }) {
             cylinders[i]["waiting"] = false
             docJSON["gasCylinders"] = cylinders
@@ -169,7 +175,7 @@ extension AppModel {
         }
 
         var docJSON = rawDoc
-        var meals = docJSON["meals"] as? [[String: Any]] ?? []
+        guard var meals = DocRows.writable(docJSON["meals"]) else { refuseRowsWrite(); return false }
         for (index, mealID) in plan.meals.enumerated() {
             guard let i = meals.firstIndex(where: { ($0["id"] as? String) == mealID }) else { continue }
             let cents = plan.cents(forMealAt: index)
@@ -181,7 +187,10 @@ extension AppModel {
         }
         docJSON["meals"] = meals
 
-        var cylinders = docJSON["gasCylinders"] as? [[String: Any]] ?? []
+        guard var cylinders = DocRows.writable(docJSON["gasCylinders"]) else {
+            refuseRowsWrite()
+            return false
+        }
         if let i = cylinders.firstIndex(where: { ($0["id"] as? String) == cylinderID }) {
             // what the distribution found, so it can be put back while the period is still open
             cylinders[i]["lastAllocation"] = [
