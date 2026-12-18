@@ -25,8 +25,8 @@ final class SufraUITests: XCTestCase {
         guard let email = env["SUFRA_TEST_EMAIL"], !email.isEmpty,
               let password = env["SUFRA_TEST_PASSWORD"], !password.isEmpty
         else {
-            print("SHOTS: no credentials supplied")
-            return
+            // no account, so nothing can be proved: a skip says so, a green pass would not
+            throw XCTSkip("no credentials supplied, so the signed-in walk cannot be proved")
         }
 
         let app = freshApp()
@@ -68,14 +68,14 @@ final class SufraUITests: XCTestCase {
                 }
                 print("SHOTS: day screen scrolled to the balance")
             } else {
-                print("SHOTS: day screen did not render")
+                XCTFail("تقفيل اليوم did not render, so 03-day is missing from the build's pictures")
             }
             if app.navigationBars.buttons.element(boundBy: 0).exists {
                 app.navigationBars.buttons.element(boundBy: 0).tap()
             }
             sleep(2)
         } else {
-            print("SHOTS: home.dayclose shortcut not found on الرئيسية")
+            XCTFail("the تقفيل اليوم shortcut is not on الرئيسية, so 03-day is missing")
         }
 
         // sign out lives in حسابي, reached from المزيد
