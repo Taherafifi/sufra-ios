@@ -14,7 +14,10 @@ extension AppModel {
             return 0
         }
         var docJSON = rawDoc
-        var officers = docJSON["officers"] as? [[String: Any]] ?? []
+        guard var officers = DocRows.writable(docJSON["officers"]) else {
+            refuseRowsWrite()
+            return 0
+        }
         var added = 0
         for pair in clean {
             // the same name twice is the same officer, not a second one
@@ -52,7 +55,7 @@ extension AppModel {
             return
         }
         var docJSON = rawDoc
-        var officers = docJSON["officers"] as? [[String: Any]] ?? []
+        guard var officers = DocRows.writable(docJSON["officers"]) else { refuseRowsWrite(); return }
         guard let index = officers.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
         let before = (officers[index]["name"] as? String) ?? ""
         // his settle already took the fee off his account and paid out the rest. Rewriting `dep` and
@@ -75,7 +78,7 @@ extension AppModel {
         // row: one row per officer for the open period, adjusted instead of added, so الخزنة،
         // الحساب، الكشف and التصفية all read the same figure
         if !closed {
-            var deps = docJSON["deps"] as? [[String: Any]] ?? []
+            guard var deps = DocRows.writable(docJSON["deps"]) else { refuseRowsWrite(); return }
             deps.removeAll { row in
                 guard (row["o"] as? String) == id else { return false }
                 return (row["cash"] as? Bool) != false && (row["folded"] as? Bool) != true
@@ -103,7 +106,7 @@ extension AppModel {
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
         var docJSON = rawDoc
-        var officers = docJSON["officers"] as? [[String: Any]] ?? []
+        guard var officers = DocRows.writable(docJSON["officers"]) else { refuseRowsWrite(); return }
         guard let index = officers.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
         let name = (officers[index]["name"] as? String) ?? ""
         // every block at once, each with its figure: the meals, an unpaid settle, the fee he paid
@@ -113,7 +116,7 @@ extension AppModel {
             error = problems.joined(separator: "\n")
             return
         }
-        var trash = docJSON["trash"] as? [[String: Any]] ?? []
+        guard var trash = DocRows.writable(docJSON["trash"]) else { refuseRowsWrite(); return }
         trash.append([
             "id": UUID().uuidString,
             "kind": "officer",
@@ -143,7 +146,7 @@ extension AppModel {
             return
         }
         var docJSON = rawDoc
-        var leaves = docJSON["leaves"] as? [[String: Any]] ?? []
+        guard var leaves = DocRows.writable(docJSON["leaves"]) else { refuseRowsWrite(); return }
         leaves.append(["o": officerID, "from": from, "to": to, "note": note])
         docJSON["leaves"] = leaves
         let name = doc.officers.first { $0.id == officerID }?.name ?? officerID
