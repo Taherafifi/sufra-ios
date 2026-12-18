@@ -28,7 +28,7 @@ extension AppModel {
                                           receivedBy: receivedBy, id: id)
 
         var docJSON = rawDoc
-        var pays = docJSON["pays"] as? [[String: Any]] ?? []
+        guard var pays = DocRows.writable(docJSON["pays"]) else { refuseRowsWrite(); return false }
         // the same key twice is the same payment: a double tap cannot record it twice
         if pays.contains(where: { ($0["id"] as? String) == id }) { return true }
         pays.append(row)
@@ -184,7 +184,7 @@ extension AppModel {
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
         var docJSON = rawDoc
-        var pays = docJSON["pays"] as? [[String: Any]] ?? []
+        guard var pays = DocRows.writable(docJSON["pays"]) else { refuseRowsWrite(); return }
         guard index >= 0, index < pays.count else { return }
         // A settle writes its movement under its own id. Deleting it from a list would move the money
         // and leave the man closed: the till drops, his account stays at zero, the card opens a gap
