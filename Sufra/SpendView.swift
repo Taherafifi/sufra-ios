@@ -106,8 +106,13 @@ struct SpendView: View {
         return names
     }
     private var owed: [String: Double] { BalanceEngine.debts(model.doc) }
+    /// What the amount box gives the expense (item 44): a figure bigger than zero, or the sentence
+    /// that stops it. The press is closed while the box holds something that is not a figure.
+    private var amountTaken: NumberField.Taken { NumberField.read(amount).takePositive("المبلغ") }
+
     private var canSave: Bool {
-        SpendEngine.payProblem(supplier: payee, amount: parseNumber(amount)) == nil
+        guard let figure = amountTaken.figure else { return false }
+        return SpendEngine.payProblem(supplier: payee, amount: figure) == nil
     }
 
     /// Who the money went to: a supplier with money still owed on him, or any other name typed
@@ -120,7 +125,8 @@ struct SpendView: View {
     var body: some View {
         ScreenList("spend.root") {
             KitSection("مصروف جديد") {
-                FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true,
+                         hint: NumberField.read(amount).typedRefusal("المبلغ"))
                     .listRowBackground(Theme.card)
                 Picker("اتدفع لمين", selection: $who) {
                     Text("اختار").tag("")
@@ -263,7 +269,7 @@ struct SpendView: View {
     }
 
     private func save() async {
-        let value = parseNumber(amount)
+        guard let value = amountTaken.figure else { model.error = amountTaken.sentence; return }
         let name = payee
         if let problem = SpendEngine.payProblem(supplier: name, amount: value) {
             model.error = problem
