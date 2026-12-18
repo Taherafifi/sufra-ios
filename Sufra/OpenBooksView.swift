@@ -88,7 +88,17 @@ struct OpenBooksView: View {
                 LabeledField(label: "كاش في الخزنة دلوقتي", text: $cash, keyboard: .decimalPad, id: "books.cash")
                 LabeledField(label: "بضاعة في المخزن (قيمتها)", text: $stock, keyboard: .decimalPad, id: "books.stock")
                 LabeledField(label: "غاز في الأنبوبة (قيمته)", text: $gas, keyboard: .decimalPad, id: "books.gas")
+                // بعد الفتح الزرار اللي بيحفظها («افتح الحساب») بيتقفل، فكانت الخانات بتفضل قابلة
+                // للكتابة وتوعد بحفظ مش هيحصل (٢٠٤)
+                if opened {
+                    Text("مقفولة بعد الفتح — الأرصدة الافتتاحية بتتعدل بتسوية، مش من هنا.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("books.lockedNote")
+                }
             }
+            .disabled(opened)
             .kitRow()
 
             WhiteCard("عهدة مع مين") {
