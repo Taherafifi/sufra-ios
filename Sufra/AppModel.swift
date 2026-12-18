@@ -757,6 +757,18 @@ final class AppModel: ObservableObject {
     /// moves, the same two things a server round trip does for a real battalion. A document the app
     /// cannot read back is refused out loud rather than dropped on the floor.
     private func applyDemo(_ docJSON: [String: Any]) {
+        // Every demo row carries an id of its own. The seeded spend row had none, so its delete
+        // found nothing to take out and «استرجاع من السلة» never got a row to give back (runs #42
+        // and #43). A row written without one gets it here, whichever screen wrote it.
+        var docJSON = docJSON
+        if var spends = docJSON["sp"] as? [[String: Any]] {
+            var changed = false
+            for i in spends.indices where ((spends[i]["id"] as? String) ?? "").isEmpty {
+                spends[i]["id"] = "demo-sp-\(i + 1)"
+                changed = true
+            }
+            if changed { docJSON["sp"] = spends }
+        }
         do {
             let data = try JSONSerialization.data(withJSONObject: docJSON)
             let next = try JSONDecoder().decode(BattalionData.self, from: data)

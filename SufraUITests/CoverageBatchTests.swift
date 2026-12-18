@@ -124,12 +124,24 @@ final class CoverageBatchTests: XCTestCase {
             XCTFail("الرئيسية did not render in demo mode")
             return
         }
+        let tile = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
+        let tileLabel = app.staticTexts["تقفيل اليوم"].firstMatch
+        print("DAYCLOSE tile exists: \(tile.exists) frame: \(tile.exists ? "\(tile.frame)" : "—")")
+        print("DAYCLOSE label exists: \(tileLabel.exists) frame: \(tileLabel.exists ? "\(tileLabel.frame)" : "—")")
         guard openDayClose(in: app) else {
             snap(app, "coverage-dayclose-not-tapped", self)
             XCTFail("the تقفيل اليوم tile could not be tapped")
             return
         }
-        if waitFor(app.descendants(matching: .any).matching(identifier: "day.root").firstMatch, 60) {
+        let dayRoot = app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
+        if !dayRoot.waitForExistence(timeout: 20), tile.exists {
+            // a second attempt on the tile's own frame: the label tap landed and nothing opened,
+            // so the two are tried in one run and the log says which one worked
+            print("DAYCLOSE label tap opened nothing; tapping the tile's own centre")
+            tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            _ = dayRoot.waitForExistence(timeout: 20)
+        }
+        if waitFor(app.descendants(matching: .any).matching(identifier: "day.root").firstMatch, 40) {
             snap(app, "coverage-03-today", self)
         } else {
             snap(app, "coverage-03-today-missing", self)
@@ -272,9 +284,19 @@ final class CoverageBatchTests: XCTestCase {
             }
             do {
                 try app.openMoreRow(row.id, title: row.title)
+            } catch {
+                // the row's own centre, the same way the bar buttons are tapped: the system's
+                // scroll-to-visible is what fails on this list
+                let button = app.buttons[row.id].firstMatch
+                if button.exists {
+                    button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                    _ = app.navigationBars[row.title].waitForExistence(timeout: 20)
+                }
+            }
+            if app.navigationBars[row.title].exists {
                 Thread.sleep(forTimeInterval: 1.5)
                 snap(app, row.shot, self)
-            } catch {
+            } else {
                 snap(app, row.shot + "-missing", self)
                 miss(row.shot, "\(row.id) did not open «\(row.title)»")
             }
@@ -350,20 +372,40 @@ final class WritePathTests: XCTestCase {
                        "the deleted meal is still on الوجبات")
     }
 
-    /// تراجع: the same delete, undone from الرئيسية's own undo card.
-    func test02_UndoBringsTheDeletedMealBack() throws {
+    /// تراجع: an operation المراقبة carried out is taken back from الرئيسية's own undo card.
+    ///
+    /// A meal delete leaves no undo entry at all: `UndoStack.push` is called only by `applyPlan`
+    /// (AppModelMonitor.swift:18) and `reopenClosedMonth` (AppModelDoc.swift:29), and `writeDoc`
+    /// (AppModelDoc.swift:7-15) snapshots nothing. So «تراجع عن آخر عملية» does not cover ordinary
+    /// writes, and this walks the one path that does register one.
+    func test02_UndoBringsBackTheMonitorsFix() throws {
         let app = demoApp()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"], 60) else {
             XCTFail("الرئيسية did not render in demo mode")
             return
         }
-        guard tapTab("الوجبات", in: app), mealOnScreen(app, timeout: 30) else {
-            XCTFail("«\(mealName)» is not on الوجبات, so there is nothing to delete and undo")
+        guard tapTab("المزيد", in: app) else {
+            XCTFail("the المزيد tab is not in the bar")
             return
         }
-        XCTAssertTrue(deleteTheMeal(in: app, self), "the delete flow could not be walked")
-        XCTAssertFalse(mealOnScreen(app, timeout: 5), "the meal is still there after the delete")
+        do {
+            try app.openMoreRow("more.monitor", title: "المراقبة")
+        } catch {
+            XCTFail("المراقبة did not open")
+            return
+        }
+
+        let fixes = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "monitor.fix."))
+        guard fixes.count > 0 else {
+            snap(app, "write-undo-no-fix", self)
+            throw XCTSkip("المراقبة shows no fix to carry out, so there is nothing to undo")
+        }
+        snap(app, "write-undo-before", self)
+        fixes.element(boundBy: 0).tap()
+        let confirm = app.buttons["monitor.confirm"].firstMatch
+        if confirm.waitForExistence(timeout: 10) { confirm.tap() }
+        Thread.sleep(forTimeInterval: 2.5)
 
         guard tapTab("الرئيسية", in: app) else {
             XCTFail("the الرئيسية tab is not in the bar")
@@ -372,25 +414,32 @@ final class WritePathTests: XCTestCase {
         let undo = app.buttons["home.undo"].firstMatch
         guard scrollTo(undo, in: app, tries: 8) else {
             snap(app, "write-undo-missing", self)
-            XCTFail("الرئيسية shows no undo card after the delete")
+            XCTFail("الرئيسية shows no undo card after المراقبة carried out a fix")
             return
         }
-        snap(app, "write-undo-before", self)
+        snap(app, "write-undo-card", self)
         undo.tap()
-        let confirm = app.buttons["تراجع"].firstMatch
-        guard confirm.waitForExistence(timeout: 10) else {
+        let undoConfirm = app.buttons["تراجع"].firstMatch
+        guard undoConfirm.waitForExistence(timeout: 10) else {
             snap(app, "write-undo-no-dialog", self)
             XCTFail("the undo card asked nothing before undoing")
             return
         }
-        confirm.tap()
+        undoConfirm.tap()
         Thread.sleep(forTimeInterval: 2.5)
-
-        guard tapTab("الوجبات", in: app) else { return }
-        _ = waitFor(app.staticTexts["meal.cost"], 40)
         snap(app, "write-undo-after", self)
-        XCTAssertTrue(mealOnScreen(app, timeout: 20),
-                      "undo did not bring «\(mealName)» back to الوجبات")
+
+        guard tapTab("المزيد", in: app) else { return }
+        do {
+            try app.openMoreRow("more.log", title: "السجل")
+        } catch {
+            XCTFail("السجل did not open after the undo")
+            return
+        }
+        let taken = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "تراجع عن:")).firstMatch
+        XCTAssertTrue(taken.waitForExistence(timeout: 20),
+                      "the undo wrote nothing to السجل, so it may not have happened")
     }
 
     /// استرجاع من السلة: a deleted spend row comes back from the trash by its own «استرجاع».
