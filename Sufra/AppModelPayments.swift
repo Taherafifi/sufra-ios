@@ -27,13 +27,21 @@ extension AppModel {
         return data
     }
 
-    private static func paymentMessage(_ text: String) -> String {
+    /// داخلي مش خاص عشان ١٦٤ تتثبت بتست: الرسالة اللي بتوصل للضابط لما الطلب يفشل.
+    static func paymentMessage(_ text: String) -> String {
         if text.contains("duplicate") || text.contains("p_key") {
             return "الطلب ده اتبعت قبل كده، ومش هيتحسب مرتين. استنى قرار المسؤول."
         }
         if text.contains("not_pending") { return PaymentsEngine.notPending }
         if text.contains("not_manager") { return PaymentsEngine.notManager }
-        if text.contains("expired") { return "الصورة اتمسحت (بتتمسح بعد ٧ أيام من رفعها)" }
+        // ١٦٤ — كلمة expired لوحدها مش معناها إن صورة الإيصال اتمسحت: الجلسة والتوكن بيرجعوا
+        // بنفس الكلمة، فالرسالة كانت بتكدب على الضابط. الصورة بتتقال بس لما الخطأ نفسه عن الإيصال.
+        if text.contains("proof") || text.contains("receipt") {
+            return "الصورة اتمسحت (بتتمسح بعد ٧ أيام من رفعها)"
+        }
+        if text.contains("expired") || text.contains("jwt") || text.contains("token") {
+            return "الجلسة انتهت صلاحيتها. سجّل دخول تاني وجرّب."
+        }
         return text.isEmpty ? "مش عارف أوصل للسيرفر دلوقتي." : text
     }
 
