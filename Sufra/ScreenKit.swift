@@ -70,21 +70,60 @@ struct TextLine: View {
 }
 
 /// A labelled text field for the many small forms.
+///
+/// `latin` كان معامل ميت: ١٩ موضع بتبعت `latin: true` ومفيش حاجة بتقراها، فأرقام زي المبلغ
+/// والعدّ كانت بتتكتب في حقل بياخد اتجاه الصفحة. بقى بيقلب اتجاه الحقل نفسه (والنص محاذي
+/// لليمين زي ما هو)، والحقل اللي بيتحط عليه `digitsOnly` بيفلتر أي حاجة مش رقم أول ما تتكتب
+/// أو تتلصق. الاتنين opt-in: أي حقل مش طالبهم بيتصرف زي ما كان.
 struct FieldRow: View {
     let label: String
     @Binding var text: String
     var keyboard: UIKeyboardType = .default
     var latin: Bool = false
     var placeholder: String = ""
+    /// حقل رقمي: أي حاجة مش رقم أو فاصل بتتشال أول ما تتكتب
+    var digitsOnly: Bool = false
 
     var body: some View {
         HStack {
             Text(label)
                 .font(.system(size: 13))
                 .foregroundColor(Theme.muted)
-            TextField(placeholder, text: $text)
-                .keyboardType(keyboard)
-                .multilineTextAlignment(.trailing)
+            field
+        }
+    }
+
+    @ViewBuilder
+    private var field: some View {
+        if digitsOnly {
+            base
+                .onChange(of: text) { value in
+                    let clean = NumberInput.filtered(value)
+                    if clean != value { text = clean }
+                }
+        } else {
+            base
+        }
+    }
+
+    private var base: some View {
+        TextField(placeholder, text: $text)
+            .keyboardType(keyboard)
+            .multilineTextAlignment(.trailing)
+            .modifier(LatinDirection(latin: latin))
+    }
+}
+
+/// بيقلب اتجاه الحقل نفسه للاتيني لما الحقل يطلبه، وبيسيبه على اتجاه الصفحة غير كده —
+/// فمفيش حقل اتغيّر سلوكه من غير ما يطلبه.
+private struct LatinDirection: ViewModifier {
+    let latin: Bool
+
+    func body(content: Content) -> some View {
+        if latin {
+            content.environment(\.layoutDirection, .leftToRight)
+        } else {
+            content
         }
     }
 }

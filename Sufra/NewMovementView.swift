@@ -135,11 +135,12 @@ struct NewMovementView: View {
 
                     if type == "meal" {
                         FieldRow(label: "عدد الضيوف على الميس", text: $guests,
-                                 keyboard: .decimalPad, latin: true, placeholder: "0")
+                                 keyboard: .decimalPad, latin: true, placeholder: "0",
+                                 digitsOnly: true)
                             .listRowBackground(Theme.card)
                     }
 
-                    FieldRow(label: kind.amountLabel, text: $amount, keyboard: .decimalPad, latin: true)
+                    FieldRow(label: kind.amountLabel, text: $amount, keyboard: .decimalPad, latin: true, digitsOnly: true)
                         .listRowBackground(Theme.card)
 
                     FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)

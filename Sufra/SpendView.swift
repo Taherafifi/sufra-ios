@@ -118,7 +118,7 @@ struct SpendView: View {
     var body: some View {
         ScreenList("spend.root") {
             KitSection("مصروف جديد") {
-                FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true, digitsOnly: true)
                     .listRowBackground(Theme.card)
                 Picker("اتدفع لمين", selection: $who) {
                     Text("اختار").tag("")

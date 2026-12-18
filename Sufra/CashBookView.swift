@@ -26,7 +26,7 @@ struct CashBookView: View {
 
 
             KitSection("مقارنة بالعدّ") {
-                FieldRow(label: "العدّ الفعلي (اختياري)", text: $countText, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "العدّ الفعلي (اختياري)", text: $countText, keyboard: .decimalPad, latin: true, digitsOnly: true)
                     .listRowBackground(Theme.card)
             }
 

@@ -89,7 +89,7 @@ struct TasksView: View {
             KitSection("إضافة مهمة") {
                 FieldRow(label: "الصنف", text: $item, placeholder: "تلاجة، بوتجاز، حلة...")
                     .listRowBackground(Theme.card)
-                FieldRow(label: "العدد", text: $count, keyboard: .numberPad, latin: true)
+                FieldRow(label: "العدد", text: $count, keyboard: .numberPad, latin: true, digitsOnly: true)
                     .listRowBackground(Theme.card)
                 Picker("الحالة", selection: $state) {
                     ForEach(states, id: \.self) { Text($0).tag($0) }

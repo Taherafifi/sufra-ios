@@ -40,9 +40,9 @@ struct SuggestView: View {
     var body: some View {
         ScreenList("suggest.root") {
             KitSection("لمين ولكام يوم") {
-                FieldRow(label: "عدد الأفراد", text: $people, keyboard: .numberPad, latin: true)
+                FieldRow(label: "عدد الأفراد", text: $people, keyboard: .numberPad, latin: true, digitsOnly: true)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "عدد الأيام", text: $days, keyboard: .numberPad, latin: true)
+                FieldRow(label: "عدد الأيام", text: $days, keyboard: .numberPad, latin: true, digitsOnly: true)
                     .listRowBackground(Theme.card)
                 FieldRow(label: "من تاريخ", text: $from, latin: true, placeholder: model.today)
                     .listRowBackground(Theme.card)

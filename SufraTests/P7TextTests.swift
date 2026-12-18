@@ -315,3 +315,28 @@ extension P7TextTests {
         }
     }
 }
+
+// MARK: - ٢٢٧ — `latin:` معامل ميت، وحقول الأرقام ما بتفلترش
+
+extension P7TextTests {
+
+    /// الأرقام والفواصل بتفضل، وأي حاجة تانية بتتشال — لصق «١٢٣ جنيه» في خانة مبلغ.
+    func test227NumberFieldsKeepOnlyDigits() {
+        XCTAssertEqual(NumberInput.filtered("123"), "123")
+        XCTAssertEqual(NumberInput.filtered("12.5"), "12.5")
+        XCTAssertEqual(NumberInput.filtered("1,250"), "1,250")
+        XCTAssertEqual(NumberInput.filtered("١٢٣"), "١٢٣", "الأرقام العربية أرقام")
+        XCTAssertEqual(NumberInput.filtered("١٢٫٥"), "١٢٫٥")
+        XCTAssertEqual(NumberInput.filtered("123 جنيه"), "123")
+        XCTAssertEqual(NumberInput.filtered("abc"), "")
+        XCTAssertEqual(NumberInput.filtered("12a3"), "123")
+        XCTAssertEqual(NumberInput.filtered(""), "")
+    }
+
+    /// الشاشة بتعرف إن النص محتاج تصفية قبل ما تعيد كتابته.
+    func test227TheScreenOnlyRewritesWhenItHasTo() {
+        XCTAssertTrue(NumberInput.needsFilter("12 جنيه"))
+        XCTAssertFalse(NumberInput.needsFilter("12"))
+        XCTAssertFalse(NumberInput.needsFilter("١٢٫٥"))
+    }
+}

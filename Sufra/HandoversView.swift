@@ -367,7 +367,7 @@ struct CustodyHandoverView: View {
                     .listRowBackground(Theme.card)
                 FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "اللي اتسلّم فعلاً", text: $given, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "اللي اتسلّم فعلاً", text: $given, keyboard: .decimalPad, latin: true, digitsOnly: true)
                     .listRowBackground(Theme.card)
                 if abs(diff) > 0.005 {
                     FieldRow(label: "سبب الفرق", text: $reason, placeholder: "مثال: مصروف نقدي مش مسجل")

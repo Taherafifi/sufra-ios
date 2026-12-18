@@ -41,9 +41,9 @@ struct SettingsView: View {
                     .listRowBackground(Theme.card)
                 FieldRow(label: "رقم واتساب المسؤول", text: $whatsapp, keyboard: .phonePad, latin: true)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "أساسي الميس الافتراضي", text: $fee, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "أساسي الميس الافتراضي", text: $fee, keyboard: .decimalPad, latin: true, digitsOnly: true)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "رصيد الخزنة الافتتاحي", text: $cash0, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "رصيد الخزنة الافتتاحي", text: $cash0, keyboard: .decimalPad, latin: true, digitsOnly: true)
                     .listRowBackground(Theme.card)
             }
 
@@ -74,7 +74,7 @@ struct SettingsView: View {
 
 
             KitSection("النسخة والصيانة") {
-                FieldRow(label: "فكّرني بالنسخة كل (أيام)", text: $backupDays, keyboard: .numberPad, latin: true)
+                FieldRow(label: "فكّرني بالنسخة كل (أيام)", text: $backupDays, keyboard: .numberPad, latin: true, digitsOnly: true)
                     .listRowBackground(Theme.card)
                 NavigationLink { BackupView() } label: {
                     Text("النسخة الاحتياطية").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
