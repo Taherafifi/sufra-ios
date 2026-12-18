@@ -1,67 +1,48 @@
--- النائب — الجانب اللي على السيرفر.
+-- حارس المالك في `discharge_member` — **جاهز، ميتنفذش غير بموافقة.**
 --
--- **مستند، مش جاهز للتنفيذ.** تعديل جسم دالة موجود محتاج تعريفها الحالي، وأنا مش قادر أقراه.
--- اللي هنا كامل من ناحية «إيه اللي يتغير وإزاي يرجع»، وناقص منه الجسم الحالي للدوال.
+-- الثغرة قايمة النهاردة على الإنتاج: `sufra_is_manager` بتقبل `owner` و`deputy`، و`discharge_member`
+-- بتبدأ بـ`if not is_manager() → forbidden`. يعني أي نائب عنده صلاحية الفصل على السيرفر من دلوقتي،
+-- ومفيش حارس بيمنع فصل صاحب الكتيبة غير التطبيق. الشاشة هي الحماية الوحيدة، وده مش أمان.
 --
--- القاعدة اللي التطبيق بيمشي عليها في `Sufra/Authority.swift`، والفحص هنا هو اللي بيمنع النداء
--- المباشر على الـRPC. الاتنين لازم يقولوا نفس الكلام.
---
--- **بند «آخر مسؤول» اتوقف (٢٠٢٦-١٢-١٩).** القاعدة عند طاهر: مفيش مسح قبل **تسليم ناجح**، والتسليم
--- هو اللي بينقل المسؤولية مش تعيين نائب. ومكانش بيتمسك في الملف ده، ومش هيتعمل فيه حاجة من هنا.
+-- المطلوب: سطر واحد في أول جسم `discharge_member`، بعد فحص المسؤول وقبل أي كتابة.
+-- إزاي ترجع: احفظ التعريف القديم (`select pg_get_functiondef('public.discharge_member'::regproc);`)
+--   وبعدها `create or replace` بيه من غير السطر.
 
--- ═══ ١) `sufra_is_manager`: شرط واحد بس فضل ═══
+-- ═══ النسخة الأدنى — اللي طلبها الرئيس ═══
 --
--- **محدّث ٢٠٢٦-١٢-١٩:** القراءة الحقيقية للدالة على الإنتاج بتقول إنها **بتقبل `deputy` خلاص**
--- (اتعدلت ٢٣:١٢). فاللي فاضل فيها حاجة واحدة: شرط `status = 'active'`.
+--   if (select m.role from public.members m where m.user_id = p_user) = 'owner'
+--   then raise exception 'owner_untouchable' using errcode = '42501'; end if;
 --
--- بيعمل إيه: الحساب المفصول ما يفضلش مسؤول حتى لو دوره لسه مكتوب `deputy`.
--- الأثر: من غيره، النائب المفصول بيفضل يقدر يفصل غيره — وده بيهدم البند نفسه، مش تحسين زيادة.
---   لسه محتاج موافقة طاهر لأنه زيادة على اللي طلبه.
--- إزاي ترجع: احفظ التعريف الحالي بـ`select pg_get_functiondef('public.sufra_is_manager'::regproc);`
---   وبعدها `create or replace` بيه.
---
---   create or replace function public.sufra_is_manager(p_battalion uuid)
---   returns boolean language sql stable security definer set search_path to 'public'
---   as $$
---     select exists (
---       select 1 from public.members me
---        where me.user_id = auth.uid()
---          and me.battalion_id = p_battalion
---          and me.role in ('owner', 'deputy')
---          and me.status = 'active'
---     );
---   $$;
---
--- قراءة بس، عشان تتأكد إن التعريف الحالي فيه `deputy` فعلًا وفيه `status` ولا لأ:
---   select pg_get_functiondef('public.sufra_is_manager'::regproc);
+-- بيعمل إيه: أي محاولة فصل على صاحب كتيبة بترجع `owner_untouchable`، سواء جت من نائب أو من نداء
+-- مباشر على الـRPC.
+-- الأثر: النائب ما يقدرش يفصل صاحب الكتيبة، وصاحب الكتيبة ما يقدرش يفصل نفسه.
+-- التطبيق بيترجم الكود ده لرسالة عربية خلاص (`Authority.ownerUntouchable`).
 
--- ═══ ٢) discharge_member: صاحب الكتيبة ما يتلمسش ═══
+-- ═══ النسخة الموسّعة — لو الجسم مش بيتأكد إن الهدف في نفس الكتيبة ═══
 --
--- **ده الجزء اللي لسه محتاج تنفيذ فعلًا**، ومش جزء من `sufra_is_manager`. من غيره، التطبيق بيرفض
--- والنائب يقدر يفصل صاحب الكتيبة بنداء مباشر على الـRPC.
---
--- بيعمل إيه: حارس في أول الجسم بيمنع غير المسؤول، وبيمنع الكل من فصل صاحب الكتيبة.
---   لو الدالة أصلًا بتفحص المسؤول، سطر `not_manager` زيادة تأكيد ومش بيضر.
--- الأثر: نداء مباشر من ضابط عادي بيرجع `not_manager`، ومحاولة فصل صاحب الكتيبة بترجع
---   `owner_untouchable` بدل ما تنجح صامتة.
--- إزاي ترجع: احفظ التعريف القديم قبل التعديل، وبعدها `create or replace` بيه.
+-- سؤال لازم يتقرا من الجسم: `discharge_member` بتتأكد إن العضو المستهدف في كتيبة اللي بينادي؟
+-- لو لأ، فمدير كتيبة يقدر يفصل عضو من كتيبة تانية بمجرد ما يعرف الـuser_id. النسخة دي بتقفل
+-- الاتنين مع بعض، وتقدر تستخدم `v_b` لو المتغير موجود في الجسم أصلًا.
 --
 --   declare target_role text;
---   declare target_battalion uuid;
+--   declare caller_battalion uuid;
 --   begin
---     select m.role, m.battalion_id into target_role, target_battalion
---       from public.members m where m.user_id = p_user;
---     if target_battalion is null then
+--     select m.battalion_id into caller_battalion from public.members m where m.user_id = auth.uid();
+--     select m.role into target_role
+--       from public.members m
+--      where m.user_id = p_user
+--        and m.battalion_id = caller_battalion;
+--     if target_role is null then
 --       raise exception 'member_not_found' using errcode = '42501';
---     end if;
---     if not public.sufra_is_manager(target_battalion) then
---       raise exception 'not_manager' using errcode = '42501';
 --     end if;
 --     if target_role = 'owner' then
 --       raise exception 'owner_untouchable' using errcode = '42501';
 --     end if;
-
--- ═══ ٣) مفيش RPC لتخفيض الدور ولا للإخراج من الكتيبة ═══
 --
--- التطبيق مبيعملهمش، فمفيش حارس يتكتب لهم. لما يتعمل واحد منهم، بيمشي على نفس القاعدة:
--- `if target_role = 'owner' then raise exception 'owner_untouchable'; end if;`
+-- بيعمل إيه: نفس حماية المالك، وزوّد إن الهدف لازم يكون في كتيبة اللي بينادي.
+-- الأثر: كود `member_not_found` جديد. التطبيق بيترجمه في `AppModelInvites` لو حبيت أوضح رسالة.
+
+-- ═══ ملاحظة: `sufra_is_manager` مش محتاجة أي تعديل ═══
+--
+-- التعريف الحقيقي على الإنتاج (مقروء ٢٠٢٦-١٢-١٩) فيه `role in ('owner','deputy')` وفيه
+-- `coalesce(status, 'active') = 'active'`. يعني النائب مسؤول، والمفصول مش مسؤول، من غير أي تغيير.
