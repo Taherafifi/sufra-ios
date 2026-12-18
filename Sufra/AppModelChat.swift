@@ -38,6 +38,21 @@ extension AppModel {
         }
     }
 
+    /// السطور اللي نزلت بعد آخر رقم عندنا: قراءة صغيرة على الـid، مش نافذة الشات كلها.
+    ///
+    /// الشات كان بيقرا مرة واحدة وخلاص، فرسالة جديدة مش بتظهر غير لما يتقفل ويتفتح (١٧٥).
+    func chatMessages(after id: Double) async -> [ChatMessage] {
+        guard let s = session else { return [] }
+        if s.access == "demo" { return [] }
+        guard let data = try? await sendChat(
+            path: "/rest/v1/messages?select=id,user_id,sender_name,body,created_at,deleted_at,kind,reply_to,mentions&id=gt.\(Int(id))&order=id.asc&limit=100",
+            method: "GET",
+            body: nil,
+            token: s.access
+        ) else { return [] }
+        return (try? JSONDecoder().decode([ChatMessage].self, from: data)) ?? []
+    }
+
     /// Sending is the web app's own RPC, so a message from the phone is the same message the
     /// web app would have written.
     func chatSend(_ text: String, complaint: Bool = false,
