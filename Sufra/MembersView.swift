@@ -150,7 +150,11 @@ Text(InvitesEngine.expiryNote)
             get: { removing != nil },
             set: { if !$0 { removing = nil } }
         )) {
-            Button("فصل", role: .destructive) { Task { await discharge() } }
+            // the row is carried by the button itself: the alert clears `removing` as it closes, so
+            // a method that read it afterwards always found nothing and the discharge never ran
+            if let row = removing {
+                Button("فصل", role: .destructive) { Task { await discharge(row) } }
+            }
             Button("إلغاء", role: .cancel) { removing = nil }
         }
     }
@@ -256,8 +260,7 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         await load()
     }
 
-    private func discharge() async {
-        guard let member = removing else { return }
+    private func discharge(_ member: BattalionMember) async {
         busy = true
         defer { busy = false }
         _ = await model.dischargeMember(userID: member.userID, name: member.displayName)

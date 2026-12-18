@@ -118,7 +118,11 @@ struct PaymentRequestsView: View {
             set: { if !$0 { confirming = nil } }
         )) {
             TextField("المبلغ", text: $amountText).keyboardType(.decimalPad)
-            Button("تأكيد") { Task { await confirm() } }
+            // the request is carried by the button: the alert clears `confirming` as it closes, and a
+            // method that read it afterwards found nothing and the confirmation never ran
+            if let row = confirming {
+                Button("تأكيد") { Task { await confirm(row) } }
+            }
             Button("إلغاء", role: .cancel) { confirming = nil }
         } message: {
             Text(confirmLine)
@@ -128,7 +132,9 @@ struct PaymentRequestsView: View {
             set: { if !$0 { rejecting = nil } }
         )) {
             TextField("السبب", text: $rejectNote)
-            Button("رفض الطلب", role: .destructive) { Task { await reject() } }
+            if let row = rejecting {
+                Button("رفض الطلب", role: .destructive) { Task { await reject(row) } }
+            }
             Button("إلغاء", role: .cancel) { rejecting = nil }
         } message: {
             Text("الرفض مش بيسجّل أي مبلغ، وبيوصل للضابط على حالته.")
@@ -200,8 +206,7 @@ struct PaymentRequestsView: View {
         }
     }
 
-    private func confirm() async {
-        guard let request = confirming else { return }
+    private func confirm(_ request: PaymentRequest) async {
         let amount = parseNumber(amountText)
         busy = true
         defer { busy = false }
@@ -210,8 +215,7 @@ struct PaymentRequestsView: View {
         if ok { await load() }
     }
 
-    private func reject() async {
-        guard let request = rejecting else { return }
+    private func reject(_ request: PaymentRequest) async {
         busy = true
         defer { busy = false }
         let ok = await model.decidePayment(request, approving: false, amount: 0, note: rejectNote)

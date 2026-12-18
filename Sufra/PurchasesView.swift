@@ -242,12 +242,15 @@ struct PurchasesView: View {
 
     @ViewBuilder
     private var deleteButtons: some View {
-        Button("احذف", role: .destructive) { confirmDelete() }
+        // the row is carried by the button itself: the dialog clears `pendingDelete` as it closes, so
+        // a button that read it afterwards always found nothing and the delete never ran
+        if let buy = pendingDelete {
+            Button("احذف", role: .destructive) { confirmDelete(buy) }
+        }
         Button("إلغاء", role: .cancel) { pendingDelete = nil }
     }
 
-    private func confirmDelete() {
-        guard let buy = pendingDelete else { return }
+    private func confirmDelete(_ buy: Buy) {
         pendingDelete = nil
         Task { await model.deleteBuy(buy) }
     }

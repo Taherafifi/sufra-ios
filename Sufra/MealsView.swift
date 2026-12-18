@@ -245,7 +245,11 @@ struct MealsView: View {
 
     @ViewBuilder
     private var deleteButtons: some View {
-        Button("احذف", role: .destructive) { confirmDelete() }
+        // the row is carried by the button itself: the dialog clears `pendingDelete` as it closes, so
+        // a button that read it afterwards always found nothing and the delete never ran
+        if let meal = pendingDelete {
+            Button("احذف", role: .destructive) { confirmDelete(meal) }
+        }
         Button("إلغاء", role: .cancel) { pendingDelete = nil }
     }
 
@@ -335,8 +339,7 @@ struct MealsView: View {
         Task { _ = await model.reverseMealGas(meal) }
     }
 
-    private func confirmDelete() {
-        guard let meal = pendingDelete else { return }
+    private func confirmDelete(_ meal: Meal) {
         pendingDelete = nil
         Task { await model.deleteMeal(meal) }
     }
