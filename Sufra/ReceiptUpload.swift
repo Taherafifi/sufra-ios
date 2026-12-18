@@ -97,13 +97,21 @@ extension AppModel {
         return iso.date(from: text)
     }
 
-    func deleteReceipt(_ id: String) async {
-        guard let s = session, !battalionID.isEmpty else { return }
+    /// Deletes one photo from the bucket. True only when the server says it is gone: a 404 counts
+    /// (nothing left to delete), anything else — a refusal, a dropped connection — does not, and
+    /// the local copy stays.
+    @discardableResult
+    func deleteReceipt(_ id: String) async -> Bool {
+        guard let s = session, !battalionID.isEmpty else { return false }
         let path = ReceiptStorage.objectPath(battalionID: battalionID, photoID: id)
-        guard let url = storageURL("object/\(ReceiptStorage.bucket)/\(path)") else { return }
+        guard let url = storageURL("object/\(ReceiptStorage.bucket)/\(path)") else { return false }
         let req = storageRequest(url, method: "DELETE", token: s.access)
-        _ = try? await URLSession.shared.data(for: req)
+        guard let (_, response) = try? await URLSession.shared.data(for: req),
+              let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode) || http.statusCode == 404
+        else { return false }
         PhotoStore.delete(id)
+        return true
     }
 
     /// Deletes only what the server's clock says is past its window, drops those
@@ -115,12 +123,14 @@ extension AppModel {
         // no server time: keep everything, the way the user asked
         guard let serverNow = listing.serverNow else { return nil }
 
-        var removed: [String] = []
-        for photo in listing.photos where ReceiptStorage.mustDelete(createdAt: photo.createdAt,
-                                                                   serverNow: serverNow) {
-            await deleteReceipt(photo.id)
-            removed.append(photo.id)
-        }
+        // الصورة بتتشال من المستند لما السيرفر يأكد مسحها. المسح كان بيبلع النتيجة ويشيل
+        // المعرّف على أي حال، فصورة رفض السيرفر مسحها كانت تختفي من الحساب وتفضل في الباكت.
+        let due = listing.photos
+            .filter { ReceiptStorage.mustDelete(createdAt: $0.createdAt, serverNow: serverNow) }
+            .map(\.id)
+        var results: [String: Bool] = [:]
+        for id in due { results[id] = await deleteReceipt(id) }
+        let removed = ReceiptStorage.confirmedDeleted(due, results: results)
 
         let total = listing.photos.reduce(Int64(0)) { $0 + $1.bytes }
         if ReceiptStorage.overCapacity(total) {

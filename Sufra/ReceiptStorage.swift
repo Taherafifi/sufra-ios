@@ -6,6 +6,11 @@ import Foundation
 enum ReceiptStorage {
 
     static let bucket = "receipts"
+
+    /// اللي بيتشال من المستند بعد التقليم: اللي السيرفر أكّد مسحه بس.
+    static func confirmedDeleted(_ due: [String], results: [String: Bool]) -> [String] {
+        due.filter { results[$0] == true }
+    }
     /// The user set 30 days from upload.
     static let retentionDays = 30
     /// Warn one day before the photo goes.
