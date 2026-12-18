@@ -117,7 +117,40 @@ final class AppModel: ObservableObject {
         expiringReceipts = [StoredReceipt(id: "phdemo1",
                                           createdAt: Date().addingTimeInterval(-29.4 * 86_400),
                                           bytes: 148_000)]
+        openDemoBooks()
     }
+
+    /// The demo's books open on their own, with the figures the document already holds.
+    ///
+    /// «بداية الحساب» is a form: its asset side is what the manager types, so an untouched demo
+    /// shows nothing there and the fee already in the drawer reads as a difference — and the open
+    /// button refuses any difference at all (`OpeningRules.canFix`), so every screen that needs the
+    /// books stayed shut in demo mode (item 263). This writes the same record the screen writes,
+    /// from the document's own figures, with the difference kept as the mess's equity — which is
+    /// what the equity line is for. Demo only: a real battalion still goes through the screen, and
+    /// nothing here runs when the session is not the demo.
+    private func openDemoBooks() {
+        guard session?.access == "demo" else { return }
+        let stockValue = StockEngine.compute(doc).totalValue
+        let gasValue = BalanceEngine.gasBalance(doc)
+        let cashValue = FinanceEngine.cash(doc)
+        let intoMays = FinanceEngine.depositsCash(doc)
+        let exists = cashValue + stockValue + gasValue
+        var raw = rawDoc
+        var books = raw["books"] as? [String: Any] ?? [:]
+        books["open"] = true
+        books["cash"] = rd(cashValue)
+        books["stock"] = rd(stockValue)
+        books["gas"] = rd(gasValue)
+        // the same sum the opening card does, with nothing typed for people or suppliers
+        books["equity"] = rd(OpeningMath.gap(exists: exists, onPeople: 0, lost: 0,
+                                             intoMays: intoMays, supplierDebt: 0))
+        books["openedAt"] = Date().timeIntervalSince1970 * 1000
+        raw["books"] = books
+        rawDoc = raw
+    }
+
+    private func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
     #endif
 
     // MARK: auth
