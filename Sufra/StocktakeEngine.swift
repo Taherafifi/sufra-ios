@@ -1,0 +1,46 @@
+import Foundation
+
+/// جرد موجّه: what a count writes, worked out in one place so the rule is tested rather than trusted
+/// to a screen.
+///
+/// The rule (طاهر's decision): a shortage taken out of the store is valued at what it was bought for,
+/// and it moves the stock once — as the waste row itself, not as an adjustment and a waste row both.
+/// A count above the book is a plain adjustment and costs nothing.
+enum StocktakeEngine {
+
+    struct Outcome {
+        /// the adjustment written for a surplus; zero when the shortage is written as waste
+        let adj: Double
+        /// the waste row written for a shortage, or nil
+        let waste: [String: Any]?
+        /// what the confirmation says before anything is written
+        let message: String
+        /// how much money this count moves, in pounds
+        let loss: Double
+    }
+
+    /// What counting `counted` against `current` writes. nil when the count matches the book.
+    static func outcome(name: String, current: Double, unitCost: Double, counted: Double,
+                        period: Double) -> Outcome? {
+        let delta = counted - current
+        guard abs(delta) > 0.0001 else { return nil }
+        let figure = ((abs(delta) * unitCost) * 100).rounded() / 100
+        let countedText = NumberText.plain(counted)
+        let currentText = NumberText.plain(current)
+        let diffText = NumberText.plain(abs(delta))
+        if delta < 0 {
+            let message = "جرد " + name + ": الفعلي " + countedText + " بدل " + currentText
+                + " — ناقص " + diffText + " بتمن " + NumberText.plain(figure)
+                + " جنيه. هيتسجّل هالك على المخزون."
+            // the waste row carries how much was lost, as a positive figure: the store takes it away
+            return Outcome(adj: 0,
+                           waste: ["item": name, "qty": -delta, "src": "b", "v": figure,
+                                   "mode": "d", "p": period],
+                           message: message,
+                           loss: figure)
+        }
+        let message = "جرد " + name + ": الفعلي " + countedText + " بدل " + currentText
+            + " — زيادة " + diffText + ". مفيش فلوس بتتحرك، الرصيد بيتظبط."
+        return Outcome(adj: delta, waste: nil, message: message, loss: 0)
+    }
+}

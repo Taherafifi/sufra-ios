@@ -7,6 +7,9 @@ struct StocktakeView: View {
 
     @State private var counted: [String: String] = [:]
     @State private var search = ""
+    /// the line waiting for a yes: a count that moves stock and money is not written on one tap
+    @State private var confirming: StockLine?
+    @State private var confirmText = ""
 
     private var lines: [StockLine] {
         let all = StockEngine.compute(model.doc).lines
@@ -50,7 +53,7 @@ struct StocktakeView: View {
                                     .textFieldStyle(.roundedBorder)
                                     .frame(width: 90)
                                     .environment(\.layoutDirection, .leftToRight)
-                                Button("جرد") { Task { await commit(line) } }
+                                Button("جرد") { ask(line) }
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundColor(Theme.onAction)
                                     .padding(.horizontal, 12).padding(.vertical, 6)
@@ -82,28 +85,59 @@ struct StocktakeView: View {
             }
 
         }
+        .alert("تأكيد الجرد", isPresented: Binding(
+            get: { confirming != nil },
+            set: { if !$0 { confirming = nil } }
+        )) {
+            if let line = confirming {
+                Button("سجّل") { Task { await commit(line, text: confirmText) } }
+            }
+            Button("إلغاء", role: .cancel) { confirming = nil }
+        } message: {
+            Text(confirmMessage)
+        }
         .navigationTitle("جرد موجّه")
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func commit(_ line: StockLine) async {
+    /// The count moves stock and money, so it asks first and says what it is about to write: the
+    /// difference, and what it costs. One tap used to write both.
+    private func ask(_ line: StockLine) {
         guard let text = counted[line.name], !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        confirming = line
+        confirmText = text
+    }
+
+    private var confirmMessage: String {
+        guard let line = confirming else { return "" }
+        let value = parseNumber(confirmText)
+        return StocktakeEngine.outcome(name: line.name, current: line.qty, unitCost: line.unitCost,
+                                       counted: value, period: model.doc.per)?.message
+            ?? "الفعلي زي الدفتري، مفيش فرق يتسجل."
+    }
+
+    private func commit(_ line: StockLine, text: String) async {
+        confirming = nil
         let value = parseNumber(text)
-        let delta = value - line.qty
-        guard abs(delta) > 0.0001 else { counted[line.name] = nil; return }
+        guard let outcome = StocktakeEngine.outcome(name: line.name, current: line.qty,
+                                                    unitCost: line.unitCost, counted: value,
+                                                    period: model.doc.per) else {
+            counted[line.name] = nil
+            return
+        }
         let key = line.name
-        // the count moves money as well as quantity: the shelf is worth less by what is missing,
-        // and that loss is named on the men who carry it — the same way هالك is. Without it the
-        // close showed a gap nobody had written down.
-        let loss = ((delta * line.unitCost) * 100).rounded() / 100
-        _ = await model.writeDoc("جرد \(line.name): الفعلي \(Theme.number(value)) بدل \(Theme.number(line.qty)) — \(Theme.number(abs(loss))) جنيه") { doc in
-            var adj = doc["adj"] as? [String: Double] ?? [:]
-            adj[key] = ((adj[key] ?? 0) + delta)
-            doc["adj"] = adj
-            var waste = doc["waste"] as? [[String: Any]] ?? []
-            waste.append(["item": line.name, "qty": delta, "src": "i", "v": -loss,
-                          "mode": "d", "p": doc["per"] ?? 0])
-            doc["waste"] = waste
+        _ = await model.writeDoc(outcome.message) { doc in
+            // a shortage is the waste row itself: writing an adjustment as well moved the stock twice
+            if let waste = outcome.waste {
+                var rows = doc["waste"] as? [[String: Any]] ?? []
+                rows.append(waste)
+                doc["waste"] = rows
+            }
+            if outcome.adj != 0 {
+                var adj = doc["adj"] as? [String: Double] ?? [:]
+                adj[key] = ((adj[key] ?? 0) + outcome.adj)
+                doc["adj"] = adj
+            }
         }
         counted[line.name] = nil
     }
