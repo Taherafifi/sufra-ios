@@ -6,6 +6,8 @@ struct StocktakeView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var counted: [String: String] = [:]
+    /// آخر نتيجة اتسجلت لكل صنف: الجرد المطابق كان بيسكت، فضمناه يبان مكتوب (١١٠)
+    @State private var recorded: [String: String] = [:]
     @State private var search = ""
 
     private var lines: [StockLine] {
@@ -60,6 +62,12 @@ struct StocktakeView: View {
                                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                                     .environment(\.layoutDirection, .leftToRight)
                             }
+                            if let note = recorded[line.name] {
+                                Text(note)
+                                    .font(.system(size: 11))
+                                    .foregroundColor(Theme.terra)
+                                    .accessibilityIdentifier("stocktake.recorded.\(line.name)")
+                            }
                         }
                         .listRowBackground(Theme.card)
                     }
@@ -89,22 +97,26 @@ struct StocktakeView: View {
     private func commit(_ line: StockLine) async {
         guard let text = counted[line.name], !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         let value = parseNumber(text)
-        let delta = value - line.qty
-        guard abs(delta) > 0.0001 else { counted[line.name] = nil; return }
+        let outcome = StockCount.outcome(counted: value, book: line.qty, unitCost: line.unitCost)
         let key = line.name
-        // the count moves money as well as quantity: the shelf is worth less by what is missing,
-        // and that loss is named on the men who carry it — the same way هالك is. Without it the
-        // close showed a gap nobody had written down.
-        let loss = ((delta * line.unitCost) * 100).rounded() / 100
-        _ = await model.writeDoc("جرد \(line.name): الفعلي \(Theme.number(value)) بدل \(Theme.number(line.qty)) — \(Theme.number(abs(loss))) جنيه") { doc in
+        let move = StockCount.delta(outcome)
+        let loss = StockCount.loss(outcome)
+        // الصنف بيتسجل في الحالات التلاتة، حتى لو الفعلي طلع زي الدفتري: إنه اتعدّ النهاردة
+        // حقيقة، والضابط لازم يشوف إن الضغطة وصلت.
+        _ = await model.writeDoc(StockCount.log(outcome, item: line.name,
+                                                counted: value, book: line.qty)) { doc in
             var adj = doc["adj"] as? [String: Double] ?? [:]
-            adj[key] = ((adj[key] ?? 0) + delta)
+            adj[key] = ((adj[key] ?? 0) + move)
             doc["adj"] = adj
+            // مطابق: مفيش تسوية ومفيش هالك، الرصيد زي ما هو
+            guard abs(move) > StockCount.tolerance else { return }
+            // الفرق بيتسجل هالك على اللي شايله، زي ما كان
             var waste = doc["waste"] as? [[String: Any]] ?? []
-            waste.append(["item": line.name, "qty": delta, "src": "i", "v": -loss,
+            waste.append(["item": line.name, "qty": move, "src": "i", "v": -loss,
                           "mode": "d", "p": doc["per"] ?? 0])
             doc["waste"] = waste
         }
         counted[line.name] = nil
+        recorded[line.name] = StockCount.note(outcome, unit: line.unit)
     }
 }
