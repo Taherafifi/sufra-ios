@@ -162,7 +162,7 @@ extension AppModel {
     func dischargeMember(userID: String, name: String) async -> Bool {
         guard let s = session else { return false }
         error = nil
-        let member = (try? await battalionMembers())?.first { $0.userID == userID }
+        let member = (await battalionMembers()).first { $0.userID == userID }
         let linked = !(member?.officerRef.isEmpty ?? true)
         if let problem = InvitesEngine.dischargeProblem(role: member?.role ?? "", linkedOfficer: linked) {
             error = problem

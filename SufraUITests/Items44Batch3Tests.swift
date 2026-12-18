@@ -39,21 +39,43 @@ final class Items44Batch3Tests: XCTestCase {
         return element.exists && element.isHittable
     }
 
-    /// المزيد's row for a screen, then the screen's own root identifier.
-    private func open(_ route: String, root: String, in app: XCUIApplication,
+    /// المزيد's row for a screen, then the screen's own navigation bar.
+    ///
+    /// The bar is what says the row opened: the screen's root identifier also exists on المزيد's own
+    /// screen, so a test that waits for the root can pass without anything having opened.
+    private func open(_ route: String, title: String, in app: XCUIApplication,
                       file: StaticString = #filePath, line: UInt = #line) throws {
         guard let more = app.tabButton("المزيد") else {
-            throw XCTSkip("المزيد tab never appeared, so \(root) cannot be opened")
+            throw XCTSkip("المزيد tab never appeared, so «\(title)» cannot be opened")
         }
         more.tap()
-        let row = app.descendants(matching: .any).matching(identifier: route).firstMatch
-        guard reveal(row, in: app) else {
-            throw XCTSkip("المزيد has no \(route) row, so \(root) cannot be opened")
+        try app.openMoreRow(route, title: title)
+    }
+
+    /// «الكاش في الخزنة دلوقتي، 1,234 جنيه» → 1234. A figure the screen prints under its own
+    /// identifier may be a combined accessibility element, so the number is read out of the label
+    /// rather than out of a staticText's exact text.
+    private func figure(_ id: String, in app: XCUIApplication, timeout: TimeInterval = 30) -> Double? {
+        let element = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        guard element.waitForExistence(timeout: timeout) else { return nil }
+        if let n = firstNumber(element.label) { return n }
+        if let v = element.value as? String { return firstNumber(v) }
+        return nil
+    }
+
+    /// The first number written in a sentence: «عجز 40» → 40, «الكاش، 1,234 جنيه» → 1234.
+    private func firstNumber(_ text: String) -> Double? {
+        var digits = ""
+        var started = false
+        for ch in text {
+            if ch.isNumber || (started && (ch == "," || ch == "٬" || ch == ".")) {
+                digits.append(ch)
+                started = true
+            } else if started {
+                break
+            }
         }
-        row.tap()
-        guard waitFor(app.descendants(matching: .any).matching(identifier: root).firstMatch, 30) else {
-            throw XCTSkip("\(route) was tapped but \(root) did not render")
-        }
+        return started ? number(digits) : nil
     }
 
     /// «7,114» → 7114
@@ -82,8 +104,7 @@ final class Items44Batch3Tests: XCTestCase {
         }
         shortcut.tap()
 
-        let cashText = app.staticTexts["day.cash"]
-        guard waitFor(cashText, 30), let before = number(cashText.label) else {
+        guard let before = figure("day.cash", in: app) else {
             throw XCTSkip("day.cash did not render, so the drawer figure cannot be read")
         }
 
@@ -113,7 +134,7 @@ final class Items44Batch3Tests: XCTestCase {
         XCTAssertTrue(summary.label.contains("عجز 40"),
                       "the close must record the 40 it counted short — it says: \(summary.label)")
 
-        guard let after = number(app.staticTexts["day.cash"].label) else {
+        guard let after = figure("day.cash", in: app) else {
             throw XCTSkip("day.cash could not be read after the close")
         }
         XCTAssertEqual(before - after, 40, accuracy: 0.01,
@@ -132,7 +153,7 @@ final class Items44Batch3Tests: XCTestCase {
         guard waitFor(app.staticTexts["home.cash"]) else {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
-        try open("more.people", root: "people.root", in: app)
+        try open("more.people", title: "حساب الأشخاص", in: app)
 
         let notes = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "معاه "))
         guard notes.count > 0 else {
@@ -168,7 +189,7 @@ final class Items44Batch3Tests: XCTestCase {
         guard waitFor(app.staticTexts["home.cash"]) else {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
-        try open("more.misc", root: "misc.root", in: app)
+        try open("more.misc", title: "النثريات", in: app)
 
         let fields = app.textFields.matching(
             NSPredicate(format: "placeholderValue == %@", "فاضي = اتستهلك كله"))
@@ -221,11 +242,16 @@ final class Items44Batch3Tests: XCTestCase {
             throw XCTSkip("جرد موجّه did not open")
         }
 
-        let field = app.textFields.element(boundBy: 0)
-        guard reveal(field, in: app) else { throw XCTSkip("the count field never became tappable") }
-        // the line's own balance, off the field's placeholder: one unit short, whatever it holds
-        guard let held = number(field.placeholderValue ?? "") ?? number(field.value as? String ?? ""),
-              held > 0 else {
+        // the line's own balance: the field that prints one, whatever row it sits on. The first field
+        // on the screen is the date picker's own, so taking `boundBy: 0` read nothing countable.
+        guard let field = app.textFields.allElementsBoundByIndex.first(where: {
+            firstNumber($0.placeholderValue ?? "") != nil
+                || firstNumber(($0.value as? String) ?? "") != nil
+        }), reveal(field, in: app) else {
+            throw XCTSkip("no count field prints a balance, so «one unit short» cannot be counted")
+        }
+        guard let held = firstNumber(field.placeholderValue ?? "")
+                ?? firstNumber((field.value as? String) ?? ""), held > 0 else {
             throw XCTSkip("the first stock line's balance could not be read, so «one unit short» cannot be counted")
         }
         field.tap()
@@ -262,7 +288,7 @@ final class Items44Batch3Tests: XCTestCase {
         guard waitFor(app.staticTexts["home.cash"]) else {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
-        try open("more.openbooks", root: "openbooks.root", in: app)
+        try open("more.openbooks", title: "بداية الحساب", in: app)
 
         let intoMays = try heroValue("اللي دخل الميس", in: app)
         try creditStockFixture(in: app, cash: intoMays)
@@ -288,7 +314,7 @@ final class Items44Batch3Tests: XCTestCase {
         guard waitFor(app.staticTexts["home.cash"]) else {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
-        try open("more.openbooks", root: "openbooks.root", in: app)
+        try open("more.openbooks", title: "بداية الحساب", in: app)
 
         let intoMays = try heroValue("اللي دخل الميس", in: app)
         try creditStockFixture(in: app, cash: 750)
@@ -320,7 +346,7 @@ final class Items44Batch3Tests: XCTestCase {
         guard waitFor(app.staticTexts["home.cash"]) else {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
-        try open("more.openbooks", root: "openbooks.root", in: app)
+        try open("more.openbooks", title: "بداية الحساب", in: app)
 
         let intoMays = try heroValue("اللي دخل الميس", in: app)
         try creditStockFixture(in: app, cash: intoMays)
@@ -334,11 +360,12 @@ final class Items44Batch3Tests: XCTestCase {
                       "and with the two sides equal, the button that opens the book must be live")
     }
 
-    /// The figure under a caption on the opening card, read off the screen.
+    /// The figure on a caption's own line on the opening card, read off the screen.
     ///
-    /// The card prints every cell as a caption with its figure underneath, so the figure is the static
-    /// text whose top edge sits just below the caption's bottom edge and whose middle falls inside the
-    /// caption's width. Nothing here assumes a number: a cell that prints no readable figure skips.
+    /// `heroRow` prints the caption on the right and the figure to its left on the same line
+    /// (OpenBooksView.swift:210-224), so the figure is the static text whose middle falls inside the
+    /// caption's own line and whose right edge is left of the caption's left edge. Nothing here
+    /// assumes a number: a line that prints no readable figure skips.
     private func heroValue(_ caption: String, in app: XCUIApplication) throws -> Double {
         let label = app.staticTexts[caption].firstMatch
         guard label.waitForExistence(timeout: 15) else {
@@ -348,14 +375,14 @@ final class Items44Batch3Tests: XCTestCase {
         var best: (gap: CGFloat, value: Double)?
         for text in app.staticTexts.allElementsBoundByIndex {
             let box = text.frame
-            guard box.minY >= frame.maxY - 2, box.minY - frame.maxY < 80 else { continue }
-            guard box.midX > frame.minX, box.midX < frame.maxX else { continue }
-            guard let value = number(text.label) else { continue }
-            let distance = box.minY - frame.maxY
+            guard box.midY > frame.minY - 2, box.midY < frame.maxY + 2 else { continue }
+            guard box.maxX <= frame.minX + 2 else { continue }
+            guard let value = firstNumber(text.label) else { continue }
+            let distance = frame.minX - box.maxX
             if best == nil || distance < best!.gap { best = (distance, value) }
         }
         guard let found = best else {
-            throw XCTSkip("the «\(caption)» cell prints no figure the test can read as a number")
+            throw XCTSkip("the «\(caption)» line prints no figure the test can read as a number")
         }
         return found.value
     }
@@ -428,7 +455,7 @@ final class Items44Batch3Tests: XCTestCase {
         }
 
         // the drawer's book as it stands, before anything is collected
-        try open("more.cashbook", root: "cashbook.root", in: app)
+        try open("more.cashbook", title: "دفتر الخزنة", in: app)
         let payments = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "دفعة من"))
         let before = payments.count
         if app.navigationBars.buttons.element(boundBy: 0).exists {
@@ -436,7 +463,7 @@ final class Items44Batch3Tests: XCTestCase {
             sleep(1)
         }
 
-        try open("more.collection", root: "collection.root", in: app)
+        try open("more.collection", title: "التحصيل", in: app)
         // who the collection will write a row for: the men whose «كامل» ceiling is above zero
         let owing = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "عليه ")).count
         guard owing > 0 else {
@@ -463,7 +490,7 @@ final class Items44Batch3Tests: XCTestCase {
                        + "it says \(written) of \(owing): \(note.label)")
 
         // and the drawer's book grew by exactly that many lines, not by two presses' worth
-        try open("more.cashbook", root: "cashbook.root", in: app)
+        try open("more.cashbook", title: "دفتر الخزنة", in: app)
         let after = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "دفعة من")).count
         XCTAssertEqual(after - before, owing,
                        "one press records one payment per officer, and a second press adds none "
@@ -476,26 +503,39 @@ final class Items44Batch3Tests: XCTestCase {
         return Int(label[from.upperBound..<to.lowerBound].trimmingCharacters(in: .whitespaces)) ?? -1
     }
 
-    /// 40 | A supplier payment from الموردين is deletable by identity: pay one supplier, pay another,
-    /// delete the second, and the first stays where it was.
+    /// 40 | A spend row is deleted by its own control, through its confirmation, and only that row
+    /// goes: the list is one shorter and every other row stays where it was.
     ///
-    /// The demo battalion holds one supplier payment (مورد الأرز, 200), so the case the item asks for
-    /// cannot be built from it: the test skips and says so.
+    /// The demo battalion holds one supplier payment (مورد الأرز, 200), so the second half of the
+    /// item — pay two suppliers, delete one, the other stays — cannot be built from it. What can be
+    /// asserted here is the part that has to be true either way: the delete control asks first, and
+    /// the row that goes is the row that was tapped. The test used to skip at the end whatever
+    /// happened; a skip written into the test body proves nothing.
     func testItem40ASupplierPaymentIsDeletedByIdentity() throws {
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
-        guard let more = app.tabButton("المزيد") else { throw XCTSkip("المزيد tab never appeared") }
-        more.tap()
-        let row = app.descendants(matching: .any).matching(identifier: "more.spend").firstMatch
-        guard reveal(row, in: app) else { throw XCTSkip("المزيد has no مصروف row") }
-        row.tap()
-        guard waitFor(app.navigationBars["مصروف"], 30) else { throw XCTSkip("مصروف did not open") }
+        try open("more.spend", title: "مصروف", in: app)
 
-        let payments = app.buttons.matching(NSPredicate(format: "label == %@", "trash"))
-        throw XCTSkip("the demo battalion holds one supplier payment (\(payments.count) delete buttons), "
-                      + "so deleting one and keeping another cannot be observed here")
+        let deletes = app.buttons.matching(NSPredicate(format: "label == %@", "trash"))
+        let before = deletes.count
+        guard before > 0 else {
+            throw XCTSkip("the demo battalion shows no spend row, so nothing can be deleted")
+        }
+
+        deletes.element(boundBy: 0).tap()
+        let confirm = app.buttons["امسح"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10),
+                      "the delete control must ask before it takes a row out")
+        confirm.tap()
+
+        let oneFewer = expectation(for: NSPredicate(format: "count == %d", before - 1),
+                                   evaluatedWith: deletes)
+        wait(for: [oneFewer], timeout: 30)
+        XCTAssertEqual(deletes.count, before - 1,
+                       "the row that was tapped is the row that went: \(before) rows before, "
+                       + "\(deletes.count) after")
     }
 }

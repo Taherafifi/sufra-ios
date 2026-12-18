@@ -71,6 +71,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sufra.mis.tests
         GENERATE_INFOPLIST_FILE: "YES"
+        # XCTest and XCUIAutomation ship built for iOS 17; a bundle built for 16 links against a
+        # newer dylib and the linker says so on every build. The app itself stays on 16.
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
 
   SufraUITests:
     type: bundle.ui-testing
@@ -84,6 +87,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.sufra.mis.uitests
         TEST_TARGET_NAME: Sufra
         GENERATE_INFOPLIST_FILE: "YES"
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
 
 schemes:
   Sufra:
