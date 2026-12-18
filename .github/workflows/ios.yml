@@ -6,12 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: "fast = build + unit tests only, full = everything (default)"
+        description: "build = compile only, fast = compile + unit tests, full = everything (default)"
         type: choice
-        options: [full, fast]
+        options: [full, fast, build]
         default: full
       only:
-        description: "UI test classes to run, comma separated. Empty = every UI test. Ignored by fast."
+        description: "UI test classes to run, comma separated. Empty = every UI test. Used by full only."
         type: string
         required: false
         default: ""
@@ -47,7 +47,7 @@ jobs:
           xcodegen generate
 
       - name: Build unsigned device app
-        if: inputs.suite != 'fast'
+        if: inputs.suite == 'full'
         run: |
           set -o pipefail
           xcodebuild \
@@ -61,7 +61,7 @@ jobs:
           grep -m 20 -E "BUILD SUCCEEDED|error:" build.log || true
 
       - name: Package unsigned ipa
-        if: inputs.suite != 'fast'
+        if: inputs.suite == 'full'
         run: |
           rm -rf Payload Sufra-unsigned.ipa
           mkdir -p Payload
@@ -85,7 +85,7 @@ jobs:
       # app carries no key — the only credential it reads is a refresh token from the environment
       # under #if DEBUG (Sufra/AppModel.swift), and nothing is compiled in. Demo data only.
       - name: Build simulator app for a test tool
-        if: inputs.suite != 'fast'
+        if: inputs.suite == 'full'
         run: |
           set -o pipefail
           rm -rf simbuild Sufra-simulator-arm64.zip
@@ -113,7 +113,24 @@ jobs:
           ls -l Sufra-simulator-arm64.zip
           shasum -a 256 Sufra-simulator-arm64.zip
 
+      # compile only: the app and both test targets, nothing run. A compile error is what a batch
+      # of patches is judged on first, and this answers in about a minute and a half instead of four.
+      - name: Build for testing (compile only)
+        if: inputs.suite == 'build'
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Sufra.xcodeproj \
+            -scheme Sufra \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -derivedDataPath compilecheck \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            > compile.log 2>&1 || { echo "COMPILE FAILED"; grep -m 60 -E "error:" compile.log || true; tail -n 40 compile.log; exit 1; }
+          grep -m 20 -E "BUILD SUCCEEDED|error:" compile.log || true
+          echo "compile passed"
+
       - name: Unit tests
+        if: inputs.suite != 'build'
         run: |
           set -o pipefail
           rm -rf Unit.xcresult
@@ -136,7 +153,7 @@ jobs:
           echo "unit tests passed"
 
       - name: UI test with screenshots
-        if: inputs.suite != 'fast'
+        if: inputs.suite == 'full'
         continue-on-error: true
         env:
           SUFRA_TEST_EMAIL: ${{ secrets.SUFRA_TEST_EMAIL }}
