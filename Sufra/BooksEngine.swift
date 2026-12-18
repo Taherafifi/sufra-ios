@@ -447,7 +447,10 @@ enum BooksEngine {
                          cr: [Line(account: cash, amount: v)], error: "")
 
         case "count":
-            guard v > 0 else { return failed("اكتب اللي عدّيته") }
+            // zero is a count: a drawer emptied out, or a month that opens with nothing in it, is
+            // a drawer somebody counted. Refusing it left a month with an empty drawer with no way
+            // to record a count at all, and the close waiting on one for good.
+            guard v >= 0 else { return failed("اكتب اللي عدّيته") }
             let diff = rd(v - input.countedCash)
             guard abs(diff) > 0.005 else { return failed("العدّ مطابق للمسجل، مفيش حركة") }
             if diff < 0 {
