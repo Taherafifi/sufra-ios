@@ -45,7 +45,8 @@ struct OfficerPayView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
 
-            FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true)
+            FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true,
+                     hint: NumberField.read(amount).typedRefusal("المبلغ"))
             FieldRow(label: "ملاحظة (اختياري)", text: $note)
             PhotosPicker(selection: $picked, matching: .images) {
                 Label(proof.isEmpty ? "ارفع صورة إثبات التحويل" : "الصورة مختارة ✓",
@@ -55,7 +56,7 @@ struct OfficerPayView: View {
                 Task { await loadProof(item) }
             }
             PrimaryButton(title: sending ? "بيتبعت..." : "ابعت طلب السداد",
-                          enabled: !sending && parseNumber(amount) > 0 && !proof.isEmpty) {
+                          enabled: !sending && amountTaken.figure != nil && !proof.isEmpty) {
                 Task { await send() }
             }
             Text("الطلب مش بيتحسب في حسابك غير لما المسؤول يأكده. تقدر تلغيه طول ما هو مستني.")
@@ -130,10 +131,14 @@ struct OfficerPayView: View {
         nonce = PaymentsEngine.nonce()
     }
 
+    /// What the amount box gives the request (item 44): a figure bigger than zero, or the sentence
+    /// that stops it. The request is money, so it is never sent on a figure the app invented.
+    private var amountTaken: NumberField.Taken { NumberField.read(amount).takePositive("المبلغ") }
+
     private func send() async {
+        guard let value = amountTaken.figure else { model.error = amountTaken.sentence; return }
         sending = true
         defer { sending = false }
-        let value = parseNumber(amount)
         let ok = await model.submitPayment(amount: value, note: note, proof: proof, nonce: nonce)
         if ok {
             amount = ""
