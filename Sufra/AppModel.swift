@@ -457,7 +457,20 @@ final class AppModel: ObservableObject {
         notice = nil
         locked = false
         stock = StockResult(lines: [], totalValue: 0)
+        clearDocument()
         error = nil
+    }
+
+    /// Nothing of the previous account survives a sign-out or a load that came back without a
+    /// document (item 47). The screens read `rawDoc` and `doc`, so a leftover document is another
+    /// battalion's money drawn as this one's.
+    func clearDocument() {
+        rawDoc = [:]
+        doc = BattalionData()
+        version = 0
+        battalionID = ""
+        stock = StockResult(lines: [], totalValue: 0)
+        lastLoaded = nil
     }
 
     private func refreshSession(refreshToken: String) async throws -> Session {
@@ -530,8 +543,15 @@ final class AppModel: ObservableObject {
             // read zero while the next write carried the full document over a version nobody had
             // read (item 38)
             guard let loaded = Self.loadedDocument(payloadData) else {
+                // an answer with no readable document in it is not a document: the one from the
+                // account that was here before does not stand in for it (item 47)
+                clearDocument()
                 self.error = "المستند مش مقروء، فمفيش شاشات لحد ما ييجي صح."
                 return
+            }
+            // a different battalion is a different document: nothing of the old one is kept
+            if !DocumentLoad.sameAccount(previous: battalionID, next: m.battalionID ?? "") {
+                clearDocument()
             }
             battalionID = m.battalionID ?? ""
             rawDoc = loaded.raw
@@ -543,6 +563,7 @@ final class AppModel: ObservableObject {
         } catch {
             // an answer we could not get is not an answer: no screens until it comes
             if member == nil { memberState = .failed }
+            clearDocument()
             self.error = (error as? ApiError)?.message ?? error.localizedDescription
         }
     }
