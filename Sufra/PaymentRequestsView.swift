@@ -202,7 +202,13 @@ struct PaymentRequestsView: View {
 
     private func confirm() async {
         guard let request = confirming else { return }
-        let amount = parseNumber(amountText)
+        // the confirmed amount is money that leaves the drawer: it is read, never guessed (item 44)
+        let taken = NumberField.read(amountText).take("المبلغ المؤكد", .figure)
+        guard let amount = taken.figure else {
+            model.error = taken.sentence
+            confirming = nil
+            return
+        }
         busy = true
         defer { busy = false }
         let ok = await model.decidePayment(request, approving: true, amount: amount, note: "")
