@@ -69,10 +69,6 @@ private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, tries: In
     return element.exists && element.isHittable
 }
 
-/// Home's «تقفيل اليوم» tile. The identifier sits on a Button inside the one List row that holds the
-/// whole shortcuts grid, and a tap at that element's own centre is synthesized without anything
-/// opening (runs #40 and #41). The visible label has a small frame of its own, so it is tapped first.
-@discardableResult
 /// One of home's shortcut tiles, tapped by its own label for the same reason as above.
 @discardableResult
 private func tapHomeTile(_ title: String, in app: XCUIApplication) -> Bool {
