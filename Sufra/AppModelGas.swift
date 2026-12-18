@@ -79,7 +79,11 @@ extension AppModel {
         guard session != nil, !battalionID.isEmpty else { return false }
         error = nil
         let now = Date().timeIntervalSince1970 * 1000
-        var docJSON = GasReminderEngine.changed(rawDoc, doc: doc, at: now, day: today)
+        guard let next = GasReminderEngine.changed(rawDoc, doc: doc, at: now, day: today) else {
+            refuseRowsWrite()
+            return false
+        }
+        var docJSON = next
         appendLog(&docJSON, "تسجيل تغيير أنبوبة الغاز بعد " + String(GasReminderEngine.count(doc)) + " وجبة")
         await push(docJSON, expectedVersion: version)
         return error == nil

@@ -75,7 +75,8 @@ final class GasReminderTests: XCTestCase {
                   {"id":"m3","date":"2026-12-04","total":10,"eaters":["o1"],"at":4000}]}
         """
         let d = try doc(json)
-        let changed = try decode(GasReminderEngine.changed(try raw(json), doc: d, at: 9000, day: "2026-12-17"))
+        let changed = try decode(try XCTUnwrap(GasReminderEngine.changed(try raw(json), doc: d, at: 9000,
+                                                                       day: "2026-12-17")))
         XCTAssertEqual(changed.gasReminder?.life ?? -1, 3, accuracy: 0.001, "three meals teach the life")
         XCTAssertEqual(changed.gasReminder?.at ?? -1, 9000, accuracy: 0.001)
         XCTAssertEqual(changed.gasReminder?.snooze ?? -1, 0, accuracy: 0.001)

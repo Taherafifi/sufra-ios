@@ -82,12 +82,13 @@ enum GasReminderEngine {
     }
 
     /// «خلصت»: the same reset, plus the change kept in the history and a line in the log.
-    static func changed(_ raw: [String: Any], doc: BattalionData, at millis: Double, day: String) -> [String: Any] {
+    /// Nil when the history list holds an entry nobody can read: this builds a document that is
+    /// pushed, so it refuses rather than writing over the row it could not read (item 77ب).
+    static func changed(_ raw: [String: Any], doc: BattalionData, at millis: Double,
+                        day: String) -> [String: Any]? {
         var out = resetting(raw, doc: doc, at: millis)
         var rem = out["gasRem"] as? [String: Any] ?? [:]
-        // the change history is a short list, not money: it is read row by row and rewritten with
-        // what it could read, and the count of what could not be read shows in «المزيد» (item 113)
-        var hist = DocRows.read(rem, "hist").rows
+        guard var hist = DocRows.writable(rem["hist"]) else { return nil }
         hist.append(["d": day, "n": Double(count(doc))])
         if hist.count > 12 { hist.removeFirst(hist.count - 12) }
         rem["hist"] = hist
