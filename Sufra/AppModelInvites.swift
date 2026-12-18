@@ -4,7 +4,7 @@ import Foundation
 /// the app sends the same RPCs with the same arguments and shows what comes back.
 extension AppModel {
 
-    private func sendTeam(path: String, method: String, body: [String: Any]?,
+    func sendTeam(path: String, method: String, body: [String: Any]?,
                           token: String) async throws -> Data {
         if !WriteGate.allows(path: path, method: method,
                              mayWrite: Config.mayWrite(battalionID: battalionID)) {

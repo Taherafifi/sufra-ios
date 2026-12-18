@@ -330,7 +330,7 @@ final class AppModel: ObservableObject {
         do {
             _ = try await send(path: "/rest/v1/rpc/set_security_key", method: "POST", body: [
                 "p_question": q,
-                "p_answer_len": normalised.count,
+                "p_answer_len": ArabicText.normalised(q).count,
                 "p_salt": salt.base64EncodedString(),
                 "p_nonce": sealed.nonce,
                 "p_ciphertext": sealed.cipher,
