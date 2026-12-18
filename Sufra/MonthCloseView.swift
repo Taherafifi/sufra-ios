@@ -58,6 +58,14 @@ struct MonthCloseView: View {
         !model.doc.officers.isEmpty && model.doc.officers.allSatisfy { sentMap[$0.id] != nil }
     }
 
+    /// A document with a closed month behind it. The close writes the flag and nothing used to read
+    /// it, so the screen could not tell a book that was closed from one that never was.
+    private var lockedLine: String? {
+        guard MonthCloseEngine.isLocked(model.rawDoc) else { return nil }
+        return "الكتب مقفولة على الشهر اللي فات، والحركات بتتسجل في الفترة "
+            + Theme.number(model.doc.per) + "."
+    }
+
     /// A backup within six hours counts, the web app's own rule. The engine works it out so the
     /// screen and the test read the same rule, and so the step has a writer to read from.
     private var backupFresh: Bool { MonthCloseEngine.backupFresh(model.rawDoc) }
@@ -147,6 +155,11 @@ struct MonthCloseView: View {
                 CardBox {
                     TextLine(label: "الحالة", value: allDone ? "كل الخطوات خلصت." : "لسه في خطوات ناقصة.")
                     TextLine(label: "خطوات خلصت", value: "\(steps.filter { $0.ok }.count) من \(steps.count)")
+                    if let lockedLine {
+                        Text(lockedLine)
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 .listRowBackground(Theme.card)
             }
