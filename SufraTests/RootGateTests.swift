@@ -90,6 +90,15 @@ final class RootGateTests: XCTestCase {
         XCTAssertEqual(screen(.loaded, role: nil, status: "active"), .officer)
     }
 
+    /// المفصول اللي انضم لكتيبة تانية: السيرفر بيرجّع الصف `active`، والبوابة لازم تسيبه يدخل على
+    /// طول بدل ما يفضل على شاشة الفصل.
+    func testAMemberWhoRejoinsIsNotStuckOnTheDischargedScreen() {
+        XCTAssertEqual(screen(.loaded, role: "officer", status: "discharged"), .discharged)
+        XCTAssertEqual(screen(.loaded, role: "officer", status: "active"), .officer,
+                       "after rejoining he must leave the discharged screen by himself")
+        XCTAssertEqual(screen(.loaded, role: "deputy", status: "active"), .manager)
+    }
+
     /// الصف اللي ما وصلش فيه `status` (نسخة قديمة من السيرفر، أو عمود لسه ما اتقراش) بيتعامل
     /// كـ`active`، زي `coalesce(status,'active')` على السيرفر. من غير كده أي تعطّل في القراءة
     /// بيقفل الشاشات على كل الناس.

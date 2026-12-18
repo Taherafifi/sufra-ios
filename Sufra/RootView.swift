@@ -160,6 +160,9 @@ struct RootView: View {
         }
     }
 
+    /// Whether the discharged screen is showing the join sheet.
+    @State private var joiningAnotherBattalion = false
+
     /// How long the gate waits for the member row before it says something.
     private static let checkDeadline: UInt64 = 12
     /// Set when the deadline has passed and the gate is still waiting.
@@ -205,18 +208,40 @@ struct RootView: View {
     /// A session whose account was discharged from the battalion. The row keeps its old role, and
     /// the server refuses every write it could try, so the screen says what happened instead of
     /// offering buttons that fail.
+    ///
+    /// A discharged account may join another battalion: the server moves his row over, flips the
+    /// status back to active and clears the discharge stamps. So the way out of this screen is a
+    /// code, and joining is the same `joinWithCode` the join screen uses — which already asks the
+    /// server who he is again on the way back, so the gate leaves this screen by itself.
     private var dischargedScreen: some View {
         centered(VStack(spacing: 12) {
             Text("حسابك اتفصل من الكتيبة")
                 .font(.system(size: 16, weight: .bold)).foregroundColor(Theme.label)
-            Text("مش مسموح لك تشوف شاشات الكتيبة بعد الفصل. لو ده حصل بالغلط، كلّم مسؤول الكتيبة.")
+            Text("مش مسموح لك تشوف شاشات الكتيبة بعد الفصل. لو ده حصل بالغلط، كلّم مسؤول الكتيبة. أو انضم لكتيبة تانية بكود من مسؤولها.")
                 .font(.system(size: 12)).foregroundColor(Theme.muted)
                 .multilineTextAlignment(.center)
+            PrimaryButton(title: "انضم بكود") { joiningAnotherBattalion = true }
+                .accessibilityIdentifier("root.dischargedJoin")
             Button("خروج من الحساب") { model.signOut() }
                 .font(.system(size: 13)).foregroundColor(Theme.muted)
                 .accessibilityIdentifier("root.dischargedSignOut")
         }
         .padding(24))
+        .sheet(isPresented: $joiningAnotherBattalion) {
+            NavigationStack {
+                JoinBattalionView()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("إلغاء") { joiningAnotherBattalion = false }
+                        }
+                    }
+            }
+        }
+        // A successful join moves him into a battalion and the gate leaves this screen. Closing the
+        // sheet on the way out keeps it from sitting over the battalion he just joined.
+        .onChange(of: gate) { _, now in
+            if now != .discharged { joiningAnotherBattalion = false }
+        }
     }
 
     /// The member row could not be fetched. Nothing opens until it can: the manager's screens are
