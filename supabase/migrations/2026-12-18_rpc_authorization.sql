@@ -9,28 +9,10 @@
 
 -- ═══ ١) المساعد ═══
 --
--- بيعمل إيه: دالة تقول هل اللي بينادي مسؤول في كتيبة معيّنة، والمصدر `auth.uid()` و`members`.
--- إزاي ترجع: `drop function public.sufra_is_manager(uuid);`
--- ملاحظة: موجودة كمان في `2026-12-18_recovery_codes.sql`. لو التنين هيتنفذوا، نفّذ واحد فيهم بس
--- أو سيب التعريف زي ما هو (نفس الجسم).
-create or replace function public.sufra_is_manager(p_battalion uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path to 'public'
-as $$
-  -- ⚠ القيم دي لازم تتطابق مع `members.role` الحقيقي.
-  select exists (
-    select 1 from public.members me
-     where me.user_id = auth.uid()
-       and me.battalion_id = p_battalion
-       and me.role in ('owner', 'deputy')
-  );
-$$;
-
-revoke all on function public.sufra_is_manager(uuid) from public;
-grant execute on function public.sufra_is_manager(uuid) to authenticated;
+-- `sufra_is_manager(p_battalion uuid)` **موجودة على الإنتاج**، وجسمها الحالي بيشترط `role = 'owner'`
+-- بس. الملف ده مش بيعيد تعريفها: إعادة تعريفها بـ`('owner','deputy')` هتوسّع الصلاحية لنواب مالهمش
+-- صف في الجدول، وده قرار لطاهر مش قرار الـmigration. الحوارص تحت بتنادي الدالة الموجودة زي ما هي،
+-- فالسلوك متسق مع اللي شغال دلوقتي.
 
 -- ═══ ٢) سطر واحد جوه كل دالة ═══
 --

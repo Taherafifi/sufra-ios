@@ -19,13 +19,15 @@
 --     updated_at`. مفيش عمود للإجابة نفسها، الطول بس — يعني الجواب عمره ما اتخزن.
 --   • `security_keys` فيه **صفر صفوف**: مفيش نصوص مشفّرة قديمة، فمفيش مسح مطلوب.
 --   • `pgcrypto` في schema `extensions`.
---   • `public.sufra_is_manager` **مش موجودة**، فبتتكتب في الملف ده نفسه قبل `issue_recovery_code`.
+--   • `public.sufra_is_manager` **موجودة على الإنتاج** (اتنفذت هناك)، وجسمها الحالي بيشترط
+--     `role = 'owner'` بس. الملف ده **مش بيعيد تعريفها**، عشان ما يوسّعش الصلاحية من غير قرار.
+--   • **قيم `role`:** `owner` و`officer` بس، ومفيش default (يعني ممكن NULL)، والقيد بيسمح بـ`deputy`
+--     وله صفر صفوف.
+--   • **حالة العضوية:** العمود `status` موجود، `text NOT NULL default 'active'`، قيمه `active`/`discharged`،
+--     وكل الصفوف `active`. فيه كمان `discharged_at` و`discharged_by`.
+--   • `set_security_key` كان معاه EXECUTE لـ`anon` — اتشال في `2026-12-18_grants_cleanup.sql`.
 --
--- **اللي لسه لازم يتأكد قبل التنفيذ:**
---   • **قيم `role` الفعلية.** اللي في `sufra_is_manager` مكتوب `('owner','deputy')`، ومحتاج يتطابق
---     مع القيم الحقيقية في الجدول. مكانها واحد ومعلّم تحت.
---   • **حالة العضوية.** لو `members` فيه عمود حالة (زي `status`) وصف العضو المفصول بيفضل موجود،
---     فلازم شرط إضافي عشان المفصول ما يبقاش «مسؤول». اسم العمود ما اتأكدش، فمتكتبش.
+-- **قرار لسه مفتوح (مش هيتنفذ من نفسي):** النائب مسؤول ولا لأ، وهل المفصول لازم يتشال من الفحص.
 --   • `extensions.crypt` و`gen_salt('bf', 10)`: GoTrue بيقرا الـbcrypt ده لأن الـcost متخزن في الهاش
 --     نفسه. أول استخدام يبقى على حساب اختبار، مش على حساب ضابط، لحد ما يتأكد.
 --   • `auth.refresh_tokens.user_id` نص، فمكتوب `::text` صريح.
@@ -61,26 +63,30 @@ end $function$;
 comment on function public.set_security_key(text, integer, text, text, text, integer) is
   'مقفولة بقرار ٢٠٢٦-١٢-١٨: مفيش سؤال أمان جديد بيتخزن.';
 
--- ٣) المسؤول: صاحب الكتيبة أو نائبها. الدالة دي كانت في migration تاني، ولسه مش موجودة في القاعدة،
--- فبتتكتب هنا عشان الملف يتنفذ لوحده.
-create or replace function public.sufra_is_manager(p_battalion uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path to 'public'
-as $$
-  -- ⚠ القيم دي لازم تتطابق مع `members.role` الحقيقي. مكانها هنا واحد بس.
-  select exists (
-    select 1 from public.members me
-     where me.user_id = auth.uid()
-       and me.battalion_id = p_battalion
-       and me.role in ('owner', 'deputy')
-  );
-$$;
-
-comment on function public.sufra_is_manager(uuid) is
-  'هل اللي بينادي مسؤول (صاحب أو نائب) في الكتيبة دي؟ المصدر auth.uid() وmembers.role.';
+-- ٣) المسؤول — **مش بيتعرّف هنا.**
+--
+-- `sufra_is_manager` موجودة على الإنتاج بالفعل، وجسمها الحالي بيشترط `role = 'owner'` بس. لو الملف
+-- ده عرّفها تاني بـ`('owner','deputy')` هيوسّع الصلاحية لنواب مالهمش صف في الجدول من غير قرار.
+-- فالسطر اللي تحت مش CRI، وبيتأكد بس إن المنح صح.
+--
+-- الجسم الحالي على الإنتاج (للمرجع، للقراءة بس):
+--   select exists (select 1 from public.members me
+--                   where me.user_id = auth.uid()
+--                     and me.battalion_id = p_battalion
+--                     and me.role = 'owner');
+--
+-- لو القرار بقى «النائب مسؤول» أو «المفصول ما يبقاش مسؤول»، ده تغيير منفصل ومعتمد:
+--   create or replace function public.sufra_is_manager(p_battalion uuid)
+--   returns boolean language sql stable security definer set search_path to 'public'
+--   as $$
+--     select exists (
+--       select 1 from public.members me
+--        where me.user_id = auth.uid()
+--          and me.battalion_id = p_battalion
+--          and me.role in ('owner', 'deputy')      -- النائب: قرار
+--          and me.status = 'active'                -- المفصول: قرار
+--     );
+--   $$;
 
 revoke all on function public.sufra_is_manager(uuid) from public;
 grant execute on function public.sufra_is_manager(uuid) to authenticated;
