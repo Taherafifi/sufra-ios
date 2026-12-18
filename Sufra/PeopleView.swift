@@ -43,6 +43,7 @@ struct PeopleView: View {
                                    figureTint: person.settled ? Theme.muted : Theme.red,
                                    divider: false)
                             if settling == person.id {
+                                VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 8) {
                                     Picker("", selection: $kind) {
                                         Text("عهدة").tag("custody")
@@ -59,6 +60,8 @@ struct PeopleView: View {
                                         .foregroundColor(Theme.onAction)
                                         .padding(.horizontal, 12).padding(.vertical, 7)
                                         .background(Theme.action).clipShape(Capsule())
+                                }
+                                NumberHint(sentence: NumberField.read(amount).typedRefusal("المبلغ"))
                                 }
                             } else if !person.settled {
                                 Button("سدّد") { settling = person.id; amount = "" }
@@ -89,9 +92,12 @@ struct PeopleView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// What the amount box gives the settle (item 44): a figure bigger than zero, or the sentence
+    /// that stops it. A blank box used to return silently and the press did nothing.
+    private var amountTaken: NumberField.Taken { NumberField.read(amount).takePositive("المبلغ") }
+
     private func settle(_ person: PeopleEngine.Person) async {
-        let value = parseNumber(amount)
-        guard value > 0.005 else { return }
+        guard let value = amountTaken.figure else { model.error = amountTaken.sentence; return }
         let kind = self.kind
         let period = model.rawDoc["per"] ?? 0
         // the list this settle writes is read whole first: a row that could not be read would be
