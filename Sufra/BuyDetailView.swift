@@ -40,7 +40,8 @@ struct BuyDetailView: View {
             fact("الإجمالي", Theme.number(buy.total))
             fact("الكمية", "\(Theme.number(buy.qty)) \(buy.unit)")
             if buy.qty > 0 {
-                fact("الوحدة", Theme.number(buy.total / buy.qty))
+                // ٢١٤ — نفس اللابل: الرقم سعر الوحدة مش الوحدة نفسها
+                fact("سعر الوحدة", Theme.number(buy.total / buy.qty))
             }
             if let cnt = buy.cnt, cnt > 0 {
                 fact("بالقطعة", "\(Theme.number(cnt)) قطعة")

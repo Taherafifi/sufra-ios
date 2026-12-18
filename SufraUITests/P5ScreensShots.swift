@@ -149,3 +149,45 @@ final class P5BuyDetailShots: P5ScreenHelpers {
         XCTAssertTrue(missing.exists, "الصورة المتمسوحة لسه بتختفي من غير سطر")
     }
 }
+
+/// ٢٠٠ — «كشف حسابي» مايختفيش من شاشة الحساب.
+final class P5AccountShots: P5ScreenHelpers {
+
+    func testTheStatementRowIsAlwaysThere() {
+        let app = demoApp()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
+        XCTAssertTrue(openMore(app, "more.account"), "شاشة حسابي مافتحتش")
+        sleep(2)
+        let on = app.descendants(matching: .any).matching(identifier: "account.statement").firstMatch
+        let off = app.descendants(matching: .any).matching(identifier: "account.statementOff").firstMatch
+        shot(app, "p5-200-account-statement")
+        XCTAssertTrue(on.exists || off.exists,
+                      "صف «كشف حسابي» مش موجود خالص — الصف لسه بيختفي")
+        if off.exists {
+            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "account.statementNote")
+                            .firstMatch.exists, "الصف مخفي ومعاهوش سطر بيقول ليه")
+        }
+    }
+}
+
+/// ٢١٤ — «الوحدة» بتطلع رقم: اللابل بقى «سعر الوحدة».
+final class P5UnitPriceShots: P5ScreenHelpers {
+
+    func testTheUnitPriceIsLabelledAsAPrice() {
+        let app = demoApp()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
+        guard app.tapTab("المشتريات") else {
+            XCTFail("tab المشتريات did not appear")
+            return
+        }
+        let item = app.staticTexts["صابون"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 30), "مفيش صف مشتريات يفتح")
+        item.tap()
+        sleep(2)
+        shot(app, "p5-214-buy-detail-unit-price")
+        XCTAssertTrue(app.staticTexts["سعر الوحدة"].firstMatch.exists,
+                      "اللابل لسه «الوحدة» — الرقم بيتقرا كأنه وحدة القياس")
+    }
+}
