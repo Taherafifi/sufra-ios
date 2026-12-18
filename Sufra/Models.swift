@@ -506,7 +506,8 @@ struct Custody: Decodable {
     }
 
     init(id: String, kind: String, who: String, to: String, amount: Double,
-         d: String, per: Double, at: Double?, by: String, note: String, sg: String) {
+         d: String, per: Double, at: Double?, by: String, note: String, sg: String,
+         officer: String = "") {
         self.id = id
         self.kind = kind
         self.who = who
@@ -518,6 +519,7 @@ struct Custody: Decodable {
         self.by = by
         self.note = note
         self.sg = sg
+        self.officer = officer
     }
 }
 
