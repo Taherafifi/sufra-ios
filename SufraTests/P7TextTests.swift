@@ -400,3 +400,25 @@ extension P7TextTests {
         XCTAssertEqual(DayText.day(back, zone: cairo), text)
     }
 }
+
+// MARK: - ١٩٦د — هوية خلية الشبكة بتتعمل كل رسمة
+
+extension P7TextTests {
+
+    /// نفس المحتوى = نفس الهوية، فالشبكة ما بتعيدش بناء الخلية كل رسمة.
+    func test196dACellKeepsItsIdentityWhileItsContentStays() {
+        let a = HeroGrid.Cell(caption: "الأكل", value: "1,200")
+        let b = HeroGrid.Cell(caption: "الأكل", value: "1,200")
+        XCTAssertEqual(a.id, b.id)
+    }
+
+    /// محتوى مختلف = هوية مختلفة، والعناوين المتشابهة ما بتلخبطش بعض.
+    func test196dDifferentContentIsADifferentCell() {
+        let food = HeroGrid.Cell(caption: "الأكل", value: "1,200")
+        let gas = HeroGrid.Cell(caption: "غاز", value: "300")
+        let foodOther = HeroGrid.Cell(caption: "الأكل", value: "1,300")
+        XCTAssertNotEqual(food.id, gas.id)
+        XCTAssertNotEqual(food.id, foodOther.id)
+        XCTAssertEqual(Set([food.id, gas.id, foodOther.id]).count, 3)
+    }
+}

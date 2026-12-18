@@ -222,10 +222,14 @@ struct HeroPair: View {
 /// A grid of small figures on one maroon card, two to a line.
 struct HeroGrid: View {
     struct Cell: Identifiable {
-        let id = UUID()
         let caption: String
         let value: String
         var tint: Color = Theme.onPanel
+
+        /// الهوية من المحتوى: `UUID()` كانت بتتعمل كل رسمة، فالشبكة بتشوف كل خلية كأنها جديدة
+        /// وبتعيد بناءها كل مرة (ومعاها الأنيميشن والتمرير). العنوان والقيمة هما اللي بيميزوا
+        /// الخلية، ونفس الخلية بتحافظ على هويتها طول ما محتواها زي ما هو.
+        var id: String { caption + "\u{1}" + value }
     }
 
     let cells: [Cell]
