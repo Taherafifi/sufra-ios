@@ -22,11 +22,22 @@ final class DocumentLoadTests: XCTestCase {
         XCTAssertEqual(loaded.doc.officers.first?.name, "محمود")
     }
 
-    /// A field of the wrong type is the shape of a document the app cannot read: nothing is published.
-    func testAPayloadThatDoesNotDecodeGivesNothing() {
+    /// A figure written as text is read, not refused: that is what the document actually holds, and
+    /// reading it is what keeps the money on screen (item 77ج).
+    func testAPayloadWithATextFigureIsStillADocument() {
+        let loaded = AppModel.loadedDocument(data("""
+        [{"version":7,"data":{"per":"3","cash0":"1200"}}]
+        """))
+        XCTAssertEqual(loaded?.doc.cash0 ?? -1, 1200, accuracy: 0.001)
+        XCTAssertEqual(loaded?.version, 7)
+    }
+
+    /// A load with no version in it is not a document: the two halves are published together or not
+    /// at all, and a write cannot be made without the version it was read at.
+    func testAPayloadWithNoVersionGivesNothing() {
         XCTAssertNil(AppModel.loadedDocument(data("""
-        [{"version":7,"data":{"per":"مش رقم","cash0":1200}}]
-        """)), "a bad field must not leave an empty readable document next to a full raw one")
+        [{"data":{"per":3,"cash0":1200}}]
+        """)), "a document with no version must not be published as one")
     }
 
     /// The raw half is required too: without it a write has nothing to carry.

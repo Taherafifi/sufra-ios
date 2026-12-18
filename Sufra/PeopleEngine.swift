@@ -35,8 +35,8 @@ enum PeopleEngine {
             // once on the refusal row below, never on every man who carries it
             out.append(Person(id: officer.id,
                               name: officer.name,
-                              custody: shared ? 0 : BalanceEngine.custodyBalance(doc, officer.id),
-                              goods: shared ? 0 : goods(doc, officer.id),
+                              custody: shared ? 0 : BalanceEngine.custodyBalance(doc, officer.id, alsoName: officer.name),
+                              goods: shared ? 0 : goods(doc, officer.id, alsoName: officer.name),
                               account: accounts.rows.first { $0.officerID == officer.id }?.standing ?? 0,
                               refusal: ""))
         }
@@ -75,9 +75,10 @@ enum PeopleEngine {
     /// The goods short in the store against him, net of what he has paid back. `key` is an officer id
     /// for a man on the roll, or a name for anyone else: a row that carries the link is his whatever
     /// he calls himself now (item 13).
-    static func goods(_ doc: BattalionData, _ key: String) -> Double {
-        doc.shortages
-            .filter { (!($0.officer.isEmpty) && $0.officer == key) || $0.from == key }
+    static func goods(_ doc: BattalionData, _ key: String, alsoName name: String = "") -> Double {
+        func either(_ value: String) -> Bool { value == key || (!name.isEmpty && value == name) }
+        return doc.shortages
+            .filter { (!($0.officer.isEmpty) && either($0.officer)) || either($0.from) }
             .reduce(0.0) { $0 + BalanceEngine.shortageRemaining($1) }
     }
 }

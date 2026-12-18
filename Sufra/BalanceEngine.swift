@@ -278,18 +278,19 @@ enum BalanceEngine {
     /// carry `oid`, rows written before it carry only the name, and a man who renames himself keeps
     /// the money either way (item 13). `key` is an officer id for a man on the roll, or a name for
     /// anyone else.
-    static func custodyBalance(_ doc: BattalionData, _ key: String) -> Double {
+    static func custodyBalance(_ doc: BattalionData, _ key: String, alsoName name: String = "") -> Double {
+        func either(_ value: String) -> Bool { value == key || (!name.isEmpty && value == name) }
         func his(_ rowOfficer: String, _ rowName: String) -> Bool {
-            if !rowOfficer.isEmpty && rowOfficer == key { return true }
-            return rowName == key
+            if !rowOfficer.isEmpty && either(rowOfficer) { return true }
+            return either(rowName)
         }
         let mine = doc.custodies.filter { his($0.officer, $0.who) }
         let adv = mine.filter { $0.kind == "adv" }.reduce(0.0) { $0 + $1.amount }
         let ret = mine.filter { $0.kind == "ret" }.reduce(0.0) { $0 + $1.amount }
-        let spent = doc.buys.filter { $0.cu == key }.reduce(0.0) { $0 + $1.paid }
+        let spent = doc.buys.filter { either($0.cu) }.reduce(0.0) { $0 + $1.paid }
         let trOut = mine.filter { $0.kind == "tr" }.reduce(0.0) { $0 + $1.amount }
         let trIn = doc.custodies
-            .filter { $0.kind == "tr" && ($0.to == key || $0.officer == key) }
+            .filter { $0.kind == "tr" && (either($0.to) || (!($0.officer.isEmpty) && either($0.officer))) }
             .reduce(0.0) { $0 + $1.amount }
         let written = mine.filter { $0.kind == "wo" }.reduce(0.0) { $0 + $1.amount }
         let old = mine.filter { $0.kind == "oadv" }.reduce(0.0) { $0 + $1.amount }
