@@ -160,10 +160,8 @@ struct AuditView: View {
     }
 
     private var checks: Int {
-        // the checks that ran: the audit plus the live monitoring rules
-        AuditEngine.findings(model.doc, today: model.today).count
-            + MonitorEngine.findings(model.doc, today: model.today).count
-            + 6
+        // the audit's findings are already inside the monitoring list, so the count comes from there
+        MonitorEngine.checks(model.doc, today: model.today)
     }
 }
 

@@ -13,7 +13,7 @@ struct StockLine: Identifiable {
     var pieces: Double? { ratio > 0 ? qty * ratio : nil }
     /// Short, not finished. An item drawn down to exactly nothing sits at zero and is simply
     /// used up; the tolerance is below zero, for rounding, so a zero line is never called short.
-    var isNegative: Bool { qty < -0.005 }
+    var isNegative: Bool { qty < StockEngine.negativeThreshold }
 }
 
 /// One row that moved an item: what happened, when, and how much it added or took away.
@@ -35,6 +35,11 @@ struct StockResult {
 /// purchases, minus usage from logged meals and waste, plus manual counts,
 /// valued with the same oldest-first (FIFO) lot logic.
 enum StockEngine {
+
+    /// The one line between «zero, and used up» and «short». The store screen, the audit and the
+    /// monitor used two different tolerances, so an item at -0.002 read as fine on one screen and as
+    /// a red finding on another: one number, read by all three.
+    static let negativeThreshold = -0.005
 
     private struct Lot {
         var d: String
