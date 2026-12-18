@@ -8,24 +8,24 @@ import XCTest
 final class PaymentErrorTextTests: XCTestCase {
 
     func testAnExpiredSessionIsNotAnExpiredPhoto() {
-        let line = AppModel.paymentMessage("jwt expired")
+        let line = PaymentsEngine.serverMessage("jwt expired")
         XCTAssertFalse(line.contains("الصورة"), line)
         XCTAssertTrue(line.contains("الجلسة"), line)
     }
 
     func testAnExpiredProofIsSaidAsThePhoto() {
-        let line = AppModel.paymentMessage("proof_expired")
+        let line = PaymentsEngine.serverMessage("proof_expired")
         XCTAssertTrue(line.contains("الصورة اتمسحت"), line)
     }
 
     func testTheKnownRefusalsKeepTheirWording() {
-        XCTAssertTrue(AppModel.paymentMessage("duplicate key").contains("اتبعت قبل كده"))
-        XCTAssertEqual(AppModel.paymentMessage("not_pending"), PaymentsEngine.notPending)
-        XCTAssertEqual(AppModel.paymentMessage("not_manager"), PaymentsEngine.notManager)
+        XCTAssertTrue(PaymentsEngine.serverMessage("duplicate key").contains("اتبعت قبل كده"))
+        XCTAssertEqual(PaymentsEngine.serverMessage("not_pending"), PaymentsEngine.notPending)
+        XCTAssertEqual(PaymentsEngine.serverMessage("not_manager"), PaymentsEngine.notManager)
     }
 
     func testAnUnknownFailureDoesNotInventACause() {
-        let line = AppModel.paymentMessage("boom")
+        let line = PaymentsEngine.serverMessage("boom")
         XCTAssertFalse(line.contains("الصورة"), line)
         XCTAssertFalse(line.contains("الجلسة"), line)
     }
