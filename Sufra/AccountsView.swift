@@ -227,7 +227,15 @@ struct AccountsView: View {
                         Text(Theme.number(row.opening)).frame(width: 56, alignment: .trailing)
                         Text(Theme.number(row.paid + row.feePaid - row.takenBack))
                             .frame(width: 56, alignment: .trailing)
-                        Text(Theme.number(row.standing)).frame(width: 62, alignment: .trailing)
+                        // الصافي بيتحسب بالقاعدة المشتركة مش بجمع بإيد هنا، عشان الجدول والتست
+                        // يقراوا من مكان واحد (١٠٨)
+                        Text(Theme.number(AccountColumns.net(
+                            eaten: row.own,
+                            incidentals: row.nc,
+                            subsidised: row.share - row.nc,
+                            carried: row.opening,
+                            paid: row.paid + row.feePaid - row.takenBack)))
+                            .frame(width: 62, alignment: .trailing)
                     }
                     .font(.system(size: 11))
                     .foregroundColor(Theme.label)
