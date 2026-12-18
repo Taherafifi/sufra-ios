@@ -215,6 +215,21 @@ enum ChefEngine {
                 valuedQty[key, default: 0] += base
             }
         }
+        // the kitchen's shelf is free to cook from: those goods were paid for when they were bought,
+        // so a meal made from them costs no money. Without this pool every meal was priced as if its
+        // ingredients had to be bought again, which is what made the suggestion's cost too high.
+        for line in StockEngine.computeIssued(doc).lines where line.qty > 1e-6 {
+            guard let key = canon(line.name),
+                  let base = toBase(key, unit: line.unit, qty: line.qty, ratio: line.ratio) else {
+                if !unknown.contains(line.name) { unknown.append(line.name) }
+                continue
+            }
+            if pools[key] == nil {
+                pools[key] = Pool(free: 0, paid: 0, unitCost: 0)
+                order.append(key)
+            }
+            pools[key]?.free += base
+        }
         // one ingredient can sit in the store on more than one line (فراخ and دجاج, two prices):
         // its cost is the weighted average of what is actually there, not whichever line came last
         for key in order {
