@@ -15,8 +15,11 @@ struct StockDetailView: View {
                     ForEach(moves) { move in
                         moveRow(move)
                     }
-Text("الرصيد اللي فوق هو مجموع السطور دي. أي فرق بينه وبين الجرد الفعلي بيظهر في سطر «جرد».")
-}
+                    Text("الرصيد اللي فوق هو مجموع السطور دي. أي فرق بينه وبين الجرد الفعلي بيظهر في سطر «جرد».")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
 
             }
             .listStyle(.plain)

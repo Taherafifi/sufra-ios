@@ -81,8 +81,11 @@ struct MembersView: View {
                                          onRevoke: { Task { await revoke(row.code) } })
                     .listRowBackground(Theme.card)
                 }
-Text(InvitesEngine.expiryNote)
-}
+                Text(InvitesEngine.expiryNote)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            }
 
 
             if !admins.isEmpty {

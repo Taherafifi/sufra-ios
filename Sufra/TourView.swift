@@ -66,8 +66,11 @@ struct TourView: View {
                 .font(.system(size: 13))
                 .foregroundColor(Theme.muted)
                 .listRowBackground(Theme.card)
-Text("الجولة بتظهر مرة واحدة في الرئيسية. تقدر ترجعها من «الدليل» في أي وقت.")
-}
+                    Text("الجولة بتظهر مرة واحدة في الرئيسية. تقدر ترجعها من «الدليل» في أي وقت.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
 
         }
         .navigationTitle("جولة سريعة")

@@ -34,8 +34,11 @@ struct RemindersView: View {
                     Text(Reminders.summary(list[i]))
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
-Text("الشهر بيقفل بعد آخر يوم فيه، واليوم اللي بتختاره من 1 لـ 28 عشان موجود في كل الشهور.")
-}
+                    Text("الشهر بيقفل بعد آخر يوم فيه، واليوم اللي بتختاره من 1 لـ 28 عشان موجود في كل الشهور.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
 
             }
 
@@ -84,10 +87,13 @@ Text("الشهر بيقفل بعد آخر يوم فيه، واليوم اللي 
                     Text(Reminders.summary(list[i]))
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                         .listRowBackground(Theme.card)
-Text(list[i].once
+                    Text(list[i].once
                          ? "بيرن مرة واحدة في الوقت ده، وبعدها بيقف لوحده."
                          : "بيكرر كل يوم في الوقت ده.")
-}
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
 
             }
 
