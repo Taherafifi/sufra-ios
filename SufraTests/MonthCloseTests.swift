@@ -413,6 +413,16 @@ final class MonthCloseTests: XCTestCase {
                        now.timeIntervalSince1970 * 1000 - 7 * 3600_000, accuracy: 0.5)
     }
 
+    /// The closed-month flag is read in the shapes it is written in: a Bool from this app, a 1 from
+    /// the web, and nothing at all on a month that was never closed.
+    func testTheClosedMonthFlagIsReadInEveryShapeItIsWritten() {
+        XCTAssertTrue(MonthCloseEngine.isLocked(["locked": true]))
+        XCTAssertTrue(MonthCloseEngine.isLocked(["locked": 1]))
+        XCTAssertFalse(MonthCloseEngine.isLocked(["locked": false]))
+        XCTAssertFalse(MonthCloseEngine.isLocked(["locked": 0]))
+        XCTAssertFalse(MonthCloseEngine.isLocked([:]))
+    }
+
     // MARK: - what the close refuses, and the drawer it carries
 
     private let plainMonth = """
