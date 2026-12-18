@@ -392,14 +392,19 @@ final class AppModel: ObservableObject {
         if !changed {
             return "السيرفر ما غيّرش الإيميل. جرّب تاني، ولو فضل كده كلّم المسؤول."
         }
-        var keep = s
-        keep.email = a
-        session = keep
-        persist(keep)
-        if alive {
+        switch EmailChange.sessionAfter(alive: alive) {
+        case .keep:
+            var keep = s
+            keep.email = a
+            session = keep
+            persist(keep)
             return "تم. الإيميل بقى " + a + "، وهو اللي هتدخل بيه من دلوقتي."
+        case .clear:
+            // الجلسة ماتت مع التغيير، فاللي كان بيتخزن هنا جلسة ميتة بتفضل في الكيتشين
+            session = nil
+            Keychain.clear()
+            return "الإيميل اتغيّر لـ " + a + "، بس الجلسة انتهت مع التغيير. سجّل الدخول تاني بالإيميل الجديد."
         }
-        return "الإيميل اتغيّر لـ " + a + "، بس الجلسة انتهت مع التغيير. سجّل الدخول تاني بالإيميل الجديد."
     }
 
     /// Deleting the account ends it on the server and here, through the web app's own
