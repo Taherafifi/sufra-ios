@@ -67,6 +67,21 @@ final class InvitesEngineTests: XCTestCase {
         XCTAssertTrue(InvitesEngine.memberNotFound.contains("مش في قايمة الكتيبة"))
     }
 
+    /// بند ٢٢٢: اسم النائب ما يتكررش، والمقارنة بعد التطبيع.
+    /// السيناريو: المسؤول عمل دعوة نائب باسم «سيد» وبعدها كتب « سيد  » تاني (مسافة زيادة). قبل
+    /// الإصلاح كان بيتعمل نائبين بنفس الاسم، والاسم هو اللي المسؤول بيدوّر بيه بعدين.
+    func testADeputyNameIsWrittenOnce() {
+        let taken = ["سيد", "Mahmoud Ali"]
+        XCTAssertEqual(InvitesEngine.deputyNameProblem("سيد", taken: taken),
+                       "فيه نائب بالاسم ده بالفعل. لو ده شخص تاني، زوّد حاجة تفرّقه.")
+        XCTAssertNotNil(InvitesEngine.deputyNameProblem("  سيد  ", taken: taken),
+                        "spaces around it do not make it a new name")
+        XCTAssertNotNil(InvitesEngine.deputyNameProblem("mahmoud   ali", taken: taken),
+                        "case and doubled spaces do not make it a new name")
+        XCTAssertNil(InvitesEngine.deputyNameProblem("سيد فتحي", taken: taken))
+        XCTAssertEqual(InvitesEngine.deputyNameProblem(" س ", taken: taken), "اكتب اسم النائب.")
+    }
+
     /// The admin panel's three answers about a code.
     func testAnAdminCodeIsUsedOpenOrExpired() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)

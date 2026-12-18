@@ -162,6 +162,25 @@ enum InvitesEngine {
     /// A deputy is removed by the battalion owner, the way the screen has always gated it.
     static let ownerOnlyNote = "الفصل بيتعمل من صاحب الكتيبة."
 
+    /// اسم النائب: مكتوب، ومش مكرر على نائب موجود ولا على دعوة نائب مفتوحة. المقارنة بعد التطبيع،
+    /// فمسافة زيادة أو حرف كبير مش بيخلوا الاسم جديد، والاسم ده اللي المسؤول هيدوّر بيه بعدين.
+    static func deputyNameProblem(_ name: String, taken: [String]) -> String? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if n.count < 3 { return "اكتب اسم النائب." }
+        let key = normaliseName(n)
+        if taken.contains(where: { normaliseName($0) == key }) {
+            return "فيه نائب بالاسم ده بالفعل. لو ده شخص تاني، زوّد حاجة تفرّقه."
+        }
+        return nil
+    }
+
+    static func normaliseName(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+            .lowercased()
+    }
+
     static func dischargeQuestion(_ name: String) -> String {
         "فصل " + name + " من الكتيبة؟"
     }

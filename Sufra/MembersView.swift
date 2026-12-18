@@ -247,6 +247,11 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         defer { busy = false }
         note = ""
         let name = deputyName.trimmingCharacters(in: .whitespaces)
+        let taken = admins.map { $0.displayName } + deputyInvites.map { $0.displayName }
+        if let problem = InvitesEngine.deputyNameProblem(name, taken: taken) {
+            note = problem
+            return
+        }
         if let problem = await model.createInvite(kind: "deputy", officerRef: nil, name: name) {
             note = problem
         } else {
