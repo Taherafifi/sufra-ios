@@ -114,14 +114,20 @@ struct DeviceCheckView: View {
                             level: model.doc.officers.isEmpty ? "warn" : "ok"))
 
         // 4. what this build may write: the guard's own answer, not a promise
-        let mayWrite = Config.mayWrite(battalionID: model.battalionID)
-        if mayWrite {
+        switch Config.writeMode(battalionID: model.battalionID,
+                                testBattalion: Config.testBattalion,
+                                productionAllowed: Config.productionWritesAllowed) {
+        case .allowed:
             checks.append(Check(id: "write", title: "صلاحية الكتابة",
                                 detail: "الكتابة مفتوحة للكتيبة \(model.battalionID)", level: "ok"))
-        } else if Config.productionWritesAllowed {
+        case .demo:
             checks.append(Check(id: "write", title: "صلاحية الكتابة",
-                                detail: "الكتابة مفتوحة للكتيبة الحقيقية", level: "warn"))
-        } else {
+                                detail: "وضع الديمو: الكتابة على مستند على الجهاز، مفيش سيرفر", level: "ok"))
+        case .pinnedToTestBattalion(let test):
+            checks.append(Check(id: "write", title: "صلاحية الكتابة",
+                                detail: "البناء ده مثبّت على كتيبة الاختبار \(test)، فمفيش كتابة على الكتيبة دي",
+                                level: "warn"))
+        case .readOnly:
             checks.append(Check(id: "write", title: "صلاحية الكتابة",
                                 detail: "النسخة دي بتقرأ بس — مفيش كتابة على أي كتيبة", level: "ok"))
         }
