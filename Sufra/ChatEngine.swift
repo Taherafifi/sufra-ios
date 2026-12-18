@@ -71,6 +71,8 @@ struct ChatMember: Decodable, Identifiable {
         displayName = (try? c.decodeIfPresent(String.self, forKey: .display_name)) ?? ""
         role = (try? c.decodeIfPresent(String.self, forKey: .role)) ?? ""
         muted = (try? c.decodeIfPresent(Bool.self, forKey: .muted)) ?? false
+        // الردود القديمة مابتعرفش status: الناقص معناه عضو شغال، مش مفصول
+        status = (try? c.decodeIfPresent(String.self, forKey: .status)) ?? "active"
     }
 }
 
