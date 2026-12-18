@@ -56,10 +56,12 @@ grant execute on function public.sufra_is_manager(uuid) to authenticated;
 --     الأثر: عضو عادي ما يقدرش يعمل ولا يلغي دعوة.
 --     إزاي ترجع: شيل السطر.
 --
---   if not public.sufra_is_manager(auth.uid()::uuid is not null
---        and (select m.battalion_id from public.members m where m.user_id = auth.uid())) then
---     raise exception 'not_manager' using errcode = '42501';
---   end if;
+--   declare my_battalion uuid;
+--   begin
+--     select m.battalion_id into my_battalion from public.members m where m.user_id = auth.uid();
+--     if my_battalion is null or not public.sufra_is_manager(my_battalion) then
+--       raise exception 'not_manager' using errcode = '42501';
+--     end if;
 
 -- ٢ج) decide_payment / cancel_payment — قرارات السداد
 --     الشرط: مسؤول في كتيبة الطلب.
@@ -72,9 +74,12 @@ grant execute on function public.sufra_is_manager(uuid) to authenticated;
 --   end if;
 
 -- ٢د) submit_payment — إرسال طلب
---     الشرط: الطلب باسم اللي بيبعته (`user_id = auth.uid()`)، مش باسم عضو تاني.
+--     الشرط: الصف اللي بيتكتب لازم `user_id = auth.uid()`.
 --     الأثر: مفيش طلب باسم حد تاني. الطلب باسمك ما بيتغيرش.
 --     إزاي ترجع: شيل السطر.
+--     ⚠ التوقيع اللي التطبيق بيبعته (`p_amount, p_note, p_proof, p_key`) مفيهوش باراميتر مستخدم،
+--       يعني `user_id` بيتحدد جوه الدالة. اقرا التعريف: لو مكتوب `auth.uid()` خلاص، الحارس موجود
+--       ومش محتاج سطر. لو بياخد مستخدم من أي مكان تاني، الحارس ده اللي يمنعه.
 --
 --   if p_user is not null and p_user <> auth.uid() then
 --     raise exception 'not_your_request' using errcode = '42501';
