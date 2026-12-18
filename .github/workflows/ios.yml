@@ -135,13 +135,6 @@ jobs:
           grep -q "TEST SUCCEEDED" unit.log || { echo "no unit test result found"; tail -n 60 unit.log; exit 1; }
           echo "unit tests passed"
 
-      # ملفات الكتابة بالاسم: التغطية العامة بتتغش بالشاشات، فالتقرير هنا للملفات اللي
-      # بتمسك المستند بس (`Tools/write_coverage.py`). بيطبع، وبيفشل لو ملف كتابة غاب عن التقرير.
-      - name: Write-path coverage by name
-        run: |
-          xcrun xccov view --report --json Unit.xcresult > coverage.json || true
-          python3 Tools/write_coverage.py coverage.json
-
       - name: UI test with screenshots
         if: inputs.suite != 'fast'
         continue-on-error: true
