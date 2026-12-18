@@ -316,7 +316,12 @@ extension SettleEngine {
     /// updates the row he already has instead of stacking another one.
     static func recorded(_ raw: [String: Any], row: [String: Any]) -> [String: Any]? {
         var out = raw
-        guard var rows = DocRows.writable(out[storeKey]) else { return nil }
+        // the whole document is written, so every list it holds is read whole first: a row nobody can
+        // read would be dropped by that write, and a settle is money (item 77ب). Reading only the
+        // settle list left a strange row in `pays` to be lost — the test that found this is
+        // SettleRecordTests.testAListWithAnEntryNobodyCanReadStopsTheSettleWrite.
+        guard let lists = writableLists(out) else { return nil }
+        var rows = lists[storeKey] ?? []
         let officer = text(row, "o")
         rows.removeAll { existing in
             text(existing, "o") == officer && !flag(existing)
@@ -395,7 +400,9 @@ extension SettleEngine {
     /// never happened. A paid settle cannot be cancelled here: its money already moved.
     static func cancelled(_ raw: [String: Any], settleID: String) -> [String: Any]? {
         var out = raw
-        guard var rows = DocRows.writable(out[storeKey]) else { return nil }
+        // the same rule as `recorded`: the document is written whole, so every list is read whole
+        guard let lists = writableLists(out) else { return nil }
+        var rows = lists[storeKey] ?? []
         guard let index = rows.firstIndex(where: { text($0, "id") == settleID }) else { return nil }
         guard !flag(rows[index]) else { return nil }
         rows.remove(at: index)
