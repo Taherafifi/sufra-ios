@@ -286,7 +286,9 @@ struct MoreView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        // borderless: الكارت الواحد بيشيل صف فيه عشر زرار. صف واحد بأكتر من زرار plain بيخلي
+        // الصف ياخد اللمسة، و٤ صفوف من ٣١ كانت بتتداس ومابتنفتحش (ران #127)
+        .buttonStyle(.borderless)
         .accessibilityIdentifier(id)
     }
 
