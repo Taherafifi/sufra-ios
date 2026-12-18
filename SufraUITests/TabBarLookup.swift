@@ -14,4 +14,25 @@ extension XCUIApplication {
         let system = tabBars.buttons[title]
         return system.waitForExistence(timeout: 3) ? system : nil
     }
+
+    /// Taps a tab without letting XCUITest try to scroll it. The bar is fixed over the content, so
+    /// the system's scroll-to-visible has nothing to scroll and dies with kAXErrorCannotComplete on
+    /// kAXScrollToVisibleAction (run #39, `tab.المخزون` and `tab.المشتريات`). A coordinate tap needs
+    /// no hittability check and no scroll. False when this layout does not show the tab.
+    @discardableResult
+    func tapTab(_ title: String, timeout: TimeInterval = 30) -> Bool {
+        guard let tab = tabButton(title, timeout: timeout) else { return false }
+        tapFixed(tab)
+        return true
+    }
+
+    /// A control that never scrolls: the tab bar, a pinned bar button. Tapped by its own centre when
+    /// it does not report itself hittable, instead of asking the system to scroll it into view.
+    func tapFixed(_ element: XCUIElement) {
+        if element.isHittable {
+            element.tap()
+        } else {
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+    }
 }

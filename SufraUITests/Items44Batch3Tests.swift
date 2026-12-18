@@ -39,16 +39,29 @@ final class Items44Batch3Tests: XCTestCase {
         return element.exists && element.isHittable
     }
 
+    /// Types only once the keyboard is actually up. Run #39 died at
+    /// `field.typeText(typed(held - 1))` with «Neither element nor any descendant has keyboard
+    /// focus»: the tap had landed while the keyboard was still coming up, so the field held the
+    /// value but not the focus. Tap, wait for the keyboard, tap the field's own centre if it is
+    /// still down, and only then write.
+    private func type(_ text: String, into field: XCUIElement, in app: XCUIApplication) {
+        field.tap()
+        if !app.keyboards.element.waitForExistence(timeout: 5) {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            _ = app.keyboards.element.waitForExistence(timeout: 5)
+        }
+        field.typeText(text)
+    }
+
     /// المزيد's row for a screen, then the screen's own navigation bar.
     ///
     /// The bar is what says the row opened: the screen's root identifier also exists on المزيد's own
     /// screen, so a test that waits for the root can pass without anything having opened.
     private func open(_ route: String, title: String, in app: XCUIApplication,
                       file: StaticString = #filePath, line: UInt = #line) throws {
-        guard let more = app.tabButton("المزيد") else {
+        guard app.tapTab("المزيد") else {
             throw XCTSkip("المزيد tab never appeared, so «\(title)» cannot be opened")
         }
-        more.tap()
         try app.openMoreRow(route, title: title)
     }
 
@@ -230,8 +243,7 @@ final class Items44Batch3Tests: XCTestCase {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
 
-        guard let stock = app.tabButton("المخزون") else { throw XCTSkip("the المخزون tab never appeared") }
-        stock.tap()
+        guard app.tapTab("المخزون") else { throw XCTSkip("the المخزون tab never appeared") }
         guard waitFor(app.staticTexts["inventory.total"], 30) else {
             throw XCTSkip("المخزون did not render")
         }
@@ -259,8 +271,7 @@ final class Items44Batch3Tests: XCTestCase {
                 ?? firstNumber((field.value as? String) ?? ""), held > 0 else {
             throw XCTSkip("the first stock line's balance could not be read, so «one unit short» cannot be counted")
         }
-        field.tap()
-        field.typeText(typed(held - 1))
+        type(typed(held - 1), into: field, in: app)
         app.swipeUp()
         let commit = app.buttons["جرد"].firstMatch
         guard reveal(commit, in: app) else { throw XCTSkip("the «جرد» button never became tappable") }

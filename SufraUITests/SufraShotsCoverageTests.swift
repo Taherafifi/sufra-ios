@@ -124,11 +124,10 @@ final class SufraShotsCoverageTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60),
                       "الرئيسية did not render")
 
-        guard let moreTab = app.tabButton("المزيد") else {
+        guard app.tapTab("المزيد") else {
             print("SHOT-MISS: the المزيد tab is not in the tab bar")
             return
         }
-        moreTab.tap()
         guard app.navigationBars["المزيد"].waitForExistence(timeout: 30) else {
             print("SHOT-MISS: المزيد did not open")
             return
@@ -160,11 +159,6 @@ final class SufraShotsCoverageTests: XCTestCase {
         if !missed.isEmpty {
             print("SHOT-COVERAGE-MISSED: \(missed.joined(separator: ", "))")
         }
-    }
-
-    /// A tab bar button by its label, or nil when this layout does not have that tab.
-    private func tabButton(_ label: String, in app: XCUIApplication) -> XCUIElement? {
-        app.tabButton(label, timeout: 20)
     }
 
     /// Back out of a push without assuming which screen we came from.
@@ -205,8 +199,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                       "الرئيسية did not render")
 
         // المشتريات: the price history sheet behind the chart button.
-        if let purchases = tabButton("المشتريات", in: app) {
-            purchases.tap()
+        if app.tapTab("المشتريات", timeout: 20) {
             _ = app.staticTexts["buy.total"].waitForExistence(timeout: 40)
             let prices = app.buttons["buy.prices"]
             if prices.waitForExistence(timeout: 20) {
@@ -223,8 +216,7 @@ final class SufraShotsCoverageTests: XCTestCase {
         print("SHOT-MISS: tab-buy-detail, purchase rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
 
         // المخزون: the stocktake push. The stock detail rows have no identifier either.
-        if let stock = tabButton("المخزون", in: app) {
-            stock.tap()
+        if app.tapTab("المخزون", timeout: 20) {
             _ = app.staticTexts["inventory.total"].waitForExistence(timeout: 40)
             let stocktake = app.buttons["inventory.stocktake"]
             if reveal(stocktake, in: app) {
@@ -241,8 +233,7 @@ final class SufraShotsCoverageTests: XCTestCase {
         print("SHOT-MISS: tab-stock-detail, stock rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
 
         // الوجبات: the meal plan push behind the المزيد menu, then the new-meal form.
-        if let meals = tabButton("الوجبات", in: app) {
-            meals.tap()
+        if app.tapTab("الوجبات", timeout: 20) {
             _ = app.staticTexts["meal.cost"].waitForExistence(timeout: 40)
 
             let more = app.buttons["meals.more"]
