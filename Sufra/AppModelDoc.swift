@@ -26,8 +26,10 @@ extension AppModel {
             return "النسخة المحفوظة مش مقروءة، فمش هقدر أرجّع الشهر."
         }
         let label = MonthCloseEngine.closedMonth(rawDoc)?.label ?? "شهر مقفول"
-        let snapshotted = UndoStack.push(rawDoc, label: "فتح " + label,
-                                         at: Date().timeIntervalSince1970 * 1000)
+        guard let snapshotted = UndoStack.push(rawDoc, label: "فتح " + label,
+                                               at: Date().timeIntervalSince1970 * 1000) else {
+            return "قايمة التراجع فيها سطر مش مقروء، فمش هفتح الشهر."
+        }
         var docJSON = restored
         docJSON["undo"] = snapshotted["undo"]
         appendLog(&docJSON, "فتح الشهر المقفول وترجيع الأرصدة")

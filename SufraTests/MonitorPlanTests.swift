@@ -82,7 +82,7 @@ final class MonitorPlanTests: XCTestCase {
     /// find the document exactly as it was.
     func testUndoPutsTheDocumentBack() throws {
         let before = try raw(fixture)
-        var working = UndoStack.push(before, label: "حذف وجبة", at: 1_000)
+        var working = try XCTUnwrap(UndoStack.push(before, label: "حذف وجبة", at: 1_000))
 
         let plan = try XCTUnwrap(MonitorEngine.plans(try doc(working))["noprice0"])
         plan.apply(&working)
@@ -105,7 +105,7 @@ final class MonitorPlanTests: XCTestCase {
     func testTheStackKeepsOnlyFiveSnapshots() throws {
         var doc = try raw(fixture)
         for i in 1...7 {
-            doc = UndoStack.push(doc, label: "عملية \(i)", at: Double(i) * 1000)
+            doc = try XCTUnwrap(UndoStack.push(doc, label: "عملية \(i)", at: Double(i) * 1000))
         }
         let labels = UndoStack.labels(doc)
         XCTAssertEqual(labels.count, 5)

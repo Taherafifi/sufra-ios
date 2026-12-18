@@ -15,8 +15,11 @@ extension AppModel {
     func applyPlan(_ plan: MonitorPlan) async {
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
-        var docJSON = UndoStack.push(rawDoc, label: plan.logLine,
-                                     at: Date().timeIntervalSince1970 * 1000)
+        guard var docJSON = UndoStack.push(rawDoc, label: plan.logLine,
+                                           at: Date().timeIntervalSince1970 * 1000) else {
+            refuseRowsWrite()
+            return
+        }
         plan.apply(&docJSON)
         appendLog(&docJSON, plan.logLine)
         await push(docJSON, expectedVersion: version)
