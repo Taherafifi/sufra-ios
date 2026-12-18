@@ -203,7 +203,10 @@ jobs:
           test -f "$PLIST" || { echo "Payload/Sufra.app/Info.plist is missing from the ipa"; exit 1; }
 
           file "$BIN"
-          file "$BIN" | grep -q "Mach-O 64-bit arm64" || { echo "the app binary is not a Mach-O 64-bit arm64"; exit 1; }
+          # `file` prints «Mach-O 64-bit executable arm64» — the word order moves, so match the two
+          # facts separately instead of one phrase that only holds for some file versions
+          file "$BIN" | grep -q "Mach-O 64-bit" || { echo "the app binary is not a Mach-O 64-bit binary"; exit 1; }
+          file "$BIN" | grep -q "arm64" || { echo "the app binary is not arm64"; exit 1; }
 
           ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")
           [ "$ID" = "com.sufra.mis" ] || { echo "CFBundleIdentifier is $ID, not com.sufra.mis"; exit 1; }
