@@ -257,32 +257,36 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// بيفتح النص المشفّر بالجواب، وبيدخل بالإيميل وكلمة السر اللي جوه. nil لو نجح.
-    func recoverSignIn(row: RecoveryRow, answer: String) async -> String? {
+    /// بيفتح النص المشفّر بالجواب، وبيدخل بالإيميل وكلمة السر اللي جوه. بيرجّع نهاية معروفة: الدخول
+    /// تم، أو الجواب غلط، أو مشكلة مش من عند المستخدم. الشاشة بتعدّ المحاولات على التانية بس.
+    func recoverSignIn(row: RecoveryRow, answer: String) async -> RecoveryOutcome {
         // رقم التشفير مش مقروء = عيب عندنا، مش جواب غلط. بنقف هنا بدل ما نتهم جوابه.
         guard row.iters >= 100_000 else {
-            return "مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد."
+            return .problem("مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد.")
         }
         guard let salt = Data(base64Encoded: row.salt),
               let key = SecurityKeyCrypto.deriveKey(answer: answer, salt: salt,
                                                     iterations: Int32(row.iters)) else {
-            return "مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد."
+            return .problem("مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد.")
         }
-        guard let plain = SecurityKeyCrypto.open(nonce: row.nonce, cipher: row.cipher, key: key),
-              let pair = SecurityKeyCrypto.split(plain) else {
-            return "الجواب مش صح."
+        guard let plain = SecurityKeyCrypto.open(nonce: row.nonce, cipher: row.cipher, key: key) else {
+            return .wrongAnswer
+        }
+        guard let pair = SecurityKeyCrypto.split(plain) else {
+            // اتفك بس اللي جوه مش إيميل وسطر وكلمة سر: عيب عندنا
+            return .problem("الاسترجاع ده مش مقروء. ظبّط سؤال الأمان تاني من «حسابي» بعد ما تدخل بكلمة السر.")
         }
         // الجواب صح والنص اتفك. لو الدخول اترفض، فكلمة السر اللي جوه بقت قديمة — مش جوابه الغلط.
         await signIn(email: pair.email, password: pair.password, captcha: nil)
         if session == nil {
             let m = error ?? ""
             if m.contains("الإيميل أو كلمة السر غلط") {
-                return "الجواب صح، بس كلمة السر اتغيرت بعد ما ظبّطت السؤال. "
-                    + "سجّل دخول بكلمة السر الجديدة، وبعدها ظبّط سؤال الأمان تاني من «حسابي»."
+                return .problem("الجواب صح، بس كلمة السر اتغيرت بعد ما ظبّطت السؤال. "
+                    + "سجّل دخول بكلمة السر الجديدة، وبعدها ظبّط سؤال الأمان تاني من «حسابي».")
             }
-            return m.isEmpty ? "الدخول ما تمّش. جرّب تاني." : m
+            return .problem(m.isEmpty ? "الدخول ما تمّش. جرّب تاني." : m)
         }
-        return nil
+        return .signedIn
     }
 
     /// بيحفظ سؤال الأمان. كلمة السر الحالية بتتأكد الأول، وبعدها (الإيميل + سطر جديد + كلمة السر)

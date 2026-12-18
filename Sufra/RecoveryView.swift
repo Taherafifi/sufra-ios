@@ -13,10 +13,12 @@ struct RecoveryView: View {
     @State private var answer = ""
     @State private var busy = false
     @State private var note: String?
-    @State private var wrongTries = 0
+    /// العدّاد على الجهاز مش في الشاشة: قفل الشيت وفتحه تاني ما بيرجّعوش صفر
+    @State private var tries = RecoveryLock.tries()
+    @State private var lockedAt = RecoveryLock.lockedAt()
     @State private var searched = false
 
-    private var locked: Bool { wrongTries >= 5 }
+    private var locked: Bool { RecoveryLock.locked(tries: tries, lockedAt: lockedAt, now: Date()) }
 
     var body: some View {
         ZStack {
@@ -76,7 +78,7 @@ struct RecoveryView: View {
                             Task { await open(row) }
                         }
                         if locked {
-                            Text("قفلنا الشاشة بعد ٥ محاولات. اقفل التطبيق وافتحه تاني، أو كلّم مسؤول الكتيبة.")
+                            Text("قفلنا الشاشة بعد ٥ محاولات. استنى ربع ساعة وجرّب تاني، أو كلّم مسؤول الكتيبة.")
                                 .font(.system(size: 12))
                                 .foregroundColor(Theme.red)
                         }
@@ -96,6 +98,11 @@ struct RecoveryView: View {
             .navigationTitle("دخلت بسؤال الأمان")
             .navigationBarTitleDisplayMode(.inline)
         }
+        .onAppear {
+            RecoveryLock.resetIfExpired(now: Date())
+            tries = RecoveryLock.tries()
+            lockedAt = RecoveryLock.lockedAt()
+        }
     }
 
     private func search() async {
@@ -112,13 +119,20 @@ struct RecoveryView: View {
     private func open(_ row: AppModel.RecoveryRow) async {
         busy = true
         note = nil
-        let problem = await model.recoverSignIn(row: row, answer: answer)
-        if let problem {
-            wrongTries += 1
-            note = problem
-            answer = ""
-        } else {
+        switch await model.recoverSignIn(row: row, answer: answer) {
+        case .signedIn:
+            RecoveryLock.clear()
             dismiss()
+        case .wrongAnswer:
+            let step = RecoveryLock.afterWrong(tries: tries, now: Date())
+            tries = step.tries
+            lockedAt = step.lockedAt
+            RecoveryLock.record(tries: step.tries, lockedAt: step.lockedAt)
+            note = "الجواب مش صح."
+            answer = ""
+        case .problem(let why):
+            // مشكلة شبكة أو عيب عندنا: مش محاولة، وما بتقرّبش القفل
+            note = why
         }
         busy = false
     }
