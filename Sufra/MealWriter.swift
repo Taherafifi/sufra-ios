@@ -37,6 +37,40 @@ enum MealWriter {
         return nil
     }
 
+    /// Why this meal cannot be cooked from what the shelves hold, or nil when it can.
+    ///
+    /// A meal needing more than the shelf holds is not recorded at all — not with the excess marked,
+    /// not with a negative balance: nothing may say goods moved that were never there. The figure has
+    /// to be on the shelf first, as a purchase or as a count that put it there.
+    ///
+    /// `replacing` is the meal being edited: what it already took is still subtracted from the shelf,
+    /// so it is added back for the comparison — otherwise editing a meal without changing a thing
+    /// would be refused against its own consumption.
+    static func stockProblem(_ doc: BattalionData, draft: MealDraft, replacing old: Meal? = nil) -> String? {
+        for line in draft.lines {
+            let name = line.n.trimmingCharacters(in: .whitespaces)
+            guard !name.isEmpty else { continue }
+            let qty = draft.num(line.q)
+            guard qty > 0 else { continue }
+
+            let shelf = MealEngine.shelf(doc, item: name)
+            var available = line.s == "i" ? shelf.issued : shelf.store
+            if let old {
+                for ing in old.ings where ing.n == name && ing.s == line.s {
+                    available += ing.use ?? ing.q ?? 0
+                }
+            }
+            // equal is allowed: ten out of ten is a meal, and it leaves the shelf at zero
+            if qty > available + 0.0001 {
+                return "«" + name + "»: محتاج " + NumberText.plain(qty)
+                    + " والمتاح " + NumberText.plain(available)
+                    + " في " + (line.s == "i" ? "الصرف" : "المخزون")
+                    + " — سجّل مشتريات أو سجّلها كمخزون الأول."
+            }
+        }
+        return nil
+    }
+
     /// A day the books can read: `yyyy-MM-dd`, and a day that exists. Empty is allowed and means
     /// today, which is what the form does when the field is left alone.
     static func dayProblem(_ text: String) -> String? {

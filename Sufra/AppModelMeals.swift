@@ -39,6 +39,12 @@ extension AppModel {
             error = problem
             return false
         }
+        // more than the shelf holds is refused whole: nothing is written, and the form keeps what
+        // he typed so he can fix the figure instead of starting again
+        if let problem = MealWriter.stockProblem(doc, draft: draft) {
+            error = problem
+            return false
+        }
         if eaters.isEmpty && guests == 0 {
             error = "اختار مين أكل، أو حدد عدد الضيوف"
             return false
@@ -160,6 +166,12 @@ extension AppModel {
             return false
         }
         if let problem = MealEdit.problem(existing: meal, gasCents: gasCents, eaters: eaters) {
+            error = problem
+            return false
+        }
+        // the same rule on the edit: raising a meal above the shelf is refused, and the old row is
+        // left exactly as it was
+        if let problem = MealWriter.stockProblem(doc, draft: draft, replacing: meal) {
             error = problem
             return false
         }

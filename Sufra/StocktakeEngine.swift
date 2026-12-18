@@ -34,6 +34,10 @@ enum StocktakeEngine {
                         period: Double, source: Source = .store) -> Outcome? {
         let delta = counted - current
         guard abs(delta) > 0.0001 else { return nil }
+        // a shortage comes out of the shelf, so it can never be bigger than the shelf: the row the
+        // count writes is the waste itself, and a waste of more than there is would take the balance
+        // below zero through the back door
+        guard -delta <= current + 0.0001 else { return nil }
         let figure = source == .store ? ((abs(delta) * unitCost) * 100).rounded() / 100 : 0
         let countedText = NumberText.plain(counted)
         let currentText = NumberText.plain(current)
