@@ -101,3 +101,15 @@ extension P7TextTests {
         }
     }
 }
+
+// MARK: - ١٣٥ — رأس «الملاحظات (n)» بقايمة فاضية
+
+extension P7TextTests {
+
+    /// قايمة فاضية مالهاش عنوان. العنوان بيرجع بالعدد لما يكون فيه ملاحظات.
+    func test135AnEmptyNotesListHasNoHeader() {
+        XCTAssertNil(ReferencesView.notesHeader(count: 0))
+        XCTAssertEqual(ReferencesView.notesHeader(count: 3), "الملاحظات (3)")
+        XCTAssertEqual(ReferencesView.notesHeader(count: 1), "الملاحظات (1)")
+    }
+}

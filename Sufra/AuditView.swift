@@ -230,9 +230,11 @@ struct ReferencesView: View {
                 }
             }
 
-            SectionHead(title: "الملاحظات (\(shown.count))")
-                .padding(.horizontal, 4)
-                .listRowBackground(Color.clear)
+            if let header = ReferencesView.notesHeader(count: shown.count) {
+                SectionHead(title: header)
+                    .padding(.horizontal, 4)
+                    .listRowBackground(Color.clear)
+            }
 
             if shown.isEmpty {
                 KitSection {
@@ -250,6 +252,12 @@ struct ReferencesView: View {
         }
         .navigationTitle("المراجع")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// عنوان قايمة الملاحظات. القايمة الفاضية مالهاش عنوان: الرأس كان بيطبع «الملاحظات (0)»
+    /// فوق سطر «كل حاجة متطابقة»، فالشاشة كانت بتقول العدم مرتين.
+    static func notesHeader(count: Int) -> String? {
+        count > 0 ? "الملاحظات (\(count))" : nil
     }
 
     /// اللوحة: تراك كريمي والمختار كبسولة عنابي مليانة، بدل السجمنت الرمادي بكبسولة بيضا.
