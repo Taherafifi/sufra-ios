@@ -77,9 +77,9 @@ struct OpenBooksView: View {
             .kitRow()
 
             WhiteCard("الموجود") {
-                LabeledField(label: "كاش في الخزنة دلوقتي", text: $cash, keyboard: .decimalPad)
-                LabeledField(label: "بضاعة في المخزن (قيمتها)", text: $stock, keyboard: .decimalPad)
-                LabeledField(label: "غاز في الأنبوبة (قيمته)", text: $gas, keyboard: .decimalPad)
+                LabeledField(label: "كاش في الخزنة دلوقتي", text: $cash, keyboard: .decimalPad, id: "books.cash")
+                LabeledField(label: "بضاعة في المخزن (قيمتها)", text: $stock, keyboard: .decimalPad, id: "books.stock")
+                LabeledField(label: "غاز في الأنبوبة (قيمته)", text: $gas, keyboard: .decimalPad, id: "books.gas")
             }
             .kitRow()
 
@@ -88,8 +88,8 @@ struct OpenBooksView: View {
                     AmountRow(label: (row["name"] as? String) ?? "",
                               figure: Theme.number((row["amount"] as? Double) ?? 0))
                 }
-                LabeledField(label: "عهدة مع", text: $custodyName)
-                LabeledField(label: "المبلغ", text: $custodyAmount, keyboard: .decimalPad)
+                LabeledField(label: "عهدة مع", text: $custodyName, id: "books.custodyName")
+                LabeledField(label: "المبلغ", text: $custodyAmount, keyboard: .decimalPad, id: "books.custodyAmount")
                 SecondaryButton(title: "إضافة") {
                     Task { await add("custody", name: custodyName, amount: custodyAmount) }
                 }
@@ -101,8 +101,8 @@ struct OpenBooksView: View {
                     AmountRow(label: (row["name"] as? String) ?? "",
                               figure: Theme.number((row["amount"] as? Double) ?? 0))
                 }
-                LabeledField(label: "عجز على", text: $shortageName)
-                LabeledField(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad)
+                LabeledField(label: "عجز على", text: $shortageName, id: "books.shortName")
+                LabeledField(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad, id: "books.shortAmount")
                 SecondaryButton(title: "إضافة عجز") {
                     Task { await add("shortage", name: shortageName, amount: shortageAmount) }
                 }
@@ -114,8 +114,8 @@ struct OpenBooksView: View {
                     AmountRow(label: (row["name"] as? String) ?? "",
                               figure: Theme.number((row["amount"] as? Double) ?? 0))
                 }
-                LabeledField(label: "مدين لـ", text: $supplierName)
-                LabeledField(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad)
+                LabeledField(label: "مدين لـ", text: $supplierName, id: "books.supplierName")
+                LabeledField(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad, id: "books.supplierAmount")
                 SecondaryButton(title: "إضافة دين") {
                     Task { await add("supplier", name: supplierName, amount: supplierAmount) }
                 }
@@ -133,7 +133,7 @@ struct OpenBooksView: View {
                         ForEach(model.doc.officers, id: \.id) { o in Text(o.name).tag(o.id) }
                     }
                     .pickerStyle(.menu)
-                    LabeledField(label: "المبلغ", text: $dueAmount, keyboard: .decimalPad)
+                    LabeledField(label: "المبلغ", text: $dueAmount, keyboard: .decimalPad, id: "books.officerAmount")
                     SecondaryButton(title: "إضافة فلوس على ضابط") {
                         Task { await addOfficerDue() }
                     }

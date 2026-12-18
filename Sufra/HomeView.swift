@@ -22,11 +22,14 @@ struct HomeView: View {
     /// the tour is offered on الرئيسية until he finishes it or skips it
     @AppStorage(TourEngine.storeKey) private var tourDone = false
 
-    /// The one shortcut route waiting to be pushed. A grid of links inside a single List row is
-    /// one row, and one tap arms the row rather than a tile: the last link in it won every time,
-    /// so «الضباط» landed on «سلة المحذوفات». A button writes one value here and the sheet is
-    /// pushed from that value, which cannot carry a second destination with it.
-    @State private var picked: HomeRoute?
+    /// HomeView's own stack, the same shape المزيد uses (MoreView.swift:39-48): a tile appends one
+    /// route and the stack pushes exactly that one.
+    ///
+    /// It used to be `picked: HomeRoute?` with `.navigationDestination(isPresented:)`, which read
+    /// `picked` from the body captured before the tap. Run #40 tapped «تقفيل اليوم» and no screen
+    /// opened at all — two tests waited on `day.root` and never saw it, and MoreView.swift:13-19
+    /// records the same fault from when المزيد had it (the screen that opened was one tap behind).
+    @State private var path: [HomeRoute] = []
 
     /// Who is on leave today, and who is expected at the meal on screen.
     private var awayOfficers: [Officer] { AttendanceEngine.away(model.doc, model.today) }
@@ -49,7 +52,13 @@ struct HomeView: View {
     }
 
     var body: some View {
-        let s = snap
+        NavigationStack(path: $path) {
+            content(snap)
+        }
+    }
+
+    /// Everything الرئيسية draws, inside the stack the shortcut tiles push onto.
+    private func content(_ s: HomeSnapshot) -> some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
@@ -72,12 +81,7 @@ struct HomeView: View {
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
             .accessibilityIdentifier("home.root")
-            .navigationDestination(isPresented: Binding(
-                get: { picked != nil },
-                set: { if !$0 { picked = nil } }
-            )) {
-                if let picked { route(picked) }
-            }
+            .navigationDestination(for: HomeRoute.self) { route($0) }
         }
         .navigationTitle("الرئيسية")
         .toolbar {
@@ -154,7 +158,7 @@ struct HomeView: View {
         if !tourDone {
             HStack(spacing: 8) {
                 Button {
-                    picked = .tour
+                    path.append(.tour)
                 } label: {
                     HStack(spacing: 6) {
                         Text("جولة سريعة")
@@ -295,7 +299,7 @@ struct HomeView: View {
     /// underneath it. المراقبة is the review now, so this line is its only answer and it opens it.
     private func reviewLine(_ s: HomeSnapshot) -> some View {
         Button {
-            picked = .monitor
+            path.append(.monitor)
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: reviewIcon(s))
@@ -379,7 +383,7 @@ struct HomeView: View {
     private func routeTile(_ kind: HomeRoute, _ title: String, icon: String,
                            id: String) -> some View {
         Button {
-            picked = kind
+            path.append(kind)
         } label: {
             HStack(spacing: 7) {
                 Text(title)
@@ -432,7 +436,7 @@ struct HomeView: View {
                 PeriodRow(label: "نصيب الضابط من النثريات", figure: NumberText.plain(s.rate),
                           unit: "جنيه", divider: true)
                 Button {
-                    picked = .priceHistory
+                    path.append(.priceHistory)
                 } label: {
                     HStack(spacing: 6) {
                         Text("تاريخ الأسعار")

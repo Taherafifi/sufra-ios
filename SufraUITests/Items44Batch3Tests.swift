@@ -430,17 +430,29 @@ final class Items44Batch3Tests: XCTestCase {
     /// after «إضافة دين» the helper skips rather than leaving the items testing a fixture that was
     /// never entered: the button returns silently when the name is empty.
     private func creditStockFixture(in app: XCUIApplication, cash amount: Double) throws {
-        let fields = app.textFields
-        guard fields.count >= 9 else {
-            throw XCTSkip("بداية الحساب shows \(fields.count) fields; the fixture needs cash, stock and a supplier (name and amount)")
+        // By identifier, not by position: the screen lays its fields out on four cards and SwiftUI
+        // only puts the ones on screen in the accessibility tree, so counting `app.textFields` read
+        // 7 of the 9 and skipped (run #40). Each field now carries its own name (OpenBooksView).
+        let cashField = app.textFields["books.cash"]
+        guard reveal(cashField, in: app) else { throw XCTSkip("the cash field never became tappable") }
+        type(typed(amount), into: cashField, in: app)
+
+        let stockField = app.textFields["books.stock"]
+        guard reveal(stockField, in: app) else { throw XCTSkip("the stock field never became tappable") }
+        type("600", into: stockField, in: app)
+
+        let supplierName = app.textFields["books.supplierName"]
+        guard reveal(supplierName, in: app) else {
+            throw XCTSkip("«مدين لمين» never came on screen, so the 600 owed cannot be typed")
         }
-        let cash = fields.element(boundBy: 0)
-        guard reveal(cash, in: app) else { throw XCTSkip("the cash field never became tappable") }
-        cash.tap(); cash.typeText(typed(amount))
-        fields.element(boundBy: 1).tap(); fields.element(boundBy: 1).typeText("600")
-        app.swipeUp()
-        fields.element(boundBy: 7).tap(); fields.element(boundBy: 7).typeText("مورد")
-        fields.element(boundBy: 8).tap(); fields.element(boundBy: 8).typeText("600")
+        type("مورد", into: supplierName, in: app)
+
+        let supplierAmount = app.textFields["books.supplierAmount"]
+        guard reveal(supplierAmount, in: app) else {
+            throw XCTSkip("the supplier's amount field never became tappable")
+        }
+        type("600", into: supplierAmount, in: app)
+
         let addDebt = app.buttons["إضافة دين"].firstMatch
         guard reveal(addDebt, in: app) else { throw XCTSkip("«إضافة دين» never became tappable") }
         addDebt.tap()
@@ -535,7 +547,7 @@ final class Items44Batch3Tests: XCTestCase {
         }
         try open("more.spend", title: "مصروف", in: app)
 
-        let deletes = app.buttons.matching(NSPredicate(format: "label == %@", "trash"))
+        let deletes = app.buttons.matching(identifier: "spend.delete")
         let before = deletes.count
         guard before > 0 else {
             throw XCTSkip("the demo battalion shows no spend row, so nothing can be deleted")

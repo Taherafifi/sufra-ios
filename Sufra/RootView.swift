@@ -99,7 +99,9 @@ struct RootView: View {
             staleBanner
             ZStack(alignment: .bottom) {
                 TabView(selection: $router.tab) {
-                    NavigationStack { HomeView() }
+                    // HomeView carries its own stack, like MoreView: its tiles append a route to a
+                    // path, which is what makes one tap open one screen.
+                    HomeView()
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("الرئيسية", systemImage: "house") }
                         .tag(RootTab.home)

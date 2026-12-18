@@ -39,8 +39,8 @@ jobs:
             -sdk iphoneos \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build > build.log 2>&1 || { echo "BUILD FAILED"; grep -E "error:|warning: " build.log | head -60; tail -n 40 build.log; exit 1; }
-          grep -E "BUILD SUCCEEDED|error:" build.log | head -20
+            build > build.log 2>&1 || { echo "BUILD FAILED"; grep -m 60 -E "error:|warning: " build.log || true; tail -n 40 build.log; exit 1; }
+          grep -m 20 -E "BUILD SUCCEEDED|error:" build.log || true
 
       - name: Package unsigned ipa
         run: |
@@ -75,7 +75,7 @@ jobs:
           echo "--- summary ---"
           grep -E "Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED)" unit.log | tail -5 || true
           echo "--- failures ---"
-          grep -E "error:|Test Case .* failed" unit.log | head -40 || true
+          grep -m 40 -E "error:|Test Case .* failed" unit.log || true
           if grep -q "TEST FAILED" unit.log; then
             echo "UNIT TESTS FAILED"
             exit 1
@@ -101,7 +101,7 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             -resultBundlePath Test.xcresult \
             > test.log 2>&1 || true
-          grep -E "Test Case|UITEST|error:|TEST (SUCCEEDED|FAILED)" test.log | head -80
+          grep -m 80 -E "Test Case|UITEST|error:|TEST (SUCCEEDED|FAILED)" test.log || true
           tail -n 30 test.log
 
       - name: Export screenshots
@@ -110,7 +110,7 @@ jobs:
           mkdir -p shots
           xcrun xcresulttool export attachments --path Test.xcresult --output-path shots || true
           echo "--- exported ---"
-          find shots -type f | head -40
+          find shots -type f | head -40 || true
           ls -l shots || true
 
       - name: Fail if any test failed
@@ -122,7 +122,7 @@ jobs:
           fi
           if grep -q "TEST FAILED" test.log; then
             echo "tests failed"
-            grep -E "error:|failed" test.log | head -40
+            grep -m 40 -E "error:|failed" test.log || true
             exit 1
           fi
           grep -q "TEST SUCCEEDED" test.log || { echo "no test result found"; exit 1; }
