@@ -37,6 +37,8 @@ final class AppModel: ObservableObject {
     /// what he has typed into الجدول but not saved yet. On the model so leaving the screen does
     /// not throw it away (١٤٣).
     @Published var planDraft = PlanDraft()
+    /// what he has typed into بداية الحساب but not written yet (١٠٣)
+    @Published var openingDraft = OpeningDraft()
 
     /// What the demo battalion has already done. It has no server, so these are what makes the
     /// screens' own lists change after a discharge or a decision — a demo where the row stays put
