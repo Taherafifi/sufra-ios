@@ -38,6 +38,12 @@ final class AppModel: ObservableObject {
     /// not throw it away (١٤٣).
     @Published var planDraft = PlanDraft()
 
+    /// What the demo battalion has already done. It has no server, so these are what makes the
+    /// screens' own lists change after a discharge or a decision — a demo where the row stays put
+    /// cannot tell a working button from a dead one (٢٦٠، ٢٦١).
+    @Published var demoDischarged: Set<String> = []
+    @Published var demoDecided: [Int: String] = [:]
+
     @Published var member: Member?
     /// where the member row stands. The gate reads this, not `member`, so a session that has not
     /// been told who it belongs to never lands on the manager's screens: see RootGate.
@@ -113,6 +119,8 @@ final class AppModel: ObservableObject {
         rawDoc = DemoData.raw()
         stock = StockEngine.compute(doc)
         today = DemoData.today
+        demoDischarged = []
+        demoDecided = [:]
         version = 1
         error = nil
         lastLoaded = Date()

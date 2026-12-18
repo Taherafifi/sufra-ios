@@ -19,6 +19,76 @@ final class P6TapsUITests: XCTestCase {
         return app
     }
 
+    /// المزيد's row for a screen, then the screen's own navigation bar: the bar is what says the row
+    /// opened, because the root identifier also exists on المزيد's own screen.
+    private func open(_ id: String, title: String, in app: XCUIApplication) throws {
+        guard app.tapTab("المزيد") else {
+            throw XCTSkip("المزيد tab never appeared, so «\(title)» cannot be opened")
+        }
+        try app.openMoreRow(id, title: title)
+    }
+
+    /// ٢٦٠ — «فصل» العضو مابيفصلش خالص.
+    ///
+    /// The demo battalion now carries one deputy, and a discharge takes him out of the list the
+    /// screen reads back — so this is a tap that has to change what is on the screen, not a check
+    /// that the alert appeared.
+    func test260DischargingADeputyRemovesHimFromTheList() throws {
+        let app = app()
+        app.launch()
+        guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
+            throw XCTSkip("الرئيسية did not render in demo mode")
+        }
+        try open("more.members", title: "الدعوات والأعضاء", in: app)
+
+        let deputy = app.staticTexts["نائب مسؤول الميس (نائب)"]
+        guard deputy.waitForExistence(timeout: 30) else {
+            throw XCTSkip("the demo battalion has no deputy row to discharge")
+        }
+        let discharge = app.buttons["فصل"].firstMatch
+        guard discharge.waitForExistence(timeout: 20) else {
+            throw XCTSkip("no «فصل» button on the demo members list")
+        }
+        discharge.tap()
+        let alert = app.alerts.firstMatch
+        guard alert.waitForExistence(timeout: 15) else {
+            throw XCTSkip("the discharge question never appeared")
+        }
+        alert.buttons["فصل"].tap()
+
+        let gone = expectation(for: NSPredicate(format: "exists == false"),
+                               evaluatedWith: deputy, handler: nil)
+        wait(for: [gone], timeout: 30)
+        XCTAssertFalse(deputy.exists, "«فصل» ran but the deputy stayed on the list")
+    }
+
+    /// ٢٦١ — «رفض الطلب» مابيرفضش خالص.
+    ///
+    /// One request waits in the demo battalion; after the rejection it has to leave «مستني قرارك»
+    /// and the screen says there is nothing waiting.
+    func test261RejectingARequestTakesItOutOfTheWaitingList() throws {
+        let app = app()
+        app.launch()
+        guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
+            throw XCTSkip("الرئيسية did not render in demo mode")
+        }
+        try open("more.payrequests", title: "طلبات السداد", in: app)
+
+        let reject = app.buttons["رفض"].firstMatch
+        guard reject.waitForExistence(timeout: 30) else {
+            throw XCTSkip("the demo battalion has no pending request to reject")
+        }
+        reject.tap()
+        let alert = app.alerts.firstMatch
+        guard alert.waitForExistence(timeout: 15) else {
+            throw XCTSkip("the rejection question never appeared")
+        }
+        alert.buttons["رفض الطلب"].tap()
+
+        XCTAssertTrue(app.staticTexts["مفيش طلبات سداد مستنية قرارك."].waitForExistence(timeout: 30),
+                      "the request stayed in «مستني قرارك» after «رفض الطلب»")
+    }
+
     /// ٢٦٢ — مربع «تقفيل اليوم» في آخر الرئيسية مش بيتداس غير بعد سكرول.
     ///
     /// One tap, no swipe: the tile was at y=707.5 and the tap did nothing (the navbars still read

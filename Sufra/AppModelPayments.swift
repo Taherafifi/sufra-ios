@@ -39,7 +39,16 @@ extension AppModel {
 
     /// The requests this person may see: an officer sees his own, the manager sees the battalion's.
     func paymentRequests() async -> [PaymentRequest] {
-        guard let s = session, s.access != "demo" else { return [] }
+        guard let s = session else { return [] }
+        if s.access == "demo" {
+            return DemoData.paymentRequests.map { request in
+                switch demoDecided[request.id] {
+                case "confirmed"?: return request.decided("confirmed", amount: request.amount)
+                case "rejected"?: return request.decided("rejected")
+                default: return request
+                }
+            }
+        }
         let path = "/rest/v1/payment_requests?select=id,user_id,officer_ref,officer_name,amount,note,"
             + "status,created_at,decided_at,decided_by,confirmed_amount,decision_note&order=id.desc&limit=40"
         guard let data = try? await sendPayments(path: path, method: "GET", body: nil, token: s.access)
@@ -102,7 +111,12 @@ extension AppModel {
             error = problem
             return false
         }
-        if s.access == "demo" { return true }
+        if s.access == "demo" {
+            // the decision has to show on the screen: the demo's list is the only record there is
+            // (٢٦١)
+            demoDecided[request.id] = approving ? "confirmed" : "rejected"
+            return true
+        }
         var payload: [String: Any] = ["p_id": request.id, "p_confirm": approving]
         if approving { payload["p_amount"] = amount } else { payload["p_amount"] = NSNull() }
         payload["p_note"] = approving ? "" : note

@@ -23,6 +23,33 @@ struct PaymentRequest: Decodable, Identifiable {
         case created_at, decided_at, decided_by, confirmed_amount, decision_note
     }
 
+    init(id: Int, userID: String, officerRef: String, officerName: String, amount: Double,
+         note: String, status: String, createdAt: String, decidedAt: String? = nil,
+         decidedBy: String? = nil, confirmedAmount: Double? = nil, decisionNote: String = "") {
+        self.id = id
+        self.userID = userID
+        self.officerRef = officerRef
+        self.officerName = officerName
+        self.amount = amount
+        self.note = note
+        self.status = status
+        self.createdAt = createdAt
+        self.decidedAt = decidedAt
+        self.decidedBy = decidedBy
+        self.confirmedAmount = confirmedAmount
+        self.decisionNote = decisionNote
+    }
+
+    /// The same request after the demo battalion decided it. A demo has no server, so the list the
+    /// screen reads back is the only thing that can change: without this the row stays in «مستني
+    /// قرارك» after the decision, and a dead button looks like a working one (٢٦١).
+    func decided(_ newStatus: String, amount confirmed: Double? = nil, note: String = "") -> PaymentRequest {
+        PaymentRequest(id: id, userID: userID, officerRef: officerRef, officerName: officerName,
+                       amount: amount, note: self.note, status: newStatus, createdAt: createdAt,
+                       decidedAt: ISO8601DateFormatter().string(from: Date()),
+                       decidedBy: nil, confirmedAmount: confirmed, decisionNote: note)
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(Int.self, forKey: .id)) ?? 0
