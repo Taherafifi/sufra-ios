@@ -30,6 +30,11 @@ on:
         type: choice
         options: ["true", "false"]
         default: "true"
+      gates:
+        description: "Run the Tools checkers gate. Off only to build a tree whose findings are known and older than the gate"
+        type: choice
+        options: ["true", "false"]
+        default: "true"
 
 jobs:
   build:
@@ -58,6 +63,7 @@ jobs:
 
       # بند ٢٥٧: أدوات Tools مكانت في أي بناء. دي فحوصات بتشتغل في ثانية وبتوقف البناء.
       - name: Tools checkers
+        if: inputs.gates != 'false'
         run: |
           # الفحوصات دي heuristics، والفرع فيه نتايج موجودة من قبل ما الفحص يدخل البناء. البوابة
           # اللي بتفشل على كل حاجة بوابة بيتعلم الناس يتجاهلوها، فالتفشيل على الجديد بس، والقواعد
