@@ -563,6 +563,9 @@ struct LabeledField: View {
     var keyboard: UIKeyboardType = .default
     var multiline: Bool = false
     var note: String? = nil
+    /// A name the UI tests can hold on to. The label alone is not enough: «المبلغ» sits on three
+    /// different cards, and a field's order changes the moment a card is added.
+    var id: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -577,6 +580,7 @@ struct LabeledField: View {
                 } else {
                     TextField(placeholder, text: $text)
                         .keyboardType(keyboard)
+                        .accessibilityIdentifier(id ?? label)
                 }
             }
             .font(.system(size: 14))

@@ -194,6 +194,9 @@ struct SpendView: View {
                                     .foregroundColor(Theme.red)
                             }
                             .buttonStyle(.plain)
+                            // the system names this button after the symbol («Delete»), not «trash»,
+                            // so a test asking for a button called trash found none (run #40)
+                            .accessibilityIdentifier("spend.delete")
                         }
                         .listRowBackground(Theme.card)
                     }
