@@ -117,15 +117,38 @@ enum RosterEngine {
 
     /// What the bulk box turns into: one name per line, and a phone number after a comma
     /// when there is one. Empty lines are dropped.
+    ///
+    /// The comma is the one he types: the Arabic `،` as often as the ASCII `,`, and a tab for a
+    /// column pasted out of a sheet (item 111). Before this, a line written with `،` kept the whole
+    /// thing as the name, so the officer was added with his phone number glued to his name.
     static func parseBulk(_ text: String) -> [(name: String, phone: String)] {
         text.split(whereSeparator: \.isNewline).compactMap { raw in
             let line = String(raw).trimmingCharacters(in: .whitespaces)
             if line.isEmpty { return nil }
-            let parts = line.split(separator: ",", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-            let name = parts.first ?? line
-            let phone = parts.count > 1 ? parts[1] : ""
+            let cut = line.firstIndex { $0 == "," || $0 == "\u{060C}" || $0 == "\t" }
+            let name: String
+            let phone: String
+            if let cut {
+                name = String(line[..<cut]).trimmingCharacters(in: .whitespaces)
+                phone = phoneDigits(String(line[line.index(after: cut)...]))
+            } else {
+                name = line
+                phone = ""
+            }
             return name.isEmpty ? nil : (name, phone)
         }
+    }
+
+    /// A phone number the way a paste brings it: Arabic-Indic digits folded to ASCII, and the
+    /// spaces, dashes and brackets a copied number carries dropped.
+    static func phoneDigits(_ text: String) -> String {
+        let digits: [Character: Character] = [
+            "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+            "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+            "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
+            "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9"
+        ]
+        return String(text.map { digits[$0] ?? $0 }).filter { $0.isNumber || $0 == "+" }
     }
 
     /// The row the sheet opens on, so the caller never has to reach into the doc again.

@@ -115,6 +115,35 @@ final class RosterEngineTests: XCTestCase {
         XCTAssertEqual(parsed[2].phone, "01100000003")
     }
 
+    /// The comma he actually types: `،` is the Arabic one, and it has to cut the phone off the
+    /// name the same way the ASCII comma does (item 111).
+    func testTheArabicCommaSeparatesThePhoneToo() {
+        let parsed = RosterEngine.parseBulk("أحمد علي، ٠١٠٠٠٠٠٠٠٠١\nسيد حسن، 01100000002")
+        XCTAssertEqual(parsed.count, 2)
+        XCTAssertEqual(parsed[0].name, "أحمد علي")
+        XCTAssertEqual(parsed[0].phone, "01000000001", "Arabic-Indic digits are the same number")
+        XCTAssertEqual(parsed[1].name, "سيد حسن")
+        XCTAssertEqual(parsed[1].phone, "01100000002")
+    }
+
+    func testAColumnPastedOutOfASheetSplitsOnTheTab() {
+        let parsed = RosterEngine.parseBulk("كريم فتحي\t01000000003")
+        XCTAssertEqual(parsed.count, 1)
+        XCTAssertEqual(parsed[0].name, "كريم فتحي")
+        XCTAssertEqual(parsed[0].phone, "01000000003")
+    }
+
+    func testTheAsciiCommaStillWorksAndASpacedNumberIsCleaned() {
+        let parsed = RosterEngine.parseBulk("محمد سيد, 010 0000-0004")
+        XCTAssertEqual(parsed.count, 1)
+        XCTAssertEqual(parsed[0].name, "محمد سيد")
+        XCTAssertEqual(parsed[0].phone, "01000000004", "spaces and dashes from a copied number are dropped")
+    }
+
+    func testALineWithNoNameAddsNobody() {
+        XCTAssertTrue(RosterEngine.parseBulk("، 01000000005").isEmpty)
+    }
+
     func testAnEmptyBoxAddsNobody() throws {
         XCTAssertTrue(RosterEngine.parseBulk("").isEmpty)
         XCTAssertTrue(RosterEngine.parseBulk("\n\n   \n").isEmpty)
