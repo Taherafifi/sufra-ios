@@ -127,14 +127,14 @@ extension SettleEngine {
     /// Why a paid settle cannot be undone, or nil when it can. The money moved and he left the roll,
     /// so the way back is the record's own copy of his row — and only until the month closes.
     static func restoreProblem(_ raw: [String: Any], settleID: String) -> String? {
-        guard let s = (raw[storeKey] as? [[String: Any]] ?? [])
+        guard let s = DocRows.read(raw, storeKey).rows
             .first(where: { text($0, "id") == settleID }) else {
             return "مفيش تصفية بالرقم ده."
         }
         if let closed = MonthCloseEngine.closedMonth(raw), closed.at > number(s, "at") {
             return "الشهر اتقفل بعد التصفية دي، فمفيش رجوع بعد القفل. اللي حصل اتقفل في الدفاتر."
         }
-        if (raw["officers"] as? [[String: Any]] ?? []).contains(where: { text($0, "id") == text(s, "o") }) {
+        if DocRows.read(raw, "officers").rows.contains(where: { text($0, "id") == text(s, "o") }) {
             return "هو على القايمة أصلاً."
         }
         guard s["row"] is [String: Any] else {
@@ -156,7 +156,10 @@ extension SettleEngine {
     static func restored(_ raw: [String: Any], settleID: String) -> [String: Any]? {
         guard restoreProblem(raw, settleID: settleID) == nil else { return nil }
         var out = raw
-        var rows = out[storeKey] as? [[String: Any]] ?? []
+        // every list this writes, and the deposits it reads to work the fee out, has to be readable
+        // whole: a write over a list with an entry nobody can read drops that entry (item 77ب)
+        guard let lists = writableLists(out) else { return nil }
+        var rows = lists[storeKey] ?? []
         guard let index = rows.firstIndex(where: { text($0, "id") == settleID }),
               let snapshot = rows[index]["row"] as? [String: Any] else { return nil }
         let record = rows[index]
@@ -164,16 +167,16 @@ extension SettleEngine {
         let officer = text(record, "o")
         let net = number(record, "net")
         if net > 0.005 {
-            var pays = out["pays"] as? [[String: Any]] ?? []
+            var pays = lists["pays"] ?? []
             for i in pays.indices where text(pays[i], "id") == movement {
                 pays[i]["id"] = restorePrefix + settleID
             }
             out["pays"] = pays
         } else if net < -0.005 {
-            let taken = feeAfterPayout(out["deps"] as? [[String: Any]] ?? [], officer: officer,
+            let taken = feeAfterPayout(lists["deps"] ?? [], officer: officer,
                                        amount: rd(-net))
             out["deps"] = taken.rows
-            var spends = out["sp"] as? [[String: Any]] ?? []
+            var spends = lists["sp"] ?? []
             if taken.left > 0.005 {
                 // his أساسي could not cover what he took: the rest is a payout the drawer really made
                 for i in spends.indices where text(spends[i], "id") == movement {
@@ -184,13 +187,32 @@ extension SettleEngine {
             }
             out["sp"] = spends
         }
-        var roll = out["officers"] as? [[String: Any]] ?? []
+        var roll = lists["officers"] ?? []
         roll.append(snapshot)
         out["officers"] = roll
         rows.remove(at: index)
         out[storeKey] = rows
         return out
     }
+
+    /// The lists a settle writes, read whole, or nil when one of them holds an entry nobody can read.
+    ///
+    /// A settle moves money between these five lists, and a write that cannot read one of them whole
+    /// would put back only the rows it could read — the entry that could not be read disappears with
+    /// the money it stood for (item 77ب).
+    static func writableLists(_ raw: [String: Any]) -> [String: [[String: Any]]]? {
+        let keys = [storeKey, "pays", "sp", "officers", "deps"]
+        var out: [String: [[String: Any]]] = [:]
+        for key in keys {
+            guard let rows = DocRows.writable(raw[key]) else { return nil }
+            out[key] = rows
+        }
+        return out
+    }
+
+    /// The sentence the screen shows when a settle cannot be written because of such a row.
+    static let unreadableRowsNote =
+        "قايمة من اللي التصفية بتكتب فيها فيها سطر مش مقروء، فمش هكتب فوقها. شوف السطر الغريب الأول."
 
     /// His fee deposits less what the mess paid him, oldest row first, and whatever the rows could not
     /// cover. Reading the box as if it still held the whole fee would print money that has gone out.
@@ -260,13 +282,13 @@ extension SettleEngine {
     /// What his deposit rows are holding in the drawer, the same figure FinanceEngine.depositFolded
     /// reads off the decoded document: his fee, capped by the cash rows that are not folded yet.
     private static func feeInDrawer(_ raw: [String: Any], officer: String) -> Double {
-        let deps = (raw["deps"] as? [[String: Any]] ?? []).filter { text($0, "o") == officer }
+        let deps = DocRows.read(raw, "deps").rows.filter { text($0, "o") == officer }
         let cashSum = deps.filter { cashFlag($0) && !foldedFlag($0) }
             .reduce(0.0) { $0 + max(0, number($1, "a")) }
         guard cashSum > 0.005 else { return 0 }
         var fee = deps.filter { !foldedFlag($0) }.reduce(0.0) { $0 + max(0, number($1, "a")) }
         if fee <= 0.005 {
-            let officers = raw["officers"] as? [[String: Any]] ?? []
+            let officers = DocRows.read(raw, "officers").rows
             if let o = officers.first(where: { text($0, "id") == officer }) {
                 fee = max(0, number(o, "dep"))
             }
@@ -292,9 +314,9 @@ extension SettleEngine {
 
     /// The document with the settle recorded. One open settle per man: a second confirmation
     /// updates the row he already has instead of stacking another one.
-    static func recorded(_ raw: [String: Any], row: [String: Any]) -> [String: Any] {
+    static func recorded(_ raw: [String: Any], row: [String: Any]) -> [String: Any]? {
         var out = raw
-        var rows = out[storeKey] as? [[String: Any]] ?? []
+        guard var rows = DocRows.writable(out[storeKey]) else { return nil }
         let officer = text(row, "o")
         rows.removeAll { existing in
             text(existing, "o") == officer && !flag(existing)
@@ -311,7 +333,8 @@ extension SettleEngine {
                            net override: Double? = nil,
                            note: String? = nil) -> [String: Any]? {
         var out = raw
-        var rows = out[storeKey] as? [[String: Any]] ?? []
+        guard let lists = writableLists(out) else { return nil }
+        var rows = lists[storeKey] ?? []
         guard let index = rows.firstIndex(where: { text($0, "id") == settleID }) else { return nil }
         // an unpaid settle follows the numbers: the caller recomputes the net at the moment of
         // payment and hands it in here, so the movement and the record both carry the live figure.
@@ -329,14 +352,14 @@ extension SettleEngine {
         let why = movementWhy(text(row, "why"), note: note)
 
         if net > 0.005 {
-            var pays = out["pays"] as? [[String: Any]] ?? []
+            var pays = lists["pays"] ?? []
             if !pays.contains(where: { text($0, "id") == movement }) {
                 pays.append(paymentRow(officerID: text(row, "o"), name: name, amount: net,
                                        date: day, receivedBy: "الخزنة", why: why, id: movement))
                 out["pays"] = pays
             }
         } else if net < -0.005 {
-            var spends = out["sp"] as? [[String: Any]] ?? []
+            var spends = lists["sp"] ?? []
             if !spends.contains(where: { text($0, "id") == movement }) {
                 spends.append(settleOutRow(name: name, amount: -net, date: day,
                                            period: number(out, "per"), why: why, id: movement))
@@ -350,7 +373,7 @@ extension SettleEngine {
         // off الضباط and off every screen that acts on a man. His row is kept on the record itself,
         // which is what «رجّعه» puts back, and his meals, deposits, payments and statement keep his
         // name through this record.
-        var roll = out["officers"] as? [[String: Any]] ?? []
+        var roll = lists["officers"] ?? []
         if let seat = roll.firstIndex(where: { text($0, "id") == text(row, "o") }) {
             rows[index]["row"] = roll[seat]
             out[storeKey] = rows
@@ -372,7 +395,7 @@ extension SettleEngine {
     /// never happened. A paid settle cannot be cancelled here: its money already moved.
     static func cancelled(_ raw: [String: Any], settleID: String) -> [String: Any]? {
         var out = raw
-        var rows = out[storeKey] as? [[String: Any]] ?? []
+        guard var rows = DocRows.writable(out[storeKey]) else { return nil }
         guard let index = rows.firstIndex(where: { text($0, "id") == settleID }) else { return nil }
         guard !flag(rows[index]) else { return nil }
         rows.remove(at: index)

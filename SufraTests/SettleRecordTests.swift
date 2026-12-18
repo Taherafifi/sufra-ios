@@ -372,4 +372,33 @@ final class SettleRecordTests: XCTestCase {
         XCTAssertEqual(row.balance, 350, accuracy: 0.001, "what he owes for what he ate")
         XCTAssertEqual(row.standing, 0, accuracy: 0.001, "nothing left standing on him")
     }
+
+    // MARK: 77ب — a list with an entry nobody can read is not written over
+
+    /// A settle writes five lists whole. An entry that is not a row used to fail the cast, and the
+    /// write that followed put back only the rows it could read — taking that entry, and whatever
+    /// it stood for, with it.
+    func testAListWithAnEntryNobodyCanReadStopsTheSettleWrite() throws {
+        var docJSON = try raw(owes)
+        docJSON["pays"] = [["id": "p1"], NSNull()] as [Any]
+        XCTAssertNil(SettleEngine.writableLists(docJSON),
+                     "the five lists are read whole, or the write does not happen")
+
+        let (_, line) = try line(owes)
+        let row = SettleEngine.record(line, date: "2026-12-31",
+                                      why: SettleEngine.reason(name: line.name, direction: .incoming))
+        XCTAssertNil(SettleEngine.recorded(docJSON, row: row))
+        XCTAssertNil(SettleEngine.cancelled(docJSON, settleID: "any"))
+        XCTAssertNil(SettleEngine.markedPaid(docJSON, settleID: "any"))
+        XCTAssertNil(SettleEngine.restored(docJSON, settleID: "any"))
+    }
+
+    /// The same document with nothing strange in it still writes: the guard is on the entry that
+    /// cannot be read, not on the write itself.
+    func testACleanDocumentStillRecords() throws {
+        let (raw, _) = try recorded(owes)
+        XCTAssertNotNil(SettleEngine.writableLists(raw))
+        XCTAssertEqual(DocRows.read(raw, "settle").rejected, 0)
+        XCTAssertEqual(DocRows.read(raw, "settle").rows.count, 1)
+    }
 }

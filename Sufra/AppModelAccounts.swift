@@ -60,7 +60,12 @@ extension AppModel {
         let why = SettleEngine.reason(name: line.name,
                                       direction: line.net > 0.005 ? .incoming : .outgoing)
         let row = SettleEngine.record(line, date: day, why: why)
-        var docJSON = SettleEngine.recorded(rawDoc, row: row)
+        guard settleListsWritable() else { return false }
+        guard let recorded = SettleEngine.recorded(rawDoc, row: row) else {
+            error = SettleEngine.unreadableRowsNote
+            return false
+        }
+        var docJSON = recorded
         appendLog(&docJSON, "تسجيل تصفية " + line.name + " " + Theme.number(abs(line.net))
                   + " جنيه (لسه ما اتدفعتش)")
         await push(docJSON, expectedVersion: version)
@@ -78,6 +83,7 @@ extension AppModel {
             return false
         }
         if settle.paid { return true }
+        guard settleListsWritable() else { return false }
         // he pays what he owes at the actual moment of payment: the net is recomputed from the
         // document now and the movement carries that figure, not the one frozen when it was
         // recorded. After this press the settle is paid and never moves again.
@@ -127,6 +133,7 @@ extension AppModel {
             error = why
             return false
         }
+        guard settleListsWritable() else { return false }
         guard let next = SettleEngine.restored(rawDoc, settleID: settleID) else {
             error = "ما رجعش. جرّب تاني."
             return false
@@ -135,6 +142,17 @@ extension AppModel {
         appendLog(&docJSON, SettleEngine.restoreNote(settle))
         await push(docJSON, expectedVersion: version)
         return error == nil
+    }
+
+    /// A settle writes five lists at once. When one of them holds an entry nobody can read, the
+    /// write is refused by name instead of dropping that entry and the money it stood for
+    /// (item 77ب).
+    private func settleListsWritable() -> Bool {
+        guard SettleEngine.writableLists(rawDoc) != nil else {
+            error = SettleEngine.unreadableRowsNote
+            return false
+        }
+        return true
     }
 
     /// Taking back a settle that was recorded by mistake, while it is still «لسه». Nothing else
@@ -150,6 +168,7 @@ extension AppModel {
             error = "التصفية دي اتدفعت والفلوس اتحركت، فمينفعش تتلغي. صلّح اللي فيها من «الحساب»."
             return false
         }
+        guard settleListsWritable() else { return false }
         guard let next = SettleEngine.cancelled(rawDoc, settleID: settleID) else {
             error = "التصفية ما اتلغتش. جرّب تاني."
             return false
