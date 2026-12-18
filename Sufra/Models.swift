@@ -100,9 +100,11 @@ struct BattalionData: Decodable {
     var log: [LogItem] = []
     /// where the manual gas and incidental lines sit in the drawer's book
     var gasD = ""
-    /// How many entries in the document could not be read (items 77ج، 113). Nothing is dropped
-    /// quietly: the screens warn with this number instead of showing a zero it cannot explain.
-    var rejectedRows = 0
+    /// The entries in the document that could not be read, named (items 77ج، 113). Nothing is
+    /// dropped quietly: the screens warn with these instead of showing a zero it cannot explain,
+    /// and the warning can say which list and where in it.
+    var rejected: [RejectedEntry] = []
+    var rejectedRows: Int { rejected.count }
 
     private enum K: String, CodingKey {
         case ost, buys, used, waste, adj, meals
@@ -116,11 +118,13 @@ struct BattalionData: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
-        var rejected = 0
+        var dropped: [RejectedEntry] = []
         // The rows of one key, and the entries in it that are not rows at all (item 77ج).
         func rows<T: Decodable>(_ type: T.Type, _ key: K) -> [T] {
             let read = LossyArray<T>.read(c, key)
-            rejected += read.rejected
+            for index in read.rejectedAt {
+                dropped.append(RejectedEntry(key: key.rawValue, position: "السطر \(index + 1)"))
+            }
             return read.items
         }
         opening = rows(OpeningItem.self, .ost)
@@ -151,7 +155,9 @@ struct BattalionData: Decodable {
         gasCylinders = rows(GasCylinder.self, .gasCylinders)
         let miscStockRead = LossyRecords<MiscStock>.read(c, .mst)
         miscStock = miscStockRead.items
-        rejected += miscStockRead.rejected
+        for key in miscStockRead.rejectedAt {
+            dropped.append(RejectedEntry(key: K.mst.rawValue, position: "المفتاح «\(key)»"))
+        }
         miscRemaining = Loose.map(c, .mrem)
         issues = rows(Issue.self, .iss)
         leaves = rows(Leave.self, .leaves)
@@ -160,9 +166,11 @@ struct BattalionData: Decodable {
         gasD = (try? c.decodeIfPresent(String.self, forKey: .gasD)) ?? ""
         let attendanceRead = LossyRecords<Attendance>.read(c, .att)
         attendance = attendanceRead.items
-        rejected += attendanceRead.rejected
+        for key in attendanceRead.rejectedAt {
+            dropped.append(RejectedEntry(key: K.att.rawValue, position: "المفتاح «\(key)»"))
+        }
         gasReminder = try? c.decodeIfPresent(GasReminder.self, forKey: .gasRem)
-        rejectedRows = rejected
+        rejected = dropped
     }
 }
 

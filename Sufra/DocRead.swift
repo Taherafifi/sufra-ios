@@ -38,22 +38,69 @@ enum DocRows {
     }
 }
 
+/// One entry in the document that could not be read (item 113), named so a screen can show it.
+///
+/// A count on its own is a warning nobody can act on: the man has to see which list, and where in
+/// it, before he can do anything about the row.
+struct RejectedEntry: Equatable {
+    /// the array or map in the document: "buys", "cl", "mst" …
+    let key: String
+    /// where it sits, ready to read: «السطر 3» or «المفتاح «rice»»
+    let position: String
+
+    /// The Arabic name of the thing that holds the rows, so the list reads like the app does.
+    var label: String {
+        switch key {
+        case "ost": return "رصيد البداية — بضاعة"
+        case "buys": return "المشتريات"
+        case "used": return "المستهلك"
+        case "waste": return "الهالك"
+        case "meals": return "الوجبات"
+        case "pays": return "المدفوعات"
+        case "sp": return "المصروف"
+        case "cl": return "العهدة"
+        case "officers": return "الضباط"
+        case "deps": return "الإيداعات"
+        case "offGone": return "الضباط اللي مشيوا"
+        case "short": return "العجز"
+        case "days": return "اليوميات"
+        case "settle": return "التسويات"
+        case "odebt": return "ديون الموردين"
+        case "odue": return "مستحقات الضباط"
+        case "ogas": return "الغاز القديم"
+        case "gasCylinders": return "أنابيب الغاز"
+        case "iss": return "الصرف"
+        case "leaves": return "الأجازات"
+        case "hand": return "التسليمات"
+        case "log": return "السجل"
+        case "att": return "الحضور المتوقع"
+        case "mst": return "المخزون المتنوع"
+        default: return key
+        }
+    }
+}
+
 /// A codable array that keeps the rows it can read and counts the rest.
 struct LossyArray<T: Decodable>: Decodable {
     var items: [T] = []
     var rejected = 0
+    /// where the entries that could not be read sit, from zero, so a screen can name them (item 113)
+    var rejectedAt: [Int] = []
 
     init(from decoder: Decoder) throws {
         var c = try decoder.unkeyedContainer()
+        var index = 0
         while !c.isAtEnd {
             let before = c.currentIndex
             if let item = try? c.decode(T.self) {
                 items.append(item)
             } else {
                 rejected += 1
+                rejectedAt.append(index)
                 // a decode that failed without moving the cursor would spin on the same entry
                 if c.currentIndex == before { _ = try? c.decode(Skip.self) }
             }
+            index += 1
         }
     }
 
@@ -61,9 +108,9 @@ struct LossyArray<T: Decodable>: Decodable {
     private struct Skip: Decodable { init(from decoder: Decoder) throws {} }
 
     /// The rows of one key, and how many entries it could not read.
-    static func read<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> (items: [T], rejected: Int) {
+    static func read<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> (items: [T], rejected: Int, rejectedAt: [Int]) {
         let read = try? c.decodeIfPresent(LossyArray<T>.self, forKey: key)
-        return (read?.items ?? [], read?.rejected ?? 0)
+        return (read?.items ?? [], read?.rejected ?? 0, read?.rejectedAt ?? [])
     }
 }
 
@@ -76,6 +123,8 @@ struct LossyArray<T: Decodable>: Decodable {
 struct LossyRecords<T: Decodable>: Decodable {
     var items: [String: T] = [:]
     var rejected = 0
+    /// the keys whose entries could not be read, so a screen can name them (item 113)
+    var rejectedAt: [String] = []
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: LooseKey.self)
@@ -84,13 +133,14 @@ struct LossyRecords<T: Decodable>: Decodable {
                 items[key.stringValue] = value
             } else {
                 rejected += 1
+                rejectedAt.append(key.stringValue)
             }
         }
     }
 
-    static func read<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> (items: [String: T], rejected: Int) {
+    static func read<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> (items: [String: T], rejected: Int, rejectedAt: [String]) {
         let read = try? c.decodeIfPresent(LossyRecords<T>.self, forKey: key)
-        return (read?.items ?? [:], read?.rejected ?? 0)
+        return (read?.items ?? [:], read?.rejected ?? 0, read?.rejectedAt ?? [])
     }
 }
 

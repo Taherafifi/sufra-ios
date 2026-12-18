@@ -35,6 +35,9 @@ struct MoreView: View {
     /// in the same row at once and one tap pushed the whole card's worth of screens.
     @State private var path: [MoreRoute] = []
 
+    /// the list of document entries that could not be read (item 113)
+    @State private var showRejected = false
+
     var body: some View {
         NavigationStack(path: $path) {
             ScreenList("more.root") {
@@ -47,6 +50,9 @@ struct MoreView: View {
             }
             .navigationDestination(for: MoreRoute.self) { route in
                 destination(route)
+            }
+            .sheet(isPresented: $showRejected) {
+                RejectedRowsSheet(entries: model.doc.rejected)
             }
             .navigationTitle("المزيد")
             .navigationBarTitleDisplayMode(.inline)
@@ -231,6 +237,28 @@ Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغ�
                     .font(.system(size: 11))
                     .foregroundColor(Theme.red)
             }
+            // A line, not a banner: a document with a row nobody could read is rare, and a banner
+            // over الرئيسية would be a daily nag for something that happened once. It shows only
+            // when there is something to show, and it opens the list — a warning with no detail
+            // behind it is a warning people learn to ignore (item 113).
+            if model.doc.rejectedRows > 0 {
+                Button { showRejected = true } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.red)
+                        Text("فيه " + Theme.number(Double(model.doc.rejectedRows))
+                             + " سطر في المستند مش مقروء. دوس تشوفه.")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.red)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("more.rejectedRows")
+            }
             link(.account, icon: "person.crop.circle", title: "حسابي",
                  subtitle: (model.member?.displayName ?? "—") + " · " + (model.member?.roleArabic ?? ""),
                  id: "more.account")
@@ -322,5 +350,46 @@ Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغ�
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// The entries that could not be read, one line each, so the warning in المزيد leads somewhere
+/// (item 113). Nothing here fixes the document: it names what is wrong, and the fix stays his.
+struct RejectedRowsSheet: View {
+    let entries: [RejectedEntry]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.label)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Theme.label)
+                            Text(entry.position)
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.muted)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                } footer: {
+                    Text("السطور دي موجودة في المستند بس التطبيق مش قادر يقراها، فمش داخلة في أي حساب. مفيش حاجة اتشالت: التطبيق بيسيبها زي ما هي وما بيكتبش فوقها.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle("سطور مش مقروءة")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("تمام") { dismiss() }
+                }
+            }
+        }
     }
 }
