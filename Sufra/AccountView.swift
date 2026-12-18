@@ -263,9 +263,9 @@ struct ChangeEmailView: View {
     private func change() async {
         busy = true
         note = nil
-        let problem = await model.changeEmail(currentPassword: password, newEmail: newEmail, confirm: confirm)
-        note = problem
-        done = problem?.hasPrefix("تم.") == true
+        let outcome = await model.changeEmail(currentPassword: password, newEmail: newEmail, confirm: confirm)
+        note = outcome.message
+        done = outcome.isSuccess
         if done { password = ""; newEmail = ""; confirm = "" }
         busy = false
     }
