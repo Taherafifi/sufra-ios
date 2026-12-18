@@ -1,0 +1,111 @@
+import XCTest
+
+/// لقطات شاشات م٥ اللي بتتغيّر: السجل (١٣٩)، ورقة الصنف (٢٠٢)، جرد موجّه (٢١٨).
+final class P5ScreenHelpers: XCTestCase {
+
+    func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("SHOT: \(name)")
+    }
+
+    func demoApp() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
+        app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
+        app.launchEnvironment["SUFRA_DEMO"] = "1"
+        app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        return app
+    }
+
+    @discardableResult
+    func reveal(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 10) -> Bool {
+        for _ in 0..<tries {
+            if element.exists && element.isHittable { return true }
+            app.swipeUp()
+            sleep(1)
+        }
+        return element.exists && element.isHittable
+    }
+
+    func openMore(_ app: XCUIApplication, _ id: String) -> Bool {
+        guard app.tapTab("المزيد") else { return false }
+        let link = app.buttons[id]
+        guard link.waitForExistence(timeout: 30), reveal(link, in: app) else { return false }
+        link.tap()
+        return true
+    }
+}
+
+/// ١٣٩ — السجل: فلتر بالشخص، وسطر الفراغ يسمّي الفلتر الشغال.
+final class P5LogShots: P5ScreenHelpers {
+
+    func testTheLogHasAPersonFilter() {
+        let app = demoApp()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
+        XCTAssertTrue(openMore(app, "more.log"), "السجل did not open")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "log.root").firstMatch
+                        .waitForExistence(timeout: 60), "log.root did not render")
+        sleep(2)
+        shot(app, "p5-139-log-filters")
+        let person = app.descendants(matching: .any).matching(identifier: "log.authorFilter").firstMatch
+        XCTAssertTrue(person.exists, "مفيش فلتر بالشخص على شاشة السجل")
+        if app.descendants(matching: .any).matching(identifier: "log.empty").firstMatch.exists {
+            let line = app.descendants(matching: .any).matching(identifier: "log.empty").firstMatch.label
+            XCTAssertFalse(line.contains("للشخص ده"), "السطر لسه بيتكلم عن شخص مش مفلتر: \(line)")
+        }
+    }
+}
+
+/// ٢٠٢ — ورقة الصنف: سطر «بالقطعة» دايمًا موجود.
+final class P5StockDetailShots: P5ScreenHelpers {
+
+    func testThePiecesRowIsAlwaysThere() {
+        let app = demoApp()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
+        guard app.tapTab("المخزون") else {
+            XCTFail("tab المخزون did not appear")
+            return
+        }
+        // the first item row opens the sheet
+        let firstRow = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "باقي")).firstMatch
+        if firstRow.waitForExistence(timeout: 30) {
+            firstRow.tap()
+        } else {
+            let anyItem = app.staticTexts["صابون"].firstMatch
+            XCTAssertTrue(anyItem.waitForExistence(timeout: 30), "مفيش صنف يفتح")
+            anyItem.tap()
+        }
+        sleep(2)
+        shot(app, "p5-202-stock-detail")
+        let pieces = app.descendants(matching: .any).matching(identifier: "stock.pieces").firstMatch
+        XCTAssertTrue(pieces.exists, "سطر «بالقطعة» مش موجود في ورقة الصنف")
+    }
+}
+
+/// ٢١٨ — جرد موجّه: خانة العدّ مش بتعرض الرصيد.
+final class P5StocktakeShots: P5ScreenHelpers {
+
+    func testTheCountFieldDoesNotShowTheBalance() {
+        let app = demoApp()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
+        guard app.tapTab("المخزون") else {
+            XCTFail("tab المخزون did not appear")
+            return
+        }
+        let start = app.buttons["جرد موجّه"]
+        XCTAssertTrue(start.waitForExistence(timeout: 30), "زرار جرد موجّه مش موجود")
+        start.tap()
+        sleep(2)
+        shot(app, "p5-218-stocktake")
+        let field = app.textFields.matching(identifier: "stocktake.count").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 30), "خانة الجرد مش موجودة")
+        let shown = field.value as? String ?? ""
+        XCTAssertEqual(shown, "العدّ", "خانة الجرد لسه بتعرض رقم في نفس مكان القيمة: \(shown)")
+    }
+}
