@@ -30,8 +30,10 @@ enum NotificationScheduler {
             center.removePendingNotificationRequests(withIdentifiers: ours)
         }
 
-        for reminder in reminders where reminder.enabled {
-            if Reminders.problem(reminder) != nil { continue }
+        // one reminder that will not register must not leave the rest unscheduled: this loop used to
+        // return on the first failure, after every reminder had already been taken off the phone (٣٩ب)
+        var failed: [String] = []
+        for reminder in reminders where Reminders.shouldSchedule(reminder) {
             let content = UNMutableNotificationContent()
             content.title = reminder.title
             content.body = reminder.body
@@ -44,8 +46,11 @@ enum NotificationScheduler {
             do {
                 try await center.add(request)
             } catch {
-                return "التنبيه «" + reminder.title + "» مش اتسجل على الموبايل."
+                failed.append(reminder.title)
             }
+        }
+        guard failed.isEmpty else {
+            return "التنبيهات دي مش اتسجلت على الموبايل: " + failed.joined(separator: "، ") + ". جرّب تاني."
         }
         return nil
     }

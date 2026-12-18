@@ -137,6 +137,10 @@ struct RootView: View {
         .onChange(of: simple) { isSimple in
             if isSimple { router.tab = TabChoice.afterHiding(.stock, from: router.tab) }
         }
+        // coming back to the app is a sync point for the phone's own reminders (٣٩)
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { Task { await model.syncReminders() } }
+        }
     }
 
     /// A save was refused because somebody else wrote the document first. The way out is a button,
