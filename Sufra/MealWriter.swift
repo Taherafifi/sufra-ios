@@ -5,6 +5,60 @@ import Foundation
 /// guests and the gas all feed other officers' balances.
 enum MealWriter {
 
+    /// Why this meal cannot be saved, or nil when it can.
+    ///
+    /// The form writes what it is given: a meal with every price left at zero, a line with a minus
+    /// in it, or a date holding words all went in. A zero meal charges nobody, a negative line
+    /// takes money off a man who ate, and a date the books cannot read drops the meal out of the
+    /// month it belongs to — none of the three said anything at the save.
+    static func problem(_ draft: MealDraft) -> String? {
+        let used = draft.lines.filter { !$0.n.trimmingCharacters(in: .whitespaces).isEmpty && draft.num($0.q) > 0 }
+
+        for line in draft.lines where !line.n.trimmingCharacters(in: .whitespaces).isEmpty {
+            let name = line.n.trimmingCharacters(in: .whitespaces)
+            if draft.num(line.q) < 0 {
+                return "كمية «" + name + "» بالسالب. اكتب الكمية اللي اتاكلت."
+            }
+            if draft.num(line.p) < 0 {
+                return "سعر «" + name + "» بالسالب. اكتب السعر اللي اتدفع."
+            }
+        }
+
+        if used.isEmpty && draft.num(draft.flatTotal) <= 0 {
+            return "اكتب مكونات الوجبة أو تكلفتها"
+        }
+        if !used.isEmpty && draft.total <= 0 {
+            return "تكلفة الوجبة صفر — اكتب سعر المكونات."
+        }
+        if draft.gasCents < 0 {
+            return "غاز الوجبة بالسالب."
+        }
+        if let problem = dayProblem(draft.date) { return problem }
+        return nil
+    }
+
+    /// A day the books can read: `yyyy-MM-dd`, and a day that exists. Empty is allowed and means
+    /// today, which is what the form does when the field is left alone.
+    static func dayProblem(_ text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        if t.isEmpty { return nil }
+        let parts = t.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+              let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]),
+              y > 1900, (1...12).contains(m), (1...31).contains(d) else {
+            return "«" + t + "» مش تاريخ. اكتبه زي 2026-12-18."
+        }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(secondsFromGMT: 0)
+        f.dateFormat = "yyyy-MM-dd"
+        f.isLenient = false
+        guard let date = f.date(from: t), f.string(from: date) == t else {
+            return "«" + t + "» مش يوم موجود في التقويم."
+        }
+        return nil
+    }
+
     /// The meal's ingredient rows as the document keeps them: name, source, quantity, unit price,
     /// and whether it is counted in pieces.
     static func ings(_ draft: MealDraft) -> [[String: Any]] {
