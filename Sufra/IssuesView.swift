@@ -175,11 +175,13 @@ struct IssuesView: View {
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .accessibilityIdentifier("issues.qty")
+                NumberHint(sentence: NumberField.read(qty).typedRefusal("كام وحدة اتصرفت؟", need: .count))
             }
             BoxedField(label: "عدد القطع (اختياري)") {
                 TextField("", text: $count)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
+                NumberHint(sentence: NumberField.read(count).typedRefusal("عدد القطع", need: .optional))
             }
             BoxedField(label: "النوع") {
                 Menu {
@@ -300,8 +302,13 @@ struct IssuesView: View {
     }
 
     private func submit() {
-        let amount = parseNumber(qty)
-        let pieces = count.isEmpty ? nil : parseNumber(count)
+        // the figure written on the issue, read once (item 44): an issue of nothing is not an issue,
+        // and the optional pieces box is nil when it is empty rather than a zero
+        let qtyTaken = NumberField.read(qty).take("كام وحدة اتصرفت؟", .count)
+        guard let amount = qtyTaken.figure else { model.error = qtyTaken.sentence; return }
+        let piecesTaken = NumberField.read(count).take("عدد القطع", .optional)
+        if let why = piecesTaken.sentence { model.error = why; return }
+        let pieces = piecesTaken.figure
         if let id = editingID {
             Task {
                 await model.updateIssue(id: id, date: date.isEmpty ? model.today : date,
