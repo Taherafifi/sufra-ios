@@ -640,14 +640,6 @@ struct Shortage: Decodable {
         }
     }
 
-    private enum K: String, CodingKey { case from, pays, total, got }
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: K.self)
-        from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? ""
-        pays = LossyArray<ShortPay>.read(c, .pays).items
-        total = Loose.double(c, .total)
-        got = LossyArray<ShortGot>.read(c, .got).items
-    }
 }
 
 struct DayRecord: Decodable {
