@@ -422,3 +422,31 @@ extension P7TextTests {
         XCTAssertEqual(Set([food.id, gas.id, foodOther.id]).count, 3)
     }
 }
+
+// MARK: - ١٩٦أ — زرار الدخول شغال أثناء الشغل
+
+extension P7TextTests {
+
+    /// الضغطة الأولى بتاخد البوّابة، والتانية بترجع من غير شغل، وبعد الخلاص بترجع تفتح.
+    func test196aASecondPressWhileWorkingDoesNothing() {
+        var gate = TapGate()
+        XCTAssertFalse(gate.busy)
+        XCTAssertTrue(gate.take(), "أول ضغطة بتشتغل")
+        XCTAssertTrue(gate.busy)
+        XCTAssertFalse(gate.take(), "التانية أثناء الشغل مابتعملش حاجة")
+        XCTAssertFalse(gate.take())
+        gate.release()
+        XCTAssertFalse(gate.busy)
+        XCTAssertTrue(gate.take(), "بعد ما خلص، الضغطة بترجع تشتغل")
+    }
+
+    /// الإفراج مرتين ما بيكسرش حاجة.
+    func test196aReleasingTwiceIsHarmless() {
+        var gate = TapGate()
+        _ = gate.take()
+        gate.release()
+        gate.release()
+        XCTAssertFalse(gate.busy)
+        XCTAssertTrue(gate.take())
+    }
+}

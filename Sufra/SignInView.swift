@@ -54,7 +54,10 @@ struct SignInView: View {
     @State private var battalionName = ""
     @State private var myName = ""
     @State private var reveal = false
-    @State private var busy = false
+    /// بوّابة واحدة لكل مسارات الدخول: الضغطة التانية أثناء الشغل مابتعملش حاجة
+    @State private var gate = TapGate()
+
+    private var busy: Bool { gate.busy }
     @State private var note = ""
     /// «نسيت كلمة السر»: its own answer, kept on the card under the password field
     @State private var resetNote = ""
@@ -545,6 +548,9 @@ struct SignInView: View {
     // MARK: what the button does
 
     private func go() async {
+        // الضغطة التانية بتلاقي البوّابة مقفولة وبترجع: مفيش محاولتين على نت بطيء
+        guard gate.take() else { return }
+        defer { gate.release() }
         focused = nil
         note = ""
         if mode == .signIn {
@@ -556,8 +562,6 @@ struct SignInView: View {
             await checkCode()
             return
         }
-        busy = true
-        defer { busy = false }
         let clean = InvitesEngine.normalise(code)
         switch await model.signUp(email: email.trimmingCharacters(in: .whitespaces),
                                   password: password, code: clean) {
@@ -594,8 +598,6 @@ struct SignInView: View {
             note = problem
             return
         }
-        busy = true
-        defer { busy = false }
         let clean = InvitesEngine.normalise(code)
         switch await model.codeKind(clean) {
         // the two the screen can answer itself: a live code of the other kind
