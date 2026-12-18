@@ -25,9 +25,9 @@ struct OpenBooksView: View {
     /// just opened stayed closed to حركة جديدة. One key, read through BooksEngine so a book opened
     /// by an older build still counts as open.
     private var opened: Bool { BooksEngine.isOpen(model.rawDoc) }
-    private var custody: [[String: Any]] { books["custody"] as? [[String: Any]] ?? [] }
-    private var shortages: [[String: Any]] { books["shortage"] as? [[String: Any]] ?? [] }
-    private var suppliers: [[String: Any]] { books["supplier"] as? [[String: Any]] ?? [] }
+    private var custody: [[String: Any]] { DocRows.read(books, "custody").rows }
+    private var shortages: [[String: Any]] { DocRows.read(books, "shortage").rows }
+    private var suppliers: [[String: Any]] { DocRows.read(books, "supplier").rows }
 
     private var exists: Double { parseNumber(cash) + parseNumber(stock) + parseNumber(gas) }
     private var onPeople: Double {
