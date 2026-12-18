@@ -6,16 +6,20 @@ struct BattalionMember: Decodable, Identifiable {
     let role: String
     let displayName: String
     let officerRef: String
+    /// «active» أو «discharged»: الفصل مابيشيلش الصف، بيعلّم عليه
+    let status: String
 
     var id: String { userID }
+    var discharged: Bool { status == "discharged" }
 
-    private enum K: String, CodingKey { case user_id, role, display_name, officer_ref }
+    private enum K: String, CodingKey { case user_id, role, display_name, officer_ref, status }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         userID = (try? c.decodeIfPresent(String.self, forKey: .user_id)) ?? ""
         role = (try? c.decodeIfPresent(String.self, forKey: .role)) ?? ""
         displayName = (try? c.decodeIfPresent(String.self, forKey: .display_name)) ?? ""
         officerRef = (try? c.decodeIfPresent(String.self, forKey: .officer_ref)) ?? ""
+        status = (try? c.decodeIfPresent(String.self, forKey: .status)) ?? "active"
     }
 }
 

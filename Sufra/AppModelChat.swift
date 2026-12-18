@@ -132,7 +132,7 @@ extension AppModel {
     func chatMembers() async -> [ChatMember] {
         guard let s = session, s.access != "demo" else { return [] }
         guard let data = try? await sendChat(
-            path: "/rest/v1/members?select=user_id,display_name,role,muted",
+            path: "/rest/v1/members?select=user_id,display_name,role,muted,status",
             method: "GET", body: nil, token: s.access) else { return [] }
         return (try? JSONDecoder().decode([ChatMember].self, from: data)) ?? []
     }

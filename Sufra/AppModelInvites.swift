@@ -90,7 +90,7 @@ extension AppModel {
             return DemoData.members.filter { !demoDischarged.contains($0.userID) }
         }
         guard let data = try? await sendTeam(
-            path: "/rest/v1/members?select=user_id,role,display_name,officer_ref",
+            path: "/rest/v1/members?select=user_id,role,display_name,officer_ref,status",
             method: "GET", body: nil, token: s.access) else { return [] }
         return (try? JSONDecoder().decode([BattalionMember].self, from: data)) ?? []
     }

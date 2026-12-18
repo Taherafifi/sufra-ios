@@ -57,10 +57,13 @@ struct ChatMember: Decodable, Identifiable {
     let displayName: String
     let role: String
     let muted: Bool
+    /// «discharged» يعني مفصول: اسمه ورسايله بيفضلوا، بس مفيش حركة عليه
+    let status: String
 
     var id: String { userID }
+    var discharged: Bool { status == "discharged" }
 
-    private enum K: String, CodingKey { case user_id, display_name, role, muted }
+    private enum K: String, CodingKey { case user_id, display_name, role, muted, status }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)

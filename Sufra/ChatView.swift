@@ -174,7 +174,8 @@ struct ChatView: View {
                             if members.isEmpty {
                                 Text("مفيش أعضاء")
                             } else {
-                                ForEach(members) { member in
+                                // المنشن حركة كمان: المفصول مابيتنشنش، واسمه ورسايله لسه في الشات
+                                ForEach(members.filter { !$0.discharged }) { member in
                                     Button("@" + member.displayName) {
                                         draft += (draft.isEmpty || draft.hasSuffix(" ") ? "" : " ") + "@" + member.displayName + " "
                                         if !mentionTargets.contains(member.userID) {
@@ -242,7 +243,9 @@ struct ChatView: View {
                 if isManager && !members.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
-                            ForEach(members) { member in
+                            // المفصول مابيتكتمش: قايمة الحركة بس هي اللي بتستبعده، والقراءة
+                            // (اسمه ورسايله) بتفضل زي ما هي
+                            ForEach(members.filter { !$0.discharged }) { member in
                                 Button((member.muted ? "إلغاء كتم " : "اكتم ") + member.displayName) {
                                     Task {
                                         if await model.chatSetMuted(member.userID, !member.muted) {
@@ -289,6 +292,15 @@ struct ChatView: View {
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(Theme.red.opacity(0.12))
                         .clipShape(Capsule())
+                }
+                if members.contains(where: { $0.discharged && $0.displayName == message.senderName }) {
+                    Text("مفصول")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(Theme.muted)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(Theme.muted.opacity(0.14))
+                        .clipShape(Capsule())
+                        .accessibilityIdentifier("chat.discharged")
                 }
                 if named {
                     Text("ذكرك")
