@@ -474,7 +474,9 @@ struct SignInView: View {
             resetNote = problem
         } else {
             resetSent = true
-            resetNote = "لو الإيميل مسجّل هتوصلك رسالة فيها رابط تغيير كلمة السر (بص في السبام/Junk)."
+            // the link in that message opens سُفرة في المتصفح, not a screen inside the app: saying
+            // «رابط تغيير كلمة السر» alone sent him looking for a screen that does not exist (١٨٨)
+            resetNote = "لو الإيميل مسجّل هتوصلك رسالة فيها رابط تغيير كلمة السر (بص في السبام/Junk). الرابط بيفتح سُفرة في المتصفح — التطبيق مابيغيّرش كلمة السر من الرسالة."
         }
         resetBusy = false
     }
