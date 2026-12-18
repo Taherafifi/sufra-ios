@@ -158,7 +158,7 @@ extension SettleEngine {
         var out = raw
         var rows = out[storeKey] as? [[String: Any]] ?? []
         guard let index = rows.firstIndex(where: { text($0, "id") == settleID }),
-              let snapshot = rows[index]["row"] as? [String: Any] else { return nil }
+              var snapshot = rows[index]["row"] as? [String: Any] else { return nil }
         let record = rows[index]
         let movement = movementID(settleID)
         let officer = text(record, "o")
@@ -175,14 +175,28 @@ extension SettleEngine {
             out["deps"] = taken.rows
             var spends = out["sp"] as? [[String: Any]] ?? []
             if taken.left > 0.005 {
-                // his أساسي could not cover what he took: the rest is a payout the drawer really made
+                // his أساسي could not cover what he took: the rest is a payout the drawer really made,
+                // under an id that says where it came from instead of one the settle owns
                 for i in spends.indices where text(spends[i], "id") == movement {
                     spends[i]["a"] = taken.left
+                    spends[i]["id"] = restorePrefix + settleID
                 }
+                // …and it is money on him now. Nothing else charges it: his fee could not cover it,
+                // and his carried balance still reads as if the drawer had never handed it over, so
+                // without the row a second settle pays him the same pounds again.
+                var dues = out["odue"] as? [[String: Any]] ?? []
+                dues.append(["o": officer, "a": rd(taken.left), "d": DayText.today(),
+                             "note": "رجوع تصفية: اللي خده فوق أساسيه"])
+                out["odue"] = dues
             } else {
                 spends.removeAll { text($0, "id") == movement }
             }
             out["sp"] = spends
+            // his deposit rows are the record of his fee now. The officer's own `dep` is the figure a
+            // document with no rows falls back to, and the drain above leaves the rows at zero — so
+            // left on the snapshot it read the whole fee as paid again the moment they emptied, and
+            // he came back owing nothing after taking his fee out.
+            snapshot.removeValue(forKey: "dep")
         }
         var roll = out["officers"] as? [[String: Any]] ?? []
         roll.append(snapshot)
@@ -200,6 +214,11 @@ extension SettleEngine {
         var out = deps
         for i in out.indices where text(out[i], "o") == officer {
             guard left > 0.005 else { break }
+            // A folded row is a month that has closed: its figure is the record of what he paid then,
+            // and the money is already inside the carried balance. Taking the payout out of it
+            // rewrote a closed month's row and left the row this period could actually charge
+            // untouched — the man was restored with his fee still reading as paid.
+            guard !foldedFlag(out[i]) else { continue }
             let have = max(0, number(out[i], "a"))
             guard have > 0.005 else { continue }
             let take = min(have, left)
