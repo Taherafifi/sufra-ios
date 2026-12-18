@@ -709,11 +709,18 @@ final class AppModel: ObservableObject {
 
     func push(_ docJSON: [String: Any], expectedVersion: Int) async {
         guard let s = session else { return }
+        // a document written by a build that knows a shape this one does not is not ours to write
+        // over, and the refusal says so in a sentence (item 40)
+        guard !DocSchema.tooNew(docJSON) else {
+            error = DocSchema.tooNewNote
+            return
+        }
+        let stamped = DocSchema.stamped(docJSON)
         // a demo battalion is a real document, and a write to it lands exactly as it would on the
         // server: in the document the screens read, with the version moving under it. Nothing is
         // sent anywhere, and nothing is dropped — a write that cannot be read back says so.
         if s.access == "demo" {
-            applyDemo(docJSON)
+            applyDemo(stamped)
             return
         }
         // the guard: a verification build must never write to his real document
@@ -743,7 +750,7 @@ final class AppModel: ObservableObject {
             let data = try await sendRaw(
                 path: "/rest/v1/rpc/save_data_v2",
                 method: "POST",
-                body: ["p_base": expectedVersion, "p_data": docJSON],
+                body: ["p_base": expectedVersion, "p_data": stamped],
                 token: s.access,
                 extraHeaders: [:]
             )
