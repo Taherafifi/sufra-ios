@@ -192,6 +192,15 @@ enum StockEngine {
 }
 
 /// Unit handling, same table as the web app.
+extension StockEngine {
+    /// ٢٠٢ — سطر «بالقطعة» في ورقة الصنف كان بيختفي خالص لو الحقل فاضي، فالصف بيغيّر شكله من
+    /// غير ما يقول ليه. بقى دايمًا موجود، واللي مش متسجل بيتقال.
+    static func piecesText(_ pieces: Double?) -> String {
+        guard let pieces, pieces > 0 else { return "مش متسجل" }
+        return NumberText.plain(pieces) + " قطعة"
+    }
+}
+
 enum Units {
     /// The nine units a man can pick, in one place: the purchase line, the issue line and the
     /// sentence parser all read this list, so a unit added here is a unit everywhere and no screen
