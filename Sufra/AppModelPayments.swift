@@ -51,7 +51,7 @@ extension AppModel {
         let rows = (try? JSONDecoder().decode([PaymentRequest].self, from: data)) ?? []
         // الضابط بيشوف طلباته، والمسؤول بيشوف الكتيبة
         return PaymentsEngine.visible(rows, myID: s.uid,
-                                      isManager: (member?.role ?? "officer") != "officer")
+                                      isManager: Authority.isManager(member?.role))
     }
 
     /// Sends a payment with its proof. The key is the same for a retried send, so the server can
@@ -102,7 +102,7 @@ extension AppModel {
         let officerExists = doc.officers.contains { $0.id == request.officerRef }
         // a member whose role did not load is treated as an officer: the decision is the
         // manager's, and guessing the other way would let the wrong person move money
-        let isManager = (member?.role ?? "officer") != "officer"
+        let isManager = Authority.isManager(member?.role)
         if let problem = PaymentsEngine.decisionProblem(request, officerExists: officerExists,
                                                         isManager: isManager,
                                                         approving: approving, amount: amount) {

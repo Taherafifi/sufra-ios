@@ -134,12 +134,13 @@ enum InvitesEngine {
         return "لسه ما اتدعاش"
     }
 
-    /// Why this member cannot be removed, or nil when they can. The owner is never removed, and a
-    /// member tied to an officer goes through that officer's departure, so his money is settled
-    /// before the account is cut loose.
-    static func dischargeProblem(role: String, linkedOfficer: Bool, found: Bool) -> String? {
+    /// Why this member cannot be removed, or nil when they can. Who may touch whom is `Authority`'s
+    /// call — one place for it — and a member tied to an officer goes through that officer's
+    /// departure, so his money is settled before the account is cut loose.
+    static func dischargeProblem(actor: String?, role: String, linkedOfficer: Bool,
+                                 found: Bool) -> String? {
         if !found { return rosterMissing }
-        if role == "owner" { return "صاحب الكتيبة مش بيتفصل." }
+        if let problem = Authority.dischargeProblem(actor: actor, target: role) { return problem }
         if linkedOfficer {
             return "العضو ده مربوط بضابط في الميس. سجّل إنه مشي من شاشة الضباط الأول، عشان حسابه يتقفل صح، وبعدها افصله من هنا."
         }
@@ -159,8 +160,8 @@ enum InvitesEngine {
     /// is owed. Said on the row instead of offering a button that would refuse.
     static let linkedAccountNote = "الفصل مش من هنا: حسابه مربوط بضابط في الميس، وفصله قبل ما تتسوّى فلوسه بيضيّع اللي عليه واللي له."
 
-    /// A deputy is removed by the battalion owner, the way the screen has always gated it.
-    static let ownerOnlyNote = "الفصل بيتعمل من صاحب الكتيبة."
+    /// Said on a row the caller is not allowed to touch at all.
+    static let ownerOnlyNote = Authority.notManager
 
     /// اسم النائب: مكتوب، ومش مكرر على نائب موجود ولا على دعوة نائب مفتوحة. المقارنة بعد التطبيع،
     /// فمسافة زيادة أو حرف كبير مش بيخلوا الاسم جديد، والاسم ده اللي المسؤول هيدوّر بيه بعدين.

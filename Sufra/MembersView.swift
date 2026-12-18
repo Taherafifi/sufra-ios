@@ -29,7 +29,7 @@ struct MembersView: View {
     /// Invitations are a server feature: the demo shows the screen and the rows it would carry, and
     /// says plainly that nothing here is sent until he signs in with his own battalion.
     private var isDemo: Bool { model.session?.access == "demo" }
-    private var isManager: Bool { (model.member?.role ?? "officer") != "officer" }
+    private var isManager: Bool { Authority.isManager(model.member?.role) }
 
     private var officers: [Officer] { model.doc.officers }
     private var admins: [BattalionMember] { members.filter { $0.role != "officer" } }
@@ -54,17 +54,17 @@ struct MembersView: View {
 
     /// The managers list. A deputy can be removed here; when he cannot, the row says why.
     private var adminRows: [AdminMemberRow] {
-        admins.map { member in
-            let why = InvitesEngine.dischargeProblem(role: member.role,
+        let myRole = model.member?.role
+        return admins.map { member in
+            let why = InvitesEngine.dischargeProblem(actor: myRole, role: member.role,
                                                      linkedOfficer: !member.officerRef.isEmpty,
                                                      found: true)
-            let removable = isOwner && why == nil
             return AdminMemberRow(id: member.userID,
                                   name: member.displayName,
                                   title: member.displayName + " ("
                                       + InvitesEngine.roleLabel(member.role) + ")",
-                                  removable: removable,
-                                  why: removable ? nil : (isOwner ? why : InvitesEngine.ownerOnlyNote))
+                                  removable: why == nil,
+                                  why: why)
         }
     }
 

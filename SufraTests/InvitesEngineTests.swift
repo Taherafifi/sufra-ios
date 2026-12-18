@@ -43,12 +43,19 @@ final class InvitesEngineTests: XCTestCase {
     /// The owner is never removed, and a member tied to an officer goes through that officer's
     /// departure first so his money is settled.
     func testWhoCannotBeRemoved() {
-        XCTAssertEqual(InvitesEngine.dischargeProblem(role: "owner", linkedOfficer: false, found: true),
-                       "صاحب الكتيبة مش بيتفصل.")
-        XCTAssertEqual(InvitesEngine.dischargeProblem(role: "officer", linkedOfficer: true, found: true),
+        XCTAssertEqual(InvitesEngine.dischargeProblem(actor: "owner", role: "owner",
+                                                      linkedOfficer: false, found: true),
+                       Authority.ownerUntouchable)
+        XCTAssertEqual(InvitesEngine.dischargeProblem(actor: "owner", role: "officer",
+                                                      linkedOfficer: true, found: true),
                        "العضو ده مربوط بضابط في الميس. سجّل إنه مشي من شاشة الضباط الأول، عشان حسابه يتقفل صح، وبعدها افصله من هنا.")
-        XCTAssertNil(InvitesEngine.dischargeProblem(role: "deputy", linkedOfficer: false, found: true),
-                     "a deputy with no officer row can be removed")
+        XCTAssertNil(InvitesEngine.dischargeProblem(actor: "owner", role: "deputy",
+                                                    linkedOfficer: false, found: true),
+                     "a deputy with no officer row can be removed by the owner")
+        XCTAssertEqual(InvitesEngine.dischargeProblem(actor: "deputy", role: "owner",
+                                                      linkedOfficer: false, found: true),
+                       Authority.ownerUntouchable,
+                       "and the deputy cannot touch the owner, money row or not")
         XCTAssertEqual(InvitesEngine.dischargeQuestion("سيد"), "فصل سيد من الكتيبة؟")
     }
 
@@ -57,12 +64,15 @@ final class InvitesEngineTests: XCTestCase {
     /// الدور بيبقى فاضي والربط بيبقى false، فالفحص بيرجّع nil والنداء بيمشي. المطلوب: رفض برسالة،
     /// و«قايمة فاضية» مش نفس الحالة دي.
     func testAMemberTheRosterDidNotFindIsNeverRemoved() {
-        XCTAssertEqual(InvitesEngine.dischargeProblem(role: "", linkedOfficer: false, found: false),
+        XCTAssertEqual(InvitesEngine.dischargeProblem(actor: "owner", role: "",
+                                                      linkedOfficer: false, found: false),
                        InvitesEngine.rosterMissing,
                        "a failed read must refuse, not fall through as an empty role")
-        XCTAssertNotNil(InvitesEngine.dischargeProblem(role: "deputy", linkedOfficer: false, found: false),
+        XCTAssertNotNil(InvitesEngine.dischargeProblem(actor: "owner", role: "deputy",
+                                                       linkedOfficer: false, found: false),
                         "even a role that would otherwise be removable is refused when nobody read it")
-        XCTAssertNil(InvitesEngine.dischargeProblem(role: "deputy", linkedOfficer: false, found: true),
+        XCTAssertNil(InvitesEngine.dischargeProblem(actor: "owner", role: "deputy",
+                                                    linkedOfficer: false, found: true),
                      "the same member read from the list is removable")
         XCTAssertTrue(InvitesEngine.memberNotFound.contains("مش في قايمة الكتيبة"))
     }

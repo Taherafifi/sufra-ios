@@ -13,20 +13,24 @@ final class AccountDeletionTests: XCTestCase {
         XCTAssertEqual(AccountDeletion.problem(typed: "حذف حسابي"), "ما اتحذفش")
     }
 
-    /// بند ١٤٩: البوابة بتعدّ الأعضاء، مش الضباط.
-    /// السيناريو: صاحب كتيبة فيها ضابط واحد على الجدول وتلات حسابات أعضاء. قبل الإصلاح الشرط كان
-    /// `officers.count > 1`، فالشاشة كانت بتعرض زرار «حذف حسابي» والسيرفر بيرفض، والجملة اللي بتقول
-    /// له يعمل إيه عمرها ما كانت بتظهر. والعكس: ضابطين وعضو واحد (هو) كان بيقفل الزرار والسيرفر
-    /// كان هيقبل.
-    func testTheGateCountsMembersNotOfficers() {
-        XCTAssertTrue(AccountDeletion.ownerBlocked(role: "owner", memberCount: 3),
-                      "one officer on the roll, three accounts: the owner is held back")
-        XCTAssertFalse(AccountDeletion.ownerBlocked(role: "owner", memberCount: 1),
-                       "an owner alone in his own battalion may delete")
-        XCTAssertFalse(AccountDeletion.ownerBlocked(role: "deputy", memberCount: 5),
-                       "only the owner is held back")
-        XCTAssertFalse(AccountDeletion.ownerBlocked(role: "", memberCount: 0),
-                       "nothing read yet: the server decides")
+    /// بند ١٤٩ اتغيّر بقرار ٢٠٢٦-١٢-١٩: الشرط بقى «آخر مسؤول»، مش «صاحب كتيبة فيها أعضاء».
+    ///
+    /// الاختبار القديم كان بيثبّت حاجتين بقوا غلط: إن صاحب كتيبة فيها تلات حسابات متمسك، وإن النائب
+    /// عمره ما متمسك. الاتنين اتغيروا: العدد بيعدّ المسؤولين مش الأعضاء، والنائب اللي لوحده متمسك
+    /// زي صاحب الكتيبة اللي لوحده.
+    func testTheGateCountsManagersNotMembers() {
+        XCTAssertEqual(AccountDeletion.blocked(role: "owner", managersInBattalion: 1),
+                       AccountDeletion.lastManagerRefusal,
+                       "owner on his own: held back")
+        XCTAssertNil(AccountDeletion.blocked(role: "owner", managersInBattalion: 2),
+                     "an owner with a deputy may delete")
+        XCTAssertEqual(AccountDeletion.blocked(role: "deputy", managersInBattalion: 1),
+                       AccountDeletion.lastManagerRefusal,
+                       "a deputy on his own is the last manager too")
+        XCTAssertNil(AccountDeletion.blocked(role: "officer", managersInBattalion: 1),
+                     "an officer is never held back")
+        XCTAssertNil(AccountDeletion.blocked(role: "", managersInBattalion: nil),
+                     "nothing read yet: the server decides")
     }
 
     /// The refusal is the web app's own sentence, and it says what to do about it.

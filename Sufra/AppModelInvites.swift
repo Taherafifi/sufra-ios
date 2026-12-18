@@ -35,7 +35,8 @@ extension AppModel {
         if text.contains("expired") { return "الكود ده انتهت صلاحيته. اطلب كود جديد." }
         if let line = stillAttached(text) { return line }
         if text.contains("owner") {
-            return InvitesEngine.dischargeProblem(role: "owner", linkedOfficer: false, found: true)
+            return InvitesEngine.dischargeProblem(actor: Authority.owner, role: "owner",
+                                                  linkedOfficer: false, found: true)
                 ?? plainServerMessage(text)
         }
         return plainServerMessage(text)
@@ -177,7 +178,7 @@ extension AppModel {
             error = InvitesEngine.memberNotFound
             return false
         }
-        if let problem = InvitesEngine.dischargeProblem(role: member.role,
+        if let problem = InvitesEngine.dischargeProblem(actor: self.member?.role, role: member.role,
                                                         linkedOfficer: !member.officerRef.isEmpty,
                                                         found: true) {
             error = problem
@@ -193,7 +194,14 @@ extension AppModel {
                 token: s.access)
             return true
         } catch {
-            self.error = (error as? ApiError)?.message ?? "العضو ما اتفصلش. جرّب تاني."
+            let text = (error as? ApiError)?.message ?? ""
+            if text.contains("owner_untouchable") {
+                self.error = Authority.ownerUntouchable
+            } else if text.contains("not_manager") {
+                self.error = Authority.notManager
+            } else {
+                self.error = text.isEmpty ? "العضو ما اتفصلش. جرّب تاني." : text
+            }
             return false
         }
     }

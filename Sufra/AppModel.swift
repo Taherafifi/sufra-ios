@@ -457,7 +457,9 @@ final class AppModel: ObservableObject {
             return true
         } catch {
             let text = (error as? ApiError)?.message ?? ""
-            if text.contains("owner_has_members") {
+            if text.contains("last_manager") {
+                self.error = AccountDeletion.lastManagerRefusal
+            } else if text.contains("owner_has_members") {
                 self.error = AccountDeletion.ownerRefusal
             } else {
                 self.error = text.isEmpty ? "مش عارف أحذف الحساب دلوقتي." : text

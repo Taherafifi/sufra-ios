@@ -35,7 +35,7 @@ enum RootGate {
 
     /// The roles that may see the battalion-wide screens. Every other role, including one this
     /// build has never heard of, gets the officer's screen.
-    static let managerRoles: Set<String> = ["owner", "deputy"]
+    static let managerRoles: Set<String> = Authority.managers
 
     static func screen(hasSession: Bool, memberState: MemberState, role: String?) -> Screen {
         guard hasSession else { return .signIn }

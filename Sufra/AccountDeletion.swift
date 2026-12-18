@@ -10,13 +10,20 @@ enum AccountDeletion {
     static let refused = "ما اتحذفش"
     static let ownerRefusal = "أنت مسؤول كتيبة فيها أعضاء. انقل المسؤولية لحد تاني أو افصل الأعضاء، وبعدها احذف حسابك."
 
-    /// Who cannot walk away yet: the owner of a battalion that still has other members. The count is
-    /// the members table — the accounts that are actually in the battalion — and not the officers on
-    /// the roll: a battalion can hold one officer and three accounts, and three officers and one.
-    /// The owner's own row is one of them, so "other members" is more than one.
-    static func ownerBlocked(role: String, memberCount: Int) -> Bool {
-        role == "owner" && memberCount > 1
+    /// Who cannot walk away yet: a manager who is the last manager in his battalion.
+    ///
+    /// Not "the owner with members". A battalion with an owner and a deputy can lose either of them,
+    /// and a deputy on his own is as stuck as an owner on his own. The count is of manager rows, so a
+    /// battalion of seven officers and one owner does not hold the owner back.
+    ///
+    /// A count that has not been read (nil) does not block here: the server has the last word and
+    /// refuses with its own code, which `deleteAccount` shows in Arabic.
+    static func blocked(role: String?, managersInBattalion: Int?) -> String? {
+        Authority.accountDeletionProblem(role: role, managersInBattalion: managersInBattalion)
     }
+
+    /// Said when the server refuses the deletion because he is the last manager.
+    static let lastManagerRefusal = Authority.lastManagerRefusal
 
     /// Why the deletion cannot go ahead yet, or nil when the typed word is right.
     static func problem(typed: String) -> String? {

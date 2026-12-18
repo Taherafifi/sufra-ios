@@ -1,0 +1,85 @@
+-- النائب وآخر مسؤول — الجانب اللي على السيرفر.
+--
+-- **مستند، مش جاهز للتنفيذ.** تعديل جسم دالة موجود محتاج تعريفها الحالي، وأنا مش قادر أقراه.
+-- اللي هنا كامل من ناحية «إيه اللي يتغير وإزاي يرجع»، وناقص منه الجسم الحالي للدوال.
+--
+-- القاعدة اللي التطبيق بيمشي عليها دلوقتي في `Sufra/Authority.swift`، والفحص هنا هو اللي بيمنع
+-- النداء المباشر على الـRPC. الاتنين لازم يقولوا نفس الكلام.
+
+-- ═══ ١) النائب مسؤول ═══
+--
+-- ده مش قرار جديد: بند «النائب بيفصل زي المالك» مش بينفعش من غير ما `sufra_is_manager` تشوف النائب.
+-- النسخة اللي على الإنتاج بتشترط `role = 'owner'` بس، فالنائب مش مسؤول على السيرفر خالص.
+--
+-- بيعمل إيه: المسؤول بقى صاحب الكتيبة أو نائبه، وبس لو العضوية `active`.
+-- الأثر: النائب يقدر يفصل. والمفصول ما يفضلش مسؤول لو دوره فضل مكتوب.
+--   ⚠ الشرط `status = 'active'` زيادة على اللي طلبه طاهر، ومحتاج موافقته: من غير كده، لو
+--   `discharge_member` بتعمل `status = 'discharged'` وبتسيب `role` زي ما هو، النائب المفصول
+--   بيفضل مسؤول. اقرا `discharge_member` وقرر.
+-- إزاي ترجع: احفظ التعريف الحالي بـ`select pg_get_functiondef('public.sufra_is_manager'::regproc);`
+--   قبل التعديل، وبعدها `create or replace` بالجسم القديم.
+--
+--   create or replace function public.sufra_is_manager(p_battalion uuid)
+--   returns boolean language sql stable security definer set search_path to 'public'
+--   as $$
+--     select exists (
+--       select 1 from public.members me
+--        where me.user_id = auth.uid()
+--          and me.battalion_id = p_battalion
+--          and me.role in ('owner', 'deputy')
+--          and me.status = 'active'
+--     );
+--   $$;
+
+-- ═══ ٢) discharge_member: النائب بيفصل، وصاحب الكتيبة ما يتلمسش ═══
+--
+-- بيعمل إيه: حارس واحد في أول الجسم بيمنع غير المسؤول، وبيمنع الكل من فصل صاحب الكتيبة.
+-- الأثر: نداء مباشر من ضابط عادي بيرجع `not_manager`، ومحاولة فصل صاحب الكتيبة بترجع
+--   `owner_untouchable` بدل ما تنجح صامتة.
+-- إزاي ترجع: احفظ التعريف القديم قبل التعديل، وبعدها `create or replace` بيه.
+--
+--   declare target_role text;
+--   declare target_battalion uuid;
+--   begin
+--     select m.role, m.battalion_id into target_role, target_battalion
+--       from public.members m where m.user_id = p_user;
+--     if target_battalion is null then
+--       raise exception 'member_not_found' using errcode = '42501';
+--     end if;
+--     if not public.sufra_is_manager(target_battalion) then
+--       raise exception 'not_manager' using errcode = '42501';
+--     end if;
+--     if target_role = 'owner' then
+--       raise exception 'owner_untouchable' using errcode = '42501';
+--     end if;
+
+-- ═══ ٣) delete_my_account: آخر مسؤول ما يمسحش ═══
+--
+-- بيعمل إيه: بدل «صاحب كتيبة فيها أعضاء ما يمسحش»، الشرط بقى «آخر مسؤول ما يمسحش».
+-- الأثر: ده **بيوسّع** اللي صاحب الكتيبة يقدر يعمله: صاحب كتيبة فيها سبع ضباط ونائب يقدر يمسح
+--   حسابه دلوقتي، وما كانش يقدر. مطلوب بالنص، بس يستاهل تأكيد من طاهر قبل التنفيذ.
+--   والضابط العادي ما اتغيرش: بيمسح عادي.
+-- إزاي ترجع: احفظ التعريف القديم، وبعدها `create or replace` بيه (وبيرجع يرفض بـ`owner_has_members`).
+-- ملاحظة: التطبيق بيترجم الكودين — `last_manager` و`owner_has_members` — فالنسختين شغالين.
+--
+--   declare my_role text;
+--   declare my_battalion uuid;
+--   declare managers int;
+--   begin
+--     select m.role, m.battalion_id into my_role, my_battalion
+--       from public.members m where m.user_id = auth.uid();
+--     if my_role in ('owner', 'deputy') and my_battalion is not null then
+--       select count(*) into managers
+--         from public.members m
+--        where m.battalion_id = my_battalion
+--          and m.role in ('owner', 'deputy')
+--          and m.status = 'active';
+--       if managers <= 1 then
+--         raise exception 'last_manager' using errcode = '42501';
+--       end if;
+--     end if;
+
+-- ═══ ٤) مفيش RPC لتخفيض الدور ولا للإخراج من الكتيبة ═══
+--
+-- التطبيق مبيعملهمش، فمفيش حارس يتكتب لهم. لما يتعمل واحد منهم، بيمشي على نفس القاعدة:
+-- `if target_role = 'owner' then raise exception 'owner_untouchable'; end if;`
