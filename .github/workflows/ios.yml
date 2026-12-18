@@ -61,6 +61,28 @@ jobs:
           ls -l Sufra-unsigned.ipa
           shasum -a 256 Sufra-unsigned.ipa
 
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          rm -rf Unit.xcresult
+          xcodebuild test \
+            -project Sufra.xcodeproj \
+            -scheme Sufra \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -only-testing:SufraTests \
+            -resultBundlePath Unit.xcresult \
+            > unit.log 2>&1 || true
+          echo "--- summary ---"
+          grep -E "Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED)" unit.log | tail -5 || true
+          echo "--- failures ---"
+          grep -E "error:|Test Case .* failed" unit.log | head -40 || true
+          if grep -q "TEST FAILED" unit.log; then
+            echo "UNIT TESTS FAILED"
+            exit 1
+          fi
+          grep -q "TEST SUCCEEDED" unit.log || { echo "no unit test result found"; tail -n 60 unit.log; exit 1; }
+          echo "unit tests passed"
+
       - name: UI test with screenshots
         continue-on-error: true
         env:
@@ -94,6 +116,10 @@ jobs:
       - name: Fail if any test failed
         if: always()
         run: |
+          if [ ! -f test.log ]; then
+            echo "no UI test results: test.log was never produced, so the real failure is in an earlier step (build or unit tests) - read that step's log"
+            exit 0
+          fi
           if grep -q "TEST FAILED" test.log; then
             echo "tests failed"
             grep -E "error:|failed" test.log | head -40
@@ -112,4 +138,5 @@ jobs:
             Sufra-unsigned.ipa
             shots
             test.log
+            unit.log
             build.log
