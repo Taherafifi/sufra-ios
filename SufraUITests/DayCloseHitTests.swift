@@ -1,0 +1,116 @@
+import XCTest
+
+/// Measures who takes a tap on the تقفيل اليوم tile at the bottom of الرئيسية.
+///
+/// Nothing in the app changes here: this only taps three exact points and writes down what is under
+/// each one, which element is hittable there, where the floating bar sits, and whether the screen
+/// opened. Item 262 says the tile only opens after a scroll (run #46); the code path looks correct,
+/// so the cause has to be measured before anything is changed.
+final class DayCloseHitTests: XCTestCase {
+
+    override func setUpWithError() throws { continueAfterFailure = true }
+
+    private func demoApp() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
+        app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
+        app.launchEnvironment["SUFRA_DEMO"] = "1"
+        app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        return app
+    }
+
+    private func snap(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("SHOT: " + name)
+    }
+
+    /// Everything in the accessibility tree whose frame holds the point, deepest last: the last one
+    /// listed is the element the touch lands on as far as XCUITest can see (it has no public
+    /// hitTest, so the tree plus the hittable flags is the closest reading there is).
+    private func under(_ app: XCUIApplication, _ point: CGPoint) {
+        let all = app.descendants(matching: .any).allElementsBoundByIndex
+        var found: [(CGFloat, XCUIElement)] = []
+        for e in all {
+            let f = e.frame
+            if f.width > 0, f.height > 0, f.contains(point) {
+                found.append((f.width * f.height, e))
+            }
+        }
+        found.sort { $0.0 < $1.0 }
+        for (area, e) in found {
+            let id = e.identifier.isEmpty ? "—" : e.identifier
+            print("UNDER type=\(e.elementType.rawValue) id=\(id) label=«\(e.label)» hittable=\(e.isHittable) area=\(Int(area)) frame=\(e.frame)")
+        }
+        if found.isEmpty { print("UNDER nothing in the tree holds this point") }
+    }
+
+    func test01_WhoTakesTheTapAtTheDayCloseTile() throws {
+        let app = demoApp()
+        app.launch()
+        guard app.staticTexts["home.cash"].waitForExistence(timeout: 60) else {
+            XCTFail("الرئيسية did not render in demo mode")
+            return
+        }
+
+        let tile = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
+        let label = app.staticTexts["تقفيل اليوم"].firstMatch
+        let root = app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
+        print("MEASURE tile exists=\(tile.exists) hittable=\(tile.isHittable) frame=\(tile.frame)")
+        print("MEASURE label exists=\(label.exists) hittable=\(label.isHittable) frame=\(label.frame)")
+
+        // the floating bar: its five tabs are the only elements it publishes
+        var barTop = CGFloat.greatestFiniteMagnitude
+        var barBottom = CGFloat.zero
+        for id in ["tab.الرئيسية", "tab.المشتريات", "tab.الوجبات", "tab.المخزون", "tab.المزيد"] {
+            let b = app.buttons[id].firstMatch
+            if b.exists {
+                let f = b.frame
+                barTop = min(barTop, f.minY)
+                barBottom = max(barBottom, f.maxY)
+                print("MEASURE bar tab \(id) hittable=\(b.isHittable) frame=\(f)")
+            } else {
+                print("MEASURE bar tab \(id) is not in the tree")
+            }
+        }
+        print("MEASURE bar box from its tabs: top=\(barTop) bottom=\(barBottom)")
+        print("MEASURE window frame=\(app.windows.firstMatch.frame)")
+
+        let tf = tile.frame
+        let lf = label.frame
+        let points: [(String, CGPoint)] = [
+            ("tile-centre", CGPoint(x: tf.midX, y: tf.midY)),
+            ("label-centre", CGPoint(x: lf.midX, y: lf.midY)),
+            ("tile-top+5", CGPoint(x: tf.midX, y: tf.minY + 5))
+        ]
+
+        for (name, point) in points {
+            print("MEASURE point \(name) at \(point)")
+            under(app, point)
+            let coord = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: point.x, dy: point.y))
+            coord.tap()
+            let opened = root.waitForExistence(timeout: 8)
+            let bars = app.navigationBars.allElementsBoundByIndex.map { $0.identifier }
+            print("MEASURE tap \(name) opened=\(opened) navbars=\(bars)")
+            snap(app, "hit-" + name)
+            if opened {
+                if app.navigationBars.buttons.element(boundBy: 0).exists {
+                    app.navigationBars.buttons.element(boundBy: 0).tap()
+                    Thread.sleep(forTimeInterval: 1.5)
+                }
+            }
+        }
+
+        // the tree around the tile, so the log carries what sits over it
+        print("MEASURE ---- tree lines that matter ----")
+        for line in app.debugDescription.split(separator: "\n") {
+            let s = String(line)
+            if s.contains("home.dayclose") || s.contains("تقفيل اليوم") || s.contains("tab.") {
+                print("TREE " + s.trimmingCharacters(in: .whitespaces))
+            }
+        }
+    }
+}
