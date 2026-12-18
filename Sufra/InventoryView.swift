@@ -9,7 +9,9 @@ struct InventoryView: View {
     /// The two screens the buttons open. A value rather than a `NavigationLink`, because a link
     /// inside a List row draws the row's own disclosure chevron outside the button.
     private enum StockRoute: Hashable { case stocktake, suggest }
-    @State private var picked: StockRoute?
+    /// the screen a button opens. A reference, not a `@State` optional: the destination closure
+    /// reads it when it is built, so it cannot push the route from before the tap (١٦٧).
+    @StateObject private var picked = RouteSlot<StockRoute>()
     @State private var showBuyForm = false
 
     /// Items drawn down to nothing. The panel's own note asks for the zero row to leave the list
@@ -61,10 +63,10 @@ struct InventoryView: View {
                 BuyFormView().environmentObject(model)
             }
             .navigationDestination(isPresented: Binding(
-                get: { picked != nil },
-                set: { if !$0 { picked = nil } }
+                get: { picked.isSet },
+                set: { if !$0 { picked.clear() } }
             )) {
-                if let picked { destination(picked) }
+                if let route = picked.route { destination(route) }
             }
             .accessibilityIdentifier("inventory.root")
 
@@ -152,7 +154,7 @@ struct InventoryView: View {
     private var actions: some View {
         HStack(spacing: 8) {
             Button {
-                picked = .stocktake
+                picked.put(.stocktake)
             } label: {
                 Text("جرد موجّه")
                     .font(.system(size: 13, weight: .semibold))
@@ -165,7 +167,7 @@ struct InventoryView: View {
             .accessibilityIdentifier("inventory.stocktake")
 
             Button {
-                picked = .suggest
+                picked.put(.suggest)
             } label: {
                 Text("اقترح وجبة من المخزون")
                     .font(.system(size: 13, weight: .semibold))
