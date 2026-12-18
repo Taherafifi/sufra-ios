@@ -34,10 +34,23 @@ extension AppModel {
         if let count { row["cnt"] = count }
         if !note.trimmingCharacters(in: .whitespaces).isEmpty { row["note"] = note }
 
+        // a transfer, not a note: the kitchen gains what the store loses. Without this the same
+        // goods sat in the store and in the kitchen at once.
+        let movement = IssueEngine.stockOut(doc, item: name, unit: unit, qty: qty, kind: kind)
+        if let problem = movement.problem {
+            error = problem
+            return false
+        }
+
         var docJSON = rawDoc
         var issues = docJSON["iss"] as? [[String: Any]] ?? []
         issues.append(row)
         docJSON["iss"] = issues
+        if let out = movement.used {
+            var used = docJSON["used"] as? [String: Double] ?? [:]
+            used[out.name, default: 0] += out.qty
+            docJSON["used"] = used
+        }
         appendLog(&docJSON, "صرف \(Theme.number(qty)) \(unit) \(name)" + (kind == "m" ? " (نثريات)" : ""))
         await push(docJSON, expectedVersion: version)
         return error == nil
