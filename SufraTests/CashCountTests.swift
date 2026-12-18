@@ -34,4 +34,54 @@ final class CashCountTests: XCTestCase {
         XCTAssertNil(CashCount.period(["count": 250]))
         XCTAssertNil(CashCount.at(["count": 250]))
     }
+
+    // MARK: - a count only stands for the drawer it counted
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    /// A drawer with one payment out of it on 2026-12-10, in the period that opened on 2026-12-01.
+    private let fixture = """
+    {"per":3,"perStart":"2026-12-01","cash0":1000,
+     "officers":[{"id":"o1","name":"محمود","req":100}],
+     "pays":[{"id":"p1","o":"o1","a":250,"d":"2026-12-10","name":"محمود"}]}
+    """
+
+    func testACountWithNoMovementAfterItStands() throws {
+        let d = try doc(fixture)
+        let raw = CashCount.recorded([:], value: 750, day: "2026-12-12", at: 0, period: 3)
+        XCTAssertNil(CashCount.problem(raw, doc: d, today: "2026-12-18"))
+    }
+
+    /// A count from the start of the month with a movement after it is not this drawer: the close
+    /// would carry a figure that stopped being true the day the money moved.
+    func testAMovementAfterTheCountMakesItStale() throws {
+        let d = try doc(fixture)
+        let raw = CashCount.recorded([:], value: 1000, day: "2026-12-05", at: 0, period: 3)
+        let problem = try XCTUnwrap(CashCount.problem(raw, doc: d, today: "2026-12-18"))
+        XCTAssertTrue(problem.contains("بعد العدّ"), problem)
+        XCTAssertTrue(problem.contains("2026-12-10"), problem)
+    }
+
+    /// The last month's count is not this month's drawer, even when no money moved since.
+    func testACountFromAnotherPeriodDoesNotStandForThisOne() throws {
+        let d = try doc(fixture)
+        let raw = CashCount.recorded([:], value: 1000, day: "2026-12-12", at: 0, period: 2)
+        let problem = try XCTUnwrap(CashCount.problem(raw, doc: d, today: "2026-12-18"))
+        XCTAssertTrue(problem.contains("فترة تانية"), problem)
+    }
+
+    /// A figure with no day on it cannot be told apart from one taken before the last movement.
+    func testACountWithNoDayIsNotRead() throws {
+        let d = try doc(fixture)
+        let problem = try XCTUnwrap(CashCount.problem(["count": 1000], doc: d, today: "2026-12-18"))
+        XCTAssertTrue(problem.contains("من غير"), problem)
+    }
+
+    func testNoCountAtAllSaysSo() throws {
+        let d = try doc(fixture)
+        let problem = try XCTUnwrap(CashCount.problem([:], doc: d, today: "2026-12-18"))
+        XCTAssertTrue(problem.contains("لسه مفيش عدّ"), problem)
+    }
 }

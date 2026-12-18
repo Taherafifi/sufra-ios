@@ -50,4 +50,37 @@ enum CashCount {
         out["countPer"] = period
         return out
     }
+
+    /// Why the count on the document cannot stand for this period's drawer, or nil when it can.
+    /// A count is worth something only if it is this period's and nothing moved in the drawer after
+    /// it: the drawer that was counted is not the drawer the close is about to carry.
+    static func problem(_ raw: [String: Any], doc: BattalionData, today: String) -> String? {
+        guard value(raw) != nil else {
+            return "لسه مفيش عدّ للخزنة. سجّل اللي عدّيته من «دفتر الخزنة»."
+        }
+        if let per = period(raw), abs(per - doc.per) > 0.001 {
+            return "العدّ اللي على المستند من فترة تانية. سجّل عدّ الفترة دي من «دفتر الخزنة»."
+        }
+        let day = day(raw)
+        guard !day.isEmpty else {
+            return "العدّ مش مكتوب معاه يوم، فمش عارف هو بعد آخر حركة ولا لأ. سجّله من «دفتر الخزنة» تاني."
+        }
+        if let later = lastMovement(after: day, at: at(raw), doc: doc, today: today) {
+            return "فيه حركة خزنة بعد العدّ: " + later.t + " يوم " + later.d
+                + ". سجّل العدّ من تاني بعدها."
+        }
+        return nil
+    }
+
+    /// The last row in the drawer that is later than the count: by day, and by instant when both
+    /// carry one, so a row written the same day as the count only counts if it says it is later.
+    private static func lastMovement(after day: String, at millis: Double?, doc: BattalionData,
+                                     today: String) -> LedgerRow? {
+        FinanceEngine.ledgerRows(doc, today: today).last { row in
+            if row.d > day { return true }
+            if row.d < day { return false }
+            guard let rowAt = row.at, let countAt = millis else { return false }
+            return rowAt > countAt
+        }
+    }
 }

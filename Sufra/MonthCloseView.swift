@@ -19,15 +19,15 @@ struct MonthCloseView: View {
 
     private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
     private var bookBalance: Double { FinanceEngine.ledgerRows(model.doc, today: model.today).last?.bal ?? 0 }
-    private var countedText: String {
-        if let n = model.rawDoc["count"] as? Double { return Theme.number(n) }
-        if let n = model.rawDoc["count"] as? Int { return Theme.number(Double(n)) }
-        if let s = model.rawDoc["count"] as? String, !s.isEmpty { return s }
-        return ""
+    /// The drawer figure on the document, and why it cannot stand for this period's drawer.
+    private var counted: Double? { CashCount.value(model.rawDoc) }
+    private var countedText: String { counted.map { Theme.number($0) } ?? "" }
+    private var countProblem: String? {
+        CashCount.problem(model.rawDoc, doc: model.doc, today: model.today)
     }
-    private var counted: Double? {
-        guard !countedText.isEmpty else { return nil }
-        return Double(countedText.replacingOccurrences(of: ",", with: ""))
+    private var countDayText: String {
+        let day = CashCount.day(model.rawDoc)
+        return day.isEmpty ? "من غير يوم" : HomeEngine.dayLabel(day)
     }
 
     /// The meals marked as having used the gas of the cylinder in use that has not been spread
@@ -102,10 +102,10 @@ struct MonthCloseView: View {
                                 .joined(separator: " · ")
                                 + " — افتح «الضباط» وسجّل «اتدفع» أو «لسه»، وإلا الشهر مش هيتقفل."))
         out.append(Step(title: "عدّ الخزنة",
-                        ok: counted != nil,
-                        detail: counted == nil
-                            ? "الدفتر بيقول \(Theme.number(bookBalance)) جنيه. سجّل اللي عدّيته في دفتر الخزنة."
-                            : "العدّ \(countedText) والدفتر \(Theme.number(bookBalance))."))
+                        ok: countProblem == nil,
+                        detail: countProblem ?? ("العدّ " + countedText + " يوم " + countDayText
+                                                 + "، ومفيش حركة بعده. الدفتر "
+                                                 + Theme.number(bookBalance) + ".")))
         out.append(Step(title: "مراجعة البيانات",
                         ok: badFindings.isEmpty,
                         detail: badFindings.isEmpty
