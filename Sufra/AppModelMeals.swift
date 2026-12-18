@@ -74,12 +74,15 @@ extension AppModel {
                                  gasShares: gasShares)
 
         var docJSON = rawDoc
-        var meals = docJSON["meals"] as? [[String: Any]] ?? []
+        guard var meals = DocRows.writable(docJSON["meals"]) else { refuseRowsWrite(); return false }
         meals.append(row)
         docJSON["meals"] = meals
 
         if gasCents > 0 {
-            var cylinders = docJSON["gasCylinders"] as? [[String: Any]] ?? []
+            guard var cylinders = DocRows.writable(docJSON["gasCylinders"]) else {
+                refuseRowsWrite()
+                return false
+            }
             if let i = cylinders.firstIndex(where: { ($0["id"] as? String) == gasCylinderID }) {
                 let held = (cylinders[i]["remainingCents"] as? NSNumber)?.doubleValue ?? 0
                 let left = max(0, held - Double(gasCents))
@@ -184,7 +187,7 @@ extension AppModel {
         let gasShares: [[String: Any]] = gasCents > 0
             ? GasEngine.shares(cents: gasCents, eaters: eaters).map { ["id": $0.id, "cents": $0.cents] }
             : []
-        let base = (rawDoc["meals"] as? [[String: Any]] ?? [])
+        let base = DocRows.read(rawDoc, "meals").rows
             .first { (($0["id"] as? String) ?? "") == meal.id } ?? [:]
         let at = (base["at"] as? NSNumber)?.doubleValue ?? Date().timeIntervalSince1970 * 1000
         let row = MealWriter.row(draft: draft, officers: doc.officers, per: doc.per,
@@ -248,7 +251,7 @@ extension AppModel {
             line += ": رجّع " + Theme.number(cents / 100) + " جنيه غاز للأنبوبة "
                 + String(meal.gasCylinder.suffix(4)) + " كأصل في الشهر المفتوح — التصحيح على " + from
         }
-        var meals = docJSON["meals"] as? [[String: Any]] ?? []
+        guard var meals = DocRows.writable(docJSON["meals"]) else { refuseRowsWrite(); return }
         meals.removeAll { ($0["id"] as? String) == meal.id }
         docJSON["meals"] = meals
         appendLog(&docJSON, line)
