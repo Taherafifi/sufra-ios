@@ -674,6 +674,24 @@ struct MealDraft {
 
     func num(_ s: String) -> Double { parseNumber(s) }
 
+    /// The sentence that stops the save when a box holds something that is not a figure, or nil
+    /// when every box is readable (item 44). A blank box stays blank: the flat total is empty while
+    /// the lines carry the meal, and a line with no quantity is a line nobody filled in.
+    var figureProblem: String? {
+        for line in lines where !line.n.isEmpty {
+            let qty = NumberField.read(line.q).take("كمية \(line.n)", .optional)
+            if let why = qty.sentence { return why }
+            let price = NumberField.read(line.p).take("سعر \(line.n)", .optional)
+            if let why = price.sentence { return why }
+        }
+        for (text, label) in [(flatTotal, "تكلفة الوجبة"), (gasAmount, "غاز الوجبة"),
+                              (guestCount, "عدد الضيوف")] {
+            let taken = NumberField.read(text).take(label, .optional)
+            if let why = taken.sentence { return why }
+        }
+        return nil
+    }
+
     var total: Double {
         let used = lines.filter { !$0.n.isEmpty && num($0.q) > 0 }
         if used.isEmpty { return num(flatTotal) }
