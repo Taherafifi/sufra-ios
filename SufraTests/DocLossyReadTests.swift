@@ -1,10 +1,12 @@
 import XCTest
 @testable import Sufra
 
-/// The document keeps what it holds (item 77ب).
+/// The document keeps what it holds (items 77ب، 77ج، 113).
 ///
-/// A row that is not an object made `as? [[String: Any]] ?? []` fail on the whole array, so the next
-/// write put its one row where every row used to be.
+/// Two losses are pinned here. A row that is not an object made `as? [[String: Any]] ?? []` fail on
+/// the whole array, so the next write put its one row where every row used to be. A row that does
+/// not decode made `try? … ?? []` empty the whole array, so the account read zero over a document
+/// that still held the money. Neither may happen again, and neither may happen quietly.
 final class DocLossyReadTests: XCTestCase {
 
     private func data(_ json: String) -> Data { Data(json.utf8) }
@@ -46,5 +48,113 @@ final class DocLossyReadTests: XCTestCase {
         XCTAssertEqual(DocRows.read(doc, "days").rows.count, 1)
         XCTAssertEqual(DocRows.read(doc, "days").rejected, 1)
         XCTAssertEqual(DocRows.writable(doc, "cl")?.count, 1, "the clean array is untouched by the bad one")
+    }
+
+    // MARK: 77ج — a bad row costs its own row, never the array
+
+    func testOneBadRowDoesNotEmptyTheArray() throws {
+        let doc = try document("""
+        {"buys":[{"id":"b1","item":"لحمة","total":100},"oops"]}
+        """)
+        XCTAssertEqual(doc.allBuys.count, 1, "the good purchase survives the bad row next to it")
+        XCTAssertEqual(doc.allBuys.first?.total, 100)
+        XCTAssertEqual(doc.rejectedRows, 1, "and the bad row is counted")
+    }
+
+    func testAMissingArrayIsStillEmptyAndCountsNothing() throws {
+        let doc = try document("{}")
+        XCTAssertEqual(doc.buys.count, 0)
+        XCTAssertEqual(doc.rejectedRows, 0, "a document that simply has no array is not a warning")
+    }
+
+    func testATextAmountIsRead() throws {
+        let doc = try document("""
+        {"cash0":"1200","buys":[{"id":"b1","total":"٤٥٠٫٥","qty":"3","paid":"1,000"}]}
+        """)
+        XCTAssertEqual(doc.cash0, 1200, accuracy: 0.001)
+        XCTAssertEqual(doc.allBuys.first?.total ?? 0, 450.5, accuracy: 0.001,
+                       "an amount written in Arabic-Indic digits is the amount")
+        XCTAssertEqual(doc.allBuys.first?.qty ?? 0, 3, accuracy: 0.001)
+        XCTAssertEqual(doc.allBuys.first?.paid ?? 0, 1000, accuracy: 0.001)
+    }
+
+    func testAMapOfFiguresKeepsTheTextEntries() throws {
+        let doc = try document("""
+        {"used":{"محمود":40,"سيد":"12"}}
+        """)
+        XCTAssertEqual(doc.used["محمود"] ?? 0, 40, accuracy: 0.001)
+        XCTAssertEqual(doc.used["سيد"] ?? 0, 12, accuracy: 0.001)
+    }
+
+    func testAFlagWrittenAsOneIsTrue() throws {
+        let doc = try document("""
+        {"gasCylinders":[{"id":"g1","closed":1,"waiting":"0"},{"id":"g2","closed":0,"waiting":true}]}
+        """)
+        XCTAssertEqual(doc.gasCylinders.count, 2)
+        XCTAssertTrue(doc.gasCylinders[0].closed, "1 is how the document writes a flag that is on")
+        XCTAssertFalse(doc.gasCylinders[0].waiting)
+        XCTAssertFalse(doc.gasCylinders[1].closed)
+        XCTAssertTrue(doc.gasCylinders[1].waiting)
+    }
+
+    func testAMealFlagWrittenAsANumberIsTrue() throws {
+        let doc = try document("""
+        {"meals":[{"id":"m1","sub":1,"total":"300"},{"id":"m2","sub":0}]}
+        """)
+        XCTAssertEqual(doc.meals.count, 2)
+        XCTAssertTrue(doc.meals[0].sub)
+        XCTAssertFalse(doc.meals[1].sub)
+        XCTAssertEqual(doc.meals[0].total, 300, accuracy: 0.001)
+    }
+
+    /// Every row type the account reads, one row each: the document decodes whole, and nothing is
+    /// counted as unreadable.
+    func testEveryRowTypeDecodesAndCountsNothing() throws {
+        let doc = try document("""
+        {"ost":[{}],"buys":[{}],"waste":[{}],"meals":[{}],"pays":[{}],"settle":[{}],"sp":[{}],
+         "cl":[{}],"officers":[{}],"deps":[{}],"offGone":[{}],"short":[{}],"days":[{}],
+         "odebt":[{}],"odue":[{}],"ogas":[{}],"gasCylinders":[{}],"iss":[{}],"leaves":[{}],
+         "hand":[{}],"log":[{}]}
+        """)
+        XCTAssertEqual(doc.opening.count, 1)
+        XCTAssertEqual(doc.allBuys.count, 1)
+        XCTAssertEqual(doc.waste.count, 1)
+        XCTAssertEqual(doc.meals.count, 1)
+        XCTAssertEqual(doc.pays.count, 1)
+        XCTAssertEqual(doc.settles.count, 1)
+        XCTAssertEqual(doc.spends.count, 1)
+        XCTAssertEqual(doc.custodies.count, 1)
+        XCTAssertEqual(doc.officers.count, 1)
+        XCTAssertEqual(doc.deposits.count, 1)
+        XCTAssertEqual(doc.gone.count, 1)
+        XCTAssertEqual(doc.shortages.count, 1)
+        XCTAssertEqual(doc.days.count, 1)
+        XCTAssertEqual(doc.supplierDebts.count, 1)
+        XCTAssertEqual(doc.officerDues.count, 1)
+        XCTAssertEqual(doc.oldGas.count, 1)
+        XCTAssertEqual(doc.gasCylinders.count, 1)
+        XCTAssertEqual(doc.issues.count, 1)
+        XCTAssertEqual(doc.leaves.count, 1)
+        XCTAssertEqual(doc.handovers.count, 1)
+        XCTAssertEqual(doc.log.count, 1)
+        XCTAssertEqual(doc.rejectedRows, 0)
+    }
+
+    /// The same bytes read twice give the same figures: the reader keeps no state between reads.
+    func testTheSameDocumentReadsTheSameTwice() throws {
+        let json = """
+        {"cash0":"1200","buys":[{"id":"b1","total":"٤٥٠٫٥"},{"id":"b2","total":10}],
+         "meals":[{"id":"m1","sub":1,"total":"300"},"bad"],
+         "used":{"محمود":"40"},"days":[{"d":"2026-12-18","cash":900}]}
+        """
+        let first = try document(json)
+        let second = try document(json)
+        XCTAssertEqual(first.cash0, second.cash0)
+        XCTAssertEqual(first.allBuys.map(\.total), second.allBuys.map(\.total))
+        XCTAssertEqual(first.meals.map(\.total), second.meals.map(\.total))
+        XCTAssertEqual(first.used, second.used)
+        XCTAssertEqual(first.days.count, second.days.count)
+        XCTAssertEqual(first.rejectedRows, second.rejectedRows)
+        XCTAssertEqual(first.rejectedRows, 1, "the one bad meal row is the only thing lost")
     }
 }

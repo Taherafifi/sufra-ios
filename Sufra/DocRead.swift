@@ -1,9 +1,12 @@
 import Foundation
 
-/// Reading the document without losing what it holds (item 77ب).
+/// Reading the document without losing what it holds (items 77ب، 77ج، 113).
 ///
-/// A row that is not an object made `as? [[String: Any]] ?? []` fail on the whole array, so the next
-/// write put the one row it carried in place of every row that was already there.
+/// Two silent losses are closed here. A row that is not an object made `as? [[String: Any]] ?? []`
+/// fail on the whole array, so the next write put the one row it carried in place of every row that
+/// was already there. A row that does not decode made `try? … ?? []` empty the whole array, so the
+/// account read zero while the raw document still held the money. Nothing is dropped quietly now:
+/// every entry that cannot be read is counted, and that count is what the screens warn with.
 
 /// A named array inside the raw document, read one row at a time.
 enum DocRows {
@@ -32,5 +35,120 @@ enum DocRows {
 
     static func writable(_ doc: [String: Any], _ key: String) -> [[String: Any]]? {
         writable(doc[key])
+    }
+}
+
+/// A codable array that keeps the rows it can read and counts the rest.
+struct LossyArray<T: Decodable>: Decodable {
+    var items: [T] = []
+    var rejected = 0
+
+    init(from decoder: Decoder) throws {
+        var c = try decoder.unkeyedContainer()
+        while !c.isAtEnd {
+            let before = c.currentIndex
+            if let item = try? c.decode(T.self) {
+                items.append(item)
+            } else {
+                rejected += 1
+                // a decode that failed without moving the cursor would spin on the same entry
+                if c.currentIndex == before { _ = try? c.decode(Skip.self) }
+            }
+        }
+    }
+
+    /// One entry thrown away so the container moves on.
+    private struct Skip: Decodable { init(from decoder: Decoder) throws {} }
+
+    /// The rows of one key, and how many entries it could not read.
+    static func read<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> (items: [T], rejected: Int) {
+        let read = try? c.decodeIfPresent(LossyArray<T>.self, forKey: key)
+        return (read?.items ?? [], read?.rejected ?? 0)
+    }
+}
+
+/// A key the document chose, so a map of figures can be walked key by key.
+struct LooseKey: CodingKey {
+    var stringValue: String
+    var intValue: Int?
+    init(stringValue: String) { self.stringValue = stringValue; self.intValue = nil }
+    init?(intValue: Int) { self.intValue = intValue; self.stringValue = String(intValue) }
+}
+
+/// `{ "محمود": 40, "سيد": "12" }` — a map of figures where one entry is text.
+struct LooseMap: Decodable {
+    var values: [String: Double] = [:]
+    var rejected = 0
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: LooseKey.self)
+        for key in c.allKeys {
+            if let n = (try? c.decodeIfPresent(Double.self, forKey: key)) ?? nil {
+                values[key.stringValue] = n
+            } else if let s = (try? c.decodeIfPresent(String.self, forKey: key)) ?? nil {
+                values[key.stringValue] = parseNumber(s)
+            } else {
+                rejected += 1
+            }
+        }
+    }
+}
+
+/// The same for a map of flags.
+struct LooseFlags: Decodable {
+    var values: [String: Bool] = [:]
+    var rejected = 0
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: LooseKey.self)
+        for key in c.allKeys {
+            if let b = (try? c.decodeIfPresent(Bool.self, forKey: key)) ?? nil {
+                values[key.stringValue] = b
+            } else if let n = (try? c.decodeIfPresent(Double.self, forKey: key)) ?? nil {
+                values[key.stringValue] = n != 0
+            } else if let s = (try? c.decodeIfPresent(String.self, forKey: key)) ?? nil {
+                values[key.stringValue] = Loose.truth(s)
+            } else {
+                rejected += 1
+            }
+        }
+    }
+}
+
+/// Figures and flags the way the document actually writes them: a figure can arrive as text, a flag
+/// as 1/0 or "true" (item 77ج). Every reader here is total — a value it cannot read gives the zero
+/// the old `?? 0` gave, never a thrown decode that empties the row around it.
+enum Loose {
+    static func double<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Double {
+        optionalDouble(c, key) ?? 0
+    }
+
+    static func optionalDouble<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Double? {
+        if let n = (try? c.decodeIfPresent(Double.self, forKey: key)) ?? nil { return n }
+        if let n = (try? c.decodeIfPresent(Int.self, forKey: key)) ?? nil { return Double(n) }
+        if let s = (try? c.decodeIfPresent(String.self, forKey: key)) ?? nil { return parseNumber(s) }
+        return nil
+    }
+
+    static func flag<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Bool {
+        if let b = (try? c.decodeIfPresent(Bool.self, forKey: key)) ?? nil { return b }
+        if let n = (try? c.decodeIfPresent(Double.self, forKey: key)) ?? nil { return n != 0 }
+        if let s = (try? c.decodeIfPresent(String.self, forKey: key)) ?? nil { return truth(s) }
+        return false
+    }
+
+    static func map<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> [String: Double] {
+        let read = try? c.decodeIfPresent(LooseMap.self, forKey: key)
+        return read??.values ?? [:]
+    }
+
+    static func flags<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> [String: Bool] {
+        let read = try? c.decodeIfPresent(LooseFlags.self, forKey: key)
+        return read??.values ?? [:]
+    }
+
+    static func truth(_ text: String) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return t == "1" || t == "true" || t == "yes" || t == "صح"
     }
 }
