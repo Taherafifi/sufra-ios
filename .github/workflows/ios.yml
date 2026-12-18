@@ -188,7 +188,15 @@ jobs:
         if: inputs.suite == 'full' || inputs.suite == 'build'
         run: |
           set -o pipefail
-          rm -rf build2
+          rm -rf build build2
+          xcodebuild \
+            -project Sufra.xcodeproj \
+            -scheme Sufra \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build1.log 2>&1 || { echo "FIRST BUILD FAILED"; tail -n 40 build1.log; exit 1; }
           xcodebuild \
             -project Sufra.xcodeproj \
             -scheme Sufra \
