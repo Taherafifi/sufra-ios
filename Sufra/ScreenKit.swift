@@ -188,7 +188,8 @@ func parseNumber(_ text: String) -> Double {
 /// منطقته كان بيفضل يكتب «النهاردة» بمنطقة تانية حوالين نص الليل. بقى المنسّق بيتعمل وقت
 /// النداء بمنطقة النداء نفسها، وبيتقبل منطقة صريحة عشان يتختبر.
 enum DayText {
-    static func today(zone: TimeZone = .current) -> String { day(Date(), zone: zone) }
+    /// «النهاردة» في دفتر الكتيبة (القاهرة)، مش بتوقيت الجهاز: `BooksTime`.
+    static func today(zone: TimeZone = BooksTime.zone) -> String { day(Date(), zone: zone) }
 
     /// A date as the document stores it: yyyy-MM-dd in the zone in force at the call.
     static func day(_ date: Date, zone: TimeZone = .current) -> String {

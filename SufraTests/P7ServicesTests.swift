@@ -80,3 +80,40 @@ final class P7ServicesTests: XCTestCase {
         XCTAssertEqual(problem, "التنبيه «تنبيه x» مش اتسجل على الموبايل.")
     }
 }
+
+// MARK: - ٢٥٥ — الوقت: يوم الدفتر بالقاهرة
+
+extension P7ServicesTests {
+
+    /// ٢٣:٣٠ في القاهرة على جهاز بتوقيت تاني: اليوم اللي بيتكتب هو يوم القاهرة.
+    func test255TheBookDayIsCairoWhateverTheDeviceZone() throws {
+        let cairo = try XCTUnwrap(TimeZone(identifier: "Africa/Cairo"))
+        let tokyo = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+        var parts = DateComponents()
+        parts.year = 2026; parts.month = 12; parts.day = 18; parts.hour = 23; parts.minute = 30
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = cairo
+        let instant = try XCTUnwrap(cal.date(from: parts))
+
+        XCTAssertEqual(BooksTime.today(instant), "2026-12-18", "يوم الدفتر يوم القاهرة")
+        XCTAssertEqual(BooksTime.day(instant), "2026-12-18")
+        // نفس اللحظة بتوقيت طوكيو يوم تاني — وده اللي التطبيق مابيستخدمهوش في الدفتر
+        XCTAssertEqual(DayText.day(instant, zone: tokyo), "2026-12-19")
+    }
+
+    /// اليوم المخزّن بيتقرا تاني بتوقيت الدفتر.
+    func test255AStoredDayReadsBackInTheBookZone() throws {
+        let back = try XCTUnwrap(BooksTime.date("2026-12-18"))
+        XCTAssertEqual(BooksTime.day(back), "2026-12-18")
+    }
+
+    /// تذكير الكتيبة معلّق بساعة الكتيبة: جهاز بتوقيت تاني ما بيرنّش في وقت تاني.
+    func test255RemindersAreAnchoredToTheBookZone() {
+        let reminder = Reminder(id: "close", kind: .monthClose, enabled: true,
+                                title: "قفل الشهر", body: "نص", day: 1, hour: 20)
+        let parts = Reminders.components(reminder)
+        XCTAssertEqual(parts.timeZone?.identifier, BooksTime.zoneIdentifier)
+        XCTAssertEqual(parts.hour, 20)
+        XCTAssertEqual(parts.day, 1)
+    }
+}

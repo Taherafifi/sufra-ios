@@ -118,20 +118,24 @@ enum Reminders {
     /// The repeat rule the phone is given: a monthly reminder matches a day of the month, a weekly
     /// one a weekday, and his own reminder matches every day at that time.
     static func components(_ reminder: Reminder) -> DateComponents {
+        var parts: DateComponents
         switch reminder.kind {
         case .monthClose:
-            return DateComponents(day: clamp(reminder.day, 1, 28),
-                                  hour: clamp(reminder.hour, 0, 23),
-                                  minute: clamp(reminder.minute, 0, 59))
+            parts = DateComponents(day: clamp(reminder.day, 1, 28),
+                                   hour: clamp(reminder.hour, 0, 23),
+                                   minute: clamp(reminder.minute, 0, 59))
         case .stockReview:
             // calendar order: hour and minute come before weekday in DateComponents' initialiser
-            return DateComponents(hour: clamp(reminder.hour, 0, 23),
-                                  minute: clamp(reminder.minute, 0, 59),
-                                  weekday: clamp(reminder.weekday, 1, 7))
+            parts = DateComponents(hour: clamp(reminder.hour, 0, 23),
+                                   minute: clamp(reminder.minute, 0, 59),
+                                   weekday: clamp(reminder.weekday, 1, 7))
         case .free:
-            return DateComponents(hour: clamp(reminder.hour, 0, 23),
-                                  minute: clamp(reminder.minute, 0, 59))
+            parts = DateComponents(hour: clamp(reminder.hour, 0, 23),
+                                   minute: clamp(reminder.minute, 0, 59))
         }
+        // الساعة اللي اختارها ساعة الكتيبة: جهاز بتوقيت تاني ما بيرنّش التنبيه في وقت تاني.
+        parts.timeZone = BooksTime.zone
+        return parts
     }
 
     /// Whether the phone should put it back on the calendar every time it rings. A one-off is
