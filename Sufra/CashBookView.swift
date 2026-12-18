@@ -14,7 +14,7 @@ struct CashBookView: View {
     /// What the screen compares with: what he is typing, or what the document already holds.
     private var counted: Double? {
         let typed = countText.trimmingCharacters(in: .whitespaces)
-        return typed.isEmpty ? saved : parseNumber(typed)
+        return typed.isEmpty ? saved : CashCount.typed(typed)
     }
     private var savedLine: String {
         guard let saved = saved else {
@@ -100,7 +100,10 @@ struct CashBookView: View {
             model.error = "اكتب اللي عدّيته الأول"
             return
         }
-        let value = parseNumber(typed)
+        guard let value = CashCount.typed(typed) else {
+            model.error = "العدّ مش رقم — اكتب المبلغ بالأرقام، ومن غير سالب"
+            return
+        }
         let now = Date().timeIntervalSince1970 * 1000
         let ok = await model.writeDoc("عدّ الخزنة " + Theme.number(value)) { doc in
             doc = CashCount.recorded(doc, value: value, day: model.today, at: now, period: model.doc.per)

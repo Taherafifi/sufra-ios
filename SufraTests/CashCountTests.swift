@@ -25,6 +25,22 @@ final class CashCountTests: XCTestCase {
         XCTAssertNil(CashCount.value(["count": NSNull()]))
     }
 
+    /// A figure the app cannot read is refused by name, not written as zero: on this field zero is
+    /// a drawer somebody counted, so a typo written as zero would be a count of an empty drawer and
+    /// the close would gate on it (decision 44: a number it does not understand is not zero).
+    func testATypedCountThatIsNotANumberIsRefused() {
+        XCTAssertEqual(CashCount.typed("1250") ?? -1, 1250, accuracy: 0.001)
+        XCTAssertEqual(CashCount.typed("1,250.5") ?? -1, 1250.5, accuracy: 0.001)
+        XCTAssertEqual(CashCount.typed("12\u{066B}5") ?? -1, 12.5, accuracy: 0.001,
+                       "the Arabic decimal separator the keyboard writes")
+        XCTAssertEqual(CashCount.typed(" 0 ") ?? -1, 0, accuracy: 0.001,
+                       "a zero he typed himself is a count")
+        XCTAssertNil(CashCount.typed("12a"))
+        XCTAssertNil(CashCount.typed(""))
+        XCTAssertNil(CashCount.typed("   "))
+        XCTAssertNil(CashCount.typed("-5"), "a drawer cannot hold less than nothing")
+    }
+
     /// A count written by the web app, or by a build before the day was kept, still reads as a
     /// figure: the extra keys are ours, and the number does not depend on them.
     func testACountWrittenWithoutTheExtraKeysStillReads() {

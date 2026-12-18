@@ -21,6 +21,20 @@ enum CashCount {
         return nil
     }
 
+    /// A typed figure, or nil when the text is not one. `parseNumber` answers zero for anything it
+    /// cannot read, and on this field zero is a drawer somebody counted: a typo written as zero is
+    /// a count of an empty drawer, and the close would gate on it. A figure the app cannot read is
+    /// refused by name instead — decision 44, a number it does not understand is not zero.
+    static func typed(_ text: String) -> Double? {
+        let cleaned = text
+            .replacingOccurrences(of: "\u{066B}", with: ".")
+            .replacingOccurrences(of: "\u{066C}", with: "")
+            .replacingOccurrences(of: ",", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        guard !cleaned.isEmpty, let value = Double(cleaned), value >= 0 else { return nil }
+        return value
+    }
+
     /// The day the count was taken, empty on documents written before the day was kept.
     static func day(_ raw: [String: Any]) -> String { (raw["countD"] as? String) ?? "" }
 
