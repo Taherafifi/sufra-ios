@@ -11,7 +11,10 @@ struct MembersView: View {
     @State private var loading = false
     @State private var busy = false
     @State private var deputyName = ""
-    @State private var removing: BattalionMember?
+    /// the manager row a discharge is about. It is the row that was on screen, not a fresh
+    /// lookup in `members`: a list that reloaded between the drawing and the tap used to turn
+    /// the tap into nothing (١٨٦), and the alert used to clear this before the work read it (٢٦٠).
+    @State private var removing = PendingDecision<AdminMemberRow>()
     @State private var note = ""
     @State private var admin = false
     @State private var codes: [AdminCode] = []
@@ -146,12 +149,16 @@ Text(InvitesEngine.expiryNote)
         .task { await load() }
         .navigationTitle("الدعوات والأعضاء")
         .navigationBarTitleDisplayMode(.inline)
-        .alert(InvitesEngine.dischargeQuestion(removing?.displayName ?? ""), isPresented: Binding(
-            get: { removing != nil },
-            set: { if !$0 { removing = nil } }
+        .alert(InvitesEngine.dischargeQuestion(removing.row?.name ?? ""), isPresented: Binding(
+            get: { removing.isAsking },
+            set: { if !$0 { removing.cancel() } }
         )) {
-            Button("فصل", role: .destructive) { Task { await discharge() } }
-            Button("إلغاء", role: .cancel) { removing = nil }
+            // the row is taken before the alert closes: reading it afterwards read nil, so «فصل» did
+            // nothing at all (٢٦٠)
+            Button("فصل", role: .destructive) {
+                if let target = removing.take() { Task { await discharge(target) } }
+            }
+            Button("إلغاء", role: .cancel) { removing.cancel() }
         }
     }
 
@@ -233,7 +240,7 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
 
     /// The member row behind a list row: the discharge call needs the account, not just the name.
     private func askRemove(_ row: AdminMemberRow) {
-        removing = members.first { $0.userID == row.id }
+        removing.ask(row)
     }
 
     private func inviteDeputy() async {
@@ -256,12 +263,10 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         await load()
     }
 
-    private func discharge() async {
-        guard let member = removing else { return }
+    private func discharge(_ target: AdminMemberRow) async {
         busy = true
         defer { busy = false }
-        _ = await model.dischargeMember(userID: member.userID, name: member.displayName)
-        removing = nil
+        _ = await model.dischargeMember(userID: target.id, name: target.name)
         await load()
     }
 
