@@ -25,3 +25,35 @@ final class P7TextTests: XCTestCase {
         XCTAssertTrue(hint.contains("سيبها فاضية"))
     }
 }
+
+// MARK: - ١٨٢ — «أغلق الشهر من الإعدادات» ومكانه في المزيد
+
+extension P7TextTests {
+
+    private func monitorDoc() throws -> BattalionData {
+        let json = """
+        {"per":1, "perStart":"2026-11-01", "cash0":0, "fee":100,
+         "officers":[{"id":"o1","name":"محمود","ph":"01000000000","dep":100,"req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-11-02"}]}
+        """
+        return try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    /// تنبيه الفترة المفتوحة كان بيقول «من الإعدادات»، والقفل في المزيد. الاسم في التنبيه
+    /// وفي مكانه بقى «قفل الشهر» اللي هو عنوان الشاشة نفسها في المزيد.
+    func test182TheOpenPeriodFindingPointsAtTheMonthCloseScreen() throws {
+        let doc = try monitorDoc()
+        let finding = try XCTUnwrap(MonitorEngine.findings(doc, today: "2026-12-18")
+            .first { $0.id == "open" }, "تنبيه الفترة المفتوحة لازم يظهر")
+        XCTAssertTrue(finding.fix.contains("المزيد"), "التنبيه بيدل على المزيد مش الإعدادات")
+        XCTAssertFalse(finding.fix.contains("الإعدادات"), "مفيش قفل شهر في الإعدادات")
+        XCTAssertEqual(finding.place, "قفل الشهر")
+    }
+
+    /// ونفس الجملة اللي تحت الكارت في المراقبة بتقول نفس المكان.
+    func test182TheCardUnderThePeriodSaysTheSamePlace() {
+        let text = MonitorView.periodHint
+        XCTAssertTrue(text.contains("المزيد"))
+        XCTAssertFalse(text.contains("الإعدادات"))
+    }
+}
