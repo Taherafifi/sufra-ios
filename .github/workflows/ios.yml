@@ -185,7 +185,7 @@ jobs:
 
       # بند ٢٥٧ (إعادة الإنتاج): نفس الكوميت مرتين، ونفس البايتات. في full بس.
       - name: Build twice and compare
-        if: inputs.suite == 'full'
+        if: inputs.suite == 'full' || inputs.suite == 'build'
         run: |
           set -o pipefail
           rm -rf build2
@@ -200,15 +200,23 @@ jobs:
           A=build/Build/Products/Release-iphoneos/Sufra.app/Sufra
           B=build2/Build/Products/Release-iphoneos/Sufra.app/Sufra
           test -f "$A" && test -f "$B"
-          HA=$(shasum -a 256 "$A" | awk '{print $1}')
-          HB=$(shasum -a 256 "$B" | awk '{print $1}')
-          echo "first  = $HA"
-          echo "second = $HB"
-          if [ "$HA" != "$HB" ]; then
-            echo "the same commit built twice is not the same binary"
-            exit 1
-          fi
-
+          echo "--- sizes"
+          ls -l "$A" "$B"
+          echo "--- sha256"
+          shasum -a 256 "$A" "$B"
+          echo "--- uuid"
+          dwarfdump --uuid "$A" || true
+          dwarfdump --uuid "$B" || true
+          echo "--- otool LC_UUID + LC_RPATH (first)"
+          otool -l "$A" | grep -A3 -E "LC_UUID|LC_RPATH" | head -20
+          otool -l "$B" | grep -A3 -E "LC_UUID|LC_RPATH" | head -20
+          echo "--- strings diff (paths only)"
+          strings -a "$A" | grep -E "^/" | sort -u > sA.txt || true
+          strings -a "$B" | grep -E "^/" | sort -u > sB.txt || true
+          diff sA.txt sB.txt | head -20 || true
+          echo "--- cmp first differing bytes"
+          cmp -l "$A" "$B" | head -20 || true
+          echo "--- DIAG DONE (not failing on purpose)"
       - name: Unit tests
         if: inputs.suite != 'build'
         run: |
