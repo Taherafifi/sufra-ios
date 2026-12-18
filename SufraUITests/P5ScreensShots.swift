@@ -31,12 +31,26 @@ class P5ScreenHelpers: XCTestCase {
         return element.exists && element.isHittable
     }
 
-    func openMore(_ app: XCUIApplication, _ id: String) -> Bool {
+    /// صفوف «المزيد» تحت الطية: اسكرول الأول وبعدين شوف، مش انتظر وبعدين سكرول.
+    func openMore(_ app: XCUIApplication, _ id: String, title: String) -> Bool {
         guard app.tapTab("المزيد") else { return false }
-        let link = app.buttons[id]
-        guard link.waitForExistence(timeout: 30), reveal(link, in: app) else { return false }
-        link.tap()
-        return true
+        let row = app.buttons[id].firstMatch
+        let any = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        func scrolled(_ element: XCUIElement) -> Bool {
+            if element.exists && element.isHittable { return true }
+            for _ in 0..<14 {
+                app.swipeUp()
+                if element.exists && element.isHittable { return true }
+            }
+            for _ in 0..<14 {
+                app.swipeDown()
+                if element.exists && element.isHittable { return true }
+            }
+            return false
+        }
+        guard scrolled(row) || scrolled(any) else { return false }
+        if row.exists && row.isHittable { row.tap() } else if any.exists && any.isHittable { any.tap() } else { return false }
+        return app.navigationBars[title].waitForExistence(timeout: 30)
     }
 }
 
@@ -47,7 +61,7 @@ final class P5LogShots: P5ScreenHelpers {
         let app = demoApp()
         app.launch()
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
-        XCTAssertTrue(openMore(app, "more.log"), "السجل did not open")
+        XCTAssertTrue(openMore(app, "more.log", title: "السجل"), "السجل did not open")
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "log.root").firstMatch
                         .waitForExistence(timeout: 60), "log.root did not render")
         sleep(2)
@@ -106,8 +120,12 @@ final class P5StocktakeShots: P5ScreenHelpers {
         shot(app, "p5-218-stocktake")
         let field = app.textFields.matching(identifier: "stocktake.count").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 30), "خانة الجرد مش موجودة")
+        // خانة فاضية في XCUITest: `value` بيرجع فاضي والـplaceholder في `placeholderValue`
+        let placeholder = field.placeholderValue ?? ""
         let shown = field.value as? String ?? ""
-        XCTAssertEqual(shown, "العدّ", "خانة الجرد لسه بتعرض رقم في نفس مكان القيمة: \(shown)")
+        XCTAssertTrue(placeholder == "العدّ" || shown == "العدّ",
+                      "خانة الجرد لسه بتعرض رقم في نفس مكان القيمة: placeholder=\(placeholder) value=\(shown)")
+        XCTAssertFalse(shown.contains(","), "خانة الجرد بتبان مليانة بالرصيد: \(shown)")
     }
 }
 
@@ -118,7 +136,7 @@ final class P5MembersShots: P5ScreenHelpers {
         let app = demoApp()
         app.launch()
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
-        XCTAssertTrue(openMore(app, "more.members"), "شاشة الدعوات والأعضاء مافتحتش")
+        XCTAssertTrue(openMore(app, "more.members", title: "الدعوات والأعضاء"), "شاشة الدعوات والأعضاء مافتحتش")
         sleep(2)
         let empty = app.descendants(matching: .any).matching(identifier: "members.noAdmins").firstMatch
         let header = app.staticTexts["المسؤولون"].firstMatch
@@ -157,7 +175,7 @@ final class P5AccountShots: P5ScreenHelpers {
         let app = demoApp()
         app.launch()
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
-        XCTAssertTrue(openMore(app, "more.account"), "شاشة حسابي مافتحتش")
+        XCTAssertTrue(openMore(app, "more.account", title: "حسابي"), "شاشة حسابي مافتحتش")
         sleep(2)
         let on = app.descendants(matching: .any).matching(identifier: "account.statement").firstMatch
         let off = app.descendants(matching: .any).matching(identifier: "account.statementOff").firstMatch

@@ -39,18 +39,33 @@ final class P5AuditShots: XCTestCase {
         return element.exists && element.isHittable
     }
 
-    private func openMore(_ app: XCUIApplication, _ id: String) -> Bool {
+    /// صفوف «المزيد» تحت الطية، فالانتظار قبل السكرول ما بيلاقيهاش. الطريقة اللي الريبو اتعلمها:
+    /// اسكرول الأول، وبعدين شوف، وبعدين دوس على عنصر متحلّ حديثًا.
+    private func openMore(_ app: XCUIApplication, _ id: String, title: String) -> Bool {
         guard app.tapTab("المزيد") else {
             print("SHOT-MISS: tab المزيد did not appear")
             return false
         }
-        let link = app.buttons[id]
-        guard link.waitForExistence(timeout: 30), reveal(link, in: app) else {
+        let row = app.buttons[id].firstMatch
+        let any = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        func scrolled(_ element: XCUIElement) -> Bool {
+            if element.exists && element.isHittable { return true }
+            for _ in 0..<14 {
+                app.swipeUp()
+                if element.exists && element.isHittable { return true }
+            }
+            for _ in 0..<14 {
+                app.swipeDown()
+                if element.exists && element.isHittable { return true }
+            }
+            return false
+        }
+        guard scrolled(row) || scrolled(any) else {
             print("SHOT-MISS: \(id) never became tappable")
             return false
         }
-        link.tap()
-        return true
+        if row.exists && row.isHittable { row.tap() } else if any.exists && any.isHittable { any.tap() } else { return false }
+        return app.navigationBars[title].waitForExistence(timeout: 30)
     }
 
     func testAuditHeroAndLastRun() {
@@ -60,7 +75,7 @@ final class P5AuditShots: XCTestCase {
             XCTFail("الرئيسية did not render in demo mode")
             return
         }
-        guard openMore(app, "more.audit") else {
+        guard openMore(app, "more.audit", title: "مراجعة الأرقام") else {
             XCTFail("مراجعة الأرقام did not open")
             return
         }
@@ -105,7 +120,7 @@ final class P5AuditShots: XCTestCase {
             XCTFail("الرئيسية did not render in demo mode")
             return
         }
-        guard openMore(app, "more.references") else {
+        guard openMore(app, "more.references", title: "المراجع") else {
             XCTFail("المراجع did not open")
             return
         }
