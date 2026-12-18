@@ -145,21 +145,7 @@ struct ScreenList<Content: View>: View {
 /// here now: the digits are folded to ASCII, the Arabic decimal separator becomes a point, and both
 /// thousands marks and the spaces around the figure are dropped.
 func parseNumber(_ text: String) -> Double {
-    var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !s.isEmpty else { return 0 }
-    let digits: [Character: Character] = [
-        "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
-        "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
-        "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
-        "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9"
-    ]
-    s = String(s.map { digits[$0] ?? $0 })
-    s = s.replacingOccurrences(of: "\u{066B}", with: ".")   // ٫ the Arabic decimal separator
-    s = s.replacingOccurrences(of: "\u{066C}", with: "")    // ٬ the Arabic thousands mark
-    s = s.replacingOccurrences(of: ",", with: "")
-    s = s.replacingOccurrences(of: " ", with: "")
-    s = s.replacingOccurrences(of: "\u{00A0}", with: "")
-    return Double(s) ?? 0
+    Double(NumberField.folded(text)) ?? 0
 }
 
 /// Arabic-first date helper: today as yyyy-MM-dd in the device's own calendar.

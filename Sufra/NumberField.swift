@@ -1,0 +1,107 @@
+import Foundation
+
+/// What a box the manager typed into actually holds (items 44، 115، 264).
+///
+/// `parseNumber` answers a figure for any text at all, and its answer for «مفيش» is zero: the
+/// figure is then written to the document and the month is closed on it. This keeps the three
+/// states a box can be left in apart — a figure, an empty box, and something that is not a
+/// figure — and gives each one its own sentence, so a write can refuse instead of inventing a
+/// zero. A written zero is a figure: whether zero is allowed is the box's policy, not the reader's.
+///
+/// There is one folding rule and one strict scan here, and they are the rule `OpeningEngine.number`
+/// already carried: the app is unifying its readers, not adding a third (items 44، 264).
+enum NumberField: Equatable {
+    /// a figure was written, a written zero included
+    case number(Double)
+    /// nothing was written: an empty box, or spaces
+    case blank
+    /// something was written and it is not a figure; the text as typed, trimmed
+    case unreadable(String)
+
+    /// The reader. The one place a box becomes a figure.
+    static func read(_ text: String) -> NumberField {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return .blank }
+        guard let n = number(trimmed) else { return .unreadable(trimmed) }
+        return .number(n)
+    }
+
+    static func read(_ text: String?) -> NumberField {
+        guard let text else { return .blank }
+        return read(text)
+    }
+
+    /// The one folding rule (item 115): every digit the phone's keyboard writes — Arabic-Indic,
+    /// Persian, and any other Unicode digit — becomes ASCII, the Arabic decimal separator becomes a
+    /// point, and the thousands marks and the spaces around the figure are dropped. Nothing is
+    /// invented here: letters pass through as they are, for `number` to refuse.
+    static func folded(_ text: String) -> String {
+        var out = ""
+        for ch in text {
+            if ch.isNumber, let digit = ch.wholeNumberValue {
+                out.append(String(digit))
+            } else if ch == "," || ch == "\u{066C}" || ch == " " || ch == "\u{00A0}" {
+                continue
+            } else if ch == "\u{066B}" {                       // ٫ the Arabic decimal separator
+                out.append(".")
+            } else {
+                out.append(ch)
+            }
+        }
+        return out
+    }
+
+    /// The figure the box holds, or nil when what is written is not one figure.
+    ///
+    /// This is `OpeningEngine.number`'s rule, moved into the one reader (items 44، 264): after
+    /// folding, only digits and at most one point are a figure; a letter, a second point or a sign
+    /// is not, and it is refused rather than read as zero.
+    static func number(_ text: String) -> Double? {
+        let s = folded(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        var out = ""
+        for ch in s {
+            if ch.isNumber {
+                out.append(ch)
+            } else if ch == "." {
+                if out.contains(".") { return nil }
+                out.append(".")
+            } else {
+                return nil
+            }
+        }
+        guard !out.isEmpty, out != "." else { return nil }
+        return Double(out)
+    }
+
+    /// The figure, or nil for a box that is blank or not a figure.
+    var value: Double? {
+        if case .number(let n) = self { return n }
+        return nil
+    }
+
+    /// True only for a zero that was written: a figure, and a mistake in the boxes that cannot be zero.
+    var isWrittenZero: Bool {
+        if case .number(let n) = self { return n == 0 }
+        return false
+    }
+
+    /// The sentence that stops a write, or nil when the box holds a figure.
+    func refusal(_ label: String) -> String? {
+        refusal(label, zeroIsMistake: false)
+    }
+
+    /// The same, for a box where a written zero is a mistake rather than a count.
+    func refusal(_ label: String, zeroIsMistake: Bool) -> String? {
+        switch self {
+        case .number(let n):
+            if zeroIsMistake, n == 0 {
+                return "الصفر في \(label) علامة غلط، مش عدّ. اكتب العدّ الحقيقي."
+            }
+            return nil
+        case .blank:
+            return "اكتب \(label) الأول."
+        case .unreadable(let text):
+            return "«\(text)» مش رقم. اكتب رقم، أو سيب الخانة فاضية."
+        }
+    }
+}
