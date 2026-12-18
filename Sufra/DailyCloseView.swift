@@ -239,6 +239,10 @@ struct DailyCloseView: View {
         return "الصافي " + sign + Theme.number(abs(lines.net))
     }
 
+    /// الجملة اللي تحت خانة العدّ. محفوظة هنا كنص واحد عشان تست يقدر يقراها: «هينب بان»
+    /// كانت مطبوعة على شاشة تقفيل اليوم ومحدش شافها، لأن النص كان جوه الـbody.
+    static let countHint = "لو مش متأكد: الفرق بين العدّ والدفتر هيبان هنا قبل التقفيل. سيبها فاضية لو مش عايز تعدّ."
+
     // MARK: closing
 
     /// التقفيل: the card holds the count field and its note, and the button that closes the day
@@ -257,7 +261,7 @@ struct DailyCloseView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 countField
                 if needsAllocation { allocationBlock }
-                InsetNote(text: "لو مش متأكد: الفرق بين العدّ والدفتر هينب بان هنا قبل التقفيل. سيبها فاضية لو مش عايز تعدّ.")
+                InsetNote(text: DailyCloseView.countHint)
                 if let rec = model.todayRecord {
                     Text(closedSummary(rec))
                         .font(.system(size: 11))
