@@ -370,4 +370,33 @@ final class MonthCloseTests: XCTestCase {
         XCTAssertEqual(c.difference, 300, accuracy: 0.001, "the shortfall is the goods")
         XCTAssertFalse(c.balances)
     }
+
+    /// A confirmed payment is written once. The close clears the month's `pays` while the server
+    /// still holds the request, so the request id has to survive the close: otherwise the next
+    /// reconcile writes the same money a second time, in the new month, against nothing.
+    func testAConfirmedPaymentIsNotWrittenTwiceAfterTheClose() throws {
+        let json = """
+        {"per":3, "perStart":"2026-12-01", "cash0":1000,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "pays":[{"id":"p1","o":"o1","a":250,"d":"2026-12-10","req":77,"name":"محمود"}]}
+        """
+        let (folded, _) = try closedRaw(json)
+        XCTAssertTrue(((folded["pays"] as? [[String: Any]]) ?? []).isEmpty,
+                      "the month's payments are cleared")
+        XCTAssertTrue(PaymentsEngine.writtenRequestIDs(folded).contains(77),
+                      "and the request it paid stays paid")
+
+        let requestJSON = """
+        [{"id":77,"user_id":"u1","officer_ref":"o1","officer_name":"محمود","amount":250,
+          "note":"","status":"confirmed","created_at":"2026-12-09T10:00:00Z",
+          "decided_at":"2026-12-10T10:00:00Z","decided_by":"me","confirmed_amount":250,
+          "decision_note":""}]
+        """
+        let list = try JSONDecoder().decode([PaymentRequest].self, from: Data(requestJSON.utf8))
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-12T10:00:00Z"))
+        let pending = PaymentsEngine.toReconcile(list, decidedBy: "me",
+                                                 alreadyWritten: PaymentsEngine.writtenRequestIDs(folded),
+                                                 officers: ["o1"], now: now)
+        XCTAssertTrue(pending.isEmpty, "the money the close moved is not written again")
+    }
 }

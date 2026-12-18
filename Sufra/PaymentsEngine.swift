@@ -137,14 +137,36 @@ enum PaymentsEngine {
         }
     }
 
-    /// The ids already written into the document, from its own rows.
+    /// The ids already written into the document: the `req` on its payment rows, and the register
+    /// a month close leaves behind. The close clears `pays` while the server still holds the
+    /// request, so without the register the next reconcile would write the same money again.
     static func writtenRequestIDs(_ raw: [String: Any]) -> Set<Int> {
         var ids: Set<Int> = []
         for row in (raw["pays"] as? [[String: Any]]) ?? [] {
-            if let n = row["req"] as? NSNumber { ids.insert(n.intValue) }
-            else if let s = row["req"] as? String, let n = Int(s) { ids.insert(n) }
+            if let id = requestID(row["req"]) { ids.insert(id) }
+        }
+        for value in (raw["reqDone"] as? [Any]) ?? [] {
+            if let id = requestID(value) { ids.insert(id) }
         }
         return ids
+    }
+
+    /// The register the month close writes before it clears the month's payments: every request id
+    /// the month paid, kept so the same money is not written a second time in the new month.
+    static func carriedRequestIDs(_ raw: [String: Any]) -> [Any] {
+        var done = (raw["reqDone"] as? [Any]) ?? []
+        var seen = Set(done.compactMap { requestID($0) })
+        for id in writtenRequestIDs(raw).sorted() where !seen.contains(id) {
+            done.append(id)
+            seen.insert(id)
+        }
+        return done
+    }
+
+    private static func requestID(_ value: Any?) -> Int? {
+        if let n = value as? NSNumber { return n.intValue }
+        if let s = value as? String, let n = Int(s) { return n }
+        return nil
     }
 
     // MARK: what he is told

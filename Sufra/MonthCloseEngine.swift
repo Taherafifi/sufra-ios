@@ -149,6 +149,9 @@ enum MonthCloseEngine {
 
         // the month itself is cleared
         out["meals"] = [[String: Any]]()
+        // a confirmed payment's request id outlives the row that paid it: the server still holds
+        // the request, so a reconcile in the new month would write the same money a second time
+        out["reqDone"] = PaymentsEngine.carriedRequestIDs(out)
         out["pays"] = [[String: Any]]()
         // the settles belong to the month that closed: the archive keeps them, the new book starts
         // with none, so «لسه» can never leak into a period it was not recorded in
