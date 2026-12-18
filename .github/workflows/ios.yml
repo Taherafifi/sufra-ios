@@ -344,6 +344,18 @@ jobs:
           if [ "$missing" != "0" ]; then exit 1; fi
           echo "everything the run promised is here"
 
+      # The simulator build was built and thrown away: the run's own artifacts were the ipa, the
+      # shots and the logs, and the device is deleted with the machine. Named after the commit so a
+      # download can be traced back to the tree it came from. `always()`: the file exists the moment
+      # the build step passes, and a red UI test afterwards must not take it away.
+      - name: Upload the simulator build
+        if: always() && inputs.suite == 'full'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sufra-simulator-${{ github.sha }}
+          if-no-files-found: error
+          path: Sufra-simulator-arm64.zip
+
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v4
