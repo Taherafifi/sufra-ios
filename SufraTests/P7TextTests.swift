@@ -195,3 +195,17 @@ extension P7TextTests {
         XCTAssertNil(CollectionView.fillAllNote(skipped: []))
     }
 }
+
+// MARK: - ٢٢٠ — armv7 في متطلبات الجهاز
+
+extension P7TextTests {
+
+    /// التطبيق بيتبني لـiphoneos بمعمارية arm64، و`armv7` في متطلبات الجهاز بتقول للجهاز
+    /// العكس: جهاز ٣٢-بت قديم هو المطلوب. الـplist نفسه هو الدليل، والتست بيقراه من الباندل.
+    func test220TheAppAsksForArm64() throws {
+        let caps = Bundle.main.object(forInfoDictionaryKey: "UIRequiredDeviceCapabilities") as? [String]
+        let all = try XCTUnwrap(caps, "التست لازم يشتغل جوه التطبيق عشان يقرا الـplist بتاعه")
+        XCTAssertEqual(all, ["arm64"], "المطلوب arm64، مش armv7")
+        XCTAssertFalse(all.contains("armv7"), "armv7 بتقول للجهاز إن المطلوب معمارية ٣٢-بت")
+    }
+}
