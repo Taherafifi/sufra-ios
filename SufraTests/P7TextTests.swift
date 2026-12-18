@@ -177,3 +177,21 @@ extension P7TextTests {
         XCTAssertEqual(UIPasteboard.general.string, "قديم", "الحافظة ما اتلمستش")
     }
 }
+
+// MARK: - ١٥٤ — «املا الكل بالمتبقي» مابيقولش مين اتساب
+
+extension P7TextTests {
+
+    /// اللي اتساب بيتقال بالاسم والعدد.
+    func test154TheFillAllNoteNamesWhoWasLeftOut() {
+        XCTAssertEqual(CollectionView.fillAllNote(skipped: ["محمود"]),
+                       "اتساب 1 مالهمش متبقي: محمود")
+        XCTAssertEqual(CollectionView.fillAllNote(skipped: ["محمود", "علي"]),
+                       "اتساب 2 مالهمش متبقي: محمود، علي")
+    }
+
+    /// الكل عليه متبقي: مفيش سطر.
+    func test154NoOneSkippedMeansNoNote() {
+        XCTAssertNil(CollectionView.fillAllNote(skipped: []))
+    }
+}
