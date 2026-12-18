@@ -104,7 +104,9 @@ enum MonthCloseEngine {
         out["arch"] = arch
 
         var used = doc.used
-        var usedI = (out["usedI"] as? [String: Any] ?? [:]).compactMapValues { $0 as? Double }
+        // read through CarriedFigure: `as? Double` dropped a figure written as a whole number, and
+        // the month's carry disappeared without anything saying so
+        var usedI = CarriedFigure.map(out["usedI"])
         for meal in doc.meals {
             for ing in meal.ings where !ing.n.isEmpty {
                 let qty = ing.use ?? ing.q ?? 0

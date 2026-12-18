@@ -19,7 +19,9 @@ enum IssueEngine {
         let usedInMeals: Double
         /// اللي هلك من مخزن الصرف: كمية بصفر فلوس
         let spoiled: Double
-        /// الرصيد
+        /// اللي اتاكل وهلك أكتر من اللي اتصرف: كمية مالهاش وجود، مابتتحسبش في الرصيد
+        let overUsed: Double
+        /// الرصيد، ومابينزلش تحت الصفر: مخزن مابيطلعش منه حاجة مش فيه
         let balance: Double
         /// الجرد
         let counted: Double
@@ -98,11 +100,14 @@ enum IssueEngine {
             // by StockEngine to the store's quantity, so reading it here applied one count to both
             // stores and made the same shortage show twice.
             let counted = doc.adjI[item] ?? 0
+            let left = rd(total - used - spoiledQty)
             return Row(id: item, item: item, unit: unit, issued: total,
                        usedInMeals: used, spoiled: spoiledQty,
-                       balance: total - used - spoiledQty, counted: counted)
+                       overUsed: max(0, -left), balance: max(0, left), counted: counted)
         }
     }
+
+    private static func rd(_ v: Double) -> Double { (v * 100).rounded() / 100 }
 
     static func balance(_ doc: BattalionData, item: String) -> Double {
         rows(doc).first { $0.item == item }?.balance ?? 0

@@ -151,4 +151,38 @@ final class IssuedStoreCarryTests: XCTestCase {
         XCTAssertEqual(IssueEngine.rows(after).first { $0.item == "أرز" }?.spoiled ?? -1,
                        1, accuracy: 0.001)
     }
+
+    /// A carry that came from two closed months is still one figure, and this month keeps
+    /// subtracting from it.
+    func testACarryFromTwoMonthsKeepsSubtracting() throws {
+        var raw2 = try raw(fixture)
+        raw2["per"] = 5
+        raw2["usedI"] = ["أرز": 6]
+        raw2["meals"] = [["date": "2027-02-10", "name": "غدا", "total": 200, "eaters": ["o1"],
+                          "ings": [["n": "أرز", "s": "i", "use": 2]]]]
+        let doc2 = try decoded(raw2)
+        XCTAssertEqual(IssueEngine.rows(doc2).first { $0.item == "أرز" }?.usedInMeals ?? -1,
+                       8, accuracy: 0.001, "٦ مرحّلة + ٢ الشهر ده")
+        XCTAssertEqual(IssueEngine.balance(doc2, item: "أرز"), 2, accuracy: 0.001)
+
+        let folded = try decoded(try XCTUnwrap(MonthCloseEngine.fold(raw2, doc: doc2,
+                                                                    today: "2027-02-28", label: "شهر 5")))
+        XCTAssertEqual(IssueEngine.balance(folded, item: "أرز"), 2, accuracy: 0.001)
+        XCTAssertEqual(IssueEngine.rows(folded).first { $0.item == "أرز" }?.usedInMeals ?? -1,
+                       8, accuracy: 0.001)
+    }
+
+    /// A carry bigger than what was ever issued is not a negative shelf: the balance stops at zero,
+    /// and the excess is kept and named instead of being swallowed.
+    func testACarryBiggerThanTheIssueStopsAtZero() throws {
+        var raw3 = try raw(fixture)
+        raw3["per"] = 5
+        raw3["usedI"] = ["أرز": 12]
+        raw3["meals"] = []
+        let doc3 = try decoded(raw3)
+        let rice = try XCTUnwrap(IssueEngine.rows(doc3).first { $0.item == "أرز" })
+        XCTAssertEqual(rice.balance, 0, accuracy: 0.001, "مخزن مابينزلش تحت الصفر")
+        XCTAssertEqual(rice.overUsed, 2, accuracy: 0.001, "الزيادة بتتسجل ماتضيعش")
+        XCTAssertTrue(rice.isEmpty)
+    }
 }

@@ -49,6 +49,9 @@ final class IssueEngineTests: XCTestCase {
         XCTAssertEqual(soap.balance, 4, accuracy: 0.001)
     }
 
+    /// An item the meals used but nobody issued still shows — and the shelf does not go negative:
+    /// what was eaten over the issue is kept as `overUsed` and the balance stops at zero. It used to
+    /// read -3, a shelf holding less than nothing.
     func testAnItemTheMealsUsedButNobodyIssuedStillShows() throws {
         let d = try doc("""
         {"per":3,"meals":[{"date":"2026-12-15","name":"غدا","total":100,"eaters":["o1"],
@@ -56,7 +59,9 @@ final class IssueEngineTests: XCTestCase {
         """)
         let lentils = try XCTUnwrap(IssueEngine.rows(d).first { $0.item == "عدس" })
         XCTAssertEqual(lentils.issued, 0, accuracy: 0.001)
-        XCTAssertEqual(lentils.balance, -3, accuracy: 0.001)
+        XCTAssertEqual(lentils.usedInMeals, 3, accuracy: 0.001)
+        XCTAssertEqual(lentils.balance, 0, accuracy: 0.001)
+        XCTAssertEqual(lentils.overUsed, 3, accuracy: 0.001)
     }
 
     func testStockIngredientsDoNotTouchTheIssueBalance() throws {
