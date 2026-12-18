@@ -173,7 +173,13 @@ final class SufraShotsTests: XCTestCase {
         app.tapTab("المزيد")
         let monitorRow = app.staticTexts["المراقبة"]
         guard waitFor(monitorRow, 30) else {
+            // returning here would leave the rest of the walk unrecorded, and an unrecorded screen is
+            // the same lie as a silent pass: every point behind this one is named as missed
             miss("المزيد never rendered")
+            for name in ["10-more", "10d-officers", "10e-issues", "10c-account",
+                         "11-monitoring", "12-back-on-more", "13-log"] {
+                miss("\(name) was never reached: المزيد never rendered")
+            }
             return
         }
         shot(app, "10-more")
