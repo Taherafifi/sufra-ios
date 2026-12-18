@@ -7,9 +7,12 @@ struct LogView: View {
 
     /// the kind of change the log is filtered by, nil for «الكل»
     @State private var kind: String?
+    /// ١٣٩ — الشخص اللي بيتفلتر عليه، nil for «الكل». المحرك كان فيه الفلتر ده من الأول
+    /// والليست مابتوصلوش، فالسطر كان بيتكلم عن «الشخص» والفلتر مش عليه.
+    @State private var author: String?
 
     private var days: [LogDay] {
-        LogEngine.days(model.doc, kind: kind, today: Date())
+        LogEngine.days(model.doc, author: author, kind: kind, today: Date())
     }
 
     private var kindLabel: String {
@@ -48,13 +51,42 @@ struct LogView: View {
                         .accessibilityIdentifier("log.kindFilter")
                     }
                     .listRowBackground(Theme.card)
+
+                    HStack {
+                        Text("الشخص")
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.muted)
+                        Spacer()
+                        Menu {
+                            Button("الكل") { author = nil }
+                            ForEach(LogEngine.authors(model.doc), id: \.self) { name in
+                                Button(name) { author = name }
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(author ?? "الكل")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(Theme.onAction)
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundColor(Theme.onAction)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(Theme.action))
+                        }
+                        .accessibilityIdentifier("log.authorFilter")
+                    }
+                    .listRowBackground(Theme.card)
                 }
 
 
 
                 if days.isEmpty {
                     KitSection {
-                        Text(model.doc.log.isEmpty ? "لسه مفيش تعديلات اتسجلت." : "مفيش تعديلات للشخص ده.")
+                        Text(LogEngine.emptyLine(hasAny: !model.doc.log.isEmpty,
+                                                 author: author, kindLabel: kindLabel))
+                            .accessibilityIdentifier("log.empty")
                             .font(.system(size: 13))
                             .foregroundColor(Theme.muted)
                             .listRowBackground(Theme.card)
