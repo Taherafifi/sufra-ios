@@ -85,9 +85,11 @@ struct MealPlanView: View {
                                 HStack(spacing: 10) {
                                     Button("سجّل") { Task { await savePlan(day, type.0) } }
                                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
-                                    // the same slot says the promise, or why it cannot keep it yet (١٦٦)
+                                    // what the button does, said in the same slot: it writes the planned
+                                    // dish for this slot. It never opened الوجبات, and the promise said it
+                                    // did (١٧٩).
                                     Text(planGate(day, type.0)
-                                         ?? "يفتح الوجبات بنفس اليوم والنوع")
+                                         ?? "بيحفظ اسم الأكلة المخططة لليوم ده")
                                         .font(.system(size: 10)).foregroundColor(Theme.muted)
                                 }
                             }
