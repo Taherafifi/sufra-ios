@@ -181,6 +181,12 @@ enum InvitesEngine {
             .lowercased()
     }
 
+    /// إلغاء كود أو دعوة بيقفل باب مش بيرجع: اللي دخل بالكود خلاص دخل، واللي عنده الكود مش هيعرف
+    /// يستخدمه تاني. فالسؤال بيقول إيه اللي هيتلغي قبل ما يتلغي.
+    static func revokeQuestion(_ what: String) -> String {
+        "تلغي " + what + "؟ الإلغاء ما بيرجعش."
+    }
+
     static func dischargeQuestion(_ name: String) -> String {
         "فصل " + name + " من الكتيبة؟"
     }

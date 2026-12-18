@@ -12,6 +12,9 @@ struct MembersView: View {
     @State private var busy = false
     @State private var deputyName = ""
     @State private var removing: BattalionMember?
+    /// الكود اللي مستني تأكيد إلغاء، والدعوة كمان: الإلغاء ما بيرجعش
+    @State private var revokingInvite: String?
+    @State private var revokingAdminCode: String?
     @State private var note = ""
     @State private var admin = false
     @State private var codes: [AdminCode] = []
@@ -77,10 +80,16 @@ struct MembersView: View {
                                          busy: busy,
                                          onInvite: { Task { await invite(row) } },
                                          onCopy: { copyCode(row) },
-                                         onRevoke: { Task { await revoke(row.code) } })
+                                         onRevoke: { revoke(row.code) })
                     .listRowBackground(Theme.card)
                 }
 Text(InvitesEngine.expiryNote)
+}
+.alert(InvitesEngine.revokeQuestion("الدعوة"),
+       isPresented: Binding(get: { revokingInvite != nil },
+                            set: { if !$0 { revokingInvite = nil } })) {
+    Button("إلغاء الدعوة", role: .destructive) { Task { await revokeInviteNow() } }
+    Button("رجوع", role: .cancel) { revokingInvite = nil }
 }
 
 
@@ -100,7 +109,7 @@ Text(InvitesEngine.expiryNote)
                                     .environment(\.layoutDirection, .leftToRight)
                                 Button("انسخ") { UIPasteboard.general.string = InvitesEngine.normalise(invite.code) }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
-                                Button("إلغاء") { Task { await revoke(invite.code) } }
+                                Button("إلغاء") { revoke(invite.code) }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
                             }
                         }
@@ -177,7 +186,7 @@ Text(InvitesEngine.expiryNote)
                     HStack(spacing: 12) {
                         Button("انسخ") { UIPasteboard.general.string = InvitesEngine.normalise(code.code) }
                             .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
-                        Button("إلغاء") { Task { await revokeAdmin(code.code) } }
+                        Button("إلغاء") { revokeAdmin(code.code) }
                             .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
                     }
                 }
@@ -187,7 +196,14 @@ Text(InvitesEngine.expiryNote)
                 .listRowBackground(Theme.card)
             Button("كوّد كتيبة جديدة") { Task { await makeCode() } }
                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                .disabled(busy)
                 .listRowBackground(Theme.card)
+        }
+        .alert(InvitesEngine.revokeQuestion("كود الكتيبة"),
+               isPresented: Binding(get: { revokingAdminCode != nil },
+                                    set: { if !$0 { revokingAdminCode = nil } })) {
+            Button("إلغاء الكود", role: .destructive) { Task { await revokeAdminNow() } }
+            Button("رجوع", role: .cancel) { revokingAdminCode = nil }
         }
 
 
@@ -260,7 +276,13 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         await load()
     }
 
-    private func revoke(_ code: String) async {
+    private func revoke(_ code: String) {
+        revokingInvite = code
+    }
+
+    private func revokeInviteNow() async {
+        guard let code = revokingInvite else { return }
+        revokingInvite = nil
         busy = true
         defer { busy = false }
         _ = await model.revokeInvite(code)
@@ -289,7 +311,13 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         codes = await model.adminCodes()
     }
 
-    private func revokeAdmin(_ code: String) async {
+    private func revokeAdmin(_ code: String) {
+        revokingAdminCode = code
+    }
+
+    private func revokeAdminNow() async {
+        guard let code = revokingAdminCode else { return }
+        revokingAdminCode = nil
         busy = true
         defer { busy = false }
         _ = await model.adminRevokeCode(code)
