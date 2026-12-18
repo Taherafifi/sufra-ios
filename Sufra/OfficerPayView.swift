@@ -58,6 +58,13 @@ struct OfficerPayView: View {
                           enabled: !sending && parseNumber(amount) > 0 && !proof.isEmpty) {
                 Task { await send() }
             }
+            // a disabled button with no line beside it leaves him guessing which of the three things
+            // it is waiting for (٢٠٣)
+            if let reason = sendGate {
+                Text(reason)
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .accessibilityIdentifier("pay.sendGate")
+            }
             Text("الطلب مش بيتحسب في حسابك غير لما المسؤول يأكده. تقدر تلغيه طول ما هو مستني.")
                 .font(.system(size: 11)).foregroundColor(Theme.muted)
             if pendingTotal > 0 {
@@ -119,6 +126,11 @@ struct OfficerPayView: View {
         }
         UserDefaults.standard.set(now, forKey: key)
         if !found.isEmpty { notice = found }
+    }
+
+    /// Why «ابعت طلب السداد» is disabled, in the order the form reads (٢٠٣).
+    private var sendGate: String? {
+        PaymentSendGate.blocked(sending: sending, amount: parseNumber(amount), hasProof: !proof.isEmpty)
     }
 
     private func loadProof(_ item: PhotosPickerItem?) async {
