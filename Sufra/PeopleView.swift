@@ -89,7 +89,7 @@ struct PeopleView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func settle(_ person: Person) async {
+    private func settle(_ person: PeopleEngine.Person) async {
         let value = parseNumber(amount)
         guard value > 0.005 else { return }
         let kind = self.kind
