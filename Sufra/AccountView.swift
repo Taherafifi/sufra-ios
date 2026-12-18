@@ -95,8 +95,10 @@ struct AccountView: View {
                 }
                 .listRowBackground(Theme.card)
 
-                if isOfficer || OfficerEngine.officerID(model.doc, member: model.member) != nil {
-                    KitSection {
+                // ٢٠٠ — الصف كان بيظهر ويختفي من غير سبب مكتوب. بقى دايمًا موجود: مربوط =
+                // بيفتح الكشف، ومش مربوط = بيقول ليه ومين يتكلم معاه.
+                KitSection {
+                    if isOfficer || OfficerEngine.officerID(model.doc, member: model.member) != nil {
                         NavigationLink {
                             OfficerView()
                         } label: {
@@ -110,10 +112,23 @@ struct AccountView: View {
                             }
                         }
                         .accessibilityIdentifier("account.statement")
+                    } else {
+                        HStack(spacing: 8) {
+                            Image(systemName: "person.text.rectangle")
+                                .font(.system(size: 14))
+                                .foregroundColor(Theme.muted)
+                            Text("كشف حسابي")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(Theme.muted)
+                        }
+                        .accessibilityIdentifier("account.statementOff")
+                        Text(OfficerEngine.statementNeedsLink)
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                            .accessibilityIdentifier("account.statementNote")
                     }
-
-                    .listRowBackground(Theme.card)
                 }
+                .listRowBackground(Theme.card)
 
                 // اللوحة: زرار خروج وردي بحدود، والملاحظة في كارت لوحده تحته
                 Button {
