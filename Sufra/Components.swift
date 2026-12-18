@@ -566,6 +566,9 @@ struct LabeledField: View {
     /// A name the UI tests can hold on to. The label alone is not enough: «المبلغ» sits on three
     /// different cards, and a field's order changes the moment a card is added.
     var id: String? = nil
+    /// The sentence that stops the write, in red under the box (item 44): it names the box, shows
+    /// the shape, and says why. Nil while what is typed is a figure or the box is empty.
+    var hint: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -597,6 +600,7 @@ struct LabeledField: View {
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
             }
+            NumberHint(sentence: hint, alignment: .leading)
         }
     }
 }
