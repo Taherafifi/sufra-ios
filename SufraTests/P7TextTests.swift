@@ -231,3 +231,32 @@ extension P7TextTests {
         XCTAssertEqual(InventorySheet.line(line("أرز")).id, InventorySheet.line(line("أرز")).id)
     }
 }
+
+// MARK: - ١٩١ — منتقي التاريخ بيفضل مفتوح تحت الصف
+
+extension P7TextTests {
+
+    private func noon(_ y: Int, _ m: Int, _ d: Int) -> Date {
+        var c = DateComponents()
+        c.year = y; c.month = m; c.day = d; c.hour = 12
+        return Calendar.current.date(from: c) ?? Date()
+    }
+
+    /// الاختيار بيكتب اليوم بالشكل اللي المستند بيحتفظ بيه، والمنتقي بيتقفل.
+    func test191ChoosingADateWritesItAndClosesThePicker() {
+        var day = "2026-12-18"
+        var open = true
+        DayPick.apply(noon(2026, 12, 20), day: &day, open: &open)
+        XCTAssertEqual(day, "2026-12-20")
+        XCTAssertFalse(open, "المنتقي بيتقفل أول ما التاريخ يتغيّر")
+    }
+
+    /// حتى لو اختار نفس اليوم اللي مكتوب: التقويم بيتقفل برضه، ومابيفضلش مفتوح تحت الصف.
+    func test191PickingTheSameDayStillCloses() {
+        var day = "2026-12-18"
+        var open = true
+        DayPick.apply(noon(2026, 12, 18), day: &day, open: &open)
+        XCTAssertEqual(day, "2026-12-18")
+        XCTAssertFalse(open)
+    }
+}

@@ -195,10 +195,14 @@ struct CollectionView: View {
                 .accessibilityIdentifier("collect.date")
                 .listRowBackground(Theme.card)
                 if picking {
-                    DatePicker("تاريخ التحصيل", selection: dayPick, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                        .environment(\.locale, Locale(identifier: "ar_EG"))
-                        .listRowBackground(Theme.card)
+                    InlineDayPicker(label: "تاريخ التحصيل", day: dayString) { picked in
+                        var chosen = dayString
+                        var open = picking
+                        DayPick.apply(picked, day: &chosen, open: &open)
+                        date = chosen
+                        picking = open
+                    }
+                    .listRowBackground(Theme.card)
                 }
 
                 PrimaryButton(title: "تسجيل التحصيل", enabled: typed > 0.005 && !busy) {
@@ -241,12 +245,6 @@ struct CollectionView: View {
 
     /// The stored day, or today when nothing was picked yet.
     private var dayString: String { date.isEmpty ? model.today : date }
-
-    /// The picker's own binding: a date in, the document's own string out.
-    private var dayPick: Binding<Date> {
-        Binding(get: { DayText.date(dayString) ?? Date() },
-                set: { date = DayText.day($0) })
-    }
 
     /// اللوحة: الإجمالي في كارت عنابي، وتحته الرقمين اللي بيتحركوا مع الكتابة.
     private var collectionHero: some View {
