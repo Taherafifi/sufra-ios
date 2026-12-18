@@ -6,6 +6,10 @@ extension AppModel {
 
     private func sendTeam(path: String, method: String, body: [String: Any]?,
                           token: String) async throws -> Data {
+        if !WriteGate.allows(path: path, method: method,
+                             mayWrite: Config.mayWrite(battalionID: battalionID)) {
+            throw ApiError(message: Config.readOnlyNote)
+        }
         guard let url = URL(string: Config.supabaseURL.absoluteString + path) else {
             throw ApiError(message: "عنوان السيرفر غلط.")
         }

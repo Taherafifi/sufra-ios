@@ -819,6 +819,10 @@ final class AppModel: ObservableObject {
         token: String?,
         extraHeaders: [String: String]
     ) async throws -> Data {
+        if !WriteGate.allows(path: path, method: method,
+                             mayWrite: Config.mayWrite(battalionID: battalionID)) {
+            throw ApiError(message: Config.readOnlyNote)
+        }
         guard let url = URL(string: base + path) else {
             throw ApiError(message: "عنوان السيرفر غلط.")
         }
