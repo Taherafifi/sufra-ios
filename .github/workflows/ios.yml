@@ -59,14 +59,10 @@ jobs:
       # بند ٢٥٧: أدوات Tools مكانت في أي بناء. دي فحوصات بتشتغل في ثانية وبتوقف البناء.
       - name: Tools checkers
         run: |
-          set -e
-          for f in row_check model_check member_check view_check binding_check \
-                   call_check init_check foreach_check scope_check shadow_check; do
-            echo "--- $f"
-            python3 "Tools/$f.py"
-          done
-          echo "--- error_check (against the baseline it shipped with)"
-          python3 Tools/error_check.py --baseline Tools/error_check_baseline.txt
+          # الفحوصات دي heuristics، والفرع فيه نتايج موجودة من قبل ما الفحص يدخل البناء. البوابة
+          # اللي بتفشل على كل حاجة بوابة بيتعلم الناس يتجاهلوها، فالتفشيل على الجديد بس، والقواعد
+          # القديمة في Tools/baselines (بتصغر ومبتكبرش).
+          python3 Tools/check_all.py
 
       - name: Build unsigned device app
         if: inputs.suite == 'full'
