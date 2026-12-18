@@ -161,6 +161,58 @@ enum StockEngine {
     /// without anyone rebuilding the sum by hand. Same rules as compute(): a buy is converted into
     /// the item's own unit, goods issued rather than taken from stock (`s == "i"`) are not stock,
     /// and only waste taken from stock counts. The rows add up to the line's qty.
+    /// The kitchen's store, the web app's stockI(): what was issued to it (`iss`, less the incidental
+    /// and gas rows), less what the meals marked as issued cooked, less what spoiled out of it, plus
+    /// its own counts.
+    ///
+    /// Its value is nothing on purpose: those goods were paid for when they were bought, so cooking
+    /// from them costs no money — that is the free pool the chef plans from, and the reason every meal
+    /// used to be priced as if it had been bought again.
+    static func computeIssued(_ data: BattalionData) -> StockResult {
+        var qty: [String: Double] = [:]
+        var unit: [String: String] = [:]
+        var ratio: [String: Double] = [:]
+        var order: [String] = []
+
+        func ensure(_ name: String, _ u: String) {
+            if qty[name] == nil {
+                qty[name] = 0
+                unit[name] = u
+                ratio[name] = 0
+                order.append(name)
+            }
+        }
+
+        for row in data.issues where !row.item.isEmpty && row.kind != "m" && row.kind != "gas" {
+            ensure(row.item, row.unit)
+            let target = unit[row.item] ?? row.unit
+            let q = Units.convert(row.qty, from: row.unit, to: target) ?? 0
+            qty[row.item, default: 0] += q
+            if let cnt = row.cnt, cnt > 0, q != 0 { ratio[row.item] = cnt / q }
+        }
+
+        var used = data.usedI
+        for m in data.meals {
+            for ing in m.ings where ing.s == "i" {
+                used[ing.n, default: 0] += (ing.use ?? ing.q ?? 0)
+            }
+        }
+        for w in data.waste where w.src == "i" {
+            used[w.item, default: 0] += w.qty
+        }
+
+        for k in order {
+            qty[k] = (qty[k] ?? 0) - (used[k] ?? 0) + (data.adjI[k] ?? 0)
+        }
+
+        var lines: [StockLine] = []
+        for k in order {
+            lines.append(StockLine(name: k, unit: unit[k] ?? "", qty: qty[k] ?? 0,
+                                   ratio: ratio[k] ?? 0, unitCost: 0))
+        }
+        return StockResult(lines: lines, totalValue: 0)
+    }
+
     static func movements(for name: String, in data: BattalionData) -> [StockMove] {
         var unit = ""
         for o in data.opening where o.n == name {

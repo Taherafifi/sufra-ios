@@ -60,6 +60,11 @@ struct BattalionData: Decodable {
     /// وبيعضل موجود في `allBuys` للتاريخ.
     var buys: [Buy] { allBuys.filter { $0.del == nil } }
     var used: [String: Double] = [:]
+    /// The kitchen's own store: what was issued to it, less what it cooked and what spoiled.
+    /// Those goods were paid for when they were bought, so they cost nothing to cook with —
+    /// they are the free pool the chef plans from, and the second section of the stocktake.
+    var usedI: [String: Double] = [:]
+    var adjI: [String: Double] = [:]
     var waste: [WasteItem] = []
     var adj: [String: Double] = [:]
     var meals: [Meal] = []
@@ -102,7 +107,7 @@ struct BattalionData: Decodable {
     var gasD = ""
 
     private enum K: String, CodingKey {
-        case ost, buys, used, waste, adj, meals
+        case ost, buys, used, waste, adj, meals, usedI, adjI
         case per, perStart, cash0, ob, fee, gas
         case pays, sp, cl, officers, deps, offGone, short, days, settle
         case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, hand, log
@@ -116,6 +121,8 @@ struct BattalionData: Decodable {
         opening = (try? c.decodeIfPresent([OpeningItem].self, forKey: .ost)) ?? []
         allBuys = (try? c.decodeIfPresent([Buy].self, forKey: .buys)) ?? []
         used = (try? c.decodeIfPresent([String: Double].self, forKey: .used)) ?? [:]
+        usedI = (try? c.decodeIfPresent([String: Double].self, forKey: .usedI)) ?? [:]
+        adjI = (try? c.decodeIfPresent([String: Double].self, forKey: .adjI)) ?? [:]
         waste = (try? c.decodeIfPresent([WasteItem].self, forKey: .waste)) ?? []
         adj = (try? c.decodeIfPresent([String: Double].self, forKey: .adj)) ?? [:]
         meals = (try? c.decodeIfPresent([Meal].self, forKey: .meals)) ?? []
