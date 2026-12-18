@@ -4,11 +4,23 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      suite:
+        description: "fast = build + unit tests only, full = everything (default)"
+        type: choice
+        options: [full, fast]
+        default: full
+      only:
+        description: "UI test classes to run, comma separated. Empty = every UI test. Ignored by fast."
+        type: string
+        required: false
+        default: ""
 
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 50
+    # a full run measured 52 minutes on 2026-12-18 (run #53), which the old 50 would have cut off
+    timeout-minutes: 70
     steps:
       # full history: the build number is the commit count, and a shallow clone would count 1
       - uses: actions/checkout@v4
@@ -30,6 +42,7 @@ jobs:
           xcodegen generate
 
       - name: Build unsigned device app
+        if: inputs.suite != 'fast'
         run: |
           set -o pipefail
           xcodebuild \
@@ -43,6 +56,7 @@ jobs:
           grep -m 20 -E "BUILD SUCCEEDED|error:" build.log || true
 
       - name: Package unsigned ipa
+        if: inputs.suite != 'fast'
         run: |
           rm -rf Payload Sufra-unsigned.ipa
           mkdir -p Payload
@@ -66,6 +80,7 @@ jobs:
       # app carries no key — the only credential it reads is a refresh token from the environment
       # under #if DEBUG (Sufra/AppModel.swift), and nothing is compiled in. Demo data only.
       - name: Build simulator app for a test tool
+        if: inputs.suite != 'fast'
         run: |
           set -o pipefail
           rm -rf simbuild Sufra-simulator-arm64.zip
@@ -116,6 +131,7 @@ jobs:
           echo "unit tests passed"
 
       - name: UI test with screenshots
+        if: inputs.suite != 'fast'
         continue-on-error: true
         env:
           SUFRA_TEST_EMAIL: ${{ secrets.SUFRA_TEST_EMAIL }}
@@ -127,10 +143,22 @@ jobs:
           TEST_RUNNER_SUFRA_TEST_EMAIL="$SUFRA_TEST_EMAIL" \
           TEST_RUNNER_SUFRA_TEST_PASSWORD="$SUFRA_TEST_PASSWORD" \
           TEST_RUNNER_SUFRA_REFRESH_TOKEN="$SUFRA_REFRESH_TOKEN" \
+          # the UI target only: without this the step re-ran the unit tests as well, which is a third
+          # of the run spent proving what the unit step had already proved
+          ONLY_ARGS="-only-testing:SufraUITests"
+          if [ -n "${{ inputs.only }}" ]; then
+            ONLY_ARGS=""
+            IFS=',' read -ra NAMES <<< "${{ inputs.only }}"
+            for name in "${NAMES[@]}"; do
+              trimmed="$(echo "$name" | xargs)"
+              [ -z "$trimmed" ] || ONLY_ARGS="$ONLY_ARGS -only-testing:SufraUITests/$trimmed"
+            done
+          fi
           xcodebuild test \
             -project Sufra.xcodeproj \
             -scheme Sufra \
             -destination 'platform=iOS Simulator,name=iPhone 16' \
+            $ONLY_ARGS \
             -resultBundlePath Test.xcresult \
             > test.log 2>&1 || true
           grep -m 80 -E "Test Case|UITEST|error:|TEST (SUCCEEDED|FAILED)" test.log || true
