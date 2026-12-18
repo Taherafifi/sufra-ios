@@ -260,3 +260,36 @@ extension P7TextTests {
         XCTAssertFalse(open)
     }
 }
+
+// MARK: - ١٨٣ — كل مداخل الدليل نص بس، والبحث مش بيتطبع
+
+extension P7TextTests {
+
+    /// كل مدخل بيوصل لحاجة: يا شاشة في المزيد بيفتحها، يا مكانه مكتوب بكلام المستخدم.
+    /// مفيش مدخل بيسيب اللي بيقرا يدوّر على الشاشة لوحده.
+    func test183EveryGuideEntryLeadsSomewhere() {
+        for entry in GuideView.entries {
+            XCTAssertFalse(entry.title.isEmpty, "مدخل بلا عنوان: \(entry.id)")
+            XCTAssertFalse(entry.body.isEmpty, "مدخل بلا نص: \(entry.id)")
+            XCTAssertTrue(entry.route != nil || entry.place != nil,
+                          "المدخل «\(entry.title)» مالوش شاشة ولا مكان")
+        }
+    }
+
+    /// الشاشات اللي ليها مدخل في المزيد مفتوحة من الدليل نفسه.
+    func test183TheGuideOpensTheScreensItTalksAbout() {
+        let routes = Set(GuideView.entries.compactMap { $0.route })
+        for expected in [MoreRoute.monthClose, .audit, .suppliers, .settings, .misc, .custody] {
+            XCTAssertTrue(routes.contains(expected), "الدليل لازم يفتح \(expected)")
+        }
+    }
+
+    /// البحث بيرجّع اللي فيه الكلمة، والفاضي بيرجّع الكل، واللي مفيش له نتيجة بيرجّع ولا حاجة.
+    func test183SearchFindsAndCounts() {
+        XCTAssertEqual(GuideView.matches("").count, GuideView.entries.count)
+        XCTAssertTrue(GuideView.matches("عهدة").contains { $0.id == "custody" })
+        XCTAssertTrue(GuideView.matches("قفل الشهر").contains { $0.id == "month" })
+        XCTAssertTrue(GuideView.matches("ززززز").isEmpty)
+        XCTAssertEqual(GuideView.matches("  ").count, GuideView.entries.count, "مسافات وبس = مفيش بحث")
+    }
+}
