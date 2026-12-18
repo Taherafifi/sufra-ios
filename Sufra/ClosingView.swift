@@ -23,10 +23,13 @@ struct ClosingView: View {
     /// What the drawer should hold by the book, before any count replaces it.
     private var expectedCash: Double { FinanceEngine.cash(model.doc) }
 
-    private var countValue: Double? {
-        let text = counted.trimmingCharacters(in: .whitespaces)
-        return text.isEmpty ? nil : parseNumber(text)
+    /// The count in the box (item 44). An empty box means «ما عدّيتش لسه»: the card falls back to
+    /// the book and there is nothing to record. A written zero is a mistake, not a count, and text
+    /// that is not a figure is refused: the month is never closed on a figure the app invented.
+    private var countTaken: NumberField.Taken {
+        NumberField.read(counted).take("الفلوس الفعلية في الخزنة", .count)
     }
+    private var countValue: Double? { countTaken.figure }
 
     /// The count already written into today's day close. The audit reads this figure, so the
     /// screen has to show it too, or a recorded surplus exists in the audit and nowhere else.
@@ -44,7 +47,8 @@ struct ClosingView: View {
         ScreenList("closing.root") {
             WhiteCard("عدّ الخزنة") {
                 LabeledField(label: "الفلوس الفعلية في الخزنة (بعد العدّ)", text: $counted,
-                             keyboard: .decimalPad)
+                             keyboard: .decimalPad,
+                             hint: NumberField.read(counted).typedRefusal("الفلوس الفعلية في الخزنة", need: .count))
                 if let countValue {
                     AmountRow(label: "المتوقع من الدفتر", figure: Theme.number(expectedCash))
                     let diff = countValue - expectedCash
@@ -188,9 +192,12 @@ struct ClosingView: View {
     /// still off by, so a second press finds nothing left to record and writes nothing. Under half a
     /// pound is taken as agreed, the same slack the close uses.
     private func recordShortage() async {
-        guard let countValue else { return }
+        guard let countValue = countTaken.figure else { model.error = countTaken.sentence; return }
         let diff = countValue - expectedCash
-        guard abs(diff) >= BalanceEngine.countSlack else { return }
+        guard abs(diff) >= BalanceEngine.countSlack else {
+            model.error = "العدّ \(Theme.number(countValue)) مطابق للدفتر \(Theme.number(expectedCash))، مفيش فرق يتسجل."
+            return
+        }
         let today = model.today
         let amount = (abs(diff) * 100).rounded() / 100
         guard var cl = model.writableRows("cl") else { model.refuseRowsWrite(); return }
