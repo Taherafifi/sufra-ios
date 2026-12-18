@@ -476,6 +476,15 @@ final class WritePathTests: XCTestCase {
         }
         confirm.tap()
         Thread.sleep(forTimeInterval: 2.5)
+        snap(app, "write-trash-after", self)
+        // why the row stays: the list may not have refreshed, or the write may have been refused
+        print("SPEND-DELETE empty state: \(app.staticTexts["لسه مفيش مصاريف مسجلة."].exists), deletes: \(deletes.count)")
+        let problems = app.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS %@ OR label CONTAINS %@", "فترة مقفولة", "مش مقروء"))
+        print("SPEND-DELETE problem lines: \(problems.count)")
+        for i in 0..<min(problems.count, 3) {
+            print("SPEND-DELETE text: \(problems.element(boundBy: i).label)")
+        }
         let gone = deletes.count
         XCTAssertEqual(gone, before - 1, "the row did not leave مصروف, so the trash cannot give it back")
 
