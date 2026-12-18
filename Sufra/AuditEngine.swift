@@ -69,7 +69,10 @@ enum AuditEngine {
         // the same item bought in units that cannot be converted
         var unitsByItem: [String: [String]] = [:]
         var itemOrder: [String] = []
-        for b in doc.buys {
+        // only what actually becomes stock: a sundry line or a gas cylinder is not a stock item
+        // (`StockEngine` skips the same two), so its unit cannot "confuse the stock" and the check
+        // must not name it.
+        for b in doc.buys where b.k != "m" && b.k != "gas" {
             if unitsByItem[b.item] == nil { itemOrder.append(b.item) }
             if !(unitsByItem[b.item] ?? []).contains(b.unit) {
                 unitsByItem[b.item, default: []].append(b.unit)
