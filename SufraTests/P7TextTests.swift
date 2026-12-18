@@ -113,3 +113,16 @@ extension P7TextTests {
         XCTAssertEqual(ReferencesView.notesHeader(count: 1), "الملاحظات (1)")
     }
 }
+
+// MARK: - ١٣٤ — «الفحوص السبعة» وعدّاد تاني في نفس الشاشة
+
+extension P7TextTests {
+
+    /// العدد بقى في العنوان بس: «في ١ فحص فيهم اختلاف» / «كل الأرقام متسقة».
+    /// العدّاد المنفصل اللي كان تحت الشرايط («N من ٧ فحوص») اتشال.
+    func test134TheHeroStatesTheCountOnce() {
+        XCTAssertEqual(AuditView.heroTitle(ok: 7, total: 7), "كل الأرقام متسقة")
+        XCTAssertEqual(AuditView.heroTitle(ok: 6, total: 7), "في 1 فحص فيهم اختلاف")
+        XCTAssertEqual(AuditView.heroTitle(ok: 0, total: 7), "في 7 فحص فيهم اختلاف")
+    }
+}

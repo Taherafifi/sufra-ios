@@ -12,7 +12,8 @@ struct AuditView: View {
 
     var body: some View {
         ScreenList("audit.root") {
-            // اللوحة: علامة صح خضرا، والعنوان، وشريط سبع شرائط، و«N من 7 فحوص»
+            // اللوحة: علامة صح خضرا، والعنوان (فيه العدد)، وشريط سبع شرائط. العدّاد
+            // المنفصل اللي كان تحت الشرايط اتشال: العدد كان مكتوب مرتين على نفس الشاشة.
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     ZStack {
@@ -24,7 +25,7 @@ struct AuditView: View {
                             .foregroundColor(Theme.panel)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(allOK ? "كل الأرقام متسقة" : "في \(states.count - okCount) فحص فيهم اختلاف")
+                        Text(AuditView.heroTitle(ok: okCount, total: states.count))
                             .font(.system(size: 17, weight: .bold))
                             .foregroundColor(Theme.onPanel)
                         Text("الفحص ما لقاش ملاحظات محتاجة انتباهك")
@@ -40,9 +41,6 @@ struct AuditView: View {
                             .frame(height: 6)
                     }
                 }
-                Text("\(okCount) من \(states.count) فحوص")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(Theme.onPanel.opacity(0.9))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -97,6 +95,12 @@ struct AuditView: View {
     }
 
     private var allOK: Bool { states.allSatisfy { $0.ok } }
+
+    /// عنوان الكارت: العدد بيتقال مرة واحدة. كان فيه عدّاد تاني تحت الشرايط («٤ من ٧ فحوص»)
+    /// وتحته قسم «الفحوص السبعة»، فالرقم نفسه كان مكتوب مرتين على نفس الشاشة.
+    static func heroTitle(ok: Int, total: Int) -> String {
+        ok >= total ? "كل الأرقام متسقة" : "في \(total - ok) فحص فيهم اختلاف"
+    }
 
     /// اللوحة: كارت لكل فحص — علامة صح أو عدد اللي لقاه، والاسم، والسطر اللي يقول معناها.
     private func checkCard(_ state: AuditEngine.CheckState) -> some View {
