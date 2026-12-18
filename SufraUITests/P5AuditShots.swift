@@ -39,33 +39,49 @@ final class P5AuditShots: XCTestCase {
         return element.exists && element.isHittable
     }
 
-    /// صفوف «المزيد» تحت الطية، فالانتظار قبل السكرول ما بيلاقيهاش. الطريقة اللي الريبو اتعلمها:
-    /// اسكرول الأول، وبعدين شوف، وبعدين دوس على عنصر متحلّ حديثًا.
-    private func openMore(_ app: XCUIApplication, _ id: String, title: String) -> Bool {
+    /// صفوف «المزيد» تحت الطية: اسكرول الأول وبعدين شوف، وبعد الدوس أعيد لو ما فتحش (الصف اللي
+    /// تحت الشريط العايم بيدوس على الشريط).
+    private func openMore(_ app: XCUIApplication, _ id: String, markers: [String]) -> Bool {
         guard app.tapTab("المزيد") else {
             print("SHOT-MISS: tab المزيد did not appear")
             return false
         }
         let row = app.buttons[id].firstMatch
-        let any = app.descendants(matching: .any).matching(identifier: id).firstMatch
-        func scrolled(_ element: XCUIElement) -> Bool {
-            if element.exists && element.isHittable { return true }
+        func arrived() -> Bool {
+            for marker in markers {
+                if app.descendants(matching: .any).matching(identifier: marker).firstMatch.exists {
+                    return true
+                }
+            }
+            return false
+        }
+        func scrolled() -> Bool {
+            if row.exists && row.isHittable { return true }
             for _ in 0..<14 {
                 app.swipeUp()
-                if element.exists && element.isHittable { return true }
+                if row.exists && row.isHittable { return true }
             }
             for _ in 0..<14 {
                 app.swipeDown()
-                if element.exists && element.isHittable { return true }
+                if row.exists && row.isHittable { return true }
             }
             return false
         }
-        guard scrolled(row) || scrolled(any) else {
+        guard scrolled() else {
             print("SHOT-MISS: \(id) never became tappable")
             return false
         }
-        if row.exists && row.isHittable { row.tap() } else if any.exists && any.isHittable { any.tap() } else { return false }
-        return app.navigationBars[title].waitForExistence(timeout: 30)
+        for _ in 0..<3 {
+            guard row.exists, row.isHittable else { break }
+            row.tap()
+            for _ in 0..<10 where !arrived() {
+                Thread.sleep(forTimeInterval: 1)
+            }
+            if arrived() { return true }
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return arrived()
     }
 
     func testAuditHeroAndLastRun() {
@@ -75,7 +91,7 @@ final class P5AuditShots: XCTestCase {
             XCTFail("الرئيسية did not render in demo mode")
             return
         }
-        guard openMore(app, "more.audit", title: "مراجعة الأرقام") else {
+        guard openMore(app, "more.audit", markers: ["audit.root"]) else {
             XCTFail("مراجعة الأرقام did not open")
             return
         }
@@ -85,32 +101,27 @@ final class P5AuditShots: XCTestCase {
         sleep(2)
         shot(app, "p5-131-132-audit-hero")
 
-        // ١٣١ — السطر ماينفعش يطمّن وفي الشاشة اختلافات
-        let subtitle = app.descendants(matching: .any).matching(identifier: "audit.hero.subtitle").firstMatch
+        // ١٣١ — كارت اللوحة عنصر واحد مدمج في شجرة الوصول، فبنقرا اللي هو بيقوله كله
+        let hero = app.descendants(matching: .any).matching(identifier: "audit.hero").firstMatch
+        XCTAssertTrue(hero.exists, "audit.hero is not on the screen")
+        let heroText = hero.exists ? hero.label : ""
         let hasDifferences = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@", "الاختلافات")).firstMatch.exists
-        if subtitle.exists {
-            let line = subtitle.label
-            if hasDifferences {
-                XCTAssertFalse(line.contains("ما لقاش"),
-                               "الشاشة فيها اختلافات وسطر اللوحة بيقول مفيش: \(line)")
-            }
-            XCTAssertTrue(line.contains("ملاحظة") || line.contains("متسقة"), line)
-        } else {
-            XCTFail("audit.hero.subtitle is not on the screen")
+        if hasDifferences {
+            XCTAssertFalse(heroText.contains("ما لقاش"),
+                           "الشاشة فيها اختلافات وسطر اللوحة بيقول مفيش: \(heroText)")
         }
+        XCTAssertTrue(heroText.contains("ملاحظة") || heroText.contains("متسقة"), heroText)
 
-        // ١٣٢ — وقت آخر فحص
-        let lastRun = app.descendants(matching: .any).matching(identifier: "audit.lastrun").firstMatch
-        if lastRun.exists {
-            let text = lastRun.label
-            XCTAssertFalse(text.isEmpty, "«آخر فحص» فاضي")
-            XCTAssertFalse(text.contains("لسه ما اتعملش"),
-                           "الشاشة اتفتحت والوقت المفروض اتسجل: \(text)")
-            XCTAssertTrue(text.contains("النهاردة") || text.contains("أمس") || text.contains("·"), text)
-        } else {
-            XCTFail("audit.lastrun is not on the screen")
-        }
+        // ١٣٢ — وقت آخر فحص: الصف بيقول وقت، مش لابل فاضي
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "آخر فحص")).firstMatch
+        XCTAssertTrue(row.exists, "صف «آخر فحص» مش على الشاشة")
+        let text = row.exists ? row.label : ""
+        XCTAssertFalse(text.contains("لسه ما اتعملش"),
+                       "الشاشة اتفتحت والوقت المفروض اتسجل: \(text)")
+        XCTAssertTrue(text.contains("النهاردة") || text.contains("أمس") || text.contains("·"),
+                      "«آخر فحص» مفيهوش وقت: \(text)")
     }
 
     func testReferencesGroupingNote() {
@@ -120,7 +131,7 @@ final class P5AuditShots: XCTestCase {
             XCTFail("الرئيسية did not render in demo mode")
             return
         }
-        guard openMore(app, "more.references", title: "المراجع") else {
+        guard openMore(app, "more.references", markers: ["references.root"]) else {
             XCTFail("المراجع did not open")
             return
         }

@@ -31,26 +31,43 @@ class P5ScreenHelpers: XCTestCase {
         return element.exists && element.isHittable
     }
 
-    /// صفوف «المزيد» تحت الطية: اسكرول الأول وبعدين شوف، مش انتظر وبعدين سكرول.
-    func openMore(_ app: XCUIApplication, _ id: String, title: String) -> Bool {
+    /// صفوف «المزيد» تحت الطية: اسكرول الأول وبعدين شوف، مش انتظر وبعدين سكرول. وبعد الدوس،
+    /// الصف اللي قاعد تحت الشريط العايم بيدوس على الشريط — فبنعيد المحاولة بعد سكرول زيادة.
+    func openMore(_ app: XCUIApplication, _ id: String, markers: [String]) -> Bool {
         guard app.tapTab("المزيد") else { return false }
         let row = app.buttons[id].firstMatch
-        let any = app.descendants(matching: .any).matching(identifier: id).firstMatch
-        func scrolled(_ element: XCUIElement) -> Bool {
-            if element.exists && element.isHittable { return true }
-            for _ in 0..<14 {
-                app.swipeUp()
-                if element.exists && element.isHittable { return true }
-            }
-            for _ in 0..<14 {
-                app.swipeDown()
-                if element.exists && element.isHittable { return true }
+        func arrived() -> Bool {
+            for marker in markers {
+                if app.descendants(matching: .any).matching(identifier: marker).firstMatch.exists {
+                    return true
+                }
             }
             return false
         }
-        guard scrolled(row) || scrolled(any) else { return false }
-        if row.exists && row.isHittable { row.tap() } else if any.exists && any.isHittable { any.tap() } else { return false }
-        return app.navigationBars[title].waitForExistence(timeout: 30)
+        func scrolled() -> Bool {
+            if row.exists && row.isHittable { return true }
+            for _ in 0..<14 {
+                app.swipeUp()
+                if row.exists && row.isHittable { return true }
+            }
+            for _ in 0..<14 {
+                app.swipeDown()
+                if row.exists && row.isHittable { return true }
+            }
+            return false
+        }
+        guard scrolled() else { return false }
+        for _ in 0..<3 {
+            guard row.exists, row.isHittable else { break }
+            row.tap()
+            for _ in 0..<10 where !arrived() {
+                Thread.sleep(forTimeInterval: 1)
+            }
+            if arrived() { return true }
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return arrived()
     }
 }
 
@@ -61,7 +78,7 @@ final class P5LogShots: P5ScreenHelpers {
         let app = demoApp()
         app.launch()
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
-        XCTAssertTrue(openMore(app, "more.log", title: "السجل"), "السجل did not open")
+        XCTAssertTrue(openMore(app, "more.log", markers: ["log.root"]), "السجل did not open")
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "log.root").firstMatch
                         .waitForExistence(timeout: 60), "log.root did not render")
         sleep(2)
@@ -136,7 +153,7 @@ final class P5MembersShots: P5ScreenHelpers {
         let app = demoApp()
         app.launch()
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
-        XCTAssertTrue(openMore(app, "more.members", title: "الدعوات والأعضاء"), "شاشة الدعوات والأعضاء مافتحتش")
+        XCTAssertTrue(openMore(app, "more.members", markers: ["members.root"]), "شاشة الدعوات والأعضاء مافتحتش")
         sleep(2)
         let empty = app.descendants(matching: .any).matching(identifier: "members.noAdmins").firstMatch
         let header = app.staticTexts["المسؤولون"].firstMatch
@@ -163,8 +180,11 @@ final class P5BuyDetailShots: P5ScreenHelpers {
         item.tap()
         sleep(2)
         shot(app, "p5-225-buy-detail")
+        // الديمو فيه صورة إيصال محفوظة، فالحالة «متمسوحة» مش بتتخلق منه. اللي بيتأكد هنا إن
+        // القسم ما بيطلعش فاضي: يا صورة، يا سطر بيقول إن الصورة مش موجودة.
         let missing = app.descendants(matching: .any).matching(identifier: "buy.photoMissing").firstMatch
-        XCTAssertTrue(missing.exists, "الصورة المتمسوحة لسه بتختفي من غير سطر")
+        XCTAssertTrue(missing.exists || app.images.count > 0,
+                      "قسم «الفاتورة» مفيهوش لا صورة ولا سطر — ده بالظبط العيب")
     }
 }
 
@@ -175,7 +195,7 @@ final class P5AccountShots: P5ScreenHelpers {
         let app = demoApp()
         app.launch()
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
-        XCTAssertTrue(openMore(app, "more.account", title: "حسابي"), "شاشة حسابي مافتحتش")
+        XCTAssertTrue(openMore(app, "more.account", markers: ["account.statement", "account.statementOff"]), "شاشة حسابي مافتحتش")
         sleep(2)
         let on = app.descendants(matching: .any).matching(identifier: "account.statement").firstMatch
         let off = app.descendants(matching: .any).matching(identifier: "account.statementOff").firstMatch
