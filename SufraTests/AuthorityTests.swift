@@ -1,8 +1,9 @@
 import XCTest
 @testable import Sufra
 
-/// السيناريوهات الثمانية اللي طلبها طاهر، والترتيب هنا هو ترتيبها في
-/// `docs/scenarios/2026-12-19_deputy-and-last-manager.md`.
+/// سيناريوهات بند النائب (١–٥) بالترتيب اللي في
+/// `docs/scenarios/2026-12-19_deputy-and-last-manager.md`. سيناريوهات «آخر مسؤول» (٦–٨) موقوفة
+/// بقرار ٢٠٢٦-١٢-١٩، ومكانها مش هنا.
 final class AuthorityTests: XCTestCase {
 
     // ١) نائب يفصل ضابط عادي → ينجح
@@ -34,44 +35,11 @@ final class AuthorityTests: XCTestCase {
         XCTAssertNil(Authority.dischargeProblem(actor: "owner", target: "officer"))
     }
 
-    // ٦) آخر مسؤول يحاول يمسح حسابه → يرفض
-    func testTheLastManagerCannotDeleteHisAccount() {
-        XCTAssertEqual(Authority.accountDeletionProblem(role: "owner", managersInBattalion: 1),
-                       Authority.lastManagerRefusal)
-        XCTAssertEqual(Authority.accountDeletionProblem(role: "deputy", managersInBattalion: 1),
-                       Authority.lastManagerRefusal,
-                       "a deputy on his own is just as stuck as an owner on his own")
-    }
-
-    // ٧) آخر مسؤول يعيّن نائب، وبعدها يمسح حسابه → ينجح
-    func testTheLastManagerWhoAppointedADeputyCanDelete() {
-        XCTAssertNil(Authority.accountDeletionProblem(role: "owner", managersInBattalion: 2))
-    }
-
-    // ٨) كتيبة فيها صاحب ونائب: صاحب الكتيبة يمسح حسابه → ينجح، والنائب كمان
-    func testAManagerWithAnotherManagerCanDelete() {
-        XCTAssertNil(Authority.accountDeletionProblem(role: "owner", managersInBattalion: 2))
-        XCTAssertNil(Authority.accountDeletionProblem(role: "deputy", managersInBattalion: 2))
-    }
-
-    /// الضابط مش مسؤول، فمفيش حاجة بتمسك حذف حسابه، وعدد المسؤولين ما بيفرقش معاه.
-    func testAnOfficerIsNeverHeldBack() {
-        XCTAssertNil(Authority.accountDeletionProblem(role: "officer", managersInBattalion: 1))
-        XCTAssertNil(Authority.accountDeletionProblem(role: "officer", managersInBattalion: 7))
-    }
-
-    /// العدد لسه ما اتقراش: التطبيق ما بيمنعش، والسيرفر هو اللي بيرفض.
-    func testAnUnreadCountDoesNotBlockLocally() {
-        XCTAssertNil(Authority.accountDeletionProblem(role: "owner", managersInBattalion: nil))
-        XCTAssertNil(Authority.accountDeletionProblem(role: nil, managersInBattalion: nil))
-    }
-
     /// النداء المرفوض مش بيسيب أثر صامت: الرسالة موجودة ومفهومة، مش سلسلة فاضية.
     func testARefusalAlwaysSaysWhy() {
         XCTAssertFalse(Authority.ownerUntouchable.isEmpty)
-        XCTAssertFalse(Authority.lastManagerRefusal.isEmpty)
         XCTAssertFalse(Authority.notManager.isEmpty)
-        XCTAssertNotEqual(Authority.ownerUntouchable, Authority.lastManagerRefusal)
+        XCTAssertNotEqual(Authority.ownerUntouchable, Authority.notManager)
     }
 
     /// دور مش معروف — ولا دور لسه ما اتقراش — مش مسؤول. قبل الإصلاح `role != "officer"` كانت

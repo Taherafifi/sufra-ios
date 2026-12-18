@@ -8,13 +8,13 @@ struct PrivacyView: View {
 
     @State private var confirming = false
     @State private var typedWord = ""
-    /// How many managers are in the battalion — the owner and any deputy. nil until it is read, and
-    /// nil if the read failed: the button is then shown and the server has the last word.
-    @State private var managerCount: Int?
+    /// How many accounts are in the battalion. nil until it is read, and nil if the read failed: the
+    /// button is then shown and the server has the last word, which it already refuses with
+    /// `owner_has_members`.
+    @State private var memberCount: Int?
 
-    /// The refusal sentence when he is the last manager, or nil when he may delete.
-    private var lastManagerProblem: String? {
-        AccountDeletion.blocked(role: model.member?.role, managersInBattalion: managerCount)
+    private var isOwnerWithMembers: Bool {
+        AccountDeletion.ownerBlocked(role: model.member?.role ?? "", memberCount: memberCount ?? 0)
     }
 
     var body: some View {
@@ -51,8 +51,8 @@ struct PrivacyView: View {
 
 
             KitSection("الحساب") {
-                if let problem = lastManagerProblem {
-                    Text(problem)
+                if isOwnerWithMembers {
+                    Text(AccountDeletion.ownerRefusal)
                         .font(.system(size: 12)).foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
                 } else {
@@ -98,10 +98,8 @@ struct PrivacyView: View {
         .navigationTitle("الخصوصية")
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            // manager rows, not the whole roster: a battalion can hold one manager and seven
-            // officers, and the owner walking away only matters when nobody else is a manager
-            managerCount = await model.battalionMembers()?
-                .filter { Authority.isManager($0.role) }.count
+            // the members table, not the officers on the roll: those are two different counts
+            memberCount = await model.battalionMembers()?.count
         }
     }
 
