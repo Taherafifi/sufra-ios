@@ -139,16 +139,10 @@ struct DeviceCheckView: View {
                             detail: "بتتم من شاشة المشاركة في iOS، وواتساب بيفتح منها",
                             level: "ok"))
 
-        // 7. Arabic figures and dates
-        let number = NumberFormatter()
-        number.locale = Locale(identifier: "ar_EG")
-        number.numberStyle = .decimal
-        let date = DateFormatter()
-        date.locale = Locale(identifier: "ar_EG")
-        date.dateFormat = "d MMMM yyyy"
+        // 7. Arabic figures and dates: the check answers, it does not just print
+        let figures = DeviceCheckFigures.arabic()
         checks.append(Check(id: "arabic", title: "الأرقام والتاريخ بالعربي",
-                            detail: (number.string(from: 1234.5) ?? "؟") + " · " + date.string(from: Date()),
-                            level: "ok"))
+                            detail: figures.detail, level: figures.level))
 
         // 8. the build itself
         checks.append(Check(id: "build", title: "نسخة البرنامج", detail: AppVersion.line, level: "ok"))
