@@ -120,7 +120,10 @@ struct TasksView: View {
 
     private func add() async {
         let name = item.trimmingCharacters(in: .whitespaces)
-        let value = parseNumber(count)
+        // the planned count (item 44): an equipment task of nothing is not a task
+        let taken = NumberField.read(count).take("العدد", .count)
+        guard let value = taken.figure else { model.error = taken.sentence; return }
+        guard !name.isEmpty else { model.error = "اكتب اسم الصنف الأول."; return }
         let row: [String: Any] = [
             "id": "eq" + String(UUID().uuidString.prefix(8)),
             "item": name, "count": value, "state": state, "note": note, "actual": value
@@ -130,7 +133,10 @@ struct TasksView: View {
     }
 
     private func approve(_ task: Equipment) async {
-        let value = parseNumber(actual[task.id] ?? Theme.number(task.actual))
+        // the counted figure (item 44): the box falls back to the planned count while it is empty,
+        // and text that is not a figure stops the approval instead of becoming zero
+        let taken = NumberField.read(actual[task.id] ?? Theme.number(task.actual)).take("الفعلي", .figure)
+        guard let value = taken.figure else { model.error = taken.sentence; return }
         guard var rows = model.writableRows("eq") else { model.refuseRowsWrite(); return }
         guard let index = rows.firstIndex(where: { ($0["id"] as? String) == task.id }) else { return }
         rows[index]["actual"] = (value * 100).rounded() / 100
