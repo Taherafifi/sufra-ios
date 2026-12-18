@@ -195,11 +195,9 @@ struct OpenBooksView: View {
     private func addOfficerDue() async {
         let amount = parseNumber(dueAmount)
         guard !dueOfficer.isEmpty, amount > 0 else { return }
-        let ok = await model.writeDoc("بداية الحساب: على \(officerName(dueOfficer))") { doc in
-            var rows = doc["odue"] as? [[String: Any]] ?? []
-            rows.append(["o": dueOfficer, "a": amount, "d": DayText.today()])
-            doc["odue"] = rows
-        }
+        let ok = await model.appendRow("odue",
+                                       row: ["o": dueOfficer, "a": amount, "d": DayText.today()],
+                                       log: "بداية الحساب: على \(officerName(dueOfficer))")
         if ok {
             dueOfficer = ""
             dueAmount = ""
@@ -222,11 +220,11 @@ struct OpenBooksView: View {
 
     private func add(_ key: String, name: String, amount: String) async {
         guard !name.isEmpty else { return }
+        var books = (model.rawDoc["books"] as? [String: Any]) ?? [:]
+        guard var rows = DocRows.writable(books[key]) else { model.refuseRowsWrite(); return }
+        rows.append(["name": name, "amount": parseNumber(amount)])
+        books[key] = rows
         _ = await model.writeDoc("بداية الحساب: \(name)") { doc in
-            var books = doc["books"] as? [String: Any] ?? [:]
-            var rows = books[key] as? [[String: Any]] ?? []
-            rows.append(["name": name, "amount": parseNumber(amount)])
-            books[key] = rows
             doc["books"] = books
         }
         if key == "custody" { custodyName = ""; custodyAmount = "" }
@@ -263,11 +261,12 @@ struct OpenBooksView: View {
 
     private func fillDemo() async {
         let day = model.today
+        guard var meals = model.writableRows("meals") else { model.refuseRowsWrite(); return }
+        meals.append(["id": "demo1", "date": day, "t": "l", "name": "وجبة تجريبية",
+                      "total": 120, "eaters": [], "sub": false,
+                      "p": model.rawDoc["per"] ?? 0])
         _ = await model.writeDoc("شهر تجريبي") { doc in
             doc["demo"] = true
-            var meals = doc["meals"] as? [[String: Any]] ?? []
-            meals.append(["id": "demo1", "date": day, "t": "l", "name": "وجبة تجريبية",
-                          "total": 120, "eaters": [], "sub": false, "p": doc["per"] ?? 0])
             doc["meals"] = meals
         }
     }
