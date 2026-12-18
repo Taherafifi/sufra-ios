@@ -54,15 +54,9 @@ struct MonthCloseView: View {
         !model.doc.officers.isEmpty && model.doc.officers.allSatisfy { sentMap[$0.id] != nil }
     }
 
-    /// A backup within six hours counts, the web app's own rule.
-    private var backupFresh: Bool {
-        let at: Double
-        if let d = model.rawDoc["bkAt"] as? Double { at = d }
-        else if let i = model.rawDoc["bkAt"] as? Int { at = Double(i) }
-        else { return false }
-        guard at > 0 else { return false }
-        return Date().timeIntervalSince1970 * 1000 - at < 6 * 3600 * 1000
-    }
+    /// A backup within six hours counts, the web app's own rule. The engine works it out so the
+    /// screen and the test read the same rule, and so the step has a writer to read from.
+    private var backupFresh: Bool { MonthCloseEngine.backupFresh(model.rawDoc) }
 
     private struct Step {
         let title: String

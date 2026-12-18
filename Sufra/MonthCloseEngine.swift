@@ -174,6 +174,28 @@ enum MonthCloseEngine {
         return out
     }
 
+    /// A backup within six hours counts, the web app's own rule. Nothing in the app used to write
+    /// the stamp this reads, so the close's backup step was red for good and could only be forced
+    /// past.
+    static func backupFresh(_ raw: [String: Any], now: Date = Date()) -> Bool {
+        guard let at = backupAt(raw) else { return false }
+        return now.timeIntervalSince1970 * 1000 - at < 6 * 3600 * 1000
+    }
+
+    /// The document with a backup taken now on it. Written when the copy has actually left the
+    /// phone, so the step means a backup was taken and not that a button was pressed.
+    static func withBackupStamp(_ raw: [String: Any], at millis: Double) -> [String: Any] {
+        var out = raw
+        out["bkAt"] = millis.rounded()
+        return out
+    }
+
+    /// When the last backup this app took was, or nil when it never took one.
+    static func backupAt(_ raw: [String: Any]) -> Double? {
+        let at = number(raw["bkAt"])
+        return at > 0 ? at : nil
+    }
+
     /// The meals a closed month kept. The close archives the period's meal rows under `arch`, each
     /// stamped with the period it belongs to, so the archive can show them with the same arithmetic
     /// the open period uses. Read only: this returns the rows as they were archived and writes

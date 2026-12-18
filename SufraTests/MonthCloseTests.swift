@@ -399,4 +399,17 @@ final class MonthCloseTests: XCTestCase {
                                                  officers: ["o1"], now: now)
         XCTAssertTrue(pending.isEmpty, "the money the close moved is not written again")
     }
+
+    /// The close's backup step reads a stamp the app now writes. Before this, nothing in the app
+    /// wrote it, so the step was red for good and could only be forced past.
+    func testABackupCountsForSixHours() throws {
+        let now = Date(timeIntervalSince1970: 1_766_000_000)
+        XCTAssertFalse(MonthCloseEngine.backupFresh([:], now: now), "no backup at all")
+        let hour = MonthCloseEngine.withBackupStamp([:], at: now.timeIntervalSince1970 * 1000 - 3600_000)
+        XCTAssertTrue(MonthCloseEngine.backupFresh(hour, now: now), "an hour ago is inside the six")
+        let old = MonthCloseEngine.withBackupStamp([:], at: now.timeIntervalSince1970 * 1000 - 7 * 3600_000)
+        XCTAssertFalse(MonthCloseEngine.backupFresh(old, now: now), "seven hours is not the last six")
+        XCTAssertEqual(try XCTUnwrap(MonthCloseEngine.backupAt(old)),
+                       now.timeIntervalSince1970 * 1000 - 7 * 3600_000, accuracy: 0.5)
+    }
 }
