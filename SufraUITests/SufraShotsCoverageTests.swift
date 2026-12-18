@@ -238,7 +238,9 @@ final class SufraShotsCoverageTests: XCTestCase {
 
             let more = app.buttons["meals.more"]
             if more.waitForExistence(timeout: 20) {
-                more.tap()
+                // tapped by its own centre: the system asks to scroll a bar button into view first and
+                // that action dies with kAXErrorCannotComplete on this bar (run #42, meals.more)
+                more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
                 let plan = app.buttons["الجدول"]
                 if plan.waitForExistence(timeout: 15) {
                     plan.tap()

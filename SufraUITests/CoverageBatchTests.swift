@@ -95,6 +95,18 @@ private func tapHomeTile(_ title: String, in app: XCUIApplication) -> Bool {
     return true
 }
 
+/// A button in a navigation bar. XCUITest asks the system to scroll it into view before tapping,
+/// and on this bar that action dies with `kAXErrorCannotComplete` (run #42: eight times, always on
+/// `meals.more`, never on another bar button). A coordinate tap on the element's own frame asks for
+/// no scroll at all.
+@discardableResult
+private func tapBarButton(_ id: String, in app: XCUIApplication, timeout: TimeInterval = 20) -> Bool {
+    let button = app.buttons[id].firstMatch
+    guard button.waitForExistence(timeout: timeout) else { return false }
+    button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    return true
+}
+
 // MARK: - the screens
 
 final class CoverageBatchTests: XCTestCase {
@@ -205,9 +217,7 @@ final class CoverageBatchTests: XCTestCase {
         }
         _ = waitFor(app.staticTexts["meal.cost"], 40)
 
-        let more = app.buttons["meals.more"].firstMatch
-        if more.waitForExistence(timeout: 20) {
-            more.tap()
+        if tapBarButton("meals.more", in: app) {
             let plan = app.buttons["الجدول"].firstMatch
             if plan.waitForExistence(timeout: 15) {
                 plan.tap()
@@ -456,7 +466,12 @@ final class WritePathTests: XCTestCase {
                        "the restored row is not back on مصروف")
     }
 
-    /// حفظ مرتين ورا بعض: two presses on النثريات' «حفظ» write the figure once.
+    /// حفظ مرتين ورا بعض: two presses on النثريات' «حفظ» write one line to the log, not two.
+    ///
+    /// Run #42 read the money instead and proved nothing: the field on that screen is the remaining
+    /// quantity, not an amount, so the consumed figure moved for a reason that had nothing to do
+    /// with a double press. The log is the honest counter — every write appends one line
+    /// («تحديث متبقي النثريات (N صنف)», MiscView.swift:215), and السجل prints those lines.
     func test04_TwoQuickSavesWriteOnce() throws {
         let app = demoApp()
         app.launch()
@@ -464,9 +479,25 @@ final class WritePathTests: XCTestCase {
             XCTFail("الرئيسية did not render in demo mode")
             return
         }
+        let written = NSPredicate(format: "label BEGINSWITH %@", "تحديث متبقي النثريات")
+
         guard tapTab("المزيد", in: app) else {
             XCTFail("the المزيد tab is not in the bar")
             return
+        }
+        do {
+            try app.openMoreRow("more.log", title: "السجل")
+        } catch {
+            XCTFail("السجل did not open, so the baseline cannot be counted")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.0)
+        let before = app.staticTexts.matching(written).count
+        snap(app, "write-twosaves-log-before", self)
+
+        if app.navigationBars.buttons.element(boundBy: 0).exists {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            Thread.sleep(forTimeInterval: 1.0)
         }
         do {
             try app.openMoreRow("more.misc", title: "النثريات")
@@ -482,17 +513,12 @@ final class WritePathTests: XCTestCase {
             XCTFail("النثريات shows no incidentals field")
             return
         }
-        let note = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH %@", "مستهلك ")).firstMatch
-        let before = note.exists ? note.label : "—"
-        snap(app, "write-twosaves-before", self)
-
         field.tap()
         if !app.keyboards.element.waitForExistence(timeout: 5) {
             field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             _ = app.keyboards.element.waitForExistence(timeout: 5)
         }
-        field.typeText("500")
+        field.typeText("7")
         app.swipeUp()
         Thread.sleep(forTimeInterval: 1.0)
 
@@ -507,20 +533,21 @@ final class WritePathTests: XCTestCase {
         Thread.sleep(forTimeInterval: 3.0)
         snap(app, "write-twosaves-after", self)
 
-        let after = note.exists ? note.label : "—"
-        print("TWOSAVES before: \(before) | after: \(after)")
-
-        // the figure went up by the 500 once, not twice: «مستهلك» is the consumed total
-        func amount(_ text: String) -> Double? {
-            let digits = text.filter { $0.isNumber || $0 == "." || $0 == "," }
-                .replacingOccurrences(of: ",", with: "")
-            return Double(digits)
+        if app.navigationBars.buttons.element(boundBy: 0).exists {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            Thread.sleep(forTimeInterval: 1.0)
         }
-        guard let was = amount(before), let now = amount(after) else {
-            XCTFail("«مستهلك» could not be read before and after: «\(before)» then «\(after)»")
+        do {
+            try app.openMoreRow("more.log", title: "السجل")
+        } catch {
+            XCTFail("السجل did not open after the saves, so the write cannot be counted")
             return
         }
-        XCTAssertEqual(now - was, 500, accuracy: 0.51,
-                       "two presses wrote the 500 more than once: «\(before)» then «\(after)»")
+        Thread.sleep(forTimeInterval: 1.5)
+        let after = app.staticTexts.matching(written).count
+        snap(app, "write-twosaves-log-after", self)
+        print("TWOSAVES log lines before: \(before) | after: \(after)")
+        XCTAssertEqual(after - before, 1,
+                       "two presses on «حفظ» wrote \(after - before) lines to the log, not one")
     }
 }
