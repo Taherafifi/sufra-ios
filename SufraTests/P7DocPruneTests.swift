@@ -65,3 +65,71 @@ final class P7DocPruneTests: XCTestCase {
         XCTAssertEqual((out["per"] as? Double) ?? 0, 1.0)
     }
 }
+
+// MARK: - ١٩٩ — المشتريات الممسوحة بتفضل في المستند للأبد
+
+extension P7DocPruneTests {
+
+    /// الصف الكامل اللي `AppModelPurchases.delete` بيكتبه: اسم صنف ومورد وصور وكمية.
+    private func deletedBuy(id: String, period: Double, del: Double = 1_799_000_000_000) -> [String: Any] {
+        ["id": id, "item": "أرز", "unit": "كيلو", "qty": 3.5, "total": 350, "paid": 350,
+         "p": period, "d": "2026-12-02", "cu": "محمود", "who": "محمود", "by": "طاهر",
+         "ph": ["photo-1"], "del": del]
+    }
+
+    private func liveBuy(id: String) -> [String: Any] {
+        ["id": id, "item": "سكر", "unit": "كيلو", "qty": 2.0, "total": 120, "paid": 120,
+         "p": 4.0, "d": "2026-12-03", "cu": "", "who": "", "by": "", "ph": [String]()]
+    }
+
+    /// الممسوح بيفضل أثر: معرّف وتاريخ ومبلغ وفترة ووقت المسح، ومفيش اسم ولا مورد ولا صورة.
+    func test199ADeletedPurchaseKeepsOnlyATombstone() {
+        let doc: [String: Any] = ["per": 4.0, "buys": [deletedBuy(id: "b1", period: 4.0)]]
+        let out = DocPrune.applied(doc, now: now)
+        let row = ((out["buys"] as? [[String: Any]]) ?? []).first ?? [:]
+        XCTAssertEqual(Set(row.keys), Set(DocPrune.tombstoneKeys), "الأثر مالوش غير الحقول المسموحة")
+        XCTAssertEqual(row["id"] as? String, "b1")
+        XCTAssertEqual(row["total"] as? Int, 350)
+        XCTAssertNil(row["item"], "اسم الصنف بيتشال")
+        XCTAssertNil(row["ph"], "الصور بتتشال")
+        XCTAssertNil(row["cu"], "المورد بيتشال")
+    }
+
+    /// الصف الحي مابيتلمسش: كل حقوله بتفضل زي ما هي.
+    func test199ALivePurchaseIsUntouched() {
+        let live = liveBuy(id: "b2")
+        let out = DocPrune.applied(["per": 4.0, "buys": [live]], now: now)
+        let row = ((out["buys"] as? [[String: Any]]) ?? []).first ?? [:]
+        XCTAssertEqual(row["item"] as? String, "سكر")
+        XCTAssertEqual(row["ph"] as? [String], [String]())
+        XCTAssertNil(row["del"])
+    }
+
+    /// أثر فترة قديمة (أكتر من شهرين ورا الفترة المفتوحة) بيتشال خالص، وأثر الفترة الحالية يفضل.
+    func test199AnOldTombstoneIsDropped() {
+        let doc: [String: Any] = ["per": 6.0, "buys": [deletedBuy(id: "old", period: 3.0),
+                                                       deletedBuy(id: "recent", period: 5.0)]]
+        let out = DocPrune.applied(doc, now: now)
+        let ids = ((out["buys"] as? [[String: Any]]) ?? []).compactMap { $0["id"] as? String }
+        XCTAssertEqual(ids, ["recent"])
+    }
+
+    /// الأثر الناقص لسه بيتقرا كمشتريات ممسوحة: ما بيدخلش في أي مجموع، وبيفضل في `allBuys`.
+    func test199TheTombstoneStillReadsAsADeletedPurchase() throws {
+        let doc: [String: Any] = ["per": 4.0, "buys": [deletedBuy(id: "b1", period: 4.0)]]
+        let pruned = DocPrune.applied(doc, now: now)
+        let data = try JSONSerialization.data(withJSONObject: pruned)
+        let decoded = try JSONDecoder().decode(BattalionData.self, from: data)
+        XCTAssertEqual(decoded.allBuys.count, 1)
+        XCTAssertTrue(decoded.buys.isEmpty, "الممسوح ما بيدخلش في أي مجموع")
+        XCTAssertEqual(decoded.allBuys.first?.total ?? 0, 350)
+        XCTAssertEqual(decoded.allBuys.first?.d ?? "", "2026-12-02")
+    }
+
+    /// مستند فيه مشتريات حية بس مابيتغيّرش خالص.
+    func test199ADocumentWithNoDeletedPurchasesIsUnchanged() {
+        let buys = [liveBuy(id: "b1"), liveBuy(id: "b2")]
+        let out = DocPrune.applied(["per": 4.0, "buys": buys], now: now)
+        XCTAssertEqual(((out["buys"] as? [[String: Any]]) ?? []).count, 2)
+    }
+}
