@@ -50,8 +50,19 @@ struct SupplierDetailView: View {
                 if !entries.isEmpty {
                     KitSection("قيد في اسمه") {
                         ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
-                            HStack {
-                                Text("قيد مستحق").font(.system(size: 13))
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("قيد مستحق").font(.system(size: 13))
+                                    // ١٥١ — القيد بيتكتب بتاريخ؛ لو مفيش تاريخ (صف قديم) مابنكتبش
+                                    // واحد من عندنا، السطر بيفضل فاضي
+                                    if !entry.d.isEmpty {
+                                        Text(HomeEngine.dayLabel(entry.d))
+                                            .font(.system(size: 11))
+                                            .foregroundColor(Theme.muted)
+                                            .environment(\.layoutDirection, .leftToRight)
+                                            .accessibilityIdentifier("supplier.debtDate")
+                                    }
+                                }
                                 Spacer()
                                 Text(Theme.number(entry.amount))
                                     .font(.system(size: 13, weight: .semibold))

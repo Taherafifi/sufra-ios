@@ -658,11 +658,15 @@ struct DayRecord: Decodable {
 struct SupplierDebt: Decodable {
     let who: String
     let amount: Double
-    private enum K: String, CodingKey { case who, a }
+    /// ١٥١ — تاريخ القيد. `OpeningBalanceView` بيكتبه من الأول (`"d"`) والموديل كان بيرميه،
+    /// فالصف كان بيوري المبلغ بس. الصفوف القديمة اللي مالهاش تاريخ بتفضل فاضية، مش تاريخ مخترع.
+    let d: String
+    private enum K: String, CodingKey { case who, a, d }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         who = (try? c.decodeIfPresent(String.self, forKey: .who)) ?? ""
         amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
+        d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
     }
 }
 
