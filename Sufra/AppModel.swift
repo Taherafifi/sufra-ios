@@ -253,6 +253,7 @@ final class AppModel: ObservableObject {
             return (rows, nil)
         } catch {
             let m = (error as? ApiError)?.message ?? ""
+            if let closed = RecoveryClosed.message(for: m) { return ([], closed) }
             if m.contains("too_many_tries") { return ([], "جرّبت كتير على الاسم ده. استنى ساعة وجرّب تاني.") }
             if m.contains("name_required") { return ([], "اكتب اسمك زي ما هو في الكتيبة.") }
             return ([], m.isEmpty ? "مش عارفين نوصل للسيرفر دلوقتي. جرّب تاني." : m)
