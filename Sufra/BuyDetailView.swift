@@ -75,6 +75,14 @@ struct BuyDetailView: View {
                         .scaledToFit()
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .listRowBackground(Theme.card)
+                } else {
+                    // ٢٢٥ — الصورة اللي اتمسحت كانت بتختفي من غير سطر، فالصف كان بيبان كأن
+                    // الفاتورة أصلاً مفيهاش صورة
+                    Text(ReceiptStorage.missingPhotoNote)
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.muted)
+                        .accessibilityIdentifier("buy.photoMissing")
+                        .listRowBackground(Theme.card)
                 }
             }
         }

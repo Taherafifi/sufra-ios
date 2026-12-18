@@ -5,6 +5,11 @@ import Foundation
 /// deleted, when to warn, and when the bucket is getting full.
 enum ReceiptStorage {
 
+    /// ٢٢٥ — سطر الصورة اللي مش موجودة على الجهاز. الصف مايختفيش، بيقول إن الصورة اتشالت.
+    static var missingPhotoNote: String {
+        "الصورة دي مش موجودة على الجهاز (صور الفواتير بتتمسح بعد \(retentionDays) يوم)"
+    }
+
     static let bucket = "receipts"
     /// The user set 30 days from upload.
     static let retentionDays = 30
