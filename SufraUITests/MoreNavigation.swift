@@ -53,3 +53,28 @@ extension XCUIApplication {
         return false
     }
 }
+
+/// Opens تقفيل اليوم from الرئيسية, the way a person does.
+///
+/// The tile sits at the bottom of the home list, inside the floating bar's touch area: a tap at its
+/// resting place is swallowed and nothing opens, while the very same tap works once the list has
+/// been scrolled up a little (run #46: three attempts, the third one after a swipeUp, was the only
+/// one that landed). So the helper taps, and when the screen does not appear it scrolls once and
+/// taps again.
+@discardableResult
+func openDayClose(in app: XCUIApplication) -> Bool {
+    let tile = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
+    let root = app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
+    guard tile.waitForExistence(timeout: 20) else { return false }
+    tile.tap()
+    if root.waitForExistence(timeout: 12) { return true }
+    app.swipeUp()
+    Thread.sleep(forTimeInterval: 0.6)
+    if tile.exists {
+        tile.tap()
+    } else {
+        let label = app.staticTexts["تقفيل اليوم"].firstMatch
+        if label.exists { label.tap() }
+    }
+    return root.waitForExistence(timeout: 25)
+}

@@ -111,11 +111,9 @@ final class Items44Batch3Tests: XCTestCase {
             throw XCTSkip("الرئيسية did not render in demo mode")
         }
 
-        let shortcut = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
-        guard reveal(shortcut, in: app) else {
+        guard openDayClose(in: app) else {
             throw XCTSkip("the تقفيل اليوم shortcut never became tappable")
         }
-        shortcut.tap()
 
         guard let before = figure("day.cash", in: app) else {
             throw XCTSkip("day.cash did not render, so the drawer figure cannot be read")

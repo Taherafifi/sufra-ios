@@ -55,9 +55,7 @@ final class SufraUITests: XCTestCase {
         print("SHOTS: signed in and الرئيسية rendered")
 
         // اليومية is no longer a tab by decision: the day close is pushed from الرئيسية
-        let dayClose = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
-        if dayClose.waitForExistence(timeout: 20) {
-            dayClose.tap()
+        if openDayClose(in: app) {
             if app.staticTexts["day.net"].waitForExistence(timeout: 40) {
                 attach("03-day", app.screenshot())
                 print("SHOTS: day screen rendered")

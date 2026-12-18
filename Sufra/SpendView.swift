@@ -234,16 +234,21 @@ struct SpendView: View {
             get: { asking != nil },
             set: { if !$0 { asking = nil } }
         )) {
-            Button("امسح", role: .destructive) { Task { await remove() } }
+            // the row is taken before the alert dismisses: the dismissal nils `asking`, and a
+            // handler that read it afterwards found nothing and deleted nothing, with no error to
+            // say so (runs #44, #45 and #46 all watched the row stay put)
+            Button("امسح", role: .destructive) {
+                let row = asking
+                asking = nil
+                if let row { Task { await remove(row) } }
+            }
             Button("إلغاء", role: .cancel) { asking = nil }
         } message: {
             Text("السطر بيروح للسلة، وتقدر ترجّعه من هناك.")
         }
     }
 
-    private func remove() async {
-        guard let row = asking else { return }
-        asking = nil
+    private func remove(_ row: Spend) async {
         if let problem = SpendEngine.deleteProblem(row, currentPeriod: model.doc.per) {
             model.error = problem
             return

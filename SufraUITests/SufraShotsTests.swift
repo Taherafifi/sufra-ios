@@ -63,10 +63,7 @@ final class SufraShotsTests: XCTestCase {
         XCTAssertTrue(app.tabButton("المشتريات", timeout: 30) != nil, "tab bar missing")
 
         // اليومية is no longer a tab by decision: الرئيسية pushes it.
-        let dayClose = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
-        if reveal(dayClose, in: app) {
-            dayClose.tap()
-        } else {
+        if !openDayClose(in: app) {
             print("SHOT-MISS: home.dayclose shortcut never became tappable")
         }
         // day.net still exists (QuietHead's trailingID on the "حركة اليوم" band), but that band sits

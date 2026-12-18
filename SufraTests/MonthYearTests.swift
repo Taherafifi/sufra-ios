@@ -22,6 +22,7 @@ final class MonthYearTests: XCTestCase {
     private struct Plant {
         let name: String
         let prefix: String
+        /// raw, the day the audit is asked about, the period
         let apply: (inout [String: Any], String, Double) -> Void
     }
 
@@ -88,6 +89,7 @@ final class MonthYearTests: XCTestCase {
                 raw["sp"] = spends
             },
             Plant(name: "عجز في تقفيل الميس", prefix: "audit:count") { raw, d, per in
+                // the audit reads the count of the day it is asked about
                 raw["days"] = [["d": d, "cnt": 1.0]]
             }
         ]
@@ -148,18 +150,28 @@ final class MonthYearTests: XCTestCase {
                 custody.append(r)
             }
 
+            // a closed month keeps its purchases, its spends and its custody: the close clears the
+            // meals, the payments and the settles only. Replacing them instead of adding to them
+            // left the stock draining and the drawer short — a fixture error, not the app's.
+            var allBuys = raw["buys"] as? [[String: Any]] ?? []
+            allBuys.append(contentsOf: buys)
+            var allSpends = raw["sp"] as? [[String: Any]] ?? []
+            allSpends.append(contentsOf: spends)
+            var allCustody = raw["cl"] as? [[String: Any]] ?? []
+            allCustody.append(contentsOf: custody)
+
             raw["per"] = per
             raw["perStart"] = start
             raw["meals"] = meals
-            raw["buys"] = buys
-            raw["sp"] = spends
+            raw["buys"] = allBuys
+            raw["sp"] = allSpends
             raw["pays"] = pays
-            raw["cl"] = custody
+            raw["cl"] = allCustody
             raw["days"] = [[String: Any]]()
             raw["settle"] = [[String: Any]]()
 
             if let plant = plants[month] {
-                plant.apply(&raw, rowDay, per)
+                plant.apply(&raw, today, per)
             }
 
             guard let doc = decode(raw) else {
