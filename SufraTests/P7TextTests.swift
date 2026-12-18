@@ -126,3 +126,32 @@ extension P7TextTests {
         XCTAssertEqual(AuditView.heroTitle(ok: 0, total: 7), "في 7 فحص فيهم اختلاف")
     }
 }
+
+// MARK: - ١٧٣ — قوايم مقصوصة من غير إشارة
+
+extension P7TextTests {
+
+    /// آخر ١٢ وجبة: لما يكون فيه أكتر، السطر بيقول الكل كام.
+    func test173ACutListSaysHowManyThereAre() {
+        XCTAssertEqual(ListCut.line(shown: 12, total: 40, side: .last, unit: "وجبة"),
+                       "بتبان آخر 12 وجبة من 40")
+    }
+
+    /// أول ١٠ أيام: نفس القاعدة من الناحية التانية.
+    func test173TheOtherSideSaysFirst() {
+        XCTAssertEqual(ListCut.line(shown: 10, total: 31, side: .first, unit: "يوم"),
+                       "بتبان أول 10 يوم من 31")
+    }
+
+    /// قايمة كاملة مالهاش سطر: مفيش قص يبقى مفيش كلام.
+    func test173AFullListHasNoLine() {
+        XCTAssertNil(ListCut.line(shown: 12, total: 12, side: .last, unit: "وجبة"))
+        XCTAssertNil(ListCut.line(shown: 10, total: 3, side: .first, unit: "يوم"))
+    }
+
+    /// الشاشتين بيقروا نفس الرقم من مكان واحد.
+    func test173BothScreensUseTheirOwnLimit() {
+        XCTAssertEqual(ComplaintFormView.recentCount, 12)
+        XCTAssertEqual(DailyCloseView.closedDaysShown, 10)
+    }
+}
