@@ -472,8 +472,12 @@ struct Custody: Decodable {
     let note: String
     /// set on the rows the app itself writes when a count does not match the ledger
     let sg: String
+    /// the officer's id, when the row was written by a build that knows it. The name stays for the
+    /// display and for the rows written before this field existed (item 13): a man who renames
+    /// himself keeps the money that was handed to him.
+    let officer: String
 
-    private enum K: String, CodingKey { case id, k, who, to, a, d, p, at, by, note, sg }
+    private enum K: String, CodingKey { case id, k, who, to, a, d, p, at, by, note, sg, oid }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
@@ -487,6 +491,7 @@ struct Custody: Decodable {
         by = (try? c.decodeIfPresent(String.self, forKey: .by)) ?? ""
         note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
         sg = (try? c.decodeIfPresent(String.self, forKey: .sg)) ?? ""
+        officer = (try? c.decodeIfPresent(String.self, forKey: .oid)) ?? ""
     }
 
     init(id: String, kind: String, who: String, to: String, amount: Double,
@@ -590,6 +595,19 @@ struct Shortage: Decodable {
     let pays: [ShortPay]
     let total: Double
     let got: [ShortGot]
+    /// the officer's id when the row carries one; the name is kept for the display and for the rows
+    /// written before this field existed (item 13)
+    let officer: String
+
+    private enum K: String, CodingKey { case from, pays, total, got, oid }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        from = (try? c.decodeIfPresent(String.self, forKey: .from)) ?? ""
+        pays = (try? c.decodeIfPresent([ShortPay].self, forKey: .pays)) ?? []
+        total = (try? c.decodeIfPresent(Double.self, forKey: .total)) ?? 0
+        got = (try? c.decodeIfPresent([ShortGot].self, forKey: .got)) ?? []
+        officer = (try? c.decodeIfPresent(String.self, forKey: .oid)) ?? ""
+    }
 
     struct ShortGot: Decodable {
         let v: Double

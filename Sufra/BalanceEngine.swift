@@ -266,14 +266,33 @@ enum BalanceEngine {
 
     // MARK: custody and shortages
 
-    static func custodyBalance(_ doc: BattalionData, _ who: String) -> Double {
-        let adv = doc.custodies.filter { $0.who == who && $0.kind == "adv" }.reduce(0.0) { $0 + $1.amount }
-        let ret = doc.custodies.filter { $0.who == who && $0.kind == "ret" }.reduce(0.0) { $0 + $1.amount }
-        let spent = doc.buys.filter { $0.cu == who }.reduce(0.0) { $0 + $1.paid }
-        let trOut = doc.custodies.filter { $0.who == who && $0.kind == "tr" }.reduce(0.0) { $0 + $1.amount }
-        let trIn = doc.custodies.filter { $0.to == who && $0.kind == "tr" }.reduce(0.0) { $0 + $1.amount }
-        let written = doc.custodies.filter { $0.who == who && $0.kind == "wo" }.reduce(0.0) { $0 + $1.amount }
-        let old = doc.custodies.filter { $0.who == who && $0.kind == "oadv" }.reduce(0.0) { $0 + $1.amount }
+    /// The id a new row writes next to the name: the officer's, when exactly one man on the roll
+    /// carries that name. A shared or unknown name writes nothing rather than a guess — the same rule
+    /// the readers refuse on (item 13, decision 44).
+    static func officerID(for name: String, in doc: BattalionData) -> String {
+        let matches = doc.officers.filter { $0.name == name }
+        return matches.count == 1 ? matches[0].id : ""
+    }
+
+    /// A row belongs to the man when it names his id or his name: rows written since the link exists
+    /// carry `oid`, rows written before it carry only the name, and a man who renames himself keeps
+    /// the money either way (item 13). `key` is an officer id for a man on the roll, or a name for
+    /// anyone else.
+    static func custodyBalance(_ doc: BattalionData, _ key: String) -> Double {
+        func his(_ rowOfficer: String, _ rowName: String) -> Bool {
+            if !rowOfficer.isEmpty && rowOfficer == key { return true }
+            return rowName == key
+        }
+        let mine = doc.custodies.filter { his($0.officer, $0.who) }
+        let adv = mine.filter { $0.kind == "adv" }.reduce(0.0) { $0 + $1.amount }
+        let ret = mine.filter { $0.kind == "ret" }.reduce(0.0) { $0 + $1.amount }
+        let spent = doc.buys.filter { $0.cu == key }.reduce(0.0) { $0 + $1.paid }
+        let trOut = mine.filter { $0.kind == "tr" }.reduce(0.0) { $0 + $1.amount }
+        let trIn = doc.custodies
+            .filter { $0.kind == "tr" && ($0.to == key || $0.officer == key) }
+            .reduce(0.0) { $0 + $1.amount }
+        let written = mine.filter { $0.kind == "wo" }.reduce(0.0) { $0 + $1.amount }
+        let old = mine.filter { $0.kind == "oadv" }.reduce(0.0) { $0 + $1.amount }
         return adv - ret - spent - trOut + trIn - written + old
     }
 

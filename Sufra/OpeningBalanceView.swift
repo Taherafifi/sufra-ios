@@ -322,7 +322,8 @@ struct OpeningBalanceView: View {
         let why = shortageWhy.trimmingCharacters(in: .whitespaces)
         let ok = await model.writeDoc("رصيد البداية: عجز \(name)") { doc in
             var rows = doc["short"] as? [[String: Any]] ?? []
-            rows.append(["from": name, "kind": "cash", "total": amount, "pays": [], "got": [],
+            // the officer's id next to his name, so a rename does not move the shortage off him
+            rows.append(["from": name, "oid": BalanceEngine.officerID(for: name, in: model.doc), "kind": "cash", "total": amount, "pays": [], "got": [],
                          "reason": why, "op": true, "d": DayText.today()])
             doc["short"] = rows
         }
