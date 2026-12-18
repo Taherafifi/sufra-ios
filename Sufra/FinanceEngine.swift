@@ -136,9 +136,12 @@ enum FinanceEngine {
     static func perHead(_ m: Meal) -> Double { MealEngine.perPortion(m) }
 
     static func guestCash(_ doc: BattalionData) -> Double {
+        // a guest at an ordinary meal pays through the meal's own split; a guest at a subsidised meal
+        // pays his share of it, and that money is in the drawer too — `guestCost` is zero for those,
+        // so it comes from `guestCashShare`
         doc.meals
             .filter { $0.guest?.mode == "c" }
-            .reduce(0.0) { $0 + MealEngine.guestCost($1) }
+            .reduce(0.0) { $0 + MealEngine.guestCost($1) + MealEngine.guestCashShare($1) }
     }
 
     // MARK: shortages

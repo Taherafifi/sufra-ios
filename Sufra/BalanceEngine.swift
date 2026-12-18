@@ -355,7 +355,10 @@ enum BalanceEngine {
         // month is read, so a restore cannot move a piastre from one officer to another
         let periodRoll = (roll + settledOut.filter { id in !roll.contains(id) }).sorted()
         let n = Double(periodRoll.count)
-        let subsTotal = doc.meals.filter { $0.sub }.reduce(0.0) { $0 + $1.total }
+        // the cash a guest paid at a subsidised meal is already in the drawer, so it is not spread
+        // over the battalion a second time: only what is left of the meal is carried by the officers
+        let subsTotal = doc.meals.filter { $0.sub }
+            .reduce(0.0) { $0 + $1.total - MealEngine.guestCashShare($1) }
         // Gas and incidentals are the Mays's running costs, so they are shared over every
         // officer on the roll, not only over those who ate: a man who ate nothing all month
         // still lived off the same kitchen soap. A meal's own cost, a meal's gas and the waste

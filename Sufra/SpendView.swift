@@ -287,7 +287,9 @@ struct SpendView: View {
             doc["sp"] = outcome.doc["sp"] ?? doc["sp"] ?? []
             doc["trash"] = outcome.doc["trash"] ?? doc["trash"] ?? []
             if let line = SpendEngine.deletionLog(removed: outcome.removed, label: label) {
-                appendLog(&doc, line)
+                // on the model: the view has no log of its own, and an unqualified call here did not
+                // compile even though it read right
+                model.appendLog(&doc, line)
             }
         }
         if !gone {

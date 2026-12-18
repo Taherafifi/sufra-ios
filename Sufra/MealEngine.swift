@@ -97,6 +97,19 @@ enum MealEngine {
         return (g.n * split(m).guestPerHead * 100).rounded() / 100
     }
 
+    /// What the guests at a subsidised meal paid in cash.
+    ///
+    /// A subsidised meal is spread over the whole battalion, so a guest who pays cash puts his own
+    /// share in the drawer and the rest is what the officers carry. `guestCost` returns zero for a
+    /// subsidised meal, so that money never reached the drawer and the officers carried it a second
+    /// time. Only a cash guest counts: a guest on his host, or one the mess paid for, changes nothing.
+    static func guestCashShare(_ m: Meal) -> Double {
+        guard m.sub, let g = m.guest, g.n > 0, g.mode == "c" else { return 0 }
+        let units = Double(m.eaters.count) + Double(g.n)
+        guard units > 0, m.total > 0 else { return 0 }
+        return ((m.total / units) * Double(g.n) * 100).rounded() / 100
+    }
+
     static func portions(_ m: Meal) -> Double { FinanceEngine.portions(m) }
 
     /// Food only.
