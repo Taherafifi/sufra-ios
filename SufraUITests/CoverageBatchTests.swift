@@ -117,6 +117,10 @@ final class CoverageBatchTests: XCTestCase {
 
     /// تقفيل اليوم: the screen behind the home tile, its drawer card, and «الميزان» under it. Runs
     /// #40 and #41 never got here, so nothing in the build so far has a picture of it.
+    ///
+    /// Three attempts are tried in order and each one is photographed, because the tile sits above
+    /// the floating bar and a single failed tap does not say which part of it missed: a plain tap on
+    /// the tile's own identifier, a tap on its visible label, then one swipe up and the tile again.
     func test01_DayCloseScreen() throws {
         let app = demoApp()
         app.launch()
@@ -125,27 +129,49 @@ final class CoverageBatchTests: XCTestCase {
             return
         }
         let tile = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
-        let tileLabel = app.staticTexts["تقفيل اليوم"].firstMatch
-        print("DAYCLOSE tile exists: \(tile.exists) frame: \(tile.exists ? "\(tile.frame)" : "—")")
-        print("DAYCLOSE label exists: \(tileLabel.exists) frame: \(tileLabel.exists ? "\(tileLabel.frame)" : "—")")
-        guard openDayClose(in: app) else {
-            snap(app, "coverage-dayclose-not-tapped", self)
-            XCTFail("the تقفيل اليوم tile could not be tapped")
-            return
-        }
+        let label = app.staticTexts["تقفيل اليوم"].firstMatch
         let dayRoot = app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
-        if !dayRoot.waitForExistence(timeout: 20), tile.exists {
-            // a second attempt on the tile's own frame: the label tap landed and nothing opened,
-            // so the two are tried in one run and the log says which one worked
-            print("DAYCLOSE label tap opened nothing; tapping the tile's own centre")
-            tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            _ = dayRoot.waitForExistence(timeout: 20)
+        let tileFrame = tile.exists ? "\(tile.frame)" : "—"
+        let labelFrame = label.exists ? "\(label.frame)" : "—"
+        print("DAYCLOSE tile frame: \(tileFrame) label frame: \(labelFrame)")
+
+        // ١ — the tile's own identifier, a plain tap
+        if tile.exists { tile.tap() }
+        var opened = dayRoot.waitForExistence(timeout: 15)
+        print("DAYCLOSE attempt 1 tile.tap: \(opened) navbars: \(app.navigationBars.allElementsBoundByIndex.map { $0.identifier })")
+        snap(app, "dayclose-1-tile-tap", self)
+
+        // ٢ — the visible label, the way the meals menu is opened
+        if !opened, label.exists {
+            label.tap()
+            opened = dayRoot.waitForExistence(timeout: 15)
+            print("DAYCLOSE attempt 2 label.tap: \(opened) navbars: \(app.navigationBars.allElementsBoundByIndex.map { $0.identifier })")
+            snap(app, "dayclose-2-label-tap", self)
         }
-        if waitFor(app.descendants(matching: .any).matching(identifier: "day.root").firstMatch, 40) {
+
+        // ٣ — one swipe up, then whichever of the two is still on screen
+        if !opened {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            let moved = tile.exists ? "\(tile.frame)" : "—"
+            print("DAYCLOSE after swipeUp tile frame: \(moved)")
+            if tile.exists {
+                tile.tap()
+                opened = dayRoot.waitForExistence(timeout: 15)
+                print("DAYCLOSE attempt 3 swipe+tile: \(opened)")
+            } else if label.exists {
+                label.tap()
+                opened = dayRoot.waitForExistence(timeout: 15)
+                print("DAYCLOSE attempt 3 swipe+label: \(opened)")
+            }
+            snap(app, "dayclose-3-after-swipe", self)
+        }
+
+        if opened {
             snap(app, "coverage-03-today", self)
         } else {
             snap(app, "coverage-03-today-missing", self)
-            miss("coverage-03-today", "day.root did not render after the tile was tapped")
+            miss("coverage-03-today", "day.root did not render after three attempts")
         }
         let cash = app.descendants(matching: .any).matching(identifier: "day.cash").firstMatch
         print("day.cash present: \(cash.exists), label: \(cash.exists ? cash.label : "—")")
