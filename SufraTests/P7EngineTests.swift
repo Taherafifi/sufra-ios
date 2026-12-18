@@ -75,3 +75,72 @@ final class P7EngineTests: XCTestCase {
         XCTAssertTrue(MonitorEngine.openDays(d, today: "2026-12-18", calendar: cairo) >= 1)
     }
 }
+
+// MARK: - ١٤٠ — التجميع والفرز بيتحسبوا كل رسمة على السجل كله
+
+extension P7EngineTests {
+
+    private func logDoc(_ lines: [(text: String, ms: Double)]) throws -> BattalionData {
+        let rows = lines.map { "{\"t\":\($0.ms),\"u\":\"طاهر\",\"a\":\"\($0.text)\"}" }.joined(separator: ",")
+        return try JSONDecoder().decode(BattalionData.self, from: Data("{\"log\":[\(rows)]}".utf8))
+    }
+
+    private func stamp(_ day: Int, _ hour: Int) -> Double {
+        var c = DateComponents()
+        c.year = 2026; c.month = 12; c.day = day; c.hour = hour
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Africa/Cairo") ?? .current
+        let date = cal.date(from: c) ?? Date()
+        return date.timeIntervalSince1970 * 1000
+    }
+
+    /// السجل بيتجمع ويتفرز مرة واحدة، والرسمة التانية بترجّع نفس النتيجة من غير شغل.
+    func test140TheLogIsGroupedOnceForTheSameDocument() throws {
+        let d = try logDoc([("تسجيل مشتريات أرز", stamp(17, 10)),
+                            ("وجبة غدا", stamp(17, 14)),
+                            ("تحصيل من محمود", stamp(16, 9))])
+        let cache = LogEngine.DaysCache()
+        let first = cache.days(d, today: Date())
+        let second = cache.days(d, today: Date())
+        XCTAssertEqual(cache.builds, 1, "الرسمة التانية ما بتحسبش تاني")
+        XCTAssertEqual(first.count, second.count)
+        XCTAssertEqual(first.first?.entries.count, 2, "يوم ١٧ فيه سطرين")
+    }
+
+    /// سطر جديد في السجل بيفتح حساب جديد.
+    func test140ANewLogLineRebuilds() throws {
+        let before = try logDoc([("تسجيل مشتريات أرز", stamp(17, 10))])
+        let afterWrite = try logDoc([("تسجيل مشتريات أرز", stamp(17, 10)),
+                                     ("وجبة غدا", stamp(18, 8))])
+        let cache = LogEngine.DaysCache()
+        _ = cache.days(before, today: Date())
+        let after = cache.days(afterWrite, today: Date())
+        XCTAssertEqual(cache.builds, 2)
+        XCTAssertEqual(after.first?.entries.first?.text, "وجبة غدا", "الأحدث فوق")
+    }
+
+    /// تغيير الفلتر بيفتح حساب جديد، والرجوع لنفس الفلتر بيحسب تاني لأن المفتاح اتغيّر.
+    func test140TheFilterIsPartOfTheKey() throws {
+        let d = try logDoc([("تسجيل مشتريات أرز", stamp(17, 10)),
+                            ("وجبة غدا", stamp(17, 14))])
+        let cache = LogEngine.DaysCache()
+        _ = cache.days(d, kind: nil, today: Date())
+        _ = cache.days(d, kind: "meal", today: Date())
+        _ = cache.days(d, kind: "meal", today: Date())
+        XCTAssertEqual(cache.builds, 2)
+    }
+
+    /// الذاكرة بترجّع نفس اللي `LogEngine.days` بترجّعه بالظبط — مش نسخة ناقصة.
+    func test140TheCachedAnswerMatchesTheEngine() throws {
+        let d = try logDoc([("تسجيل مشتريات أرز", stamp(17, 10)),
+                            ("وجبة غدا", stamp(17, 14)),
+                            ("تحصيل من محمود", stamp(16, 9))])
+        let today = Date()
+        let cache = LogEngine.DaysCache()
+        let cached = cache.days(d, today: today)
+        let direct = LogEngine.days(d, today: today)
+        XCTAssertEqual(cached.map(\.label), direct.map(\.label))
+        XCTAssertEqual(cached.map { $0.entries.count }, direct.map { $0.entries.count })
+        XCTAssertEqual(cached.flatMap { $0.entries.map(\.text) }, direct.flatMap { $0.entries.map(\.text) })
+    }
+}

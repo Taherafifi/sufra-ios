@@ -8,8 +8,11 @@ struct LogView: View {
     /// the kind of change the log is filtered by, nil for «الكل»
     @State private var kind: String?
 
+    /// التجميع والفرز بيتحسبوا مرة واحدة لكل تغيير في السجل أو الفلتر، مش في كل رسمة.
+    @State private var cache = LogEngine.DaysCache()
+
     private var days: [LogDay] {
-        LogEngine.days(model.doc, kind: kind, today: Date())
+        cache.days(model.doc, kind: kind)
     }
 
     private var kindLabel: String {
