@@ -41,6 +41,8 @@ extension AppModel {
     /// Asks the server what a code is, without spending it.
     func codeKind(_ raw: String) async -> CodeKind {
         let code = InvitesEngine.normalise(raw)
+        // المحاولة السهلة بتتقفل هنا؛ الحد الحقيقي على السيرفر
+        if CodeAttempts.lockedNow() { return .unrecognised(CodeAttempts.lockedNote) }
         guard let url = URL(string: Config.supabaseURL.absoluteString + "/rest/v1/rpc/code_kind") else {
             return .unreachable
         }
@@ -56,6 +58,15 @@ extension AppModel {
         else { return .unreachable }
         let text = (String(data: data, encoding: .utf8) ?? "")
             .trimmingCharacters(in: CharacterSet(charactersIn: "\" \n\r"))
+        let kind = Self.codeKind(from: text)
+        switch kind {
+        case .unknown, .unrecognised: CodeAttempts.recordWrong()
+        default: CodeAttempts.clear()
+        }
+        return kind
+    }
+
+    private static func codeKind(from text: String) -> CodeKind {
         switch text {
         case "battalion": return .battalion
         case "deputy": return .deputy

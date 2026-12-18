@@ -6,6 +6,10 @@ extension AppModel {
 
     private func sendTeam(path: String, method: String, body: [String: Any]?,
                           token: String) async throws -> Data {
+        if !WriteGate.allows(path: path, method: method,
+                             mayWrite: Config.mayWrite(battalionID: battalionID)) {
+            throw ApiError(message: Config.readOnlyNote)
+        }
         guard let url = URL(string: Config.supabaseURL.absoluteString + path) else {
             throw ApiError(message: "عنوان السيرفر غلط.")
         }
@@ -31,7 +35,8 @@ extension AppModel {
         if text.contains("expired") { return "الكود ده انتهت صلاحيته. اطلب كود جديد." }
         if let line = stillAttached(text) { return line }
         if text.contains("owner") {
-            return InvitesEngine.dischargeProblem(role: "owner", linkedOfficer: false) ?? plainServerMessage(text)
+            return InvitesEngine.dischargeProblem(role: "owner", linkedOfficer: false, found: true)
+                ?? plainServerMessage(text)
         }
         return plainServerMessage(text)
     }
@@ -84,12 +89,14 @@ extension AppModel {
 
     // MARK: members and invites
 
-    func battalionMembers() async -> [BattalionMember] {
+    /// nil when the read failed. An empty list means "the battalion has no members", which is a
+    /// different answer, and the difference decides whether a removal may go ahead at all.
+    func battalionMembers() async -> [BattalionMember]? {
         guard let s = session, s.access != "demo" else { return [] }
         guard let data = try? await sendTeam(
             path: "/rest/v1/members?select=user_id,role,display_name,officer_ref",
-            method: "GET", body: nil, token: s.access) else { return [] }
-        return (try? JSONDecoder().decode([BattalionMember].self, from: data)) ?? []
+            method: "GET", body: nil, token: s.access) else { return nil }
+        return try? JSONDecoder().decode([BattalionMember].self, from: data)
     }
 
     /// The invites that are still open: unused and not expired, which is what the web app shows.
@@ -162,9 +169,17 @@ extension AppModel {
     func dischargeMember(userID: String, name: String) async -> Bool {
         guard let s = session else { return false }
         error = nil
-        let member = (await battalionMembers()).first { $0.userID == userID }
-        let linked = !(member?.officerRef.isEmpty ?? true)
-        if let problem = InvitesEngine.dischargeProblem(role: member?.role ?? "", linkedOfficer: linked) {
+        guard let rows = await battalionMembers() else {
+            error = InvitesEngine.rosterMissing
+            return false
+        }
+        guard let member = rows.first(where: { $0.userID == userID }) else {
+            error = InvitesEngine.memberNotFound
+            return false
+        }
+        if let problem = InvitesEngine.dischargeProblem(role: member.role,
+                                                        linkedOfficer: !member.officerRef.isEmpty,
+                                                        found: true) {
             error = problem
             return false
         }

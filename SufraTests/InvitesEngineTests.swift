@@ -43,13 +43,51 @@ final class InvitesEngineTests: XCTestCase {
     /// The owner is never removed, and a member tied to an officer goes through that officer's
     /// departure first so his money is settled.
     func testWhoCannotBeRemoved() {
-        XCTAssertEqual(InvitesEngine.dischargeProblem(role: "owner", linkedOfficer: false),
+        XCTAssertEqual(InvitesEngine.dischargeProblem(role: "owner", linkedOfficer: false, found: true),
                        "صاحب الكتيبة مش بيتفصل.")
-        XCTAssertEqual(InvitesEngine.dischargeProblem(role: "officer", linkedOfficer: true),
+        XCTAssertEqual(InvitesEngine.dischargeProblem(role: "officer", linkedOfficer: true, found: true),
                        "العضو ده مربوط بضابط في الميس. سجّل إنه مشي من شاشة الضباط الأول، عشان حسابه يتقفل صح، وبعدها افصله من هنا.")
-        XCTAssertNil(InvitesEngine.dischargeProblem(role: "deputy", linkedOfficer: false),
+        XCTAssertNil(InvitesEngine.dischargeProblem(role: "deputy", linkedOfficer: false, found: true),
                      "a deputy with no officer row can be removed")
         XCTAssertEqual(InvitesEngine.dischargeQuestion("سيد"), "فصل سيد من الكتيبة؟")
+    }
+
+    /// بند ٢٤٠: قراءة قايمة الأعضاء لما تفشل مش معناها «مفيش عضو»، ومش معناها «مفيش سبب يمنع».
+    /// السيناريو: السيرفر بيرجع فشل في قراءة الأعضاء، والمسؤول داس «فصل» على نائب. قبل الإصلاح
+    /// الدور بيبقى فاضي والربط بيبقى false، فالفحص بيرجّع nil والنداء بيمشي. المطلوب: رفض برسالة،
+    /// و«قايمة فاضية» مش نفس الحالة دي.
+    func testAMemberTheRosterDidNotFindIsNeverRemoved() {
+        XCTAssertEqual(InvitesEngine.dischargeProblem(role: "", linkedOfficer: false, found: false),
+                       InvitesEngine.rosterMissing,
+                       "a failed read must refuse, not fall through as an empty role")
+        XCTAssertNotNil(InvitesEngine.dischargeProblem(role: "deputy", linkedOfficer: false, found: false),
+                        "even a role that would otherwise be removable is refused when nobody read it")
+        XCTAssertNil(InvitesEngine.dischargeProblem(role: "deputy", linkedOfficer: false, found: true),
+                     "the same member read from the list is removable")
+        XCTAssertTrue(InvitesEngine.memberNotFound.contains("مش في قايمة الكتيبة"))
+    }
+
+    /// بند ٧٧: إلغاء كود أو دعوة بيسأل الأول.
+    /// السيناريو: المسؤول داس «إلغاء» على دعوة نائب بالغلط. قبل الإصلاح النداء كان بيروح على طول
+    /// والكود بيتلغي، ومفيش رجوع. المطلوب: سؤال بيقول إيه اللي هيتلغي، وإن الإلغاء ما بيرجعش.
+    func testRevokingAsksBeforeItCancels() {
+        XCTAssertEqual(InvitesEngine.revokeQuestion("الدعوة"), "تلغي الدعوة؟ الإلغاء ما بيرجعش.")
+        XCTAssertTrue(InvitesEngine.revokeQuestion("كود الكتيبة").contains("كود الكتيبة"))
+    }
+
+    /// بند ٢٢٢: اسم النائب ما يتكررش، والمقارنة بعد التطبيع.
+    /// السيناريو: المسؤول عمل دعوة نائب باسم «سيد» وبعدها كتب « سيد  » تاني (مسافة زيادة). قبل
+    /// الإصلاح كان بيتعمل نائبين بنفس الاسم، والاسم هو اللي المسؤول بيدوّر بيه بعدين.
+    func testADeputyNameIsWrittenOnce() {
+        let taken = ["سيد", "Mahmoud Ali"]
+        XCTAssertEqual(InvitesEngine.deputyNameProblem("سيد", taken: taken),
+                       "فيه نائب بالاسم ده بالفعل. لو ده شخص تاني، زوّد حاجة تفرّقه.")
+        XCTAssertNotNil(InvitesEngine.deputyNameProblem("  سيد  ", taken: taken),
+                        "spaces around it do not make it a new name")
+        XCTAssertNotNil(InvitesEngine.deputyNameProblem("mahmoud   ali", taken: taken),
+                        "case and doubled spaces do not make it a new name")
+        XCTAssertNil(InvitesEngine.deputyNameProblem("سيد فتحي", taken: taken))
+        XCTAssertEqual(InvitesEngine.deputyNameProblem(" س ", taken: taken), "اكتب اسم النائب.")
     }
 
     /// The admin panel's three answers about a code.

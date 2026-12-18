@@ -470,6 +470,9 @@ struct ComplaintsView: View {
 
     private var decisions: [String: ComplaintDecision] { model.complaintDecisions }
 
+    /// أزرار القرار للمسؤول بس، مش لكل عضو
+    private var canDecide: Bool { ChatEngine.canDecide(role: model.member?.role ?? "officer") }
+
     private var rows: [Complaint] {
         let all = ChatEngine.complaints(messages).map { ChatEngine.parsed($0) }
         switch filter {
@@ -627,25 +630,30 @@ struct ComplaintsView: View {
                 Text("قرار: " + d.note).font(.system(size: 11)).foregroundColor(Theme.muted)
             }
 
-            TextField("ملاحظة القرار (اختياري)",
-                      text: Binding(get: { noteDraft[row.ref] ?? "" },
-                                    set: { noteDraft[row.ref] = $0 }))
-                .font(.system(size: 12))
-                .textFieldStyle(.roundedBorder)
+            if canDecide {
+                TextField("ملاحظة القرار (اختياري)",
+                          text: Binding(get: { noteDraft[row.ref] ?? "" },
+                                        set: { noteDraft[row.ref] = $0 }))
+                    .font(.system(size: 12))
+                    .textFieldStyle(.roundedBorder)
 
-            HStack(spacing: 8) {
-                ForEach([ComplaintState.done, .rejected, .closed, .open], id: \.rawValue) { target in
-                    Button(target.label) {
-                        Task { await decide(row, target) }
+                HStack(spacing: 8) {
+                    ForEach([ComplaintState.done, .rejected, .closed, .open], id: \.rawValue) { target in
+                        Button(target.label) {
+                            Task { await decide(row, target) }
+                        }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(state == target ? .white : Theme.terra)
+                        .padding(.horizontal, 8).padding(.vertical, 5)
+                        .background(state == target ? Theme.terra : Theme.gold.opacity(0.16))
+                        .clipShape(Capsule())
+                        .buttonStyle(.plain)
+                        .disabled(busy)
                     }
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(state == target ? .white : Theme.terra)
-                    .padding(.horizontal, 8).padding(.vertical, 5)
-                    .background(state == target ? Theme.terra : Theme.gold.opacity(0.16))
-                    .clipShape(Capsule())
-                    .buttonStyle(.plain)
-                    .disabled(busy)
                 }
+            } else {
+                Text("القرار في الشكوى بيتكتب من مسؤول الكتيبة.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
             }
         }
         .padding(.vertical, 3)

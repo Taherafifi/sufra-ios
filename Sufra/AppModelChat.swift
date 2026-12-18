@@ -210,7 +210,12 @@ extension AppModel {
             doc["cmp"] = cmp
         }
         if ok {
-            _ = await chatSend(ChatEngine.decisionLine(state, note: note), replyTo: replyTo > 0 ? replyTo : nil)
+            let sent = await chatSend(ChatEngine.decisionLine(state, note: note),
+                                      replyTo: replyTo > 0 ? replyTo : nil)
+            if !sent {
+                // القرار اتسجل على المستند، والرد ما وصلش للشات: الضابط مش هيشوف القرار مكان ما شكا
+                self.error = "القرار اتسجل، بس الرد ما اتبعتش في الشات. ابعت الرد تاني عشان الضابط يشوف القرار مكان شكوته."
+            }
         }
         return ok
     }

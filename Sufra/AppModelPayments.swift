@@ -7,6 +7,10 @@ extension AppModel {
 
     private func sendPayments(path: String, method: String, body: [String: Any]?,
                               token: String) async throws -> Data {
+        if !WriteGate.allows(path: path, method: method,
+                             mayWrite: Config.mayWrite(battalionID: battalionID)) {
+            throw ApiError(message: Config.readOnlyNote)
+        }
         guard let url = URL(string: Config.supabaseURL.absoluteString + path) else {
             throw ApiError(message: "عنوان السيرفر غلط.")
         }
@@ -38,7 +42,10 @@ extension AppModel {
             + "status,created_at,decided_at,decided_by,confirmed_amount,decision_note&order=id.desc&limit=40"
         guard let data = try? await sendPayments(path: path, method: "GET", body: nil, token: s.access)
         else { return [] }
-        return (try? JSONDecoder().decode([PaymentRequest].self, from: data)) ?? []
+        let rows = (try? JSONDecoder().decode([PaymentRequest].self, from: data)) ?? []
+        // الضابط بيشوف طلباته، والمسؤول بيشوف الكتيبة
+        return PaymentsEngine.visible(rows, myID: s.uid,
+                                      isManager: (member?.role ?? "officer") != "officer")
     }
 
     /// Sends a payment with its proof. The key is the same for a retried send, so the server can

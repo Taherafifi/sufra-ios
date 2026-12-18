@@ -97,7 +97,7 @@ struct SignInView: View {
         }
         .accessibilityIdentifier("signin.root")
         .sheet(isPresented: $showRecovery) {
-            NavigationStack { RecoveryView() }
+            NavigationStack { RecoveryCodeView() }
                 .environmentObject(model)
         }
     }
@@ -181,6 +181,7 @@ struct SignInView: View {
                     step = 1
                     code = ""
                     emailAgain = ""
+                    password = ""
                     passwordAgain = ""
                     note = ""
                     resetNote = ""
@@ -438,7 +439,7 @@ struct SignInView: View {
                     .foregroundColor(resetBusy ? Theme.muted : Theme.terra)
                 }
                 .buttonStyle(.plain)
-                .disabled(resetBusy)
+                .disabled(resetBusy || !SignInRules.resetReady(email))
                 .accessibilityIdentifier("signin.forgot")
             }
             Button {
@@ -446,7 +447,7 @@ struct SignInView: View {
             } label: {
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    Text("دخلت بسؤال الأمان")
+                    Text("عندك كود استرجاع من مسؤول الكتيبة؟")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Theme.terra)
                 }
@@ -566,6 +567,7 @@ struct SignInView: View {
         switch await model.signUp(email: email.trimmingCharacters(in: .whitespaces),
                                   password: password, code: clean) {
         case .signedIn:
+            SignUpIntent.clear()
             if mode == .newBattalion {
                 let ok = await model.registerBattalion(
                     code: clean,
@@ -585,7 +587,13 @@ struct SignInView: View {
                 + " كان مسجل قبل كده، فده نفس الحساب مش حساب جديد — لحساب جديد استخدم إيميل تاني،"
                 + " ولو نسيت كلمة السر اطلبها من «نسيت كلمة السر»."
         case .confirmEmail(let address):
-            note = "تم إرسال رسالة تأكيد إلى \(address). افتحها واضغط الرابط (لو ما لقيتهاش بص في السبام)، وبعدها ارجع سجّل دخول."
+            // الكود بيتحفظ: الحساب موجود والكود لسه ما اتستخدمش، وإغلاق التطبيق قبل التأكيد كان
+            // بيضيّعه، والرجوع بعد التأكيد بيحصل على شاشة دخول مالهاش خانة كود.
+            let pending = SignUpIntent.Pending(code: clean,
+                                               mode: mode == .newBattalion ? "newBattalion" : "join",
+                                               email: address)
+            SignUpIntent.save(pending)
+            note = "تم إرسال رسالة تأكيد إلى \(address). افتحها واضغط الرابط (لو ما لقيتهاش بص في السبام)، وبعدها ارجع سجّل دخول — الكود محفوظ، مش هتحتاج تكتبه تاني."
         case .failed(let message):
             note = message
         }

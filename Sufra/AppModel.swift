@@ -42,7 +42,9 @@ final class AppModel: ObservableObject {
     @Published var stock = StockResult(lines: [], totalValue: 0)
     @Published var doc = BattalionData()
     @Published var today = ""
-    @Published var battalionID = ""
+    @Published var battalionID = "" {
+        didSet { Config.currentBattalionID = battalionID }
+    }
     @Published var closing = false
     @Published var expiringReceipts: [StoredReceipt] = []
     /// the document exactly as it came from the server, so a write keeps every
@@ -271,38 +273,43 @@ final class AppModel: ObservableObject {
             return (rows, nil)
         } catch {
             let m = (error as? ApiError)?.message ?? ""
+            if let closed = RecoveryClosed.message(for: m) { return ([], closed) }
             if m.contains("too_many_tries") { return ([], "جرّبت كتير على الاسم ده. استنى ساعة وجرّب تاني.") }
             if m.contains("name_required") { return ([], "اكتب اسمك زي ما هو في الكتيبة.") }
             return ([], m.isEmpty ? "مش عارفين نوصل للسيرفر دلوقتي. جرّب تاني." : m)
         }
     }
 
-    /// بيفتح النص المشفّر بالجواب، وبيدخل بالإيميل وكلمة السر اللي جوه. nil لو نجح.
-    func recoverSignIn(row: RecoveryRow, answer: String) async -> String? {
+    /// بيفتح النص المشفّر بالجواب، وبيدخل بالإيميل وكلمة السر اللي جوه. بيرجّع نهاية معروفة: الدخول
+    /// تم، أو الجواب غلط، أو مشكلة مش من عند المستخدم. الشاشة بتعدّ المحاولات على التانية بس.
+    func recoverSignIn(row: RecoveryRow, answer: String) async -> RecoveryOutcome {
         // رقم التشفير مش مقروء = عيب عندنا، مش جواب غلط. بنقف هنا بدل ما نتهم جوابه.
         guard row.iters >= 100_000 else {
-            return "مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد."
+            return .problem("مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد.")
         }
         guard let salt = Data(base64Encoded: row.salt),
               let key = SecurityKeyCrypto.deriveKey(answer: answer, salt: salt,
                                                     iterations: Int32(row.iters)) else {
-            return "مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد."
+            return .problem("مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد.")
         }
-        guard let plain = SecurityKeyCrypto.open(nonce: row.nonce, cipher: row.cipher, key: key),
-              let pair = SecurityKeyCrypto.split(plain) else {
-            return "الجواب مش صح."
+        guard let plain = SecurityKeyCrypto.open(nonce: row.nonce, cipher: row.cipher, key: key) else {
+            return .wrongAnswer
+        }
+        guard let pair = SecurityKeyCrypto.split(plain) else {
+            // اتفك بس اللي جوه مش إيميل وسطر وكلمة سر: عيب عندنا
+            return .problem("الاسترجاع ده مش مقروء. ظبّط سؤال الأمان تاني من «حسابي» بعد ما تدخل بكلمة السر.")
         }
         // الجواب صح والنص اتفك. لو الدخول اترفض، فكلمة السر اللي جوه بقت قديمة — مش جوابه الغلط.
         await signIn(email: pair.email, password: pair.password, captcha: nil)
         if session == nil {
             let m = error ?? ""
             if m.contains("الإيميل أو كلمة السر غلط") {
-                return "الجواب صح، بس كلمة السر اتغيرت بعد ما ظبّطت السؤال. "
-                    + "سجّل دخول بكلمة السر الجديدة، وبعدها ظبّط سؤال الأمان تاني من «حسابي»."
+                return .problem("الجواب صح، بس كلمة السر اتغيرت بعد ما ظبّطت السؤال. "
+                    + "سجّل دخول بكلمة السر الجديدة، وبعدها ظبّط سؤال الأمان تاني من «حسابي».")
             }
-            return m.isEmpty ? "الدخول ما تمّش. جرّب تاني." : m
+            return .problem(m.isEmpty ? "الدخول ما تمّش. جرّب تاني." : m)
         }
-        return nil
+        return .signedIn
     }
 
     /// بيحفظ سؤال الأمان. كلمة السر الحالية بتتأكد الأول، وبعدها (الإيميل + سطر جديد + كلمة السر)
@@ -312,11 +319,7 @@ final class AppModel: ObservableObject {
         guard let s = session else { return "مش مسجل الدخول." }
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard q.count >= 3 else { return "اكتب سؤال الأمان بكلامك." }
-        let normalised = SecurityKeyCrypto.normalise(answer)
-        guard normalised.count >= SecurityKeyCrypto.minAnswerLength else {
-            return "الجواب لازم " + String(SecurityKeyCrypto.minAnswerLength)
-                + " حروف على الأقل: الجواب القصير بيتخمّن بسهولة من غير ما حد يلمس السيرفر."
-        }
+        if let problem = SecurityKeyCrypto.answerProblem(answer) { return problem }
         if let problem = await checkPassword(password) { return problem }
         let salt = SecurityKeyCrypto.makeSalt()
         guard let key = SecurityKeyCrypto.deriveKey(answer: answer, salt: salt),
@@ -359,18 +362,18 @@ final class AppModel: ObservableObject {
 
     /// تغيير إيميل الدخول. الترتيب اللي طلبه بالحرف: كلمة السر الحالية الأول، ولو صحت بس بيتطلب
     /// الإيميل الجديد مرتين. كلمة السر بتتأكد بنفس نداء الدخول اللي شاشة الدخول بتستخدمه، مش بمقارنة
-    /// محلية. بترجع nil لو نجح، أو الجملة اللي تتقال له.
-    func changeEmail(currentPassword: String, newEmail: String, confirm: String) async -> String? {
-        guard let s = session else { return "مش مسجل الدخول." }
+    /// محلية. بترجع `EmailChange.Outcome`: نهاية معروفة ومعاها الجملة، والشاشة ما بتقراش النص.
+    func changeEmail(currentPassword: String, newEmail: String, confirm: String) async -> EmailChange.Outcome {
+        guard let s = session else { return .refused("مش مسجل الدخول.") }
         let a = newEmail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let b = confirm.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !a.isEmpty else { return "اكتب الإيميل الجديد." }
+        guard !a.isEmpty else { return .refused("اكتب الإيميل الجديد.") }
         guard a.contains("@"), a.contains("."), !a.hasPrefix("@"), !a.hasSuffix("@") else {
-            return "الإيميل ده مش مكتوب صح."
+            return .refused("الإيميل ده مش مكتوب صح.")
         }
-        guard a == b else { return "الإيميلين مش زي بعض." }
-        guard a != s.email.lowercased() else { return "ده نفس الإيميل اللي بتدخل بيه." }
-        guard !currentPassword.isEmpty else { return "اكتب كلمة السر الحالية الأول." }
+        guard a == b else { return .refused("الإيميلين مش زي بعض.") }
+        guard a != s.email.lowercased() else { return .refused("ده نفس الإيميل اللي بتدخل بيه.") }
+        guard !currentPassword.isEmpty else { return .refused("اكتب كلمة السر الحالية الأول.") }
 
         // ١) كلمة السر الحالية، بنفس نداء الدخول
         do {
@@ -378,8 +381,8 @@ final class AppModel: ObservableObject {
                                body: ["email": s.email, "password": currentPassword], token: nil)
         } catch {
             let m = (error as? ApiError)?.message ?? ""
-            if m.contains("الإيميل أو كلمة السر غلط") { return "كلمة السر مش صح." }
-            return m.isEmpty ? "مش عارفين نتأكد من كلمة السر دلوقتي. جرّب تاني." : m
+            if m.contains("الإيميل أو كلمة السر غلط") { return .refused("كلمة السر مش صح.") }
+            return .refused(m.isEmpty ? "مش عارفين نتأكد من كلمة السر دلوقتي. جرّب تاني." : m)
         }
 
         // ٢) التغيير نفسه
@@ -394,7 +397,7 @@ final class AppModel: ObservableObject {
             pending = !changed && asked == a
         } catch {
             let m = (error as? ApiError)?.message ?? ""
-            return m.isEmpty ? "السيرفر ما غيّرش الإيميل. جرّب تاني." : m
+            return .refused(m.isEmpty ? EmailChange.notChanged : m)
         }
 
         // ٣) هل الجلسة عاشت بعد التغيير؟ ده اللي بيقرر لو هيتطرد من نفسه بعد ما نجح.
@@ -406,20 +409,55 @@ final class AppModel: ObservableObject {
             session = nil
         }
 
-        if pending {
-            return "بعتنالك رسالة تأكيد على " + a + ". افتحها وكمّل، وبعدها هتدخل بالإيميل الجديد."
+        let outcome = EmailChange.outcome(changed: changed, pending: pending, alive: alive, wanted: a)
+        switch outcome {
+        case .changed:
+            var keep = s
+            keep.email = a
+            session = keep
+            persist(keep)
+        case .changedSessionEnded:
+            // الجلسة ماتت مع التغيير، فاللي كان بيتخزن هنا جلسة ميتة بتفضل في الكيتشين
+            session = nil
+            Keychain.clear()
+        case .pending, .refused:
+            break
         }
-        if !changed {
-            return "السيرفر ما غيّرش الإيميل. جرّب تاني، ولو فضل كده كلّم المسؤول."
+        return outcome
+    }
+
+    /// استرجاع بكود من مسؤول الكتيبة: بيغيّر كلمة السر. بيرجّع nil لو نجح، أو الجملة اللي تتقال.
+    /// النداء بيروح من غير توكن: الضابط اللي نسي كلمة السر مش داخل أصلاً.
+    func redeemRecoveryCode(code: String, password: String) async -> String? {
+        let c = RecoveryCode.normalise(code)
+        if let problem = RecoveryCode.problem(code: c, password: password, confirm: password) {
+            return problem
         }
-        var keep = s
-        keep.email = a
-        session = keep
-        persist(keep)
-        if alive {
-            return "تم. الإيميل بقى " + a + "، وهو اللي هتدخل بيه من دلوقتي."
+        do {
+            _ = try await send(path: "/rest/v1/rpc/redeem_recovery_code", method: "POST",
+                               body: ["p_code": c, "p_new_password": password], token: nil)
+            return nil
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            if let known = RecoveryCode.serverMessage(m) { return known }
+            return m.isEmpty ? "مش عارفين نغيّر كلمة السر دلوقتي. جرّب تاني." : m
         }
-        return "الإيميل اتغيّر لـ " + a + "، بس الجلسة انتهت مع التغيير. سجّل الدخول تاني بالإيميل الجديد."
+    }
+
+    /// إصدار كود استرجاع لضابط في كتيبة المسؤول. بيرجّع الكود (بيتعرض مرة واحدة) أو السبب.
+    func issueRecoveryCode(userID: String) async -> (code: String?, problem: String?) {
+        guard let s = session else { return (nil, "مش مسجل الدخول.") }
+        do {
+            let data = try await sendTeam(path: "/rest/v1/rpc/issue_recovery_code", method: "POST",
+                                          body: ["p_officer_user": userID], token: s.access)
+            let text = (String(data: data, encoding: .utf8) ?? "")
+                .trimmingCharacters(in: CharacterSet(charactersIn: "\" \n\r"))
+            return text.isEmpty ? (nil, "السيرفر ما رجّعش كود.") : (text, nil)
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            if let known = RecoveryCode.issueMessage(m) { return (nil, known) }
+            return (nil, m.isEmpty ? "الكود ما اتعملش. جرّب تاني." : m)
+        }
     }
 
     /// Deleting the account ends it on the server and here, through the web app's own
@@ -897,6 +935,10 @@ final class AppModel: ObservableObject {
         token: String?,
         extraHeaders: [String: String]
     ) async throws -> Data {
+        if !WriteGate.allows(path: path, method: method,
+                             mayWrite: Config.mayWrite(battalionID: battalionID)) {
+            throw ApiError(message: Config.readOnlyNote)
+        }
         guard let url = URL(string: base + path) else {
             throw ApiError(message: "عنوان السيرفر غلط.")
         }

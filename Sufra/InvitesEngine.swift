@@ -137,13 +137,22 @@ enum InvitesEngine {
     /// Why this member cannot be removed, or nil when they can. The owner is never removed, and a
     /// member tied to an officer goes through that officer's departure, so his money is settled
     /// before the account is cut loose.
-    static func dischargeProblem(role: String, linkedOfficer: Bool) -> String? {
+    static func dischargeProblem(role: String, linkedOfficer: Bool, found: Bool) -> String? {
+        if !found { return rosterMissing }
         if role == "owner" { return "صاحب الكتيبة مش بيتفصل." }
         if linkedOfficer {
             return "العضو ده مربوط بضابط في الميس. سجّل إنه مشي من شاشة الضباط الأول، عشان حسابه يتقفل صح، وبعدها افصله من هنا."
         }
         return nil
     }
+
+    /// Said instead of removing anybody when the member list could not be read. A failed read used to
+    /// fall through as an empty role, which read as "no reason to refuse", and the removal went ahead
+    /// on a member nobody had actually seen.
+    static let rosterMissing = "مش عارفين نجيب قايمة الأعضاء دلوقتي، فمش هنفصل حد من غير ما نشوفه. اسحب الشاشة وجرّب تاني."
+
+    /// The member the row was for is not in the list the server returned.
+    static let memberNotFound = "العضو ده مش في قايمة الكتيبة دلوقتي. اسحب الشاشة وجرّب تاني."
 
     /// Why a joined officer's account is not cut from the members screen: it is tied to an officer
     /// on the roll, and cutting it loose before his money is settled loses what he owes and what he
@@ -155,6 +164,31 @@ enum InvitesEngine {
 
     /// A deputy is removed by the battalion owner, the way the screen has always gated it.
     static let ownerOnlyNote = "الفصل بيتعمل من صاحب الكتيبة."
+
+    /// اسم النائب: مكتوب، ومش مكرر على نائب موجود ولا على دعوة نائب مفتوحة. المقارنة بعد التطبيع،
+    /// فمسافة زيادة أو حرف كبير مش بيخلوا الاسم جديد، والاسم ده اللي المسؤول هيدوّر بيه بعدين.
+    static func deputyNameProblem(_ name: String, taken: [String]) -> String? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if n.count < 3 { return "اكتب اسم النائب." }
+        let key = normaliseName(n)
+        if taken.contains(where: { normaliseName($0) == key }) {
+            return "فيه نائب بالاسم ده بالفعل. لو ده شخص تاني، زوّد حاجة تفرّقه."
+        }
+        return nil
+    }
+
+    static func normaliseName(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+            .lowercased()
+    }
+
+    /// إلغاء كود أو دعوة بيقفل باب مش بيرجع: اللي دخل بالكود خلاص دخل، واللي عنده الكود مش هيعرف
+    /// يستخدمه تاني. فالسؤال بيقول إيه اللي هيتلغي قبل ما يتلغي.
+    static func revokeQuestion(_ what: String) -> String {
+        "تلغي " + what + "؟ الإلغاء ما بيرجعش."
+    }
 
     static func dischargeQuestion(_ name: String) -> String {
         "فصل " + name + " من الكتيبة؟"

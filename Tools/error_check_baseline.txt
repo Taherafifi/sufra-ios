@@ -1,0 +1,41 @@
+# error_check baseline — the blocks that were already at the bottom when this check
+# joined the build. A new one fails the build; fixing one only shrinks this list.
+
+Sufra/AccountsView.swift	child #5 of List
+Sufra/CashBookView.swift	child #7 of ScreenList("cashbook.root")
+Sufra/ChatView.swift	child #21 of ScreenList("complaints.root")
+Sufra/ClosingView.swift	child #27 of ScreenList("closing.root")
+Sufra/CollectionView.swift	child #15 of ScreenList("collection.root")
+Sufra/DailyCloseView.swift	child #8 of List
+Sufra/GasView.swift	child #18 of ScreenList("gas.root")
+Sufra/HandoversView.swift	child #5 of ScreenList("custodyhandover.root")
+Sufra/HandoversView.swift	child #7 of ScreenList("handovers.root")
+Sufra/InventoryView.swift	child #5 of List
+Sufra/IssuesView.swift	child #4 of List
+Sufra/MealPlanView.swift	child #5 of ScreenList("mealplan.root")
+Sufra/MealsView.swift	child #4 of Form
+Sufra/MembersView.swift	child #10 of ScreenList("members.root")
+Sufra/MiscView.swift	child #11 of ScreenList("misc.root")
+Sufra/MonitorView.swift	child #9 of List
+Sufra/MonthCloseView.swift	child #17 of ScreenList("monthclose.root")
+Sufra/NewMovementView.swift	child #10 of ScreenList("movement.root")
+Sufra/OfficerPayView.swift	no form/list above it
+Sufra/OfficerView.swift	no form/list above it
+Sufra/OfficersView.swift	child #6 of List
+Sufra/OpenBooksView.swift	child #22 of ScreenList("openbooks.root")
+Sufra/OpeningBalanceView.swift	child #25 of ScreenList("opening.root")
+Sufra/PaymentRequestsView.swift	child #7 of ScreenList("payreq.root")
+Sufra/PeopleView.swift	child #7 of ScreenList("people.root")
+Sufra/PrivacyView.swift	child #7 of ScreenList("privacy.root")
+Sufra/PurchasesView.swift	child #4 of Form
+Sufra/RootView.swift	no form/list above it
+Sufra/SettingsView.swift	child #13 of ScreenList("settings.root")
+Sufra/SettingsView.swift	child #5 of ScreenList("backup.root")
+Sufra/SignInView.swift	no form/list above it
+Sufra/SpendView.swift	child #5 of ScreenList("spend.root")
+Sufra/StatementsView.swift	child #9 of ScreenList("statements.root")
+Sufra/StocktakeView.swift	child #5 of ScreenList("stocktake.root")
+Sufra/SuggestView.swift	child #14 of ScreenList("suggest.root")
+Sufra/SuppliersView.swift	child #21 of ScreenList("suppliers.root")
+Sufra/TasksView.swift	child #5 of ScreenList("tasks.root")
+Sufra/TrashView.swift	child #3 of ScreenList("trash.root")

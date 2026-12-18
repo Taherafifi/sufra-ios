@@ -12,6 +12,13 @@ struct MembersView: View {
     @State private var busy = false
     @State private var deputyName = ""
     @State private var removing: BattalionMember?
+    /// الكود اللي مستني تأكيد إلغاء، والدعوة كمان: الإلغاء ما بيرجعش
+    @State private var revokingInvite: String?
+    @State private var revokingAdminCode: String?
+    /// كود استرجاع بيتصدر للمسؤول: العضو المختار، والكود اللي بيتعرض مرة واحدة، والسطر اللي يتقال
+    @State private var recoveryFor = ""
+    @State private var recoveryCode: String?
+    @State private var recoveryNote = ""
     @State private var note = ""
     /// `note` بتحمل رفض أو خطأ دايمًا؛ الحالة دي بتخلي لونه أحمر بدل لون المعلومة
     @State private var noteTone: NoteTone = .error
@@ -53,7 +60,8 @@ struct MembersView: View {
     private var adminRows: [AdminMemberRow] {
         admins.map { member in
             let why = InvitesEngine.dischargeProblem(role: member.role,
-                                                     linkedOfficer: !member.officerRef.isEmpty)
+                                                     linkedOfficer: !member.officerRef.isEmpty,
+                                                     found: true)
             let removable = isOwner && why == nil
             return AdminMemberRow(id: member.userID,
                                   name: member.displayName,
@@ -80,13 +88,20 @@ struct MembersView: View {
                                          busy: busy,
                                          onInvite: { Task { await invite(row) } },
                                          onCopy: { copyCode(row) },
-                                         onRevoke: { Task { await revoke(row.code) } })
+                                         onRevoke: { revoke(row.code) })
                     .listRowBackground(Theme.card)
                 }
                 Text(InvitesEngine.expiryNote)
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
+            }
+            // ٧٧: إلغاء الدعوة بيسأل الأول — النص من المحرك، والتأكيد هنا
+            .alert(InvitesEngine.revokeQuestion("الدعوة"),
+                   isPresented: Binding(get: { revokingInvite != nil },
+                                        set: { if !$0 { revokingInvite = nil } })) {
+                Button("إلغاء الدعوة", role: .destructive) { Task { await revokeInviteNow() } }
+                Button("رجوع", role: .cancel) { revokingInvite = nil }
             }
 
 
@@ -115,7 +130,7 @@ struct MembersView: View {
                                     .environment(\.layoutDirection, .leftToRight)
                                 Button("انسخ") { copy(InvitesEngine.normalise(invite.code)) }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
-                                Button("إلغاء") { Task { await revoke(invite.code) } }
+                                Button("إلغاء") { revoke(invite.code) }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
                             }
                         }
@@ -133,6 +148,35 @@ struct MembersView: View {
                     }
                 }
 
+            }
+
+            if isManager && !members.isEmpty {
+                KitSection("كود استرجاع لعضو") {
+                    Picker("العضو", selection: $recoveryFor) {
+                        ForEach(members, id: \.userID) { m in
+                            Text(m.displayName).tag(m.userID)
+                        }
+                    }
+                    Button("اصدر كود استرجاع") { Task { await issueRecovery() } }
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                        .disabled(busy || recoveryFor.isEmpty)
+                    if !recoveryNote.isEmpty {
+                        Text(recoveryNote).font(.system(size: 12)).foregroundColor(Theme.terra)
+                    }
+                    if let recoveryCode {
+                        HStack(spacing: 12) {
+                            Text(InvitesEngine.display(recoveryCode))
+                                .font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.label)
+                                .environment(\.layoutDirection, .leftToRight)
+                                .accessibilityIdentifier("members.recoveryCode")
+                            Button("انسخ") {
+                                UIPasteboard.general.string = InvitesEngine.normalise(recoveryCode)
+                            }
+                            .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                        }
+                    }
+                }
+                .listRowBackground(Theme.card)
             }
 
             if !note.isEmpty {
@@ -203,7 +247,7 @@ struct MembersView: View {
                     HStack(spacing: 12) {
                         Button("انسخ") { copy(InvitesEngine.normalise(code.code)) }
                             .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
-                        Button("إلغاء") { Task { await revokeAdmin(code.code) } }
+                        Button("إلغاء") { revokeAdmin(code.code) }
                             .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
                     }
                 }
@@ -213,7 +257,14 @@ struct MembersView: View {
                 .listRowBackground(Theme.card)
             Button("كوّد كتيبة جديدة") { Task { await makeCode() } }
                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                .disabled(busy)
                 .listRowBackground(Theme.card)
+        }
+        .alert(InvitesEngine.revokeQuestion("كود الكتيبة"),
+               isPresented: Binding(get: { revokingAdminCode != nil },
+                                    set: { if !$0 { revokingAdminCode = nil } })) {
+            Button("إلغاء الكود", role: .destructive) { Task { await revokeAdminNow() } }
+            Button("رجوع", role: .cancel) { revokingAdminCode = nil }
         }
 
 
@@ -236,7 +287,12 @@ struct MembersView: View {
 
     private func load() async {
         loading = true
-        members = await model.battalionMembers()
+        if let rows = await model.battalionMembers() {
+            members = rows
+        } else {
+            members = []
+            note = InvitesEngine.rosterMissing
+        }
         invites = await model.openInvites()
         if await model.isAdmin() {
             admin = true
@@ -283,6 +339,11 @@ struct MembersView: View {
         note = ""
         noteTone = .error
         let name = deputyName.trimmingCharacters(in: .whitespaces)
+        let taken = admins.map { $0.displayName } + deputyInvites.map { $0.displayName }
+        if let problem = InvitesEngine.deputyNameProblem(name, taken: taken) {
+            note = problem
+            return
+        }
         if let problem = await model.createInvite(kind: "deputy", officerRef: nil, name: name) {
             note = problem
         } else {
@@ -291,7 +352,13 @@ struct MembersView: View {
         await load()
     }
 
-    private func revoke(_ code: String) async {
+    private func revoke(_ code: String) {
+        revokingInvite = code
+    }
+
+    private func revokeInviteNow() async {
+        guard let code = revokingInvite else { return }
+        revokingInvite = nil
         busy = true
         defer { busy = false }
         _ = await model.revokeInvite(code)
@@ -302,9 +369,29 @@ struct MembersView: View {
         guard let member = removing else { return }
         busy = true
         defer { busy = false }
-        _ = await model.dischargeMember(userID: member.userID, name: member.displayName)
+        note = ""
+        if await model.dischargeMember(userID: member.userID, name: member.displayName) {
+            note = "تم فصل " + member.displayName + "."
+        } else if model.error == nil {
+            // the model sets its own sentence; this is only the floor under it
+            note = InvitesEngine.rosterMissing
+        }
         removing = nil
         await load()
+    }
+
+    private func issueRecovery() async {
+        busy = true
+        defer { busy = false }
+        recoveryNote = ""
+        recoveryCode = nil
+        let result = await model.issueRecoveryCode(userID: recoveryFor)
+        recoveryCode = result.code
+        if let problem = result.problem {
+            recoveryNote = problem
+        } else if let name = members.first(where: { $0.userID == recoveryFor })?.displayName {
+            recoveryNote = RecoveryCode.issueNote(name)
+        }
     }
 
     private func makeCode() async {
@@ -314,7 +401,13 @@ struct MembersView: View {
         codes = await model.adminCodes()
     }
 
-    private func revokeAdmin(_ code: String) async {
+    private func revokeAdmin(_ code: String) {
+        revokingAdminCode = code
+    }
+
+    private func revokeAdminNow() async {
+        guard let code = revokingAdminCode else { return }
+        revokingAdminCode = nil
         busy = true
         defer { busy = false }
         _ = await model.adminRevokeCode(code)

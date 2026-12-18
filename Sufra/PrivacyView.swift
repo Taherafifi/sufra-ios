@@ -8,9 +8,13 @@ struct PrivacyView: View {
 
     @State private var confirming = false
     @State private var typedWord = ""
+    /// How many accounts are in the battalion. nil until it is read, and nil if the read failed: the
+    /// button is then shown and the server has the last word, which it already refuses with
+    /// `owner_has_members`.
+    @State private var memberCount: Int?
 
     private var isOwnerWithMembers: Bool {
-        (model.member?.role == "owner") && (model.doc.officers.count > 1)
+        AccountDeletion.ownerBlocked(role: model.member?.role ?? "", memberCount: memberCount ?? 0)
     }
 
     var body: some View {
@@ -24,6 +28,18 @@ struct PrivacyView: View {
                     Text("صور الفواتير")
                         .font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
                     Text("بتتحفظ مضغوطة على مساحة الكتيبة، وبتتمسح بعد 30 يوم مع تنبيه قبلها بيوم.")
+                        .font(.system(size: 12)).foregroundColor(Theme.label)
+                    Text("الشات والرسايل")
+                        .font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
+                    Text("رسايل الشات بين أعضاء الكتيبة بتتخزن على السيرفر مع اسم اللي كتبها ووقتها، وأعضاء الكتيبة بس اللي بيشوفوها.")
+                        .font(.system(size: 12)).foregroundColor(Theme.label)
+                    Text("سؤال الأمان")
+                        .font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
+                    Text("لو ظبّطت سؤال أمان، بيتخزن السؤال، وطول الجواب، وملح عشوائي، وإيميلك وكلمة سرك مشفّرين بمفتاح بيتعمل من الجواب. الجواب نفسه مش بيتخزن، والسيرفر مش بيقدر يقرا الإيميل ولا كلمة السر. النص المشفّر ده بيتقرا من غير تسجيل دخول، واللي بيحميه إن الجواب مش مكتوب في أي مكان.")
+                        .font(.system(size: 12)).foregroundColor(Theme.label)
+                    Text("الجلسة على الموبايل")
+                        .font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
+                    Text("جلسة الدخول بتتحفظ في كيتشين الجهاز بس، مش في السيرفر. لو خرجت من الحساب بتتمسح، ولو مسحت التطبيق بتتمسح معاه.")
                         .font(.system(size: 12)).foregroundColor(Theme.label)
                     Text("اللي مش بنعمله")
                         .font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
@@ -58,6 +74,19 @@ struct PrivacyView: View {
             }
 
 
+            KitSection("الخروج") {
+                Button(role: .destructive) {
+                    model.signOut()
+                } label: {
+                    Text("تسجيل الخروج").font(.system(size: 14, weight: .semibold))
+                }
+                .listRowBackground(Theme.card)
+                .accessibilityIdentifier("privacy.signOut")
+                Text("الخروج بيمسح الجلسة من الجهاز. بيانات الكتيبة على السيرفر مش بتتأثر.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            }
+
             if let err = model.error {
                 KitSection {
                     Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
@@ -68,6 +97,10 @@ struct PrivacyView: View {
         }
         .navigationTitle("الخصوصية")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            // the members table, not the officers on the roll: those are two different counts
+            memberCount = await model.battalionMembers()?.count
+        }
     }
 
     /// The word first, then the server. A refusal it sends back — the owner of a battalion with
