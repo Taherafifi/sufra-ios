@@ -52,9 +52,15 @@ enum StatementDocument {
         if let period = meta.period { out.append(.note(period)) }
         if let signed = meta.signed { out.append(.greenNote(signed)) }
 
-        let his = doc.meals.filter { $0.eaters.contains(row.officerID) }
+        // the meals he is charged for: the ones he ate, and the ones he put a guest on even if he
+        // was not at the table. His account carries that charge (BalanceEngine adds the guest's
+        // cost to the host), so the paper has to show a row for it or its column stops short of
+        // what he owes.
+        let his = doc.meals.filter { meal in
+            meal.eaters.contains(row.officerID) || hosts(meal, officerID: row.officerID)
+        }
             .sorted { $0.date < $1.date }
-        out.append(.h2("الوجبات اللي أكلها (\(his.count))"))
+        out.append(.h2("الوجبات المحسوبة عليه (\(his.count))"))
         out.append(.table(mealsTable(his, officerID: row.officerID, total: row.own)))
 
         out.append(.h2("النثريات (غاز، توابل، صابون...)"))
@@ -77,6 +83,11 @@ enum StatementDocument {
         StatementPaper.pdf(blocks(doc: doc, row: row, name: name, meta: meta))
     }
 
+    /// A guest a man hosts is charged to him, whether or not he sat at the table.
+    static func hosts(_ meal: Meal, officerID: String) -> Bool {
+        !meal.sub && meal.guest?.mode == "o" && meal.guest?.host == officerID
+    }
+
     // MARK: - the tables
 
     private static func mealsTable(_ meals: [Meal], officerID: String, total: Double)
@@ -84,8 +95,11 @@ enum StatementDocument {
         var rows: [StatementPaper.Row] = []
         for meal in meals {
             let share = meal.sub ? 0 : MealEngine.share(meal, for: officerID)
-            let hosted = (meal.guest?.mode == "o" && meal.guest?.host == officerID) ? (meal.guest?.n ?? 0) : 0
-            let mine = share * (1 + hosted)
+            // the guest he hosts is charged at the guest's own share, the figure his account is
+            // charged with: the last eater takes the odd piastres, so his own share times the
+            // number of guests is not that figure (320 over three portions is 106.66 and 106.68)
+            let hosted = hosts(meal, officerID: officerID) ? MealEngine.guestCost(meal) : 0
+            let mine = share + hosted
             var eaters: [StatementPaper.Run] = [
                 StatementPaper.Run("\(meal.eaters.count)", size: StatementPaper.tableSize)
             ]

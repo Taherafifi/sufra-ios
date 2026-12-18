@@ -142,4 +142,50 @@ final class StatementPaperTests: XCTestCase {
         XCTAssertEqual(StatementDocument.clock(nil), "", "no clock means no line, not a note about it")
         XCTAssertFalse(StatementDocument.clock(1765800000000).isEmpty)
     }
+
+    private func printed(_ row: StatementPaper.Row) -> Double {
+        Double(lastCell(row).replacingOccurrences(of: ",", with: "")) ?? 0
+    }
+
+    /// The guest a man hosts is charged at the guest's own share, the figure his account is
+    /// charged with. His own share times the number of guests is not that figure: the last eater
+    /// takes the odd piastres, so 320 over three portions is 106.66 and 106.68, and charging him
+    /// 106.68 twice puts two piastres on the meal that it never cost.
+    func testAHostedGuestIsChargedAtTheGuestsShare() throws {
+        let json = """
+        {"per":3,"fee":100,"cash0":1000,
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":320,
+                   "eaters":["o2","o1"],"g":{"n":1,"mode":"o","host":"o1"}}]}
+        """
+        let d = try doc(json)
+        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
+        XCTAssertEqual(row.own, 213.34, accuracy: 0.001, "106.68 for his portion and 106.66 for the guest")
+        let blocks = StatementDocument.blocks(doc: d, row: row, name: row.name,
+                                              meta: .init(issuer: "", issued: "x"))
+        let meals = try XCTUnwrap(tables(blocks).first)
+        let line = try XCTUnwrap(meals.rows.first)
+        XCTAssertEqual(printed(line), row.own, accuracy: 0.001,
+                       "the row is the figure his account is charged with")
+    }
+
+    /// A guest on a man's account is charged to him even when he was not at the table: his account
+    /// carries it, so the paper carries a row for it. Without the row the column reached zero while
+    /// the total under it said 150.
+    func testAMealHeOnlyHostedStillHasARow() throws {
+        let json = """
+        {"per":3,"fee":100,"cash0":1000,
+         "officers":[{"id":"o1","name":"محمود"},{"id":"o2","name":"سيد"}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,
+                   "eaters":["o2"],"g":{"n":1,"mode":"o","host":"o1"}}]}
+        """
+        let d = try doc(json)
+        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
+        XCTAssertEqual(row.own, 150, accuracy: 0.001, "the guest's half of a two-portion meal")
+        let blocks = StatementDocument.blocks(doc: d, row: row, name: row.name,
+                                              meta: .init(issuer: "", issued: "x"))
+        let meals = try XCTUnwrap(tables(blocks).first)
+        XCTAssertEqual(meals.rows.count, 2, "the meal and its total")
+        XCTAssertEqual(printed(try XCTUnwrap(meals.rows.first)), 150, accuracy: 0.001)
+    }
 }
