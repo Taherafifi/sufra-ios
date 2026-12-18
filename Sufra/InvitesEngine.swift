@@ -150,6 +150,9 @@ enum InvitesEngine {
     /// is owed. Said on the row instead of offering a button that would refuse.
     static let linkedAccountNote = "الفصل مش من هنا: حسابه مربوط بضابط في الميس، وفصله قبل ما تتسوّى فلوسه بيضيّع اللي عليه واللي له."
 
+    /// ١٤٥ — القسم الفاضي في شاشة المسؤولين. القسم نفسه بقى مايختفيش، والسطر ده بيقول ليه فاضي.
+    static let noAdminsNote = "مفيش نواب مسؤولين لسه. تقدر تدعو واحد من هنا."
+
     /// A deputy is removed by the battalion owner, the way the screen has always gated it.
     static let ownerOnlyNote = "الفصل بيتعمل من صاحب الكتيبة."
 

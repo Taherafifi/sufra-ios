@@ -110,3 +110,42 @@ final class P5StocktakeShots: P5ScreenHelpers {
         XCTAssertEqual(shown, "العدّ", "خانة الجرد لسه بتعرض رقم في نفس مكان القيمة: \(shown)")
     }
 }
+
+/// ١٤٥ — قسم المسؤولين مايختفيش لما القايمة فاضية.
+final class P5MembersShots: P5ScreenHelpers {
+
+    func testTheAdminsSectionStaysWhenItIsEmpty() {
+        let app = demoApp()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
+        XCTAssertTrue(openMore(app, "more.members"), "شاشة الدعوات والأعضاء مافتحتش")
+        sleep(2)
+        let empty = app.descendants(matching: .any).matching(identifier: "members.noAdmins").firstMatch
+        let header = app.staticTexts["المسؤولون"].firstMatch
+        let found = reveal(empty, in: app) || reveal(header, in: app)
+        shot(app, "p5-145-members-admins")
+        XCTAssertTrue(found, "قسم «المسؤولون» مش على الشاشة في كتيبة مفيهاش نواب")
+        XCTAssertTrue(empty.exists, "القسم الفاضي مفيهوش سطر بيقول إنه فاضي")
+    }
+}
+
+/// ٢٢٥ — صورة فاتورة متمسوحة بتختفي من غير سطر.
+final class P5BuyDetailShots: P5ScreenHelpers {
+
+    func testADeletedReceiptPhotoIsSaidNotHidden() {
+        let app = demoApp()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
+        guard app.tapTab("المشتريات") else {
+            XCTFail("tab المشتريات did not appear")
+            return
+        }
+        let item = app.staticTexts["صابون"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 30), "مفيش صف مشتريات يفتح")
+        item.tap()
+        sleep(2)
+        shot(app, "p5-225-buy-detail")
+        let missing = app.descendants(matching: .any).matching(identifier: "buy.photoMissing").firstMatch
+        XCTAssertTrue(missing.exists, "الصورة المتمسوحة لسه بتختفي من غير سطر")
+    }
+}

@@ -83,8 +83,17 @@ Text(InvitesEngine.expiryNote)
 }
 
 
-            if !admins.isEmpty {
-                KitSection("المسؤولون") {
+            // ١٤٥ — القسم كان بيتشال بالكامل لما مفيش مسؤولين، فزرار «+ دعوة نائب مسؤول ميس»
+            // كان بيختفي في كتيبة جديدة. القسم بقى دايمًا موجود، والفاضي بيقول إنه فاضي.
+            KitSection("المسؤولون") {
+                if admins.isEmpty && deputyInvites.isEmpty {
+                    Text(InvitesEngine.noAdminsNote)
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.muted)
+                        .accessibilityIdentifier("members.noAdmins")
+                        .listRowBackground(Theme.card)
+                }
+                Group {
                     ForEach(adminRows) { row in
                         AdminMemberRowView(row: row, onRemove: { askRemove(row) })
                             .listRowBackground(Theme.card)
