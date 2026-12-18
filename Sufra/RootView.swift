@@ -43,6 +43,9 @@ struct RootView: View {
     }
 
     @ViewBuilder private var gateContent: some View {
+        if let tooNew = model.documentTooNew {
+            documentTooNew(tooNew)
+        } else {
                 switch gate {
                 case .signIn:
                     SignInView()
@@ -57,6 +60,29 @@ struct RootView: View {
                 case .manager:
                     managerTabs
                 }
+        }
+    }
+
+    /// A document written by a newer build: no screen is drawn at all, because the figures they
+    /// would draw are the ones this build knows about and the rest of the document is not missing,
+    /// it is unknown (item 40). The refusal used to arrive at the first write, after he had read
+    /// the numbers.
+    private func documentTooNew(_ number: Int) -> some View {
+        centered(VStack(spacing: 14) {
+            Text("المستند مكتوب بنسخة أحدث من التطبيق")
+                .font(.system(size: 16, weight: .bold)).foregroundColor(Theme.label)
+                .multilineTextAlignment(.center)
+            Text("رقم شكل المستند " + Theme.number(Double(number))
+                 + "، والتطبيق ده بيعرف لحد " + Theme.number(Double(DocSchema.current))
+                 + ". مش هيفتح شاشات على مستند ناقص عنده، ومش هيكتب فوقه.")
+                .font(.system(size: 12)).foregroundColor(Theme.muted)
+                .multilineTextAlignment(.center)
+            PrimaryButton(title: model.loading ? "بيحاول..." : "جرّب تاني", enabled: !model.loading) {
+                Task { await model.loadInventory() }
+            }
+            .accessibilityIdentifier("root.documentTooNewRetry")
+        }
+        .padding(28))
     }
 
     /// One quiet line about what just happened, above whatever he landed on. It is not an error and

@@ -471,6 +471,7 @@ final class AppModel: ObservableObject {
         battalionID = ""
         stock = StockResult(lines: [], totalValue: 0)
         lastLoaded = nil
+        documentTooNew = nil
     }
 
     private func refreshSession(refreshToken: String) async throws -> Session {
@@ -494,6 +495,12 @@ final class AppModel: ObservableObject {
     /// Somebody else wrote the document after this app read it. The save refused rather than overwrote
     /// his work, and the screen offers the one thing that fixes it: load the new document.
     @Published var staleVersion = false
+
+    /// The schema number of a document this build is too old to read (item 40). Non-nil means the
+    /// load was refused before any screen was drawn: the shape is newer than this build knows, so
+    /// every figure on screen would be missing whatever the newer build added, and the refusal
+    /// would only arrive at the first write — after he had read the numbers.
+    @Published var documentTooNew: Int?
 
     /// The button behind a stale save: bring the document down and clear the offer.
     func reloadNow() async {
@@ -542,11 +549,18 @@ final class AppModel: ObservableObject {
             // that does not decode used to leave the raw full and the readable empty, so the screens
             // read zero while the next write carried the full document over a version nobody had
             // read (item 38)
-            guard let loaded = Self.loadedDocument(payloadData) else {
+            let result = Self.loadResult(payloadData)
+            guard case .ok(let loaded) = result else {
                 // an answer with no readable document in it is not a document: the one from the
                 // account that was here before does not stand in for it (item 47)
                 clearDocument()
-                self.error = "المستند مش مقروء، فمفيش شاشات لحد ما ييجي صح."
+                if case .tooNew(let number) = result {
+                    // the refusal comes before any screen, not at the first write (item 40)
+                    documentTooNew = number
+                    self.error = DocSchema.tooNewNote
+                } else {
+                    self.error = "المستند مش مقروء، فمفيش شاشات لحد ما ييجي صح."
+                }
                 return
             }
             // a different battalion is a different document: nothing of the old one is kept
@@ -575,17 +589,38 @@ final class AppModel: ObservableObject {
         let version: Int
     }
 
+    /// What a load's answer amounts to: the document, or the reason it is not this build's to read.
+    enum LoadResult {
+        case ok(LoadedDocument)
+        /// the answer carried no document this build could read
+        case unreadable
+        /// a document whose schema number is newer than this build knows (item 40)
+        case tooNew(Int)
+    }
+
     /// The document in a load's answer, or nil when any part of it does not decode. Pure, so the
     /// two halves can be held against each other in a test (item 38).
     static func loadedDocument(_ payloadData: Data) -> LoadedDocument? {
+        if case .ok(let loaded) = loadResult(payloadData) { return loaded }
+        return nil
+    }
+
+    /// The same answer with the reason kept, so a newer document is refused by name rather than
+    /// read as a shape that is missing fields (item 40).
+    ///
+    /// The number is read from the raw bytes first, before the typed half is trusted: a document
+    /// written by a newer build may not decode here at all, and then the answer would say
+    /// «مش مقروء» instead of «أحدث من التطبيق».
+    static func loadResult(_ payloadData: Data) -> LoadResult {
+        guard let rows = (try? JSONSerialization.jsonObject(with: payloadData)) as? [[String: Any]],
+              let raw = rows.first?["data"] as? [String: Any] else { return .unreadable }
+        if DocSchema.tooNew(raw) { return .tooNew(DocSchema.of(raw)) }
         guard let payloads = try? JSONDecoder().decode([BattalionPayload].self, from: payloadData),
               let payload = payloads.first,
               // the payload's two halves are optional, and a load with either missing is not a load
               let doc = payload.data,
-              let version = payload.version,
-              let rows = (try? JSONSerialization.jsonObject(with: payloadData)) as? [[String: Any]],
-              let raw = rows.first?["data"] as? [String: Any] else { return nil }
-        return LoadedDocument(raw: raw, doc: doc, version: version)
+              let version = payload.version else { return .unreadable }
+        return .ok(LoadedDocument(raw: raw, doc: doc, version: version))
     }
 
     // MARK: cash side

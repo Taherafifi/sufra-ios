@@ -47,6 +47,31 @@ final class DocumentLoadTests: XCTestCase {
         """)))
     }
 
+    /// A document from a build that knows a shape this one does not is refused at the load, not at
+    /// the first write: the screens must not draw figures off a shape they cannot read (item 40).
+    func testALoadOfANewerDocumentIsRefusedBeforeAnyScreen() {
+        let json = """
+        [{"version":9,"data":{"schema":\(DocSchema.current + 1),"cash0":1200}}]
+        """
+        guard case .tooNew(let number) = AppModel.loadResult(data(json)) else {
+            return XCTFail("a newer document is refused at the load, not at the first write")
+        }
+        XCTAssertEqual(number, DocSchema.current + 1)
+        XCTAssertNil(AppModel.loadedDocument(data(json)),
+                     "and it never reaches the screens as a document")
+    }
+
+    /// A document with no number in it is this build's to read and to write, so the load goes
+    /// through and the number is added on the next write (item 40).
+    func testAnOldDocumentWithNoNumberStillLoads() {
+        guard case .ok(let loaded) = AppModel.loadResult(data("""
+        [{"version":7,"data":{"cash0":1200}}]
+        """)) else {
+            return XCTFail("a document written before the number existed is still a document")
+        }
+        XCTAssertEqual(loaded.version, 7)
+    }
+
     func testAnEmptyAnswerGivesNothing() {
         XCTAssertNil(AppModel.loadedDocument(data("[]")))
         XCTAssertNil(AppModel.loadedDocument(data("not json at all")))
