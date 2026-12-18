@@ -221,14 +221,17 @@ extension AppModel {
         guard !pending.isEmpty || !stuck.isEmpty else { return }
         let day = today.isEmpty ? DayText.today() : today
         let label = pending.isEmpty ? "" : "سداد مؤكد من السيرفر: " + String(pending.count)
+        // the standings are read here, from the document as the app models it: inside `writeDoc` the
+        // document is a `[String: Any]` and the accounts engine reads a `BattalionData`
+        let standings = Dictionary(BalanceEngine.accounts(doc).rows.map { ($0.officerID, $0.standing) },
+                                   uniquingKeysWith: { first, _ in first })
         _ = await writeDoc(label) { doc in
             var pays = doc["pays"] as? [[String: Any]] ?? []
             var over = doc["payOver"] as? [[String: Any]] ?? []
             for request in pending {
                 // what the server confirmed is not automatically what he owes: a row over the cap is
                 // recorded as a refusal and left out of the book
-                let owed = BalanceEngine.accounts(doc).rows
-                    .first { $0.officerID == request.officerRef }?.standing ?? 0
+                let owed = standings[request.officerRef] ?? 0
                 if let why = PaymentsEngine.collectProblem(standing: owed, amount: request.accepted) {
                     over.append(PaymentsEngine.overRow(requestID: request.id,
                                                        officer: request.officerRef,
