@@ -849,8 +849,7 @@ struct MealFormView: View {
                     Picker("النوع", selection: $draft.type) {
                         ForEach(types) { Text($0.label).tag($0.id) }
                     }
-                    TextField("التاريخ", text: $draft.date)
-                        .accessibilityIdentifier("meal.date")
+                    DayField(label: "التاريخ", day: $draft.date, id: "meal.date")
                     Toggle("وجبة مدعومة", isOn: $draft.sub)
                     if draft.sub {
                         Text("مجانية للي أكلها، وتكلفتها بتتقسم بالتساوي على كل الضباط — فاللي ماكلش بيدفع نصيب اللي أكل.")

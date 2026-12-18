@@ -900,8 +900,7 @@ struct BuyFormView: View {
                     Picker("النوع", selection: $draft.kind) {
                         ForEach(kinds) { Text($0.label).tag($0.id) }
                     }
-                    TextField("التاريخ", text: $draft.d)
-                        .accessibilityIdentifier("buy.date")
+                    DayField(label: "التاريخ", day: $draft.d, id: "buy.date")
                     if draft.kind == "gas" {
                         NavigationLink { GasView() } label: {
                             Text("افتح شاشة الغاز").font(.system(size: 13, weight: .semibold))

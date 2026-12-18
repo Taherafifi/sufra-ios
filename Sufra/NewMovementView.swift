@@ -151,7 +151,7 @@ struct NewMovementView: View {
                     FieldRow(label: kind.amountLabel, text: $amount, keyboard: .decimalPad, latin: true)
                         .listRowBackground(Theme.card)
 
-                    FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
+                    DayField(label: "التاريخ", day: $date, id: "movement.date")
                         .listRowBackground(Theme.card)
                 }
 
