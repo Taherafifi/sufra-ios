@@ -8,7 +8,17 @@ import Foundation
 /// A count above the book is a plain adjustment and costs nothing.
 enum StocktakeEngine {
 
+    /// Which shelf is being counted. The store's count adjusts `adj`; the kitchen's adjusts `adjI`,
+    /// and its shortage is a quantity with no money in it — those goods were paid for when they were
+    /// bought, so nothing new is lost.
+    enum Source: String {
+        case store
+        case issued
+    }
+
     struct Outcome {
+        /// the document key the adjustment goes into: `adj` or `adjI`
+        let key: String
         /// the adjustment written for a surplus; zero when the shortage is written as waste
         let adj: Double
         /// the waste row written for a shortage, or nil
@@ -21,10 +31,10 @@ enum StocktakeEngine {
 
     /// What counting `counted` against `current` writes. nil when the count matches the book.
     static func outcome(name: String, current: Double, unitCost: Double, counted: Double,
-                        period: Double) -> Outcome? {
+                        period: Double, source: Source = .store) -> Outcome? {
         let delta = counted - current
         guard abs(delta) > 0.0001 else { return nil }
-        let figure = ((abs(delta) * unitCost) * 100).rounded() / 100
+        let figure = source == .store ? ((abs(delta) * unitCost) * 100).rounded() / 100 : 0
         let countedText = NumberText.plain(counted)
         let currentText = NumberText.plain(current)
         let diffText = NumberText.plain(abs(delta))
@@ -33,14 +43,16 @@ enum StocktakeEngine {
                 + " — ناقص " + diffText + " بتمن " + NumberText.plain(figure)
                 + " جنيه. هيتسجّل هالك على المخزون."
             // the waste row carries how much was lost, as a positive figure: the store takes it away
-            return Outcome(adj: 0,
-                           waste: ["item": name, "qty": -delta, "src": "b", "v": figure,
+            return Outcome(key: source == .store ? "adj" : "adjI", adj: 0,
+                           waste: ["item": name, "qty": -delta,
+                                   "src": source == .store ? "b" : "i", "v": figure,
                                    "mode": "d", "p": period],
                            message: message,
                            loss: figure)
         }
         let message = "جرد " + name + ": الفعلي " + countedText + " بدل " + currentText
             + " — زيادة " + diffText + ". مفيش فلوس بتتحرك، الرصيد بيتظبط."
-        return Outcome(adj: delta, waste: nil, message: message, loss: 0)
+        return Outcome(key: source == .store ? "adj" : "adjI", adj: delta, waste: nil,
+                       message: message, loss: 0)
     }
 }

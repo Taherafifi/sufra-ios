@@ -62,4 +62,36 @@ final class StocktakeWasteTests: XCTestCase {
         XCTAssertTrue(outcome.message.contains(NumberText.plain(2)), outcome.message)
         XCTAssertTrue(outcome.message.contains("جنيه"), outcome.message)
     }
+
+    // MARK: - الجرد بالمصدر (٢٤، الكوميت ٣)
+
+    /// نقص في الصرف: كمية بلا فلوس، على `adjI` مش `adj`، والهالك مصدره "i".
+    func testAShortageInTheKitchenIsAQuantityWithNoMoney() throws {
+        let outcome = try XCTUnwrap(StocktakeEngine.outcome(name: "أرز", current: 3, unitCost: 0,
+                                                            counted: 2, period: 3, source: .issued))
+        XCTAssertEqual(outcome.key, "adjI", "the kitchen keeps its own count")
+        XCTAssertEqual(outcome.adj, 0, "the waste row is the movement, not an adjustment as well")
+        XCTAssertEqual(outcome.loss, 0, "no money: those goods were paid for when they were bought")
+        let waste = try XCTUnwrap(outcome.waste)
+        XCTAssertEqual(waste["src"] as? String, "i")
+        XCTAssertEqual(waste["v"] as? Double, 0)
+        XCTAssertEqual(waste["qty"] as? Double, 1)
+    }
+
+    /// زيادة في الصرف: تعديل على `adjI`، ومفيش هالك.
+    func testASurplusInTheKitchenAdjustsItsOwnCount() throws {
+        let outcome = try XCTUnwrap(StocktakeEngine.outcome(name: "أرز", current: 3, unitCost: 0,
+                                                            counted: 4, period: 3, source: .issued))
+        XCTAssertEqual(outcome.key, "adjI")
+        XCTAssertEqual(outcome.adj, 1, accuracy: 1e-9)
+        XCTAssertNil(outcome.waste)
+    }
+
+    /// ونفس العدّ في المخزون لسه على `adj` وبفلوس — المصدرين مابيتلخبطوش.
+    func testTheStoreStillCountsOnItsOwnKeyWithMoney() throws {
+        let outcome = try XCTUnwrap(StocktakeEngine.outcome(name: "أرز", current: 10, unitCost: 32,
+                                                            counted: 8, period: 3, source: .store))
+        XCTAssertEqual(outcome.key, "adj")
+        XCTAssertEqual(outcome.loss, 64, accuracy: 1e-9)
+    }
 }
