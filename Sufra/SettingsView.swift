@@ -41,9 +41,11 @@ struct SettingsView: View {
                     .listRowBackground(Theme.card)
                 FieldRow(label: "رقم واتساب المسؤول", text: $whatsapp, keyboard: .phonePad, latin: true)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "أساسي الميس الافتراضي", text: $fee, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "أساسي الميس الافتراضي", text: $fee, keyboard: .decimalPad, latin: true,
+                         hint: NumberField.read(fee).typedRefusal("أساسي الميس الافتراضي"))
                     .listRowBackground(Theme.card)
-                FieldRow(label: "رصيد الخزنة الافتتاحي", text: $cash0, keyboard: .decimalPad, latin: true)
+                FieldRow(label: "رصيد الخزنة الافتتاحي", text: $cash0, keyboard: .decimalPad, latin: true,
+                         hint: NumberField.read(cash0).typedRefusal("رصيد الخزنة الافتتاحي"))
                     .listRowBackground(Theme.card)
             }
 
@@ -74,7 +76,8 @@ struct SettingsView: View {
 
 
             KitSection("النسخة والصيانة") {
-                FieldRow(label: "فكّرني بالنسخة كل (أيام)", text: $backupDays, keyboard: .numberPad, latin: true)
+                FieldRow(label: "فكّرني بالنسخة كل (أيام)", text: $backupDays, keyboard: .numberPad, latin: true,
+                         hint: NumberField.read(backupDays).typedRefusal("فكّرني بالنسخة كل (أيام)", need: .count))
                     .listRowBackground(Theme.card)
                 NavigationLink { BackupView() } label: {
                     Text("النسخة الاحتياطية").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
@@ -116,15 +119,21 @@ struct SettingsView: View {
         backupDays = Theme.number((model.rawDoc["backupDays"] as? Double) ?? 7)
     }
 
+    // The three figures this screen writes, read once (item 44).
+    private var feeTaken: NumberField.Taken { NumberField.read(fee).take("أساسي الميس الافتراضي", .figure) }
+    private var cashTaken: NumberField.Taken { NumberField.read(cash0).take("رصيد الخزنة الافتتاحي", .figure) }
+    private var daysTaken: NumberField.Taken { NumberField.read(backupDays).take("فكّرني بالنسخة كل (أيام)", .count) }
+
     private func save() async {
-        let feeValue = parseNumber(fee)
-        let cashValue = parseNumber(cash0)
+        guard let feeValue = feeTaken.figure else { model.error = feeTaken.sentence; return }
+        guard let cashValue = cashTaken.figure else { model.error = cashTaken.sentence; return }
+        guard let daysValue = daysTaken.figure else { model.error = daysTaken.sentence; return }
         _ = await model.writeDoc("تعديل الإعدادات") { doc in
             doc["maisName"] = maisName
             doc["wa"] = whatsapp
             doc["fee"] = (feeValue * 100).rounded() / 100
             doc["cash0"] = (cashValue * 100).rounded() / 100
-            doc["backupDays"] = parseNumber(backupDays)
+            doc["backupDays"] = daysValue
         }
     }
 }
