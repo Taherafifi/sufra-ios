@@ -35,7 +35,7 @@ extension AppModel {
         if !note.trimmingCharacters(in: .whitespaces).isEmpty { row["note"] = note }
 
         var docJSON = rawDoc
-        var issues = docJSON["iss"] as? [[String: Any]] ?? []
+        guard var issues = DocRows.writable(docJSON["iss"]) else { refuseRowsWrite(); return false }
         issues.append(row)
         docJSON["iss"] = issues
         appendLog(&docJSON, "صرف \(Theme.number(qty)) \(unit) \(name)" + (kind == "m" ? " (نثريات)" : ""))
@@ -53,7 +53,7 @@ extension AppModel {
             error = problem
             return
         }
-        var issues = docJSON["iss"] as? [[String: Any]] ?? []
+        guard var issues = DocRows.writable(docJSON["iss"]) else { refuseRowsWrite(); return }
         guard let index = issues.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
         issues[index]["k"] = kind
         issues[index]["item"] = item
@@ -71,7 +71,7 @@ extension AppModel {
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
         var docJSON = rawDoc
-        var issues = docJSON["iss"] as? [[String: Any]] ?? []
+        guard var issues = DocRows.writable(docJSON["iss"]) else { refuseRowsWrite(); return }
         guard let index = issues.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
         let item = (issues[index]["item"] as? String) ?? ""
         issues.remove(at: index)
