@@ -74,8 +74,6 @@ enum StatementDocument {
             out.append(.h2("الدفعات"))
             out.append(.table(paymentsTable(pays)))
         }
-        out.append(.closing("أساسي الميس المدفوع: " + NumberText.plain(row.feePaid)
-                            + " جنيه (خارج الحساب الشهري)."))
         return out
     }
 
@@ -235,6 +233,13 @@ enum StatementDocument {
                                        total: true))
         rows.append(StatementPaper.Row([StatementPaper.Cell("المدفوع"),
                                         StatementPaper.Cell(NumberText.plain(row.paid))]))
+        // what he paid of his أساسي comes off the same account: «المتبقي» is his total less what
+        // he paid and less that fee, and without the line the table stopped short of its own last
+        // row by exactly that figure
+        if row.feePaid > 0.005 {
+            rows.append(StatementPaper.Row([StatementPaper.Cell("أساسي الميس المدفوع (يخصم)"),
+                                            StatementPaper.Cell(NumberText.plain(row.feePaid))]))
+        }
         rows.append(StatementPaper.Row([StatementPaper.Cell("المتبقي", bold: true),
                                         standingCell(row)], total: true))
         return StatementPaper.Table(fractions: [0.5, 0.5], header: nil, rows: rows)

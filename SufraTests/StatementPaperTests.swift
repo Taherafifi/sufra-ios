@@ -147,6 +147,43 @@ final class StatementPaperTests: XCTestCase {
         Double(lastCell(row).replacingOccurrences(of: ",", with: "")) ?? 0
     }
 
+    /// Every table on the paper reaches its own last row. The account table stopped short by the
+    /// أساسي he paid: «المتبقي» is his total less what he paid and less that fee, and the fee was
+    /// not printed at all, so the column disagreed with the row under it by exactly the fee.
+    func testTheAccountTableAddsUpToItsLastRow() throws {
+        let json = """
+        {"per":3,"fee":100,"cash0":1000,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "pays":[{"o":"o1","a":200,"d":"2026-12-12","at":1765500000000}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":600,
+                   "eaters":["o1"],"ings":[{"n":"أرز","s":"b","q":4,"p":150}]}]}
+        """
+        let d = try doc(json)
+        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
+        XCTAssertEqual(row.feePaid, 100, accuracy: 0.001, "the fee is on his account")
+        let blocks = StatementDocument.blocks(doc: d, row: row, name: row.name,
+                                              meta: .init(issuer: "", issued: "x"))
+        // the account table is the only one with no header row
+        let account = try XCTUnwrap(tables(blocks).first { $0.header == nil })
+        func value(_ label: String) throws -> Double {
+            let line = try XCTUnwrap(account.rows.first { $0.cells.first?.runs.first?.text == label },
+                                     "no row named \(label)")
+            return printed(line)
+        }
+        XCTAssertEqual(try value("أكله"), row.own, accuracy: 0.01)
+        XCTAssertEqual(try value("الإجمالي"), row.total, accuracy: 0.01)
+        XCTAssertEqual(try value("المدفوع"), row.paid, accuracy: 0.01)
+        XCTAssertEqual(try value("أساسي الميس المدفوع (يخصم)"), row.feePaid, accuracy: 0.01)
+        // the figures the paper prints reach the figure it prints under them
+        let total = try value("الإجمالي")
+        let paid = try value("المدفوع")
+        let fee = try value("أساسي الميس المدفوع (يخصم)")
+        XCTAssertEqual(total - paid - fee, row.standing, accuracy: 0.01,
+                       "the column adds up to المتبقي")
+        XCTAssertEqual(account.rows.last?.cells.first?.runs.first?.text, "المتبقي")
+    }
+
     /// The guest a man hosts is charged at the guest's own share, the figure his account is
     /// charged with. His own share times the number of guests is not that figure: the last eater
     /// takes the odd piastres, so 320 over three portions is 106.66 and 106.68, and charging him
