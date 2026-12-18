@@ -132,6 +132,11 @@ struct RootView: View {
                 DesignedTabBar(selection: $router.tab, simple: simple)
             }
         }
+        // the simple layout drops المخزون: standing on a tab that is no longer there leaves the bar
+        // with nothing open and the screen behind it unreachable (١٤٧)
+        .onChange(of: simple) { isSimple in
+            if isSimple { router.tab = TabChoice.afterHiding(.stock, from: router.tab) }
+        }
     }
 
     /// A save was refused because somebody else wrote the document first. The way out is a button,
