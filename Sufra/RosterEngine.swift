@@ -12,6 +12,21 @@ import Foundation
 /// Mays owes him.
 enum RosterEngine {
 
+    /// الاسم اللي بيتكتب على سطر الإجازة لما صاحبها مش في القايمة (اتمسح أو خرج).
+    static let missingOfficerName = "ضابط محذوف"
+
+    /// اسم صاحب الإجازة. القايمة هي المصدر: لو الضابط لسه فيها بنكتب اسمه، ولو مش فيها
+    /// بنقول «ضابط محذوف» بدل ما نطبع المعرّف الخام اللي محدش بيعرفه.
+    static func leaveName(_ leave: Leave, officers: [Officer]) -> String {
+        let id = leave.officer.trimmingCharacters(in: .whitespaces)
+        if !id.isEmpty,
+           let found = officers.first(where: { $0.id == id }) {
+            let name = found.name.trimmingCharacters(in: .whitespaces)
+            if !name.isEmpty { return name }
+        }
+        return missingOfficerName
+    }
+
     enum Status: Equatable {
         case settled
         case due(Double)

@@ -57,3 +57,47 @@ extension P7TextTests {
         XCTAssertFalse(text.contains("الإعدادات"))
     }
 }
+
+// MARK: - ٣٧ — إجازة ضابط متمسوحة بتعرض الـid الخام
+
+extension P7TextTests {
+
+    private func leaveDoc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    /// الضابط اللي لسه في القايمة بيتكتب اسمه.
+    func test37ALeaveShowsTheOfficersName() throws {
+        let doc = try leaveDoc("""
+        {"officers":[{"id":"o1","name":"محمود"}],
+         "leaves":[{"o":"o1","from":"2026-12-10","to":"2026-12-14","note":""}]}
+        """)
+        let leave = try XCTUnwrap(doc.leaves.first)
+        XCTAssertEqual(RosterEngine.leaveName(leave, officers: doc.officers), "محمود")
+    }
+
+    /// الضابط المتمسوح: السطر بيقول «ضابط محذوف»، مش المعرّف الخام.
+    func test37ALeaveForADeletedOfficerSaysSoInsteadOfTheID() throws {
+        let doc = try leaveDoc("""
+        {"officers":[{"id":"o1","name":"محمود"}],
+         "leaves":[{"o":"o9x8y7","from":"2026-12-10","to":"2026-12-14","note":"سفر"}]}
+        """)
+        let leave = try XCTUnwrap(doc.leaves.first)
+        let name = RosterEngine.leaveName(leave, officers: doc.officers)
+        XCTAssertEqual(name, "ضابط محذوف")
+        XCTAssertFalse(name.contains("o9x8y7"), "المعرّف الخام ما بيظهرش على الشاشة")
+    }
+
+    /// إجازة بلا معرّف، أو ضابط في القايمة من غير اسم: نفس الجواب.
+    func test37AnEmptyOrNamelessLeaveFallsBackTheSameWay() throws {
+        let doc = try leaveDoc("""
+        {"officers":[{"id":"o1","name":""}],
+         "leaves":[{"o":"","from":"2026-12-10","to":"2026-12-14","note":""},
+                   {"o":"o1","from":"2026-12-10","to":"2026-12-14","note":""}]}
+        """)
+        XCTAssertEqual(doc.leaves.count, 2)
+        for leave in doc.leaves {
+            XCTAssertEqual(RosterEngine.leaveName(leave, officers: doc.officers), "ضابط محذوف")
+        }
+    }
+}
