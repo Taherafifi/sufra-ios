@@ -25,8 +25,8 @@ final class SufraUITests: XCTestCase {
         guard let email = env["SUFRA_TEST_EMAIL"], !email.isEmpty,
               let password = env["SUFRA_TEST_PASSWORD"], !password.isEmpty
         else {
-            print("SHOTS: no credentials supplied")
-            return
+            // a run with no credentials has proved nothing, so it says so instead of passing
+            throw XCTSkip("SHOTS: no credentials supplied")
         }
 
         let app = freshApp()

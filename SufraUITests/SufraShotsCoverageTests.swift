@@ -125,11 +125,11 @@ final class SufraShotsCoverageTests: XCTestCase {
                       "الرئيسية did not render")
 
         guard app.tapTab("المزيد") else {
-            print("SHOT-MISS: the المزيد tab is not in the tab bar")
+            XCTFail("تبويب المزيد مش في شريط التبويبات")
             return
         }
         guard app.navigationBars["المزيد"].waitForExistence(timeout: 30) else {
-            print("SHOT-MISS: المزيد did not open")
+            XCTFail("المزيد مافتحش")
             return
         }
         Thread.sleep(forTimeInterval: 1.0)
@@ -156,9 +156,8 @@ final class SufraShotsCoverageTests: XCTestCase {
         }
 
         print("SHOT-COVERAGE: \(taken) of \(screens.count) المزيد screens")
-        if !missed.isEmpty {
-            print("SHOT-COVERAGE-MISSED: \(missed.joined(separator: ", "))")
-        }
+        XCTAssertTrue(missed.isEmpty,
+                      "شاشات في المزيد مااتصورتش: " + missed.joined(separator: " · "))
     }
 
     /// Back out of a push without assuming which screen we came from.
