@@ -293,3 +293,25 @@ extension P7TextTests {
         XCTAssertEqual(GuideView.matches("  ").count, GuideView.entries.count, "مسافات وبس = مفيش بحث")
     }
 }
+
+// MARK: - ١٧٦ — خطأ بلون محايد زي المعلومة
+
+extension P7TextTests {
+
+    /// الخطأ أحمر دايمًا، والمعلومة بلون الشاشة اللي بتقولها. الحالة التالتة هي اللي
+    /// كانت ناقصة: قبلها كان فيه «مرفوض/مش مرفوض» بس، فأخطاء المزامنة والدعوات كانت بتتطبع
+    /// زي أي معلومة.
+    func test176AnErrorIsRedAndInfoKeepsTheScreensColour() {
+        XCTAssertEqual(NoteTone.error.color(info: Theme.terra), Theme.red)
+        XCTAssertEqual(NoteTone.error.color(info: Theme.muted), Theme.red)
+        XCTAssertEqual(NoteTone.info.color(info: Theme.terra), Theme.terra)
+        XCTAssertEqual(NoteTone.info.color(info: Theme.muted), Theme.muted)
+    }
+
+    /// المعلومة ما بتبقاش حمرا بأي لون بيتطلب منها.
+    func test176InfoIsNeverRed() {
+        for info in [Theme.terra, Theme.muted, Theme.gold] {
+            XCTAssertNotEqual(NoteTone.info.color(info: info), Theme.red)
+        }
+    }
+}

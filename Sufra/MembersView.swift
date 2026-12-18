@@ -13,6 +13,8 @@ struct MembersView: View {
     @State private var deputyName = ""
     @State private var removing: BattalionMember?
     @State private var note = ""
+    /// `note` بتحمل رفض أو خطأ دايمًا؛ الحالة دي بتخلي لونه أحمر بدل لون المعلومة
+    @State private var noteTone: NoteTone = .error
     @State private var admin = false
     @State private var codes: [AdminCode] = []
     @State private var battalions: [AdminBattalion] = []
@@ -126,7 +128,8 @@ struct MembersView: View {
 
             if !note.isEmpty {
                 KitSection {
-                    Text(note).font(.system(size: 12)).foregroundColor(Theme.terra)
+                    Text(note).font(.system(size: 12))
+                        .foregroundColor(noteTone.color(info: Theme.terra))
                         .listRowBackground(Theme.card)
                 }
 
@@ -235,6 +238,7 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         busy = true
         defer { busy = false }
         note = ""
+        noteTone = .error
         if let problem = await model.createInvite(kind: "officer", officerRef: row.id,
                                                   name: row.name) {
             note = problem
@@ -265,6 +269,7 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         busy = true
         defer { busy = false }
         note = ""
+        noteTone = .error
         let name = deputyName.trimmingCharacters(in: .whitespaces)
         if let problem = await model.createInvite(kind: "deputy", officerRef: nil, name: name) {
             note = problem

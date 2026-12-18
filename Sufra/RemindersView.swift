@@ -10,7 +10,8 @@ struct RemindersView: View {
     @State private var loaded = false
     @State private var saving = false
     @State private var notice: String?
-    @State private var refused = false
+    /// حالة السطر اللي تحت الزرار: معلومة ولا خطأ. الخطأ ليه لونه.
+    @State private var noteTone: NoteTone = .info
     @State private var status: UNAuthorizationStatus?
 
     var body: some View {
@@ -110,7 +111,7 @@ struct RemindersView: View {
                 KitSection {
                     Text(notice)
                         .font(.system(size: 12))
-                        .foregroundColor(refused ? Theme.red : Theme.muted)
+                        .foregroundColor(noteTone.color(info: Theme.muted))
                         .listRowBackground(Theme.card)
                 }
 
@@ -186,7 +187,7 @@ struct RemindersView: View {
         saving = true
         defer { saving = false }
         notice = nil
-        refused = false
+        noteTone = .info
 
         for reminder in list where reminder.enabled {
             if let problem = Reminders.problem(reminder) {
@@ -213,12 +214,14 @@ struct RemindersView: View {
         }
 
         if !allowed {
-            refused = true
+            noteTone = .error
             notice = "الحفظ تم، بس الموبايل رافض يطلع إشعارات للتطبيق، فمش هيرن أي تنبيه. من إعدادات الموبايل: الإشعارات ← سفرة ← اسمح بالإشعارات، وبعدين احفظ تاني."
             return
         }
 
         if let problem = await NotificationScheduler.sync(list) {
+            // فشل المزامنة خطأ مش معلومة: كان بيتطبع رمادي زي «اتسجلت».
+            noteTone = .error
             notice = problem
             return
         }
