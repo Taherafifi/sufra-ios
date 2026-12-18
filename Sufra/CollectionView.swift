@@ -61,18 +61,22 @@ struct CollectionView: View {
                                     .foregroundColor(row.standing > 0.005 ? Theme.red : Theme.muted)
                                     .environment(\.layoutDirection, .leftToRight)
                             }
-                            HStack(spacing: 8) {
-                                TextField("0", text: binding(row.officerID))
-                                    .keyboardType(.decimalPad)
-                                    .multilineTextAlignment(.trailing)
-                                    .frame(width: 110)
-                                    .textFieldStyle(.roundedBorder)
-                                Button("كامل") {
-                                    amounts[row.officerID] = Theme.number(max(0, row.standing))
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 8) {
+                                    TextField("0", text: binding(row.officerID))
+                                        .keyboardType(.decimalPad)
+                                        .multilineTextAlignment(.trailing)
+                                        .frame(width: 110)
+                                        .textFieldStyle(.roundedBorder)
+                                    Button("كامل") {
+                                        amounts[row.officerID] = Theme.number(max(0, row.standing))
+                                    }
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(Theme.terra)
+                                    Spacer()
                                 }
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(Theme.terra)
-                                Spacer()
+                                NumberHint(sentence: NumberField.read(amounts[row.officerID] ?? "")
+                                    .typedRefusal("اللي اتقبض من \(row.name)", need: .optional))
                             }
                         }
                         .listRowBackground(Theme.card)
@@ -309,11 +313,21 @@ struct CollectionView: View {
     private func save() async {
         let day = date.isEmpty ? model.today : date
         let receiver = receivedBy.isEmpty ? "الخزنة" : receivedBy
-        let pairs = amounts.compactMap { key, value -> (String, Double)? in
-            let amount = parseNumber(value)
-            return amount > 0.005 ? (key, amount) : nil
+        // A row left empty means «مقبوضش منه حاجة», so it is skipped. A row with something that is
+        // not a figure stops the whole collection with its own sentence, naming the man (item 44):
+        // a figure the app could not read must never be collected as zero.
+        var pairs: [(String, Double)] = []
+        for (key, text) in amounts {
+            let name = model.doc.officers.first { $0.id == key }?.name ?? key
+            let taken = NumberField.read(text).take("اللي اتقبض من \(name)", .optional)
+            if let why = taken.sentence { model.error = why; return }
+            if let amount = taken.figure, amount > 0.005 { pairs.append((key, amount)) }
         }
-        guard !pairs.isEmpty, !busy else { return }
+        guard !busy else { return }
+        guard !pairs.isEmpty else {
+            model.error = "مفيش مبالغ متقبوضة. اكتب اللي اتقبض من ضابط واحد على الأقل."
+            return
+        }
         busy = true
         defer { busy = false }
         saved = 0
