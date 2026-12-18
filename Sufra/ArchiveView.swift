@@ -113,13 +113,14 @@ struct ArchiveView: View {
         confirming = nil
         let name = model.member?.displayName ?? ""
         let approved = !month.approved
+        // the month list is read whole before it is written: an entry nobody can read would be
+        // dropped by the write, and an approval is not a thing to lose quietly (item 77ب)
+        guard var rows = model.writableRows("months") else { model.refuseRowsWrite(); return }
+        guard let index = rows.firstIndex(where: { ($0["id"] as? String) == month.id }) else { return }
+        rows[index]["approved"] = approved
+        rows[index]["approvedBy"] = approved ? name : ""
         _ = await model.writeDoc(approved ? "اعتماد شهر \(month.label)" : "فك اعتماد شهر \(month.label)") { doc in
-            var rows = doc["months"] as? [[String: Any]] ?? []
-            if let index = rows.firstIndex(where: { ($0["id"] as? String) == month.id }) {
-                rows[index]["approved"] = approved
-                rows[index]["approvedBy"] = approved ? name : ""
-                doc["months"] = rows
-            }
+            doc["months"] = rows
         }
     }
 }
