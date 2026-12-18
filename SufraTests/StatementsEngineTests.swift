@@ -64,4 +64,18 @@ final class StatementsEngineTests: XCTestCase {
         XCTAssertTrue(StatementsEngine.sent([:]).isEmpty)
         XCTAssertTrue(StatementsEngine.sent(["sent": ["o1": 5]]).isEmpty)
     }
+
+    /// Two officers with the same name get two files. One file for both meant the second write
+    /// replaced the first, and both rows went on pointing at it.
+    func testTwoOfficersWithTheSameNameGetTwoFiles() {
+        let first = StatementsEngine.fileName(name: "محمود", officerID: "o1")
+        let second = StatementsEngine.fileName(name: "محمود", officerID: "o2")
+        XCTAssertNotEqual(first, second)
+        XCTAssertTrue(first.hasPrefix("كشف-محمود"), first)
+        XCTAssertTrue(first.hasSuffix(".pdf"), first)
+        XCTAssertEqual(StatementsEngine.fileName(name: "محمود", officerID: "o1"), first,
+                       "the same officer always lands on the same file")
+        XCTAssertFalse(StatementsEngine.fileName(name: "أ/ب", officerID: "o1").contains("/"),
+                       "a slash in a name is not a folder")
+    }
 }

@@ -24,6 +24,18 @@ enum StatementsEngine {
         return out
     }
 
+    /// The file one officer's statement is written to. A statement is a private paper and two
+    /// officers can carry the same name: the name alone put both on one file, so the second write
+    /// replaced the first while both rows still pointed at it. The id keeps them apart.
+    static func fileName(name: String, officerID: String) -> String {
+        let clean = name
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = ["كشف", clean, String(officerID.suffix(8))].filter { !$0.isEmpty }
+        return parts.joined(separator: "-") + ".pdf"
+    }
+
     /// The officers whose statement has not been marked yet, in the document's own order.
     static func left(officers: [Officer], sent: [String: String]) -> [Officer] {
         officers.filter { sent[$0.id] == nil }

@@ -139,7 +139,7 @@ Text("جهّز الكشف، شاركه من هنا، وبعدها «تم». ال
                                          meta: .init(issuer: model.member?.displayName ?? "",
                                                      issued: StatementDocument.stamp()))
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("كشف-\(row.name).pdf")
+            .appendingPathComponent(StatementsEngine.fileName(name: row.name, officerID: officer.id))
         do {
             try data.write(to: url, options: .atomic)
             files[officer.id] = url
