@@ -25,6 +25,11 @@ on:
         type: choice
         options: ["false", "true"]
         default: "false"
+      shots:
+        description: "Upload the UI-test screenshots (they carry account data; off only when asked)"
+        type: choice
+        options: ["true", "false"]
+        default: "true"
 
 jobs:
   build:
@@ -80,9 +85,11 @@ jobs:
       - name: Package unsigned ipa
         if: inputs.suite == 'full'
         run: |
+          set -e
           rm -rf Payload Sufra-unsigned.ipa
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Sufra.app Payload/
+          test -x Payload/Sufra.app/Sufra
           # بند ٤١: الـipa بتطلع للقراءة بس. الكتابة على الكتيبة الحقيقية بتتفتح بشرط، والافتراضي
           # false، والخطوة اللي بعد الباكدج بتفشل البناء لو الشرط ده اتشال.
           if [ "${{ inputs.writes }}" = "true" ]; then
@@ -90,6 +97,10 @@ jobs:
               || /usr/libexec/PlistBuddy -c 'Add :SufraAllowProductionWrites bool true' Payload/Sufra.app/Info.plist
           fi
           zip -qry Sufra-unsigned.ipa Payload
+          # بند ٢٤٣: الـipa نفسها لازم يكون جواها البايناري. قبل كده `set -e` مكانش موجود،
+          # فلو النسخ فشل كان الـzip بيطلع فاضي والخطوة بتعدي.
+          unzip -l Sufra-unsigned.ipa | grep -q 'Payload/Sufra.app/Sufra$' \
+            || { echo "the ipa has no binary in it"; exit 1; }
           echo "--- contents ---"
           unzip -l Sufra-unsigned.ipa | sed -n '1,20p'
           echo "--- binary ---"
@@ -225,6 +236,9 @@ jobs:
           SUFRA_TEST_PASSWORD: ${{ secrets.SUFRA_TEST_PASSWORD }}
           SUFRA_REFRESH_TOKEN: ${{ secrets.SUFRA_REFRESH_TOKEN }}
         run: |
+          echo "::add-mask::$SUFRA_TEST_EMAIL"
+          echo "::add-mask::$SUFRA_TEST_PASSWORD"
+          echo "::add-mask::$SUFRA_REFRESH_TOKEN"
           set -o pipefail
           rm -rf Test.xcresult
           TEST_RUNNER_SUFRA_TEST_EMAIL="$SUFRA_TEST_EMAIL" \
@@ -252,7 +266,7 @@ jobs:
           tail -n 30 test.log
 
       - name: Export screenshots
-        if: always()
+        if: always() && inputs.shots == 'true' && inputs.suite != 'fast' && inputs.suite != 'build'
         run: |
           mkdir -p shots
           xcrun xcresulttool export attachments --path Test.xcresult --output-path shots || true
@@ -263,9 +277,15 @@ jobs:
       - name: Fail if any test failed
         if: always()
         run: |
+          # بند ٢٤٣: غياب الدليل مش نجاح. الخطوة دي كانت بترجع صفر لما test.log ما يتكتبش، فاختبار
+          # واجهة وقع قبل ما يكتب سطر كان بيطلّع بناء أخضر.
           if [ ! -f test.log ]; then
-            echo "no UI test results: test.log was never produced, so the real failure is in an earlier step (build or unit tests) - read that step's log"
-            exit 0
+            if [ "${{ inputs.suite }}" = "build" ]; then
+              echo "build-only run: no UI tests were expected"
+              exit 0
+            fi
+            echo "the UI test step was supposed to run and produced no test.log: that is a failure, not a skip"
+            exit 1
           fi
           if grep -q "TEST FAILED" test.log; then
             echo "tests failed"
@@ -274,6 +294,21 @@ jobs:
           fi
           grep -q "TEST SUCCEEDED" test.log || { echo "no test result found"; exit 1; }
           echo "tests passed"
+
+      # بند ٢٤٣: كل خطوة تحقق بتفشل لما دليلها يغيب. الـipa والـunit.log بيتحفظوا في الـartifact،
+      # ولو واحد فيهم مش موجود الرفع كان بيكمّل بـwarn.
+      - name: The run produced what it promised
+        if: always()
+        run: |
+          missing=0
+          if [ "${{ inputs.suite }}" = "full" ] && [ ! -f Sufra-unsigned.ipa ]; then
+            echo "the ipa is missing"; missing=1
+          fi
+          if [ "${{ inputs.suite }}" != "build" ] && [ ! -f unit.log ]; then
+            echo "unit.log is missing: the unit step never ran"; missing=1
+          fi
+          if [ "$missing" != "0" ]; then exit 1; fi
+          echo "everything the run promised is here"
 
       - name: Upload artifacts
         if: always()
