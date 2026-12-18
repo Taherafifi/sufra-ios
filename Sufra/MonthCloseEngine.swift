@@ -54,7 +54,7 @@ enum MonthCloseEngine {
     /// the close archives the meals and clears the cylinder, so closing over it would leave the
     /// charge on nobody and the cylinder's remainder short.
     static func fold(_ raw: [String: Any], doc: BattalionData, today: String, label: String) -> [String: Any]? {
-        guard closeProblem(doc) == nil else { return nil }
+        guard rawCloseProblem(raw, doc: doc, today: today) == nil else { return nil }
         var out = raw
         let accounts = BalanceEngine.accounts(doc)
         let stock = StockEngine.compute(doc).totalValue
@@ -146,9 +146,15 @@ enum MonthCloseEngine {
         out["cash0"] = cash
         out["ob"] = carried
         out["count"] = ""
+        out["countD"] = ""
+        out.removeValue(forKey: "countAt")
+        out.removeValue(forKey: "countPer")
 
         // the month itself is cleared
         out["meals"] = [[String: Any]]()
+        // a confirmed payment's request id outlives the row that paid it: the server still holds
+        // the request, so a reconcile in the new month would write the same money a second time
+        out["reqDone"] = PaymentsEngine.carriedRequestIDs(out)
         out["pays"] = [[String: Any]]()
         // the settles belong to the month that closed: the archive keeps them, the new book starts
         // with none, so «لسه» can never leak into a period it was not recorded in
@@ -169,6 +175,77 @@ enum MonthCloseEngine {
         out["locked"] = true
         out["wiz"] = [String: Any]()
         return out
+    }
+
+    /// Whether this document has a closed month behind it: the close writes the flag and the
+    /// reopen takes it off. Nothing used to read it, so a document that had been closed could not
+    /// be told from one that never was.
+    static func isLocked(_ raw: [String: Any]) -> Bool {
+        if let b = raw["locked"] as? Bool { return b }
+        if let n = raw["locked"] as? Int { return n == 1 }
+        return false
+    }
+
+    /// How many rows belong to the open period: the meals, the money that moved, and the stock that
+    /// left the store. A month with none of them is not a month to close.
+    static func periodActivity(_ doc: BattalionData) -> Int {
+        func inPeriod(_ per: Double) -> Bool { abs(per - doc.per) < 0.001 }
+        func afterStart(_ day: String) -> Bool { doc.perStart.isEmpty || day >= doc.perStart }
+        var n = 0
+        n += doc.meals.count
+        n += doc.pays.count
+        n += doc.settles.count
+        n += doc.deposits.filter { afterStart($0.d) }.count
+        n += doc.days.filter { afterStart($0.d) }.count
+        n += doc.custodies.filter { inPeriod($0.per) }.count
+        n += doc.spends.filter { inPeriod($0.per) }.count
+        n += doc.buys.filter { inPeriod($0.per) }.count
+        n += doc.issues.filter { inPeriod($0.per) }.count
+        n += doc.waste.filter { inPeriod($0.per) }.count
+        return n
+    }
+
+    /// The refusals that need the document itself and not only its numbers: the month that closed
+    /// and left nothing behind it, and a drawer count that disagrees with the book. `closeProblem`
+    /// is the numbers' own refusal, the gas that was never spread and the settle never paid, and it
+    /// comes first because neither can be forced past.
+    static func rawCloseProblem(_ raw: [String: Any], doc: BattalionData, today: String) -> String? {
+        if let problem = closeProblem(doc) { return problem }
+        if isLocked(raw), periodActivity(doc) == 0 {
+            return "الشهر اللي قبل ده اتقفل، ومفيش حركة في الفترة الجديدة. مفيش حاجة تتقفل، والقفل هيكتب فوق النسخة اللي بترجّع الشهر اللي فات."
+        }
+        if CashCount.problem(raw, doc: doc, today: today) == nil, let counted = CashCount.value(raw) {
+            let book = rd(FinanceEngine.cash(doc))
+            let diff = rd(counted - book)
+            if abs(diff) >= BalanceEngine.countSlack {
+                return "العدّ في الخزنة " + NumberText.plain(counted) + " والدفتر " + NumberText.plain(book)
+                    + ": الفرق " + NumberText.plain(abs(diff))
+                    + " جنيه لسه مش مسجّل. سجّله من «تقفيل اليوم» الأول، وبعدها اقفل الشهر."
+            }
+        }
+        return nil
+    }
+
+    /// A backup within six hours counts, the web app's own rule. Nothing in the app used to write
+    /// the stamp this reads, so the close's backup step was red for good and could only be forced
+    /// past.
+    static func backupFresh(_ raw: [String: Any], now: Date = Date()) -> Bool {
+        guard let at = backupAt(raw) else { return false }
+        return now.timeIntervalSince1970 * 1000 - at < 6 * 3600 * 1000
+    }
+
+    /// The document with a backup taken now on it. Written when the copy has actually left the
+    /// phone, so the step means a backup was taken and not that a button was pressed.
+    static func withBackupStamp(_ raw: [String: Any], at millis: Double) -> [String: Any] {
+        var out = raw
+        out["bkAt"] = millis.rounded()
+        return out
+    }
+
+    /// When the last backup this app took was, or nil when it never took one.
+    static func backupAt(_ raw: [String: Any]) -> Double? {
+        let at = number(raw["bkAt"])
+        return at > 0 ? at : nil
     }
 
     /// The meals a closed month kept. The close archives the period's meal rows under `arch`, each

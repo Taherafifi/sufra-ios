@@ -52,9 +52,15 @@ enum StatementDocument {
         if let period = meta.period { out.append(.note(period)) }
         if let signed = meta.signed { out.append(.greenNote(signed)) }
 
-        let his = doc.meals.filter { $0.eaters.contains(row.officerID) }
+        // the meals he is charged for: the ones he ate, and the ones he put a guest on even if he
+        // was not at the table. His account carries that charge (BalanceEngine adds the guest's
+        // cost to the host), so the paper has to show a row for it or its column stops short of
+        // what he owes.
+        let his = doc.meals.filter { meal in
+            meal.eaters.contains(row.officerID) || hosts(meal, officerID: row.officerID)
+        }
             .sorted { $0.date < $1.date }
-        out.append(.h2("الوجبات اللي أكلها (\(his.count))"))
+        out.append(.h2("الوجبات المحسوبة عليه (\(his.count))"))
         out.append(.table(mealsTable(his, officerID: row.officerID, total: row.own)))
 
         out.append(.h2("النثريات (غاز، توابل، صابون...)"))
@@ -68,13 +74,16 @@ enum StatementDocument {
             out.append(.h2("الدفعات"))
             out.append(.table(paymentsTable(pays)))
         }
-        out.append(.closing("أساسي الميس المدفوع: " + NumberText.plain(row.feePaid)
-                            + " جنيه (خارج الحساب الشهري)."))
         return out
     }
 
     static func pdf(doc: BattalionData, row: AccountRow, name: String, meta: Meta) -> Data {
         StatementPaper.pdf(blocks(doc: doc, row: row, name: name, meta: meta))
+    }
+
+    /// A guest a man hosts is charged to him, whether or not he sat at the table.
+    static func hosts(_ meal: Meal, officerID: String) -> Bool {
+        !meal.sub && meal.guest?.mode == "o" && meal.guest?.host == officerID
     }
 
     // MARK: - the tables
@@ -84,8 +93,11 @@ enum StatementDocument {
         var rows: [StatementPaper.Row] = []
         for meal in meals {
             let share = meal.sub ? 0 : MealEngine.share(meal, for: officerID)
-            let hosted = (meal.guest?.mode == "o" && meal.guest?.host == officerID) ? (meal.guest?.n ?? 0) : 0
-            let mine = share * (1 + hosted)
+            // the guest he hosts is charged at the guest's own share, the figure his account is
+            // charged with: the last eater takes the odd piastres, so his own share times the
+            // number of guests is not that figure (320 over three portions is 106.66 and 106.68)
+            let hosted = hosts(meal, officerID: officerID) ? MealEngine.guestCost(meal) : 0
+            let mine = share + hosted
             var eaters: [StatementPaper.Run] = [
                 StatementPaper.Run("\(meal.eaters.count)", size: StatementPaper.tableSize)
             ]
@@ -221,6 +233,13 @@ enum StatementDocument {
                                        total: true))
         rows.append(StatementPaper.Row([StatementPaper.Cell("المدفوع"),
                                         StatementPaper.Cell(NumberText.plain(row.paid))]))
+        // what he paid of his أساسي comes off the same account: «المتبقي» is his total less what
+        // he paid and less that fee, and without the line the table stopped short of its own last
+        // row by exactly that figure
+        if row.feePaid > 0.005 {
+            rows.append(StatementPaper.Row([StatementPaper.Cell("أساسي الميس المدفوع (يخصم)"),
+                                            StatementPaper.Cell(NumberText.plain(row.feePaid))]))
+        }
         rows.append(StatementPaper.Row([StatementPaper.Cell("المتبقي", bold: true),
                                         standingCell(row)], total: true))
         return StatementPaper.Table(fractions: [0.5, 0.5], header: nil, rows: rows)

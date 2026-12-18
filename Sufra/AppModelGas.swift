@@ -8,29 +8,14 @@ extension AppModel {
     func reverseGasDistribution(cylinderID: String) async -> Bool {
         guard session != nil, !battalionID.isEmpty else { return false }
         error = nil
-        guard let reverse = GasEngine.reverseCheck(doc, cylinderID: cylinderID) else {
+        // the engine owns the change; the statements' marks are left alone, because the gas share
+        // only moves the figures of the men who ate those meals and their marks go stale on their
+        // own. Clearing them all told every officer his statement was unsent.
+        guard let reverse = GasEngine.reversed(rawDoc, doc: doc, cylinderID: cylinderID) else {
             error = "التراجع مش متاح بعد قفل الفترة أو بدء أنبوبة تانية."
             return false
         }
-        var docJSON = rawDoc
-        var meals = docJSON["meals"] as? [[String: Any]] ?? []
-        for i in meals.indices where reverse.mealIds.contains((meals[i]["id"] as? String) ?? "") {
-            meals[i].removeValue(forKey: "gasCents")
-            meals[i].removeValue(forKey: "gasShares")
-        }
-        docJSON["meals"] = meals
-
-        var cylinders = docJSON["gasCylinders"] as? [[String: Any]] ?? []
-        if let i = cylinders.firstIndex(where: { ($0["id"] as? String) == cylinderID }) {
-            cylinders[i]["remainingCents"] = reverse.remainingCents
-            cylinders[i]["percent"] = reverse.percent
-            cylinders[i]["closed"] = false
-            cylinders[i].removeValue(forKey: "settledPeriod")
-            cylinders[i].removeValue(forKey: "lastAllocation")
-            docJSON["gasCylinders"] = cylinders
-        }
-        // the statements he sent were built on the charge that has just been taken off
-        docJSON["sent"] = [String: Any]()
+        var docJSON = reverse.doc
         if var wiz = docJSON["wiz"] as? [String: Any] {
             wiz["skip4"] = false
             docJSON["wiz"] = wiz

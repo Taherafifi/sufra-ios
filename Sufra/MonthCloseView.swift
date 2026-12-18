@@ -19,15 +19,15 @@ struct MonthCloseView: View {
 
     private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
     private var bookBalance: Double { FinanceEngine.ledgerRows(model.doc, today: model.today).last?.bal ?? 0 }
-    private var countedText: String {
-        if let n = model.rawDoc["count"] as? Double { return Theme.number(n) }
-        if let n = model.rawDoc["count"] as? Int { return Theme.number(Double(n)) }
-        if let s = model.rawDoc["count"] as? String, !s.isEmpty { return s }
-        return ""
+    /// The drawer figure on the document, and why it cannot stand for this period's drawer.
+    private var counted: Double? { CashCount.value(model.rawDoc) }
+    private var countedText: String { counted.map { Theme.number($0) } ?? "" }
+    private var countProblem: String? {
+        CashCount.problem(model.rawDoc, doc: model.doc, today: model.today)
     }
-    private var counted: Double? {
-        guard !countedText.isEmpty else { return nil }
-        return Double(countedText.replacingOccurrences(of: ",", with: ""))
+    private var countDayText: String {
+        let day = CashCount.day(model.rawDoc)
+        return day.isEmpty ? "من غير يوم" : HomeEngine.dayLabel(day)
     }
 
     /// The meals marked as having used the gas of the cylinder in use that has not been spread
@@ -49,20 +49,26 @@ struct MonthCloseView: View {
         AuditEngine.findings(model.doc, today: model.today).filter { $0.severity == "bad" }
     }
 
-    private var sentMap: [String: Any] { model.rawDoc["sent"] as? [String: Any] ?? [:] }
+    /// The marks that still stand for the officers' figures as they are now: a statement whose
+    /// numbers moved after it went out is one he has not seen.
+    private var sentMap: [String: String] {
+        StatementsEngine.current(model.rawDoc, rows: accounts.rows)
+    }
     private var allStatementsSent: Bool {
         !model.doc.officers.isEmpty && model.doc.officers.allSatisfy { sentMap[$0.id] != nil }
     }
 
-    /// A backup within six hours counts, the web app's own rule.
-    private var backupFresh: Bool {
-        let at: Double
-        if let d = model.rawDoc["bkAt"] as? Double { at = d }
-        else if let i = model.rawDoc["bkAt"] as? Int { at = Double(i) }
-        else { return false }
-        guard at > 0 else { return false }
-        return Date().timeIntervalSince1970 * 1000 - at < 6 * 3600 * 1000
+    /// A document with a closed month behind it. The close writes the flag and nothing used to read
+    /// it, so the screen could not tell a book that was closed from one that never was.
+    private var lockedLine: String? {
+        guard MonthCloseEngine.isLocked(model.rawDoc) else { return nil }
+        return "الكتب مقفولة على الشهر اللي فات، والحركات بتتسجل في الفترة "
+            + Theme.number(model.doc.per) + "."
     }
+
+    /// A backup within six hours counts, the web app's own rule. The engine works it out so the
+    /// screen and the test read the same rule, and so the step has a writer to read from.
+    private var backupFresh: Bool { MonthCloseEngine.backupFresh(model.rawDoc) }
 
     private struct Step {
         let title: String
@@ -108,10 +114,10 @@ struct MonthCloseView: View {
                                 .joined(separator: " · ")
                                 + " — افتح «الضباط» وسجّل «اتدفع» أو «لسه»، وإلا الشهر مش هيتقفل."))
         out.append(Step(title: "عدّ الخزنة",
-                        ok: counted != nil,
-                        detail: counted == nil
-                            ? "الدفتر بيقول \(Theme.number(bookBalance)) جنيه. سجّل اللي عدّيته في دفتر الخزنة."
-                            : "العدّ \(countedText) والدفتر \(Theme.number(bookBalance))."))
+                        ok: countProblem == nil,
+                        detail: countProblem ?? ("العدّ " + countedText + " يوم " + countDayText
+                                                 + "، ومفيش حركة بعده. الدفتر "
+                                                 + Theme.number(bookBalance) + ".")))
         out.append(Step(title: "مراجعة البيانات",
                         ok: badFindings.isEmpty,
                         detail: badFindings.isEmpty
@@ -129,12 +135,19 @@ struct MonthCloseView: View {
     }
 
     private var allDone: Bool { steps.allSatisfy { $0.ok } }
-    /// The same two things the write refuses on: gas that was never spread, and a settle recorded
-    /// and never paid. Neither can be forced past, because the close itself will not take them.
-    private var canLock: Bool {
-        gasProblem == nil && SettleEngine.unpaid(model.doc).isEmpty
-            && (allDone || (forceOn && confirmForce))
+    /// Everything the write refuses on: the gas that was never spread, the settle recorded and never
+    /// paid, a month that closed and left nothing behind it, and a drawer count that disagrees with
+    /// the book. None of them can be forced past, because the close itself will not take them.
+    private var closeProblem: String? {
+        MonthCloseEngine.rawCloseProblem(model.rawDoc, doc: model.doc, today: model.today)
     }
+    /// The refusals the gas section does not carry, so each one is said in its own place instead of
+    /// being folded into a message about gas.
+    private var otherProblem: String? {
+        guard let problem = closeProblem, problem != gasProblem else { return nil }
+        return problem
+    }
+    private var canLock: Bool { closeProblem == nil && (allDone || (forceOn && confirmForce)) }
 
     var body: some View {
         ScreenList("monthclose.root") {
@@ -142,6 +155,11 @@ struct MonthCloseView: View {
                 CardBox {
                     TextLine(label: "الحالة", value: allDone ? "كل الخطوات خلصت." : "لسه في خطوات ناقصة.")
                     TextLine(label: "خطوات خلصت", value: "\(steps.filter { $0.ok }.count) من \(steps.count)")
+                    if let lockedLine {
+                        Text(lockedLine)
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 .listRowBackground(Theme.card)
             }
@@ -250,6 +268,15 @@ struct MonthCloseView: View {
 
             }
 
+            if let problem = otherProblem {
+                KitSection("مش هينفع تقفل الشهر دلوقتي") {
+                    Text(problem)
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                        .listRowBackground(Theme.card)
+                }
+
+            }
+
             KitSection("القفل") {
                 if !allDone {
                     Toggle("اقفل حتى لو في خطوات ناقصة", isOn: Binding(
@@ -350,8 +377,9 @@ struct MonthCloseView: View {
         let doc = model.doc
         let today = DayText.today()
         // the screen has already shown this above the button; the engine refuses it as well, so
-        // the month cannot be closed over undistributed gas from any path
-        if let problem = MonthCloseEngine.closeProblem(doc) {
+        // the month cannot be closed over undistributed gas, an unbooked drawer difference or a
+        // period with nothing in it, from any path
+        if let problem = closeProblem {
             lockNote = problem
             return
         }
@@ -363,7 +391,7 @@ struct MonthCloseView: View {
             }
             raw = folded
         }
-        lockNote = refused ? (MonthCloseEngine.closeProblem(doc) ?? "الشهر مش جاهز للقفل.") : ""
+        lockNote = refused ? (closeProblem ?? "الشهر مش جاهز للقفل.") : ""
         if ok && !refused { confirmForce = false }
     }
 }

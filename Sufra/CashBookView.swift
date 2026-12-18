@@ -10,7 +10,20 @@ struct CashBookView: View {
 
     private var rows: [LedgerRow] { FinanceEngine.ledgerRows(model.doc, today: model.today) }
     private var bookBalance: Double { rows.last?.bal ?? 0 }
-    private var counted: Double? { Double(countText.replacingOccurrences(of: ",", with: "")) }
+    private var saved: Double? { CashCount.value(model.rawDoc) }
+    /// What the screen compares with: what he is typing, or what the document already holds.
+    private var counted: Double? {
+        let typed = countText.trimmingCharacters(in: .whitespaces)
+        return typed.isEmpty ? saved : CashCount.typed(typed)
+    }
+    private var savedLine: String {
+        guard let saved = saved else {
+            return "لسه مفيش عدّ محفوظ. العدّ بيتحفظ على الفترة، وقفل الشهر بيقراه."
+        }
+        let day = CashCount.day(model.rawDoc)
+        let when = day.isEmpty ? "من غير يوم" : HomeEngine.dayLabel(day)
+        return "آخر عدّ محفوظ: " + Theme.number(saved) + " — " + when
+    }
 
     var body: some View {
         ScreenList("cashbook.root") {
@@ -27,6 +40,12 @@ struct CashBookView: View {
 
             KitSection("مقارنة بالعدّ") {
                 FieldRow(label: "العدّ الفعلي (اختياري)", text: $countText, keyboard: .decimalPad, latin: true, digitsOnly: true)
+                    .listRowBackground(Theme.card)
+                Button("سجّل العدّ") { Task { await saveCount() } }
+                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
+                    .listRowBackground(Theme.card)
+                Text(savedLine)
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
             }
 
@@ -70,6 +89,26 @@ struct CashBookView: View {
         }
         .navigationTitle("دفتر الخزنة")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The count is a fact about the drawer, so it is written the moment he says it. The field used
+    /// to be screen state only: the figure he typed was gone the moment the screen closed, and the
+    /// month close kept waiting for a count nobody could record.
+    private func saveCount() async {
+        let typed = countText.trimmingCharacters(in: .whitespaces)
+        guard !typed.isEmpty else {
+            model.error = "اكتب اللي عدّيته الأول"
+            return
+        }
+        guard let value = CashCount.typed(typed) else {
+            model.error = "العدّ مش رقم — اكتب المبلغ بالأرقام، ومن غير سالب"
+            return
+        }
+        let now = Date().timeIntervalSince1970 * 1000
+        let ok = await model.writeDoc("عدّ الخزنة " + Theme.number(value)) { doc in
+            doc = CashCount.recorded(doc, value: value, day: model.today, at: now, period: model.doc.per)
+        }
+        if ok { countText = "" }
     }
 }
 

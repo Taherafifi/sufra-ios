@@ -159,6 +159,25 @@ final class BooksEngineTests: XCTestCase {
         XCTAssertEqual(same.error, "العدّ مطابق للمسجل، مفيش حركة")
     }
 
+    /// Zero is a count. A drawer emptied out against a book of 500 is a 500 shortage, and refusing
+    /// the zero left a month that opened with an empty drawer unable to record any count at all.
+    func testAZeroCountPostsTheShortageItFinds() {
+        let emptied = BooksEngine.build("count", input(amount: 0, counted: 500))
+        XCTAssertTrue(emptied.ok, emptied.error)
+        XCTAssertEqual(emptied.title, "عجز جرد 500")
+        XCTAssertEqual(emptied.debitTotal, 500, accuracy: 0.001)
+
+        // an empty drawer that matches an empty book moves nothing, and says so
+        let matches = BooksEngine.build("count", input(amount: 0, counted: 0))
+        XCTAssertFalse(matches.ok)
+        XCTAssertEqual(matches.error, "العدّ مطابق للمسجل، مفيش حركة")
+
+        // a count below zero is not a drawer
+        let negative = BooksEngine.build("count", input(amount: -5, counted: 500))
+        XCTAssertFalse(negative.ok)
+        XCTAssertEqual(negative.error, "اكتب اللي عدّيته")
+    }
+
     func testEveryTypeBalances() {
         let cases: [(String, BooksEngine.Input)] = [
             ("bas", input(officer: "أحمد", amount: 750)),
