@@ -52,8 +52,10 @@ enum HandoverEngine {
     /// is 40 short: his custody reads 40, not 80.
     static func movements(from: String, to: String, given: Double, day: String, period: Any,
                           shortfallNote: String = "") -> [[String: Any]] {
+        // nothing is written for a handover the rules refuse: a zero handover used to leave a
+        // record saying money changed hands, and an empty recipient was read as the drawer
+        guard HandoverRules.problem(from: from, to: to, given: given) == nil else { return [] }
         let moved = (given * 100).rounded() / 100
-        guard moved > 0.005 else { return [] }
         var note = "تسليم من " + from + " إلى " + to
         if !shortfallNote.isEmpty { note += " — " + shortfallNote }
         var row: [String: Any] = ["id": UUID().uuidString, "a": moved, "d": day,
@@ -62,7 +64,7 @@ enum HandoverEngine {
         if from == "الخزنة" {
             row["k"] = "adv"
             row["who"] = to
-        } else if to == "الخزنة" || to.isEmpty {
+        } else if to == HandoverRules.drawer {
             row["k"] = "ret"
             row["who"] = from
         } else {
@@ -294,6 +296,10 @@ struct HandoversView: View {
 
     private func save() async {
         let value = parseNumber(given)
+        if let why = HandoverRules.problem(from: from, to: to, given: value) {
+            model.error = why
+            return
+        }
         let day = date.isEmpty ? model.today : date
         let shortfall = max(0, expected - value)
         let reasonText = reason.trimmingCharacters(in: .whitespaces)
@@ -424,6 +430,10 @@ struct CustodyHandoverView: View {
 
     private func save() async {
         let value = parseNumber(given)
+        if let why = HandoverRules.problem(from: from, to: to, given: value) {
+            model.error = why
+            return
+        }
         let day = date.isEmpty ? model.today : date
         let shortfall = max(0, expected - value)
         let reasonText = reason.trimmingCharacters(in: .whitespaces)
