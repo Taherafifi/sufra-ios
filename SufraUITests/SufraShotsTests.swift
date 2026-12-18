@@ -21,9 +21,17 @@ final class SufraShotsTests: XCTestCase {
     }
 
     /// One screen the walk did not reach. It is recorded here and fails the run at the end.
+    /// The app the walk is driving, so a miss can say what was actually on screen.
+    private var appUnderTest: XCUIApplication?
+
     private func miss(_ what: String) {
         missed.append(what)
         print("SHOT-MISS: \(what)")
+        // the difference between "the screen is missing" and "the thing is there but hidden" is in
+        // the tree, so a miss prints it: the next run answers that question with evidence
+        if let app = appUnderTest {
+            print("SHOT-TREE[\(what)]: \(app.debugDescription.prefix(6000))")
+        }
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
@@ -64,6 +72,7 @@ final class SufraShotsTests: XCTestCase {
     /// The sign-in screen, with no demo data and no account.
     func test01_SignIn() throws {
         let app = app(demo: false)
+        appUnderTest = app
         app.launch()
         XCTAssertTrue(waitFor(app.textFields["signin.email"]), "sign-in did not render")
         shot(app, "01-sign-in")
@@ -72,6 +81,7 @@ final class SufraShotsTests: XCTestCase {
     /// Every manager screen, in the order they sit on the tab bar.
     func test02_ManagerScreens() throws {
         let app = app(demo: true)
+        appUnderTest = app
         app.launch()
 
         XCTAssertTrue(waitFor(app.staticTexts["home.cash"]), "الرئيسية did not render")
@@ -255,6 +265,7 @@ final class SufraShotsTests: XCTestCase {
     /// The officer's own page, which is a different root for an officer account.
     func test03_OfficerPage() throws {
         let app = app(demo: true, role: "officer")
+        appUnderTest = app
         app.launch()
         XCTAssertTrue(waitFor(app.staticTexts["officer.balance"]), "officer page did not render")
         shot(app, "14-officer-account")
