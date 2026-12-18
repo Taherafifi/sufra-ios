@@ -138,13 +138,11 @@ enum Loose {
     }
 
     static func map<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> [String: Double] {
-        let read = try? c.decodeIfPresent(LooseMap.self, forKey: key)
-        return read??.values ?? [:]
+        (try? c.decodeIfPresent(LooseMap.self, forKey: key))?.values ?? [:]
     }
 
     static func flags<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> [String: Bool] {
-        let read = try? c.decodeIfPresent(LooseFlags.self, forKey: key)
-        return read??.values ?? [:]
+        (try? c.decodeIfPresent(LooseFlags.self, forKey: key))?.values ?? [:]
     }
 
     static func truth(_ text: String) -> Bool {
