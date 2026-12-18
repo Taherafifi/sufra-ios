@@ -11,18 +11,18 @@ final class SpendDeleteTests: XCTestCase {
                ["id": "s2", "who": "مورد الأرز", "a": 50.0, "d": "2026-12-11", "p": 3]]
     ]
 
-    func testOnlyTheNamedLineIsTakenOut() {
-        let after = SpendEngine.removed(doc, id: "s1", label: "سداد مورد اللحوم 300", at: 1000)
-        let rows = after["sp"] as? [[String: Any]] ?? []
+    func testOnlyTheNamedLineIsTakenOut() throws {
+        let after = try? XCTUnwrap(SpendEngine.removed(doc, id: "s1", label: "سداد مورد اللحوم 300", at: 1000))
+        let rows = after?["sp"] as? [[String: Any]] ?? []
         XCTAssertEqual(rows.count, 1)
         XCTAssertEqual(rows.first?["id"] as? String, "s2", "the other line is untouched")
     }
 
     /// It is not gone for good: the row is kept in the bin with its label, so the trash screen can
     /// show it and put it back.
-    func testTheLineIsKeptInTheBin() {
-        let after = SpendEngine.removed(doc, id: "s1", label: "سداد مورد اللحوم 300", at: 1000)
-        let trash = after["trash"] as? [[String: Any]] ?? []
+    func testTheLineIsKeptInTheBin() throws {
+        let after = try? XCTUnwrap(SpendEngine.removed(doc, id: "s1", label: "سداد مورد اللحوم 300", at: 1000))
+        let trash = after?["trash"] as? [[String: Any]] ?? []
         XCTAssertEqual(trash.count, 1)
         XCTAssertEqual(trash.first?["kind"] as? String, "spend")
         XCTAssertEqual(trash.first?["label"] as? String, "سداد مورد اللحوم 300")
@@ -32,10 +32,18 @@ final class SpendDeleteTests: XCTestCase {
     }
 
     /// A line that is not there changes nothing, rather than writing an empty list over the book.
-    func testDeletingALineThatIsNotThereChangesNothing() {
-        let after = SpendEngine.removed(doc, id: "nope", label: "x", at: 1000)
-        XCTAssertEqual((after["sp"] as? [[String: Any]])?.count, 2)
-        XCTAssertNil(after["trash"])
+    func testDeletingALineThatIsNotThereChangesNothing() throws {
+        let after = try? XCTUnwrap(SpendEngine.removed(doc, id: "nope", label: "x", at: 1000))
+        XCTAssertEqual((after?["sp"] as? [[String: Any]])?.count, 2)
+        XCTAssertNil(after?["trash"])
+    }
+
+    /// A list with an entry that is not a row is not written over: the spend stays where it is and
+    /// the write does not happen (item 77ب).
+    func testAListWithAnEntryNobodyCanReadIsNotWrittenOver() {
+        var broken = doc
+        broken["sp"] = [["id": "s1", "who": "مورد", "a": 300.0], NSNull()] as [Any]
+        XCTAssertNil(SpendEngine.removed(broken, id: "s1", label: "x", at: 1000))
     }
 
     /// A line from a closed period is that month's record.

@@ -52,15 +52,17 @@ extension SpendEngine {
 
     /// The document with one spend taken out and kept in the trash, so it can be brought back —
     /// the web app's delSp.
+    /// Nil when either list holds an entry nobody can read: a spend taken out of a list that
+    /// cannot be read whole would take the unreadable row with it (item 77ب).
     static func removed(_ raw: [String: Any], id: String, label: String,
-                        at millis: Double) -> [String: Any] {
+                        at millis: Double) -> [String: Any]? {
         var out = raw
-        var rows = out["sp"] as? [[String: Any]] ?? []
+        guard var rows = DocRows.writable(out["sp"]),
+              var trash = DocRows.writable(out["trash"]) else { return nil }
         guard let index = rows.firstIndex(where: { (($0["id"] as? String) ?? "") == id })
         else { return out }
         let row = rows.remove(at: index)
         out["sp"] = rows
-        var trash = out["trash"] as? [[String: Any]] ?? []
         trash.append(["id": id, "kind": "spend", "label": label, "row": row, "at": millis])
         out["trash"] = trash
         return out
@@ -249,9 +251,12 @@ struct SpendView: View {
             return
         }
         let label = "سداد " + row.who + " " + Theme.number(row.amount)
+        guard let next = SpendEngine.removed(model.rawDoc, id: row.id, label: label,
+                                             at: Date().timeIntervalSince1970 * 1000) else {
+            model.refuseRowsWrite()
+            return
+        }
         _ = await model.writeDoc("حذف " + label) { doc in
-            let next = SpendEngine.removed(doc, id: row.id, label: label,
-                                           at: Date().timeIntervalSince1970 * 1000)
             doc["sp"] = next["sp"] ?? doc["sp"] ?? []
             doc["trash"] = next["trash"] ?? doc["trash"] ?? []
         }
@@ -268,11 +273,8 @@ struct SpendView: View {
                                   period: model.doc.per,
                                   id: UUID().uuidString,
                                   at: (Date().timeIntervalSince1970 * 1000).rounded())
-        let ok = await model.writeDoc("مصروف \(Theme.number(value)) جنيه لـ \(name)") { doc in
-            var sp = doc["sp"] as? [[String: Any]] ?? []
-            sp.append(row)
-            doc["sp"] = sp
-        }
+        let ok = await model.appendRow("sp", row: row,
+                                       log: "مصروف \(Theme.number(value)) جنيه لـ \(name)")
         if ok {
             who = ""
             addedName = ""
