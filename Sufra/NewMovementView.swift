@@ -249,11 +249,12 @@ struct NewMovementView: View {
         ]
         let flow = BooksEngine.flow(BooksEngine.Entry(id: "", d: day, t: made.title, tag: "",
                                                       dr: made.dr, cr: made.cr))
+        // the books carry every entry the battalion has: an entry nobody can read is not written over
+        var books = (model.rawDoc["books"] as? [String: Any]) ?? ["open": false, "entries": []]
+        guard var list = DocRows.writable(books["entries"]) else { model.refuseRowsWrite(); return }
+        list.append(entry)
+        books["entries"] = list
         let ok = await model.writeDoc("حركة جديدة: \(made.title) — \(flow.from) ← \(flow.to)") { doc in
-            var books = doc["books"] as? [String: Any] ?? ["open": false, "entries": []]
-            var list = books["entries"] as? [[String: Any]] ?? []
-            list.append(entry)
-            books["entries"] = list
             doc["books"] = books
         }
         if ok {
