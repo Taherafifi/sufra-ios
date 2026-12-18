@@ -30,14 +30,15 @@ final class NumberFieldTests: XCTestCase {
         XCTAssertEqual(NumberField.read("   "), .blank)
         let nothing: String? = nil
         XCTAssertEqual(NumberField.read(nothing), .blank)
-        XCTAssertEqual(NumberField.read("").refusal("الجرد"), "اكتب الجرد الأول.")
+        XCTAssertEqual(NumberField.read("").refusal("الجرد"), "اكتب الجرد الأول، زي ١٢٣٤.٥")
     }
 
     func testTextThatIsNotAFigureIsRefusedAndNeverBecomesZero() {
         let field = NumberField.read("مفيش")
         XCTAssertEqual(field, .unreadable("مفيش"))
         XCTAssertNil(field.value, "text is not a figure, and it is certainly not zero")
-        XCTAssertEqual(field.refusal("الجرد"), "«مفيش» مش رقم. اكتب رقم، أو سيب الخانة فاضية.")
+        XCTAssertEqual(field.refusal("الجرد"),
+                       "الجرد: «مفيش» مش رقم مفهوم. اكتبه زي ١٢٣٤.٥")
         XCTAssertEqual(NumberField.read("12abc"), .unreadable("12abc"))
         XCTAssertEqual(NumberField.read("1.2.3"), .unreadable("1.2.3"))
     }
@@ -46,6 +47,26 @@ final class NumberFieldTests: XCTestCase {
         let field = NumberField.read("٠")
         XCTAssertNotNil(field.refusal("جرد الخزنة", zeroIsMistake: true))
         XCTAssertNil(field.refusal("جرد الخزنة"))
+    }
+
+    /// The same text is a figure in one box and a mistake in another (item 44). An empty row in
+    /// the collection means «مقبوضش منه حاجة»; an empty count in the stocktake means the count was
+    /// never written, and a written zero there is a mistake, not a count.
+    func testWhatAWriteNeedsFromTheBox() {
+        XCTAssertEqual(NumberField.read("").take("المبلغ", .figure),
+                       .refused("اكتب المبلغ الأول، زي ١٢٣٤.٥"))
+        XCTAssertEqual(NumberField.read("  ").take("العدّ", .count),
+                       .refused("اكتب العدّ الأول، زي ١٢"))
+        XCTAssertEqual(NumberField.read("").take("الاسم", .optional), .empty)
+        XCTAssertEqual(NumberField.read("0").take("المبلغ", .figure), .value(0))
+        XCTAssertEqual(NumberField.read("0").take("المتبقي", .optional), .value(0))
+        XCTAssertEqual(NumberField.read("١٤").take("جرد الخزنة", .count), .value(14))
+        XCTAssertEqual(NumberField.read("٠").take("جرد الخزنة", .count),
+                       .refused("جرد الخزنة: الصفر علامة غلط، مش عدّ. اكتب العدّ الحقيقي، زي ١٢"))
+        XCTAssertEqual(NumberField.read("1.234,5").take("المبلغ", .figure),
+                       .refused("المبلغ: «1.234,5» مش رقم مفهوم. اكتبه زي ١٢٣٤.٥"))
+        XCTAssertEqual(NumberField.read("مفيش").take("العدّ", .count),
+                       .refused("العدّ: «مفيش» مش رقم مفهوم. اكتبه زي ١٢"))
     }
 
     /// A comma is a thousands mark only when exactly three digits follow it and then a separator or
