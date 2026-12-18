@@ -257,7 +257,13 @@ struct OpeningBalanceView: View {
     }
 
     private func saveCash() async {
-        let cashValue = parseNumber(cash)
+        // a blank or unreadable field is not zero: writing zero over the opening cash empties the
+        // drawer on every screen that reads it, and nothing says it happened
+        let figure = OpeningEngine.cash(text: cash)
+        guard let cashValue = figure.value else {
+            model.error = figure.problem ?? "رصيد الكاش مش مقروء."
+            return
+        }
         let gasValue = parseNumber(gas)
         let gasCountValue = parseNumber(gasCount)
         _ = await model.writeDoc("رصيد البداية: كاش \(Theme.number(cashValue))") { doc in

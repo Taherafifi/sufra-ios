@@ -307,6 +307,33 @@ extension SettleEngine {
     /// The document with the settle marked paid and its movement written — once. A settle whose
     /// movement is already in the document only gets its flag set, so the same id can never move
     /// money twice. Nil when there is no such settle.
+    /// Why a settle cannot be marked paid, or nil when it can.
+    ///
+    /// A settle whose net is zero writes no movement at all: `markedPaid` would flip it to paid
+    /// while the drawer, the officer and the books all stayed exactly where they were, and the
+    /// screen would say the money moved.
+    static func settlePayProblem(net: Double) -> String? {
+        abs(net) > 0.005
+            ? nil
+            : "صافي التصفية صفر، مفيش فلوس تتحرك. راجع البضاعة والنقص قبل ما تقفلها."
+    }
+
+    /// What he gets when he answers that the money moved: the document carrying the movement, or the
+    /// reason it cannot be paid. One place, so the rule is tested here rather than trusted to a
+    /// screen — a settle with nothing to move stays open and says why, instead of closing quietly.
+    static func paidResult(_ raw: [String: Any], settleID: String, net: Double,
+                           note: String?) -> (doc: [String: Any]?, problem: String?) {
+        let rows = raw[storeKey] as? [[String: Any]] ?? []
+        guard rows.contains(where: { text($0, "id") == settleID }) else {
+            return (nil, "مفيش تصفية بالرقم ده.")
+        }
+        if let why = settlePayProblem(net: net) { return (nil, why) }
+        guard let out = markedPaid(raw, settleID: settleID, net: net, note: note) else {
+            return (nil, "مفيش تصفية بالرقم ده.")
+        }
+        return (out, nil)
+    }
+
     static func markedPaid(_ raw: [String: Any], settleID: String,
                            net override: Double? = nil,
                            note: String? = nil) -> [String: Any]? {

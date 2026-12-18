@@ -96,8 +96,11 @@ extension AppModel {
             paid = settle.net
             note = SettleEngine.offRosterNote(settle)
         }
-        guard let next = SettleEngine.markedPaid(rawDoc, settleID: settleID, net: paid, note: note) else {
-            error = "مفيش تصفية بالرقم ده."
+        // nothing to move: marking it paid would close the settle with the books exactly where they
+        // were, and the screen would say the money moved
+        let outcome = SettleEngine.paidResult(rawDoc, settleID: settleID, net: paid, note: note)
+        guard let next = outcome.doc else {
+            error = outcome.problem ?? "مفيش تصفية بالرقم ده."
             return false
         }
         var docJSON = next

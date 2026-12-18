@@ -1152,6 +1152,11 @@ struct PriceHistoryList: View {
                                         .font(.system(size: 11))
                                         .foregroundColor(Theme.green)
                                 }
+                                if p.skipped > 0 {
+                                    Text("الأرقام دي على \(Theme.number(Double(p.skipped))) مشتريات بوحدة تانية مش بتتحول لـ\(p.unit) — مش داخلة في الحساب.")
+                                        .font(.system(size: 11))
+                                        .foregroundColor(Theme.muted)
+                                }
                             }
                             .listRowBackground(Theme.card)
                         }

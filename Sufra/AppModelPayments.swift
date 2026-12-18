@@ -174,9 +174,15 @@ extension AppModel {
         let roll = Set(doc.officers.map { $0.id })
         let pending = PaymentsEngine.toReconcile(list, decidedBy: me, alreadyWritten: done,
                                                  officers: roll, now: Date())
-        guard !pending.isEmpty else { return }
+        // the confirmed requests this document will never carry are named in the log, once each: a
+        // decision the manager took that never landed was silent before this line existed
+        let stuck = PaymentsEngine.unwritten(list, decidedBy: me, alreadyWritten: done,
+                                             officers: roll, now: Date())
+            .filter { !PaymentsEngine.alreadyLogged(rawDoc, id: $0.id) }
+        guard !pending.isEmpty || !stuck.isEmpty else { return }
         let day = today.isEmpty ? DayText.today() : today
-        _ = await writeDoc("سداد مؤكد من السيرفر: " + String(pending.count)) { doc in
+        let label = pending.isEmpty ? "" : "سداد مؤكد من السيرفر: " + String(pending.count)
+        _ = await writeDoc(label) { doc in
             var pays = doc["pays"] as? [[String: Any]] ?? []
             for request in pending {
                 pays.append(PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
@@ -184,6 +190,10 @@ extension AppModel {
                                                   id: UUID().uuidString))
             }
             doc["pays"] = pays
+            for request in stuck {
+                let name = list.first { $0.id == request.id }?.officerName ?? ""
+                appendLog(&doc, PaymentsEngine.unwrittenLogLine(request, name: name))
+            }
         }
     }
 }

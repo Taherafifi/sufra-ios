@@ -137,6 +137,63 @@ enum PaymentsEngine {
         }
     }
 
+    /// A confirmed request the document will never carry, and why: the money is on the officer's
+    /// account in the server's view and not in the books, and until now nothing said so.
+    struct UnwrittenRequest {
+        let id: Int
+        let officer: String
+        let amount: Double
+        let reason: String
+    }
+
+    /// Every confirmed request that `toReconcile` leaves behind, each with the reason it is left
+    /// behind. The same rules, read the other way round: what is not written is named.
+    static func unwritten(_ list: [PaymentRequest], decidedBy me: String,
+                          alreadyWritten: Set<Int>, officers: Set<String>,
+                          now: Date) -> [UnwrittenRequest] {
+        list.compactMap { request in
+            guard request.status == "confirmed" else { return nil }
+            guard !alreadyWritten.contains(request.id) else { return nil }
+            if request.decidedBy != me {
+                return UnwrittenRequest(id: request.id, officer: request.officerRef,
+                                        amount: request.accepted,
+                                        reason: "اتأكد من مسؤول تاني، مش من الجهاز ده")
+            }
+            if !officers.contains(request.officerRef) {
+                return UnwrittenRequest(id: request.id, officer: request.officerRef,
+                                        amount: request.accepted,
+                                        reason: "الضابط مش على الكشف")
+            }
+            guard let at = millis(request.decidedAt) else {
+                return UnwrittenRequest(id: request.id, officer: request.officerRef,
+                                        amount: request.accepted,
+                                        reason: "القرار من غير وقت")
+            }
+            if now.timeIntervalSince1970 * 1000 - at >= 60 * 24 * 60 * 60 * 1000 {
+                return UnwrittenRequest(id: request.id, officer: request.officerRef,
+                                        amount: request.accepted,
+                                        reason: "فات عليه ٦٠ يوم")
+            }
+            return nil
+        }
+    }
+
+    /// The line the log carries, so a confirmed payment that never reached the books can be found
+    /// later instead of being silent.
+    static func unwrittenLogLine(_ request: UnwrittenRequest, name: String) -> String {
+        let who = name.trimmingCharacters(in: .whitespaces)
+        return "طلب سداد مؤكد #" + String(request.id) + (who.isEmpty ? " " : " لـ" + who + " ")
+            + NumberText.plain(request.amount) + " جنيه ما اتسجلش: " + request.reason
+    }
+
+    /// Whether the log already carries this request, so a screen that reconciles on every visit does
+    /// not write the same line again each time.
+    static func alreadyLogged(_ raw: [String: Any], id: Int) -> Bool {
+        let log = raw["log"] as? [[String: Any]] ?? []
+        let marker = "#" + String(id) + " "
+        return log.contains { (($0["a"] as? String) ?? "").contains(marker) }
+    }
+
     /// The ids already written into the document, from its own rows.
     static func writtenRequestIDs(_ raw: [String: Any]) -> Set<Int> {
         var ids: Set<Int> = []

@@ -45,9 +45,33 @@ extension SpendEngine {
     }
 
     /// Why a spend cannot be deleted here, or nil when it can. A row from a closed period belongs
-    /// to that month's record, and the web app refuses it the same way.
+    /// to that month's record, and the web app refuses it the same way. A settle's own line is not a
+    /// spend: it is the other half of a settle record, and deleting it here would leave the record
+    /// paid with no money behind it.
     static func deleteProblem(_ spend: Spend, currentPeriod: Double) -> String? {
-        spend.per == currentPeriod ? nil : "السطر ده من فترة مقفولة، ومينفعش يتمسح من هنا."
+        if spend.k == "settle" {
+            return "السطر ده سطر تصفية، مش مصروف. بيتشال من شاشة التصفية مع التصفية نفسها."
+        }
+        return spend.per == currentPeriod ? nil : "السطر ده من فترة مقفولة، ومينفعش يتمسح من هنا."
+    }
+
+    /// The document after the delete, and whether anything was actually taken out.
+    ///
+    /// `removed` answers the question the screen used to assume: the alert cleared the row it was
+    /// asked about before the button ran, so the delete found nothing, wrote nothing, and the screen
+    /// still said «تم». A delete that took nothing out has to be able to say so.
+    static func removal(_ raw: [String: Any], id: String, label: String,
+                        at millis: Double) -> (doc: [String: Any], removed: Bool) {
+        let after = removed(raw, id: id, label: label, at: millis)
+        let before = (raw["sp"] as? [[String: Any]])?.count ?? 0
+        let now = (after["sp"] as? [[String: Any]])?.count ?? 0
+        return (after, now < before)
+    }
+
+    /// The log line a delete writes, or nil when nothing was deleted: «حذف» over a row that is still
+    /// there is a claim the books then have to live with.
+    static func deletionLog(removed: Bool, label: String) -> String? {
+        removed ? "حذف " + label : nil
     }
 
     /// The document with one spend taken out and kept in the trash, so it can be brought back —
@@ -234,26 +258,37 @@ struct SpendView: View {
             get: { asking != nil },
             set: { if !$0 { asking = nil } }
         )) {
-            Button("امسح", role: .destructive) { Task { await remove() } }
+            // the row is carried by the button itself: the alert clears `asking` as it closes, so a
+            // button that read it afterwards always found nothing and the delete never ran
+            if let row = asking {
+                Button("امسح", role: .destructive) { Task { await remove(row) } }
+            }
             Button("إلغاء", role: .cancel) { asking = nil }
         } message: {
             Text("السطر بيروح للسلة، وتقدر ترجّعه من هناك.")
         }
     }
 
-    private func remove() async {
-        guard let row = asking else { return }
+    private func remove(_ row: Spend) async {
         asking = nil
         if let problem = SpendEngine.deleteProblem(row, currentPeriod: model.doc.per) {
             model.error = problem
             return
         }
         let label = "سداد " + row.who + " " + Theme.number(row.amount)
-        _ = await model.writeDoc("حذف " + label) { doc in
-            let next = SpendEngine.removed(doc, id: row.id, label: label,
-                                           at: Date().timeIntervalSince1970 * 1000)
-            doc["sp"] = next["sp"] ?? doc["sp"] ?? []
-            doc["trash"] = next["trash"] ?? doc["trash"] ?? []
+        var gone = false
+        _ = await model.writeDoc("") { doc in
+            let outcome = SpendEngine.removal(doc, id: row.id, label: label,
+                                              at: Date().timeIntervalSince1970 * 1000)
+            gone = outcome.removed
+            doc["sp"] = outcome.doc["sp"] ?? doc["sp"] ?? []
+            doc["trash"] = outcome.doc["trash"] ?? doc["trash"] ?? []
+            if let line = SpendEngine.deletionLog(removed: outcome.removed, label: label) {
+                appendLog(&doc, line)
+            }
+        }
+        if !gone {
+            model.error = "السطر مش موجود — يمكن حد مسحه قبلك. السجل مكتوب فيه حاجة؟ بص في السلة."
         }
     }
 
