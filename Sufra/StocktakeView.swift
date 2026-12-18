@@ -87,8 +87,10 @@ struct StocktakeView: View {
     }
 
     private func commit(_ line: StockLine) async {
-        guard let text = counted[line.name], !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        let value = parseNumber(text)
+        // the count of this item, read once (item 44). An empty box is not a count of zero: the
+        // press does nothing and says why. A written zero IS a count here — the shelf can be empty.
+        let taken = NumberField.read(counted[line.name]).take("عدّ \(line.name)", .figure)
+        guard let value = taken.figure else { model.error = taken.sentence; return }
         let delta = value - line.qty
         guard abs(delta) > 0.0001 else { counted[line.name] = nil; return }
         let key = line.name
