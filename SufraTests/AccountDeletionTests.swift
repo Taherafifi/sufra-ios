@@ -13,6 +13,22 @@ final class AccountDeletionTests: XCTestCase {
         XCTAssertEqual(AccountDeletion.problem(typed: "حذف حسابي"), "ما اتحذفش")
     }
 
+    /// بند ١٤٩: البوابة بتعدّ الأعضاء، مش الضباط.
+    /// السيناريو: صاحب كتيبة فيها ضابط واحد على الجدول وتلات حسابات أعضاء. قبل الإصلاح الشرط كان
+    /// `officers.count > 1`، فالشاشة كانت بتعرض زرار «حذف حسابي» والسيرفر بيرفض، والجملة اللي بتقول
+    /// له يعمل إيه عمرها ما كانت بتظهر. والعكس: ضابطين وعضو واحد (هو) كان بيقفل الزرار والسيرفر
+    /// كان هيقبل.
+    func testTheGateCountsMembersNotOfficers() {
+        XCTAssertTrue(AccountDeletion.ownerBlocked(role: "owner", memberCount: 3),
+                      "one officer on the roll, three accounts: the owner is held back")
+        XCTAssertFalse(AccountDeletion.ownerBlocked(role: "owner", memberCount: 1),
+                       "an owner alone in his own battalion may delete")
+        XCTAssertFalse(AccountDeletion.ownerBlocked(role: "deputy", memberCount: 5),
+                       "only the owner is held back")
+        XCTAssertFalse(AccountDeletion.ownerBlocked(role: "", memberCount: 0),
+                       "nothing read yet: the server decides")
+    }
+
     /// The refusal is the web app's own sentence, and it says what to do about it.
     func testTheOwnersRefusalSaysWhatToDo() {
         XCTAssertEqual(AccountDeletion.ownerRefusal,

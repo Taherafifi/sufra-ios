@@ -8,9 +8,13 @@ struct PrivacyView: View {
 
     @State private var confirming = false
     @State private var typedWord = ""
+    /// How many accounts are in the battalion. nil until it is read, and nil if the read failed: the
+    /// button is then shown and the server has the last word, which it already refuses with
+    /// `owner_has_members`.
+    @State private var memberCount: Int?
 
     private var isOwnerWithMembers: Bool {
-        (model.member?.role == "owner") && (model.doc.officers.count > 1)
+        AccountDeletion.ownerBlocked(role: model.member?.role ?? "", memberCount: memberCount ?? 0)
     }
 
     var body: some View {
@@ -68,6 +72,10 @@ struct PrivacyView: View {
         }
         .navigationTitle("الخصوصية")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            // the members table, not the officers on the roll: those are two different counts
+            memberCount = await model.battalionMembers()?.count
+        }
     }
 
     /// The word first, then the server. A refusal it sends back — the owner of a battalion with
