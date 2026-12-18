@@ -20,6 +20,12 @@ extension AppModel {
             error = problem
             return false
         }
+        // a box that holds something that is not a figure stops the meal here with its own sentence
+        // (item 44): the total and the gas would otherwise be written from a zero nobody typed
+        if let problem = draft.figureProblem {
+            error = problem
+            return false
+        }
 
         let name = draft.name.trimmingCharacters(in: .whitespaces)
         let total = draft.total
@@ -129,6 +135,12 @@ extension AppModel {
         // an ingredient the store does not hold is caught here, where the word is still on his screen:
         // at the save it is only «permission denied» or a phantom line, and neither names the item
         if let problem = ItemNames.missingIngredient(doc, draft) {
+            error = problem
+            return false
+        }
+        // a box that holds something that is not a figure stops the meal here with its own sentence
+        // (item 44): the total and the gas would otherwise be written from a zero nobody typed
+        if let problem = draft.figureProblem {
             error = problem
             return false
         }
