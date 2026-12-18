@@ -525,16 +525,18 @@ final class AppModel: ObservableObject {
                 body: nil,
                 token: s.access
             )
-            let payloads = (try? JSONDecoder().decode([BattalionPayload].self, from: payloadData)) ?? []
-            let payload = payloads.first
-            version = payload?.version ?? 0
-            battalionID = m.battalionID ?? ""
-            if let rows = (try? JSONSerialization.jsonObject(with: payloadData)) as? [[String: Any]],
-               let first = rows.first,
-               let raw = first["data"] as? [String: Any] {
-                rawDoc = raw
+            // the readable document and the raw one are published together or not at all: a payload
+            // that does not decode used to leave the raw full and the readable empty, so the screens
+            // read zero while the next write carried the full document over a version nobody had
+            // read (item 38)
+            guard let loaded = Self.loadedDocument(payloadData) else {
+                self.error = "المستند مش مقروء، فمفيش شاشات لحد ما ييجي صح."
+                return
             }
-            doc = payload?.data ?? BattalionData()
+            battalionID = m.battalionID ?? ""
+            rawDoc = loaded.raw
+            doc = loaded.doc
+            version = loaded.version
             stock = StockEngine.compute(doc)
             today = Self.dayString(Date())
             lastLoaded = Date()
@@ -543,6 +545,23 @@ final class AppModel: ObservableObject {
             if member == nil { memberState = .failed }
             self.error = (error as? ApiError)?.message ?? error.localizedDescription
         }
+    }
+
+    /// What the screens read and what a write carries back, taken from the same bytes.
+    struct LoadedDocument {
+        let raw: [String: Any]
+        let doc: BattalionData
+        let version: Int
+    }
+
+    /// The document in a load's answer, or nil when any part of it does not decode. Pure, so the
+    /// two halves can be held against each other in a test (item 38).
+    static func loadedDocument(_ payloadData: Data) -> LoadedDocument? {
+        guard let payloads = try? JSONDecoder().decode([BattalionPayload].self, from: payloadData),
+              let payload = payloads.first,
+              let rows = (try? JSONSerialization.jsonObject(with: payloadData)) as? [[String: Any]],
+              let raw = rows.first?["data"] as? [String: Any] else { return nil }
+        return LoadedDocument(raw: raw, doc: payload.data, version: payload.version)
     }
 
     // MARK: cash side
