@@ -25,10 +25,14 @@ struct MonthCloseView: View {
         if let s = model.rawDoc["count"] as? String, !s.isEmpty { return s }
         return ""
     }
-    private var counted: Double? {
-        guard !countedText.isEmpty else { return nil }
-        return parseNumber(countedText)
+    /// The count the document holds, read once (item 44). Text that is not a figure is not a count:
+    /// the month does not lock on a figure the app invented, and a written zero is a mistake.
+    private var countedTaken: NumberField.Taken {
+        NumberField.read(countedText).take("عدّ الخزنة", .countOptional)
     }
+    private var counted: Double? { countedTaken.figure }
+    /// The sentence for a count the document holds and the app cannot read, or nil.
+    private var countProblem: String? { countedText.isEmpty ? nil : countedTaken.sentence }
 
     /// The meals marked as having used the gas of the cylinder in use that has not been spread
     /// over them yet, counted by the engine so the screen and the refusal agree.
@@ -109,9 +113,10 @@ struct MonthCloseView: View {
                                 + " — افتح «الضباط» وسجّل «اتدفع» أو «لسه»، وإلا الشهر مش هيتقفل."))
         out.append(Step(title: "عدّ الخزنة",
                         ok: counted != nil,
-                        detail: counted == nil
-                            ? "الدفتر بيقول \(Theme.number(bookBalance)) جنيه. سجّل اللي عدّيته في دفتر الخزنة."
-                            : "العدّ \(countedText) والدفتر \(Theme.number(bookBalance))."))
+                        detail: countProblem
+                            ?? (counted == nil
+                                ? "الدفتر بيقول \(Theme.number(bookBalance)) جنيه. سجّل اللي عدّيته في دفتر الخزنة."
+                                : "العدّ \(countedText) والدفتر \(Theme.number(bookBalance)).")))
         out.append(Step(title: "مراجعة البيانات",
                         ok: badFindings.isEmpty,
                         detail: badFindings.isEmpty
