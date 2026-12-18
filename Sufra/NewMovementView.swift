@@ -231,7 +231,18 @@ struct NewMovementView: View {
         .navigationTitle("حركة جديدة")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showOpen) {
-            NavigationStack { OpenBooksView().environmentObject(model) }
+            // a sheet needs its own way out: بداية الحساب has no close button of its own, and a screen
+            // that can only be left by swiping reads as stuck (١٧٢)
+            NavigationStack {
+                OpenBooksView()
+                    .environmentObject(model)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("إغلاق") { showOpen = false }
+                                .accessibilityIdentifier("books.close")
+                        }
+                    }
+            }
         }
     }
 
