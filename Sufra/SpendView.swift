@@ -141,6 +141,17 @@ struct SpendView: View {
 
     var body: some View {
         ScreenList("spend.root") {
+            // the reason a save or a delete was refused goes where the eye already is: «سجّل المصروف»
+            // sits in the form above the list, and the same line at the bottom of a long list was a
+            // button that did nothing as far as the man pressing it could tell
+            if let err = model.error {
+                KitSection {
+                    Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                        .accessibilityIdentifier("spend.error")
+                        .listRowBackground(Color.clear)
+                }
+            }
+
             KitSection("مصروف جديد") {
                 FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true)
                     .listRowBackground(Theme.card)
@@ -227,14 +238,6 @@ struct SpendView: View {
                 }
             }
 
-
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
 
             KitSection {
                 Text("المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، بتاع تلاجات) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.")
