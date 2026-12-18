@@ -40,16 +40,15 @@ struct LockScreen: View {
                 }
                 .frame(maxWidth: 260)
                 // The lock is a gate, not a wall: signing in again is a way out at every step, not
-                // only on the step that already gave up. A phone whose Face ID stopped answering
-                // left him on this screen with nothing to press (٢٢٩).
-                Button(step == .signIn
-                       ? "تسجيل الدخول بكلمة السر"
-                       : "مش عارف تفتح؟ ادخل بكلمة السر") {
+                // only on the step that already gave up. A phone whose Face ID stopped answering left
+                // him on this screen with nothing to press (٢٢٩). It reads as one quiet line, not a
+                // second button: the way out is there without the screen pointing at it.
+                Button("استخدم كلمة السر") {
                     model.signOut()
                     model.unlock()
                 }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(Theme.terra)
+                .font(.system(size: 12))
+                .foregroundColor(Theme.muted)
                 .accessibilityIdentifier("lock.signin")
             }
             .padding(.vertical, 24)
