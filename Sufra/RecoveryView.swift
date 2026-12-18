@@ -11,6 +11,7 @@ struct RecoveryView: View {
     @State private var rows: [AppModel.RecoveryRow] = []
     @State private var picked: AppModel.RecoveryRow?
     @State private var answer = ""
+    @State private var showAnswer = false
     @State private var busy = false
     @State private var note: String?
     /// العدّاد على الجهاز مش في الشاشة: قفل الشيت وفتحه تاني ما بيرجّعوش صفر
@@ -71,9 +72,25 @@ struct RecoveryView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(Theme.label)
                             .accessibilityIdentifier("recovery.question")
-                        SecureField("الجواب", text: $answer)
-                            .disabled(locked)
-                            .accessibilityIdentifier("recovery.answer")
+                        HStack(spacing: 8) {
+                            if showAnswer {
+                                TextField("الجواب", text: $answer)
+                                    .disabled(locked)
+                                    .accessibilityIdentifier("recovery.answer")
+                            } else {
+                                SecureField("الجواب", text: $answer)
+                                    .disabled(locked)
+                                    .accessibilityIdentifier("recovery.answer")
+                            }
+                            Button {
+                                showAnswer.toggle()
+                            } label: {
+                                Image(systemName: showAnswer ? "eye.slash" : "eye")
+                                    .foregroundColor(Theme.muted)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("recovery.answerReveal")
+                        }
                         PrimaryButton(title: "ادخل", enabled: !busy && !locked && !answer.isEmpty) {
                             Task { await open(row) }
                         }

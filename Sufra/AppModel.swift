@@ -296,11 +296,7 @@ final class AppModel: ObservableObject {
         guard let s = session else { return "مش مسجل الدخول." }
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard q.count >= 3 else { return "اكتب سؤال الأمان بكلامك." }
-        let normalised = SecurityKeyCrypto.normalise(answer)
-        guard normalised.count >= SecurityKeyCrypto.minAnswerLength else {
-            return "الجواب لازم " + String(SecurityKeyCrypto.minAnswerLength)
-                + " حروف على الأقل: الجواب القصير بيتخمّن بسهولة من غير ما حد يلمس السيرفر."
-        }
+        if let problem = SecurityKeyCrypto.answerProblem(answer) { return problem }
         if let problem = await checkPassword(password) { return problem }
         let salt = SecurityKeyCrypto.makeSalt()
         guard let key = SecurityKeyCrypto.deriveKey(answer: answer, salt: salt),
