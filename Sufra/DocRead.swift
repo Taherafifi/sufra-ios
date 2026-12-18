@@ -67,6 +67,33 @@ struct LossyArray<T: Decodable>: Decodable {
     }
 }
 
+/// `{ "rice": {…}, "oil": "oops" }` — a map whose values are records, read entry by entry.
+///
+/// The same loss as the arrays, one level up: `try? c.decodeIfPresent([String: MiscStock].self …)`
+/// threw on a single entry and the `?? [:]` after it made the map empty, so the stock read zero
+/// over a document that still held it (item 77ج). An entry that does not read costs its own entry
+/// and is counted; the rest of the map stands.
+struct LossyRecords<T: Decodable>: Decodable {
+    var items: [String: T] = [:]
+    var rejected = 0
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: LooseKey.self)
+        for key in c.allKeys {
+            if let value = try? c.decode(T.self, forKey: key) {
+                items[key.stringValue] = value
+            } else {
+                rejected += 1
+            }
+        }
+    }
+
+    static func read<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> (items: [String: T], rejected: Int) {
+        let read = try? c.decodeIfPresent(LossyRecords<T>.self, forKey: key)
+        return (read?.items ?? [:], read?.rejected ?? 0)
+    }
+}
+
 /// A key the document chose, so a map of figures can be walked key by key.
 struct LooseKey: CodingKey {
     var stringValue: String

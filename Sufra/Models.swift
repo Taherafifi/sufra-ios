@@ -149,14 +149,18 @@ struct BattalionData: Decodable {
         officerDues = rows(OfficerDue.self, .odue)
         oldGas = rows(OldGas.self, .ogas)
         gasCylinders = rows(GasCylinder.self, .gasCylinders)
-        miscStock = (try? c.decodeIfPresent([String: MiscStock].self, forKey: .mst)) ?? [:]
+        let miscStockRead = LossyRecords<MiscStock>.read(c, .mst)
+        miscStock = miscStockRead.items
+        rejected += miscStockRead.rejected
         miscRemaining = Loose.map(c, .mrem)
         issues = rows(Issue.self, .iss)
         leaves = rows(Leave.self, .leaves)
         handovers = rows(Handover.self, .hand)
         log = rows(LogItem.self, .log)
         gasD = (try? c.decodeIfPresent(String.self, forKey: .gasD)) ?? ""
-        attendance = (try? c.decodeIfPresent([String: Attendance].self, forKey: .att)) ?? [:]
+        let attendanceRead = LossyRecords<Attendance>.read(c, .att)
+        attendance = attendanceRead.items
+        rejected += attendanceRead.rejected
         gasReminder = try? c.decodeIfPresent(GasReminder.self, forKey: .gasRem)
         rejectedRows = rejected
     }

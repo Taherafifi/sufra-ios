@@ -141,6 +141,20 @@ final class DocLossyReadTests: XCTestCase {
     }
 
     /// The same bytes read twice give the same figures: the reader keeps no state between reads.
+    /// A map whose values are records, read entry by entry (item 77ج): one entry that is not a
+    /// record costs its own entry, never the map.
+    func testAMapOfRecordsKeepsTheEntriesThatRead() throws {
+        let doc = try document("""
+        {"mst":{"rice":{"item":"رز","q":5,"v":40},"oil":"oops"},
+         "att":{"2026-12-18|lunch":{"e":["a","b"],"g":2}}}
+        """)
+        XCTAssertEqual(doc.miscStock.count, 1, "the entry that reads survives the one that does not")
+        XCTAssertEqual(doc.miscStock["rice"]?.qty ?? -1, 5, accuracy: 0.001)
+        XCTAssertEqual(doc.attendance.count, 1)
+        XCTAssertEqual(doc.attendance["2026-12-18|lunch"]?.guests ?? -1, 2, accuracy: 0.001)
+        XCTAssertEqual(doc.rejectedRows, 1, "the entry that is not a record is counted")
+    }
+
     func testTheSameDocumentReadsTheSameTwice() throws {
         let json = """
         {"cash0":"1200","buys":[{"id":"b1","total":"٤٥٠٫٥"},{"id":"b2","total":10}],
