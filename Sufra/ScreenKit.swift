@@ -76,15 +76,54 @@ struct FieldRow: View {
     var keyboard: UIKeyboardType = .default
     var latin: Bool = false
     var placeholder: String = ""
+    /// The sentence that stops the write, shown under the box while what is typed is not a figure
+    /// (item 44). Nil while the box holds a figure or is empty, so a screen never opens scolding:
+    /// the officer reads why while he types, instead of finding a dead button with no reason.
+    var hint: String? = nil
 
     var body: some View {
-        HStack {
-            Text(label)
-                .font(.system(size: 13))
-                .foregroundColor(Theme.muted)
-            TextField(placeholder, text: $text)
-                .keyboardType(keyboard)
-                .multilineTextAlignment(.trailing)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(label)
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.muted)
+                TextField(placeholder, text: $text)
+                    .keyboardType(keyboard)
+                    .multilineTextAlignment(.trailing)
+            }
+            if let hint, !hint.isEmpty {
+                NumberHint(sentence: hint, alignment: .leading)
+            }
+        }
+    }
+}
+
+/// The sentence under a figure box, the same one the write refuses with (item 44): it names the
+/// box, shows the shape, and says why. It is one view so the two places a box appears — a `FieldRow`
+/// and a plain `TextField` in a hand-built row — say it the same way.
+struct NumberHint: View {
+    let sentence: String?
+    var alignment: HorizontalAlignment = .leading
+
+    var body: some View {
+        if let sentence, !sentence.isEmpty {
+            Text(sentence)
+                .font(.system(size: 11))
+                .foregroundColor(Theme.red)
+                .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
+                .frame(maxWidth: .infinity, alignment: alignment == .trailing ? .trailing : .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("field.hint")
+        }
+    }
+}
+
+extension View {
+    /// The same sentence for a box that is a plain `TextField` rather than a `FieldRow` (item 44).
+    func numberHint(_ sentence: String?, alignment: HorizontalAlignment = .leading) -> some View {
+        VStack(alignment: alignment, spacing: 4) {
+            self
+            NumberHint(sentence: sentence, alignment: alignment)
         }
     }
 }
