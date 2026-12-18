@@ -195,7 +195,9 @@ struct PurchasesView: View {
 
     @ViewBuilder
     private var registerBody: some View {
-        if model.buyDays.isEmpty {
+        if ListState.showsLoading(isLoading: model.loading, isEmpty: model.buyDays.isEmpty) {
+            LoadingRow()
+        } else if model.buyDays.isEmpty {
             EmptyState(line: "مفيش مشتريات مسجلة. اضغط + وسجّل أول فاتورة.")
         } else if shownDays.isEmpty {
             EmptyState(line: "مفيش مشتريات بالفلتر ده.")
@@ -373,7 +375,8 @@ struct PurchasesView: View {
     private func detail(for buy: Buy) -> String {
         var parts = ["\(Theme.number(buy.qty)) \(buy.unit)"]
         if let count = buy.cnt, count > 0 { parts.append("(\(Theme.number(count)) قطعة)") }
-        if buy.qty > 0 { parts.append("الوحدة \(Theme.number(buy.total / buy.qty))") }
+        // ٢١٤ — «الوحدة» كانت بتطلع رقم، فبتتقرا كأنها وحدة القياس. الرقم ده سعر الوحدة.
+        if buy.qty > 0 { parts.append("سعر الوحدة \(Theme.number(buy.total / buy.qty))") }
         parts.append(PurchasesEngine.label(buy))
         if !buy.cu.isEmpty { parts.append("من عهدة \(buy.cu)") }
         if !buy.who.isEmpty { parts.append(buy.who) }

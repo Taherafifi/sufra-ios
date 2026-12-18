@@ -58,6 +58,10 @@ struct OfficerPage {
 /// the statement snapshot (bal, bd.o / bd.n / bd.op / bd.pd, ml, sh, lp).
 enum OfficerEngine {
 
+    /// ٢٠٠ — ليه «كشف حسابي» مش بيفتح: الحساب ده مش مربوط بضابط في الميس، والكشف بيتبني من صف
+    /// الضابط. السطر ده بيقولها بدل ما الصف يختفي من غير سبب.
+    static let statementNeedsLink = "كشف حسابك بيظهر هنا لما يتوصل حسابك بضابط في الميس. كلّم مسؤول الميس."
+
     private static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
 
     /// Everything that stops an officer coming off the roll, all of it and with the figures — the

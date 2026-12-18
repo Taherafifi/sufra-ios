@@ -19,6 +19,8 @@ struct OfficerPayView: View {
     @State private var sending = false
     @State private var notice: String = ""
     @State private var noteSent = ""
+    /// ١٦٤ — فشل الإرسال بيتقال عند الزرار، مش في آخر الكارت تحت قايمة الطلبات
+    @State private var failure = ""
 
     private var mine: [PaymentRequest] {
         requests.filter { $0.officerRef == officerID || $0.userID == (model.session?.uid ?? "") }
@@ -37,7 +39,7 @@ struct OfficerPayView: View {
                     Text(notice).font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Theme.label)
                     Spacer()
-                    Button("تمام") { notice = "" }
+                    Button("تمام") { dismissNotice() }
                         .font(.system(size: 12)).foregroundColor(Theme.terra)
                 }
                 .padding(8)
@@ -57,6 +59,12 @@ struct OfficerPayView: View {
             PrimaryButton(title: sending ? "بيتبعت..." : "ابعت طلب السداد",
                           enabled: !sending && parseNumber(amount) > 0 && !proof.isEmpty) {
                 Task { await send() }
+            }
+            if !failure.isEmpty {
+                Text(failure)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.red)
+                    .accessibilityIdentifier("officer.payfailure")
             }
             Text("الطلب مش بيتحسب في حسابك غير لما المسؤول يأكده. تقدر تلغيه طول ما هو مستني.")
                 .font(.system(size: 11)).foregroundColor(Theme.muted)
@@ -103,22 +111,23 @@ struct OfficerPayView: View {
         trackChanges()
     }
 
-    /// The server keeps the request; the app only tells him when its state changed since he last
-    /// looked, the way the web app's notice does.
+    /// ١٥٨ — الحالة اللي اتغيّرت بتتحفظ كإشعار لحد ما يتقفل بـ«تمام»، ولو أول مرة يشوف الطلب كانت
+    /// بعد قرار المسؤول الإشعار بيطلع برضه (مفيش «قبل» يقارن بيه، والقرار نفسه هو الخبر).
     private func trackChanges() {
-        let key = "sufra.paystatus." + officerID
-        let before = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
-        var now: [String: String] = [:]
-        var found: String = ""
-        for request in mine {
-            now[String(request.id)] = request.status
-            if let was = before[String(request.id)], was != request.status {
-                if request.status == "confirmed" { found = PaymentsEngine.confirmedLine(request) }
-                if request.status == "rejected" { found = PaymentsEngine.rejectedLine(request) }
-            }
-        }
-        UserDefaults.standard.set(now, forKey: key)
-        if !found.isEmpty { notice = found }
+        let before = UserDefaults.standard.dictionary(forKey: PayStatusSeen.seenKey(officerID))
+            as? [String: String] ?? [:]
+        let carried = UserDefaults.standard.stringArray(forKey: PayStatusSeen.noticeKey(officerID)) ?? []
+        let update = PayStatusSeen.update(requests: mine, stored: before, carried: carried)
+        UserDefaults.standard.set(update.seen, forKey: PayStatusSeen.seenKey(officerID))
+        UserDefaults.standard.set(update.notices, forKey: PayStatusSeen.noticeKey(officerID))
+        notice = update.notices.first ?? ""
+    }
+
+    private func dismissNotice() {
+        var rest = UserDefaults.standard.stringArray(forKey: PayStatusSeen.noticeKey(officerID)) ?? []
+        if !rest.isEmpty { rest.removeFirst() }
+        UserDefaults.standard.set(rest, forKey: PayStatusSeen.noticeKey(officerID))
+        notice = rest.first ?? ""
     }
 
     private func loadProof(_ item: PhotosPickerItem?) async {
@@ -135,6 +144,7 @@ struct OfficerPayView: View {
         defer { sending = false }
         let value = parseNumber(amount)
         let ok = await model.submitPayment(amount: value, note: note, proof: proof, nonce: nonce)
+        failure = ok ? "" : (model.error ?? "الطلب ما اتبعتش. جرّب تاني.")
         if ok {
             amount = ""
             note = ""

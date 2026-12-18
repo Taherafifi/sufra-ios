@@ -83,19 +83,18 @@ struct DeviceCheckView: View {
         running = true
         checks = []
 
-        // 1. the connection to the project, timed
+        // 1. the connection to the project, timed — an empty chat is an answer, not a failure
         let started = Date()
-        let messages = await model.chatMessages()
+        let fetch = await model.chatFetch()
         let seconds = Date().timeIntervalSince(started)
-        if messages.isEmpty {
-            checks.append(Check(id: "net", title: "الاتصال بالسيرفر",
-                                detail: "مفيش رد من السيرفر في \(String(format: "%.1f", seconds)) ثانية. اتأكد من النت.",
-                                level: "bad"))
-        } else {
-            let level = seconds > 6 ? "warn" : "ok"
-            checks.append(Check(id: "net", title: "الاتصال بالسيرفر",
-                                detail: "رد في \(String(format: "%.1f", seconds)) ثانية", level: level))
+        let answered: Bool
+        let count: Int
+        switch fetch {
+        case .answered(let list): answered = true; count = list.count
+        case .failed: answered = false; count = 0
         }
+        let net = DeviceCheckNet.line(answered: answered, count: count, seconds: seconds)
+        checks.append(Check(id: "net", title: "الاتصال بالسيرفر", detail: net.detail, level: net.level))
 
         // 2. the session and how long it has left
         if let session = model.session {
@@ -139,16 +138,10 @@ struct DeviceCheckView: View {
                             detail: "بتتم من شاشة المشاركة في iOS، وواتساب بيفتح منها",
                             level: "ok"))
 
-        // 7. Arabic figures and dates
-        let number = NumberFormatter()
-        number.locale = Locale(identifier: "ar_EG")
-        number.numberStyle = .decimal
-        let date = DateFormatter()
-        date.locale = Locale(identifier: "ar_EG")
-        date.dateFormat = "d MMMM yyyy"
+        // 7. Arabic figures and dates: the check answers, it does not just print
+        let figures = DeviceCheckFigures.arabic()
         checks.append(Check(id: "arabic", title: "الأرقام والتاريخ بالعربي",
-                            detail: (number.string(from: 1234.5) ?? "؟") + " · " + date.string(from: Date()),
-                            level: "ok"))
+                            detail: figures.detail, level: figures.level))
 
         // 8. the build itself
         checks.append(Check(id: "build", title: "نسخة البرنامج", detail: AppVersion.line, level: "ok"))

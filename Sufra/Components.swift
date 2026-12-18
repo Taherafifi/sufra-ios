@@ -911,3 +911,24 @@ struct BoxedField<Content: View>: View {
         .padding(.vertical, 2)
     }
 }
+
+/// ١٤٦ — سطر «بيحمّل». الشاشات كانت بتقول «مفيش …» وهي لسه بتجيب البيانات، فالشاشة بتبان فاضية
+/// وهي شغالة. السطر ده بياخد مكان سطر الفراغ لحد ما التحميل يخلص.
+struct LoadingRow: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView().tint(Theme.terra)
+            Text("بيحمّل...")
+                .font(.system(size: 13))
+                .foregroundColor(Theme.muted)
+            Spacer(minLength: 0)
+        }
+        .accessibilityIdentifier("loading.row")
+    }
+}
+
+/// ١٤٦ — إمتى الشاشة تقول «بيحمّل» بدل «مفيش». التحميل بيكسب بس لما القايمة فاضية فعلاً، عشان
+/// تحديث شاشة فيها بيانات ما يقلبهاش على سطر تحميل.
+enum ListState {
+    static func showsLoading(isLoading: Bool, isEmpty: Bool) -> Bool { isLoading && isEmpty }
+}

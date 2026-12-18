@@ -25,6 +25,13 @@ enum MealEngine {
     /// Same labels as the web app's TN map.
     static let types = ["b", "l", "d"]
 
+    /// ١٤٤ — الوجبة الحالية بالـid. ورقة تفاصيل الوجبة بتشيل لقطة وقت الفتح، ودي بترجّع اللي في
+    /// المستند دلوقتي بعد أي تعديل. وجبة اتشالت بترجع اللقطة زي ما هي.
+    static func current(_ doc: BattalionData, _ meal: Meal) -> Meal {
+        guard !meal.id.isEmpty else { return meal }
+        return doc.meals.first { $0.id == meal.id } ?? meal
+    }
+
     static func typeLabel(_ t: String) -> String {
         switch t {
         case "b": return "فطار"

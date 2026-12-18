@@ -103,7 +103,7 @@ struct MealPlanView: View {
         .navigationTitle("الجدول")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $details) { meal in
-            MealDetailsSheet(meal: meal).environmentObject(model)
+            MealDetailsSheet(opened: meal).environmentObject(model)
         }
     }
 
@@ -125,7 +125,11 @@ struct MealPlanView: View {
 struct MealDetailsSheet: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
-    let meal: Meal
+    /// الوجبة زي ما كانت وقت الفتح — الورقة بتقرا الوجبة الحالية من المستند بنفس الـid.
+    let opened: Meal
+    /// ١٤٤ — الورقة كانت شايلة `let meal` وبتفضل بيه، فبعد «تعديل الوجبة» كانت بتفضل بأرقام
+    /// الوجبة القديمة لحد ما تتقفل وتتفتح. بقت تقرا الحالية من المستند في كل رسمة.
+    private var meal: Meal { MealEngine.current(model.doc, opened) }
     /// the meal opened for editing from this sheet, which is also how a chat's meal card gets
     /// «تعديل الوجبة»
     @State private var editing = false

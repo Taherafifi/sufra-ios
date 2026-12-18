@@ -753,7 +753,7 @@ struct MealRefSheet: View {
 
     var body: some View {
         if let meal {
-            MealDetailsSheet(meal: meal)
+            MealDetailsSheet(opened: meal)
         } else {
             NavigationStack {
                 ScreenList("mealref.missing") {

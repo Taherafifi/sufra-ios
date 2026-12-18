@@ -53,14 +53,14 @@ struct StockDetailView: View {
                     .font(.system(size: 12)).foregroundColor(Theme.muted)
                     .environment(\.layoutDirection, .leftToRight)
             }
-            if let pieces = line.pieces {
-                HStack {
-                    Text("بالقطعة").font(.system(size: 12)).foregroundColor(Theme.muted)
-                    Spacer()
-                    Text("\(Theme.number(pieces)) قطعة")
-                        .font(.system(size: 12)).foregroundColor(Theme.muted)
-                        .environment(\.layoutDirection, .leftToRight)
-                }
+            // ٢٠٢ — السطر دايمًا موجود: اختفاؤه كان بيخلّي شكل الورقة يتغيّر من غير سبب مكتوب
+            HStack {
+                Text("بالقطعة").font(.system(size: 12)).foregroundColor(Theme.muted)
+                Spacer()
+                Text(StockEngine.piecesText(line.pieces))
+                    .font(.system(size: 12)).foregroundColor(Theme.muted)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityIdentifier("stock.pieces")
             }
         }
 

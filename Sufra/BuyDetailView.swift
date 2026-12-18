@@ -40,7 +40,8 @@ struct BuyDetailView: View {
             fact("الإجمالي", Theme.number(buy.total))
             fact("الكمية", "\(Theme.number(buy.qty)) \(buy.unit)")
             if buy.qty > 0 {
-                fact("الوحدة", Theme.number(buy.total / buy.qty))
+                // ٢١٤ — نفس اللابل: الرقم سعر الوحدة مش الوحدة نفسها
+                fact("سعر الوحدة", Theme.number(buy.total / buy.qty))
             }
             if let cnt = buy.cnt, cnt > 0 {
                 fact("بالقطعة", "\(Theme.number(cnt)) قطعة")
@@ -74,6 +75,14 @@ struct BuyDetailView: View {
                         .resizable()
                         .scaledToFit()
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .listRowBackground(Theme.card)
+                } else {
+                    // ٢٢٥ — الصورة اللي اتمسحت كانت بتختفي من غير سطر، فالصف كان بيبان كأن
+                    // الفاتورة أصلاً مفيهاش صورة
+                    Text(ReceiptStorage.missingPhotoNote)
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.muted)
+                        .accessibilityIdentifier("buy.photoMissing")
                         .listRowBackground(Theme.card)
                 }
             }

@@ -62,7 +62,9 @@ final class InvitesEngineTests: XCTestCase {
                                                 now: now), "متاح")
         XCTAssertEqual(InvitesEngine.adminState(usedAt: nil, expiresAt: "2026-01-01T00:00:00Z",
                                                 now: now), "منتهي")
-        XCTAssertEqual(InvitesEngine.adminState(usedAt: nil, expiresAt: nil, now: now), "منتهي")
+        // ١٣٧ — كود من غير تاريخ انتهاء لسه شغال: السيرفر بيقبله، فالشاشة ماينفعش تقول «منتهي»
+        XCTAssertEqual(InvitesEngine.adminState(usedAt: nil, expiresAt: nil, now: now), "متاح")
+        XCTAssertEqual(InvitesEngine.adminState(usedAt: nil, expiresAt: "مش تاريخ", now: now), "متاح")
     }
 
     func testTheRolesAreNamedTheWebAppsWay() {

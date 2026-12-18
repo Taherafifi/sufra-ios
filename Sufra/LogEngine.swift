@@ -153,6 +153,18 @@ enum LogEngine {
             builds += 1
             stored = LogEngine.days(doc, author: author, kind: kind, today: today, calendar: calendar)
             return stored
+    /// ١٣٩ — سطر الفراغ. كان بيقول «مفيش تعديلات للشخص ده» والفلتر على التصنيف، فالنص كان
+    /// بيوصف فلتر مش موجود. بقى بيسمّي الفلتر الشغال فعلًا، ولو مفيش فلتر بيقول كده.
+    static func emptyLine(hasAny: Bool, author: String?, kindLabel: String?) -> String {
+        guard hasAny else { return "لسه مفيش تعديلات اتسجلت." }
+        let who = (author?.isEmpty == false) ? "لـ «" + (author ?? "") + "»" : ""
+        let what = (kindLabel?.isEmpty == false && kindLabel != "الكل")
+            ? "في تصنيف «" + (kindLabel ?? "") + "»" : ""
+        switch (who.isEmpty, what.isEmpty) {
+        case (true, true): return "مفيش تعديلات في الفلتر ده."
+        case (false, true): return "مفيش تعديلات " + who + "."
+        case (true, false): return "مفيش تعديلات " + what + "."
+        default: return "مفيش تعديلات " + who + " " + what + "."
         }
     }
 }

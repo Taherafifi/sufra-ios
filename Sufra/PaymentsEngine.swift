@@ -51,6 +51,24 @@ enum PaymentsEngine {
 
     // MARK: submitting
 
+    /// ١٦٤ — ترجمة خطأ السيرفر لرسالة. كلمة expired لوحدها مش معناها إن صورة الإيصال اتمسحت:
+    /// الجلسة والتوكن بيرجعوا بنفس الكلمة، والرسالة كانت بتكدب على الضابط. الصورة بتتقال بس لما
+    /// الخطأ نفسه عن الإيصال.
+    static func serverMessage(_ text: String) -> String {
+        if text.contains("duplicate") || text.contains("p_key") {
+            return "الطلب ده اتبعت قبل كده، ومش هيتحسب مرتين. استنى قرار المسؤول."
+        }
+        if text.contains("not_pending") { return notPending }
+        if text.contains("not_manager") { return notManager }
+        if text.contains("proof") || text.contains("receipt") {
+            return "الصورة اتمسحت (بتتمسح بعد ٧ أيام من رفعها)"
+        }
+        if text.contains("expired") || text.contains("jwt") || text.contains("token") {
+            return "الجلسة انتهت صلاحيتها. سجّل دخول تاني وجرّب."
+        }
+        return text.isEmpty ? "مش عارف أوصل للسيرفر دلوقتي." : text
+    }
+
     static let needAmount = "اكتب المبلغ"
     static let needProof = "ارفع صورة إثبات التحويل"
     static let sent = "اتبعت للمسؤول، وهتشوف حالته هنا."
