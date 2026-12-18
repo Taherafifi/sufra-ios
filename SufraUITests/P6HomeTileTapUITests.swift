@@ -29,11 +29,17 @@ final class P6HomeTileTapUITests: XCTestCase {
         guard tile.waitForExistence(timeout: 30) else {
             throw XCTSkip("«تقفيل اليوم» was not on the screen")
         }
-        XCTAssertTrue(tile.isHittable, "المربع ظاهر بس مش بيتلمس من غير سكرول")
+        // what the run prints before it fails, so a red run says where the tile was instead of
+        // sending us back to investigate: hittable, frame, and where the bar starts
+        let bar = app.buttons["الرئيسية"].firstMatch
+        let line = "home.dayclose hittable=\(tile.isHittable) frame=\(tile.frame) "
+            + "homeTabFrame=\(bar.exists ? "\(bar.frame)" : "none") window=\(app.windows.firstMatch.frame)"
+        print("٢٥٩ evidence: " + line)
+        XCTAssertTrue(tile.isHittable, "المربع ظاهر بس مش بيتلمس من غير سكرول — " + line)
         tile.tap()
 
         // the day's own cash line: proof the screen behind the tap opened, not just that a tap landed
         XCTAssertTrue(app.staticTexts["day.cash"].waitForExistence(timeout: 20),
-                      "دوسة واحدة من غير سكرول مافتحتش شاشة تقفيل اليوم")
+                      "دوسة واحدة من غير سكرول مافتحتش شاشة تقفيل اليوم — " + line)
     }
 }
