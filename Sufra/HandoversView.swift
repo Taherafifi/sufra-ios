@@ -123,6 +123,15 @@ struct HandoversView: View {
 
     var body: some View {
         ScreenList("handovers.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: HandoversView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection {
                 CardBox {
                     // اللوحة: أيقونة شخص في دايرة، والاسم، وحالة «غير محدد» كشارة كهرمانية
@@ -247,13 +256,6 @@ struct HandoversView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("التسليم")
         .navigationBarTitleDisplayMode(.inline)
@@ -348,6 +350,15 @@ struct CustodyHandoverView: View {
 
     var body: some View {
         ScreenList("custodyhandover.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: CustodyHandoverView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection("تسليم من شخص") {
                 Picker("المسلِّم", selection: $from) {
                     Text("اختار").tag("")
@@ -410,13 +421,6 @@ struct CustodyHandoverView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("تسليم ميس")
         .navigationBarTitleDisplayMode(.inline)

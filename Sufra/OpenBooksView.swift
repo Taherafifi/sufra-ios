@@ -59,6 +59,14 @@ struct OpenBooksView: View {
 
     var body: some View {
         ScreenList("openbooks.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: OpenBooksView
+            if let err = model.error {
+            Text(err)
+            .font(.system(size: 13))
+            .foregroundColor(Theme.red)
+            .kitRow()
+            }
             HeroCard {
                 HStack(spacing: 6) {
                     Chip(openedText, tint: opened ? Theme.green : Theme.gold)
@@ -178,12 +186,6 @@ struct OpenBooksView: View {
             }
             .kitRow()
 
-            if let err = model.error {
-                Text(err)
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.red)
-                    .kitRow()
-            }
 
             Text("حق الميس مش رقم بتحسبه — هو الفرق بين الطرفين. لو الفرق مش صفر بيظهر هنا، ويتسجل مش يتفسر.")
                 .font(.system(size: 11))

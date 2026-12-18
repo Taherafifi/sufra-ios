@@ -99,6 +99,14 @@ struct OpeningBalanceView: View {
 
     var body: some View {
         ScreenList("opening.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: OpeningBalanceView
+            if let err = model.error {
+            Text(err)
+            .font(.system(size: 13))
+            .foregroundColor(Theme.red)
+            .kitRow()
+            }
             HeroCard {
                 // اللوحة: تلات سطور — آخر تحديث، وإجمالي الموجود في الخزنة، واللي في الصندوق
                 HStack {
@@ -270,12 +278,6 @@ struct OpeningBalanceView: View {
             }
             .kitRow()
 
-            if let err = model.error {
-                Text(err)
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.red)
-                    .kitRow()
-            }
         }
         .navigationTitle("رصيد البداية")
         .navigationBarTitleDisplayMode(.inline)

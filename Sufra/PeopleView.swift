@@ -51,6 +51,14 @@ struct PeopleView: View {
 
     var body: some View {
         ScreenList("people.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: Person
+            if let err = model.error {
+            Text(err)
+            .font(.system(size: 13))
+            .foregroundColor(Theme.red)
+            .kitRow()
+            }
             HeroCard {
                 HeroPair(firstCaption: "إجمالي اللي على الناس",
                          firstValue: Theme.number(totalOwed),
@@ -108,12 +116,6 @@ struct PeopleView: View {
             }
             .kitRow()
 
-            if let err = model.error {
-                Text(err)
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.red)
-                    .kitRow()
-            }
 
             Text("معاه = العهدة اللي استلمها − اللي رجّعه، والعجز الكاش داخل فيها لأنه مسجّل باسمه. بضاعة = نقص الجرد المسجل باسمه. حسابه = أكله ونثرياته ومرحّله − اللي دفعه.")
                 .font(.system(size: 11))

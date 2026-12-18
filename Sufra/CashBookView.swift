@@ -14,6 +14,15 @@ struct CashBookView: View {
 
     var body: some View {
         ScreenList("cashbook.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: CashBookView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection {
                 CardBox {
                     MoneyLine(label: "الرصيد الحالي (دفتر)", value: bookBalance, bold: true)
@@ -60,13 +69,6 @@ struct CashBookView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("دفتر الخزنة")
         .navigationBarTitleDisplayMode(.inline)

@@ -30,24 +30,26 @@ struct InventoryView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: InventoryView
+                if let err = model.error {
+                KitSection {
+                VStack(alignment: .leading, spacing: 8) {
+                Text(err)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.red)
+                Button("جرّب تاني") {
+                Task { await model.loadInventory() }
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Theme.terra)
+                }
+                }
+                }
                 hero
                 actions
                 attentionSection
                 items
-                if let err = model.error {
-                    KitSection {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(err)
-                                .font(.system(size: 13))
-                                .foregroundColor(Theme.red)
-                            Button("جرّب تاني") {
-                                Task { await model.loadInventory() }
-                            }
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Theme.terra)
-                        }
-                    }
-                }
                 footnote
             }
             .listStyle(.plain)

@@ -57,6 +57,15 @@ struct TrashView: View {
 
     var body: some View {
         ScreenList("trash.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: Item
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection("المحذوفات (\(items.count))") {
                 if items.isEmpty {
                     Text("السلة فاضية.").font(.system(size: 13)).foregroundColor(Theme.muted)
@@ -97,13 +106,6 @@ struct TrashView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
 
             KitSection {
                 Text("أي حاجة بتتمسح بتفضل هنا 30 يوم وبعدها بتتشال لوحدها.")

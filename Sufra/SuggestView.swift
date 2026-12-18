@@ -39,6 +39,15 @@ struct SuggestView: View {
 
     var body: some View {
         ScreenList("suggest.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: SuggestView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection("لمين ولكام يوم") {
                 FieldRow(label: "عدد الأفراد", text: $people, keyboard: .numberPad, latin: true)
                     .listRowBackground(Theme.card)
@@ -184,13 +193,6 @@ struct SuggestView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("اقتراح")
         .navigationBarTitleDisplayMode(.inline)

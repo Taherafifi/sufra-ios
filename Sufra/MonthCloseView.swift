@@ -138,6 +138,15 @@ struct MonthCloseView: View {
 
     var body: some View {
         ScreenList("monthclose.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: Step
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection {
                 CardBox {
                     TextLine(label: "الحالة", value: allDone ? "كل الخطوات خلصت." : "لسه في خطوات ناقصة.")
@@ -318,13 +327,6 @@ struct MonthCloseView: View {
 
             }
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
 
             KitSection {
                 Text("القفل بيحفظ الشهر بأرقامه، وبيرحّل الأرصدة للشهر الجديد: الكاش الموجود بيبقى رصيد البداية، والمصروف والوجبات القديمة بتفضل بأرقام فترتها.")

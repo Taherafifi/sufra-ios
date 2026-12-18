@@ -29,6 +29,11 @@ struct OfficerPayView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: OfficerPayView
+            if let err = model.error {
+            Text(err).font(.system(size: 12)).foregroundColor(Theme.red)
+            }
             Text("سداد بإيصال تحويل").font(.system(size: 14, weight: .semibold))
                 .foregroundColor(Theme.label)
 
@@ -92,9 +97,6 @@ struct OfficerPayView: View {
             }
             if !noteSent.isEmpty {
                 Text(noteSent).font(.system(size: 12)).foregroundColor(Theme.green)
-            }
-            if let err = model.error {
-                Text(err).font(.system(size: 12)).foregroundColor(Theme.red)
             }
         }
         .padding(14)

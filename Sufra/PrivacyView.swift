@@ -15,6 +15,15 @@ struct PrivacyView: View {
 
     var body: some View {
         ScreenList("privacy.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: PrivacyView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("اللي بيتخزن")
@@ -58,13 +67,6 @@ struct PrivacyView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("الخصوصية")
         .navigationBarTitleDisplayMode(.inline)

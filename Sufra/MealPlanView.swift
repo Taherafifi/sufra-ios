@@ -34,6 +34,15 @@ struct MealPlanView: View {
 
     var body: some View {
         ScreenList("mealplan.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: MealPlanView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection {
                 HStack {
                     Button("الأسبوع اللي فات") { weekOffset -= 1 }
@@ -104,13 +113,6 @@ struct MealPlanView: View {
 
             }
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("الجدول")
         .navigationBarTitleDisplayMode(.inline)

@@ -38,6 +38,15 @@ struct TasksView: View {
 
     var body: some View {
         ScreenList("tasks.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: Equipment
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection("القايمة (\(tasks.count))") {
                 if tasks.isEmpty {
                     Text("لسه مفيش مهمات.").font(.system(size: 13)).foregroundColor(Theme.muted)
@@ -106,13 +115,6 @@ struct TasksView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("المهمات")
         .navigationBarTitleDisplayMode(.inline)

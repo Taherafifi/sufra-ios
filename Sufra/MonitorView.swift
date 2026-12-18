@@ -105,6 +105,17 @@ struct MonitorView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: MonitorView
+                if let err = model.error {
+                KitSection {
+                Text(err)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.red)
+                .listRowBackground(Theme.card)
+                }
+                
+                }
                 // اللوحة: اللي محتاج انتباه في كارت عنابي واحد، والعدد في دايرة كهرمانية، والجملة
                 // تحته. الحالة الهادية («كل حاجة مظبوطة») فضلت كارت أبيض، لأن الكارت العنابي
                 // معناه في اللوحة إن فيه حاجة محتاجة انتباه.
@@ -155,15 +166,6 @@ struct MonitorView: View {
                 }
 
 
-                if let err = model.error {
-                    KitSection {
-                        Text(err)
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.red)
-                            .listRowBackground(Theme.card)
-                    }
-
-                }
 
                 // اللوحة: كارت الفترة المفتوحة، ويقول منين بيتقفل الشهر
                 if let days = daysOpen {

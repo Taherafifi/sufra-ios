@@ -42,6 +42,14 @@ struct ClosingView: View {
 
     var body: some View {
         ScreenList("closing.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: ClosingView
+            if let err = model.error {
+            Text(err)
+            .font(.system(size: 13))
+            .foregroundColor(Theme.red)
+            .kitRow()
+            }
             WhiteCard("عدّ الخزنة") {
                 LabeledField(label: "الفلوس الفعلية في الخزنة (بعد العدّ)", text: $counted,
                              keyboard: .decimalPad)
@@ -149,12 +157,6 @@ struct ClosingView: View {
                     .kitRow()
             }
 
-            if let err = model.error {
-                Text(err)
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.red)
-                    .kitRow()
-            }
 
             Text("لو العدّ مختلف، الفرق بيتسجل قيد باسمه (عجز جرد) — يتسجل مش يتفسر.")
                 .font(.system(size: 11))

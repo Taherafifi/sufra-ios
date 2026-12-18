@@ -44,6 +44,15 @@ struct NewMovementView: View {
 
     var body: some View {
         ScreenList("movement.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: NewMovementView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             if !opened {
                 // اللوحة: الحالة المقفولة ليها تصميمها — أيقونة وجملة واضحة، وزرار حقيقي.
                 KitSection {
@@ -195,13 +204,6 @@ struct NewMovementView: View {
                 }
 
 
-                if let err = model.error {
-                    KitSection {
-                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                            .listRowBackground(Color.clear)
-                    }
-
-                }
 
                 if !entries.isEmpty {
                     KitSection("آخر الحركات (\(entries.count))") {

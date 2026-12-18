@@ -29,6 +29,15 @@ struct DailyCloseView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: DailyCloseView
+                if let err = model.error {
+                KitSection {
+                Text(err)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.red)
+                }
+                }
                 dayLine
                 openMealCard
                 cashHero
@@ -36,13 +45,6 @@ struct DailyCloseView: View {
                 movementsSection
                 closeSection
                 closedSection
-                if let err = model.error {
-                    KitSection {
-                        Text(err)
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.red)
-                    }
-                }
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)

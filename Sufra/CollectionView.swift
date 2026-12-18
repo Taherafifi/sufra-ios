@@ -28,6 +28,15 @@ struct CollectionView: View {
 
     var body: some View {
         ScreenList("collection.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: CollectionView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection {
                 collectionHero
                     .listRowBackground(Color.clear)
@@ -203,13 +212,6 @@ struct CollectionView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
 
             if saved > 0.005 {
                 KitSection {

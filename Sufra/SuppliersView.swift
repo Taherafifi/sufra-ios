@@ -247,6 +247,15 @@ struct SuppliersView: View {
 
     var body: some View {
         ScreenList("suppliers.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: SuppliersView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             // the hero is a panel card of its own; wrapping it in a KitSection put it inside a
             // white card as well, which is two cards for one figure
             suppliersHero
@@ -375,13 +384,6 @@ struct SuppliersView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
 
             KitSection {
                 Text("سداد المورد بيخرج من الخزنة وبينقص الدين. الدين = ديون افتتاحية + (إجمالي كل شراء − المدفوع) − السدادات.")

@@ -831,16 +831,18 @@ struct MealFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: Choice
+                if let err = model.error {
+                KitSection {
+                Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                .accessibilityIdentifier("meal.error")
+                }
+                
+                }
                 // the reason a save was refused goes where the eye already is: «سجّل» sits in the
                 // toolbar above this form, and the same line at the bottom of a long form was a button
                 // that did nothing as far as the man pressing it could tell
-                if let err = model.error {
-                    KitSection {
-                        Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
-                            .accessibilityIdentifier("meal.error")
-                    }
-
-                }
                 KitSection("الوجبة") {
                     TextField("اسم الوجبة", text: $draft.name)
                         .accessibilityIdentifier("meal.name")

@@ -24,6 +24,15 @@ struct AccountsView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: AccountsView
+                if let err = model.error {
+                KitSection {
+                Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                .listRowBackground(Color.clear)
+                }
+                
+                }
                 summary
                 if accounts.rows.isEmpty {
                     KitSection {
@@ -50,13 +59,6 @@ struct AccountsView: View {
                     }
 
                     payments
-                }
-                if let err = model.error {
-                    KitSection {
-                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                            .listRowBackground(Color.clear)
-                    }
-
                 }
             }
             .listStyle(.plain)

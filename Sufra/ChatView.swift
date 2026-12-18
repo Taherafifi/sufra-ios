@@ -537,6 +537,15 @@ struct ComplaintsView: View {
 
     var body: some View {
         ScreenList("complaints.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: ComplaintsView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             // اللوحة: صف «الحالة» كارت واضح، و«الكل» زرار عنابي باين إنه بيتداس، وقبله قمع.
             HStack(spacing: 10) {
                 Text("الحالة")
@@ -617,13 +626,6 @@ struct ComplaintsView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("سجل الشكاوى")
         .navigationBarTitleDisplayMode(.inline)

@@ -32,6 +32,15 @@ struct SettingsView: View {
 
     var body: some View {
         ScreenList("settings.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: SettingsView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection("طريقة العرض") {
                 Toggle(isOn: $simple) {
                     Text("الوضع المبسّط").font(.system(size: 13))
@@ -110,13 +119,6 @@ struct SettingsView: View {
                 }
             }
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
 
             KitSection {
                 Text("تغيير أساسي الميس مش بيغيّر اللي دفعوه، بس بيحدد المطلوب من كل ضابط ليه رقمه الخاص.")
@@ -249,6 +251,15 @@ struct BackupView: View {
 
     var body: some View {
         ScreenList("backup.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: BackupView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection("النسخة الحالية") {
                 Text(json.isEmpty ? "مفيش نسخة." : "\(json.count) حرف")
                     .font(.system(size: 12)).foregroundColor(Theme.muted)
@@ -280,13 +291,6 @@ struct BackupView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("النسخة الاحتياطية")
         .navigationBarTitleDisplayMode(.inline)
