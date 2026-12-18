@@ -17,6 +17,8 @@ enum IssueEngine {
         let issued: Double
         /// اللي استُخدم في وجبات مصدرها «صرف»
         let usedInMeals: Double
+        /// اللي هلك من مخزن الصرف: كمية بصفر فلوس
+        let spoiled: Double
         /// الرصيد
         let balance: Double
         /// الجرد
@@ -54,6 +56,15 @@ enum IssueEngine {
         return total
     }
 
+    /// What spoiled out of the issue store. A quantity with no money in it: those goods were paid
+    /// for when they were bought, so the loss is goods and not pounds — and it moves the balance
+    /// once, because the row stays in the document and nothing folds it away.
+    static func spoiled(_ doc: BattalionData, item: String) -> Double {
+        doc.waste
+            .filter { $0.src == "i" && $0.item == item }
+            .reduce(0.0) { $0 + $1.qty }
+    }
+
     static func rows(_ doc: BattalionData) -> [Row] {
         var order: [String] = []
         var issued: [String: Double] = [:]
@@ -73,17 +84,23 @@ enum IssueEngine {
                 if units[ing.n] == nil || units[ing.n]!.isEmpty { units[ing.n] = "" }
             }
         }
+        for waste in doc.waste where waste.src == "i" && !waste.item.isEmpty {
+            if issued[waste.item] == nil { order.append(waste.item) }
+            if units[waste.item] == nil || units[waste.item]!.isEmpty { units[waste.item] = "" }
+        }
 
         return order.map { item in
             let unit = units[item] ?? ""
             let used = usedInMeals(doc, item: item)
+            let spoiledQty = spoiled(doc, item: item)
             let total = issued[item] ?? 0
             // the issued store's own count (`adjI`). The store's count (`adj`) is already applied
             // by StockEngine to the store's quantity, so reading it here applied one count to both
             // stores and made the same shortage show twice.
             let counted = doc.adjI[item] ?? 0
             return Row(id: item, item: item, unit: unit, issued: total,
-                       usedInMeals: used, balance: total - used, counted: counted)
+                       usedInMeals: used, spoiled: spoiledQty,
+                       balance: total - used - spoiledQty, counted: counted)
         }
     }
 

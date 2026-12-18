@@ -97,4 +97,58 @@ final class IssuedStoreCarryTests: XCTestCase {
         XCTAssertEqual(rice.counted, 2, accuracy: 0.001)
         XCTAssertEqual(rice.actual, 12, accuracy: 0.001)
     }
+
+    /// هالك مخزن الصرف: كمية بصفر فلوس، بتخصم من الرصيد مرة واحدة.
+    func testIssuedWasteTakesQuantityAndNoMoney() throws {
+        let d = try doc("""
+        {"per":3,
+         "iss":[{"k":"f","item":"أرز","unit":"كيلو","qty":10,"p":3,"d":"2026-12-02"}],
+         "meals":[{"date":"2026-12-15","name":"غدا","total":300,"eaters":["o1"],
+                   "ings":[{"n":"أرز","s":"i","use":3}]}],
+         "waste":[{"item":"أرز","qty":1,"src":"i","v":0,"mode":"d","p":3}]}
+        """)
+        let rice = try XCTUnwrap(IssueEngine.rows(d).first { $0.item == "أرز" })
+        XCTAssertEqual(rice.issued, 10, accuracy: 0.001)
+        XCTAssertEqual(rice.usedInMeals, 3, accuracy: 0.001)
+        XCTAssertEqual(rice.spoiled, 1, accuracy: 0.001)
+        XCTAssertEqual(rice.balance, 6, accuracy: 0.001, "٧ ناقص هلك ١ = ٦")
+        XCTAssertEqual(rice.counted, 0, accuracy: 0.001, "الهالك كمية بصفر فلوس — مفيش فلوس بتتحرك")
+        XCTAssertEqual(rice.actual, 6, accuracy: 0.001)
+    }
+
+    /// Waste taken out of the store is the store's, not the kitchen's.
+    func testStoreWasteDoesNotTouchTheIssuedBalance() throws {
+        let d = try doc("""
+        {"per":3,
+         "iss":[{"k":"f","item":"أرز","unit":"كيلو","qty":10,"p":3,"d":"2026-12-02"}],
+         "meals":[{"date":"2026-12-15","name":"غدا","total":300,"eaters":["o1"],
+                   "ings":[{"n":"أرز","s":"i","use":3}]}],
+         "waste":[{"item":"أرز","qty":1,"src":"b","v":32,"mode":"d","p":3}]}
+        """)
+        let rice = try XCTUnwrap(IssueEngine.rows(d).first { $0.item == "أرز" })
+        XCTAssertEqual(rice.spoiled, 0, accuracy: 0.001)
+        XCTAssertEqual(rice.balance, 7, accuracy: 0.001)
+    }
+
+    /// The waste row stays in the document and nothing folds it away, so the balance is still 6
+    /// after a real close — the loss moves the goods once and does not come back.
+    func testIssuedWasteSurvivesTheClose() throws {
+        let json = """
+        {"per":3,"cash0":0,
+         "officers":[{"id":"o1","name":"أحمد"}],
+         "iss":[{"k":"f","item":"أرز","unit":"كيلو","qty":10,"p":3,"d":"2026-12-02"}],
+         "meals":[{"date":"2026-12-15","name":"غدا","total":300,"eaters":["o1"],
+                   "ings":[{"n":"أرز","s":"i","use":3}]}],
+         "waste":[{"item":"أرز","qty":1,"src":"i","v":0,"mode":"d","p":3}]}
+        """
+        let before = try doc(json)
+        XCTAssertEqual(IssueEngine.balance(before, item: "أرز"), 6, accuracy: 0.001)
+        let folded = try XCTUnwrap(MonthCloseEngine.fold(try raw(json), doc: before,
+                                                         today: "2026-12-31", label: "شهر 3"))
+        let after = try decoded(folded)
+        XCTAssertEqual(after.per, 4)
+        XCTAssertEqual(IssueEngine.balance(after, item: "أرز"), 6, accuracy: 0.001)
+        XCTAssertEqual(IssueEngine.rows(after).first { $0.item == "أرز" }?.spoiled ?? -1,
+                       1, accuracy: 0.001)
+    }
 }

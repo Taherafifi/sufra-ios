@@ -244,6 +244,7 @@ struct IssuesView: View {
                         HStack(spacing: 10) {
                             Text("اتصرف \(Theme.number(row.issued))")
                             Text("استُخدم \(Theme.number(row.usedInMeals))")
+                            if row.spoiled != 0 { Text("هلك \(Theme.number(row.spoiled))") }
                             if row.counted != 0 { Text("جرد \(Theme.number(row.counted))") }
                             Text("الفعلي \(Theme.number(row.actual))")
                         }
