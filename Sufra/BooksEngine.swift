@@ -337,10 +337,22 @@ enum BooksEngine {
 
     /// One movement turned into its two sides, exactly the way the web app's bkBuild does it.
     static func build(_ key: String, _ input: Input) -> Built {
+        // A required field left blank used to be written as «بدون اسم»: an entry posted to a person
+        // who does not exist, with nothing on the screen saying a field was missing. The kind
+        // itself says which fields it needs, so the refusal is the same list the form shows.
+        let kind = kind(key)
+        let person = input.officer.trimmingCharacters(in: .whitespaces)
+        let who = input.who.trimmingCharacters(in: .whitespaces)
+        let item = input.item.trimmingCharacters(in: .whitespaces)
+        if kind.needsOfficer && person.isEmpty { return failed("اختار الضابط") }
+        if kind.needsWho && who.isEmpty {
+            return failed("اكتب " + (kind.whoLabel.isEmpty ? "الاسم" : kind.whoLabel))
+        }
+        if kind.needsItem && item.isEmpty {
+            return failed("اكتب " + (kind.itemLabel.isEmpty ? "الصنف" : kind.itemLabel))
+        }
+
         let v = rd(input.amount)
-        let person = input.officer.isEmpty ? "بدون اسم" : input.officer
-        let who = input.who.isEmpty ? "بدون اسم" : input.who
-        let item = input.item.isEmpty ? "بدون اسم" : input.item
 
         switch key {
         case "bas":
