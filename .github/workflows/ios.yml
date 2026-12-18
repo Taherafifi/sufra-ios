@@ -183,9 +183,9 @@ jobs:
           grep -m 20 -E "BUILD SUCCEEDED|error:" compile.log || true
           echo "compile passed"
 
-      # بند ٢٥٧ (سلامة الـipa): الفحص القديم كان بيبني نفس الكوميت مرتين ويقارن sha256 للـexecutable،
-      # والـUUID بيتولد جديد كل بناء، فكان بيفشل دايمًا مهما كان الكود سليم. ده بيفحص الـipa اللي
-      # هتتسلّم فعلًا: إنها كاملة، arm64، وهيّ من الكوميت ده بالظبط.
+      # بند ٢٥٧ (سلامة الـipa): الفحص القديم كان بيقارن sha256 لبايناريين بينهم فرق في LC_UUID
+      # فكان بيفشل دايمًا. ده بيفحص الـipa اللي هتتسلّم فعلًا — وفيه تحكّم سالب يتأكد إن الفحص
+      # بيعض فعلًا، لأن فحص بيمرّ على كل حاجة أسوأ من مفيش فحص.
       - name: The ipa is whole and from this commit
         if: inputs.suite == 'full'
         run: |
@@ -195,34 +195,46 @@ jobs:
           echo "ipa bytes: $SIZE"
           [ "$SIZE" -gt 1048576 ] || { echo "the ipa is under 1 MB: that is not a whole app"; exit 1; }
 
-          rm -rf ipacheck && mkdir -p ipacheck
+          rm -rf ipacheck negcheck && mkdir -p ipacheck negcheck
           unzip -q Sufra-unsigned.ipa -d ipacheck
-          BIN=ipacheck/Payload/Sufra.app/Sufra
-          PLIST=ipacheck/Payload/Sufra.app/Info.plist
-          test -f "$BIN" || { echo "Payload/Sufra.app/Sufra is missing from the ipa"; exit 1; }
-          test -f "$PLIST" || { echo "Payload/Sufra.app/Info.plist is missing from the ipa"; exit 1; }
+          unzip -q Sufra-unsigned.ipa -d negcheck
 
-          file "$BIN"
-          # `file` prints «Mach-O 64-bit executable arm64» — the word order moves, so match the two
-          # facts separately instead of one phrase that only holds for some file versions
-          file "$BIN" | grep -q "Mach-O 64-bit" || { echo "the app binary is not a Mach-O 64-bit binary"; exit 1; }
-          file "$BIN" | grep -q "arm64" || { echo "the app binary is not arm64"; exit 1; }
+          # $1 = a directory holding Payload/. Returns 0 only when the app inside is the one this run
+          # built. `file` output goes to a file first: piping it into `grep -q` lets grep exit early
+          # and pipefail then reports SIGPIPE as a failure of the check itself.
+          check_app() {
+            local root="$1" BIN PLIST ID MIN BVER COUNT COMMIT SHORT
+            BIN="$root/Payload/Sufra.app/Sufra"
+            PLIST="$root/Payload/Sufra.app/Info.plist"
+            [ -f "$BIN" ] || { echo "  Payload/Sufra.app/Sufra is missing"; return 1; }
+            [ -f "$PLIST" ] || { echo "  Payload/Sufra.app/Info.plist is missing"; return 1; }
+            file "$BIN" > file.txt
+            cat file.txt
+            grep -q "Mach-O 64-bit" file.txt || { echo "  not a Mach-O 64-bit binary"; return 1; }
+            grep -q "arm64" file.txt || { echo "  not arm64"; return 1; }
+            ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")
+            [ "$ID" = "com.sufra.mis" ] || { echo "  CFBundleIdentifier is $ID, not com.sufra.mis"; return 1; }
+            MIN=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$PLIST")
+            [ "$MIN" = "16.0" ] || { echo "  MinimumOSVersion is $MIN, not 16.0"; return 1; }
+            BVER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")
+            COUNT=$(git rev-list --count HEAD)
+            [ "$BVER" = "$COUNT" ] || { echo "  CFBundleVersion $BVER is not this tree's commit count $COUNT"; return 1; }
+            COMMIT=$(/usr/libexec/PlistBuddy -c 'Print :SufraBuildCommit' "$PLIST" 2>/dev/null || echo "")
+            SHORT=$(git rev-parse --short HEAD)
+            [ "$COMMIT" = "$SHORT" ] || { echo "  the ipa was built from $COMMIT, this run is $SHORT"; return 1; }
+            echo "  ok: whole, arm64, com.sufra.mis, 16.0, build $BVER, from $COMMIT"
+          }
 
-          ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")
-          [ "$ID" = "com.sufra.mis" ] || { echo "CFBundleIdentifier is $ID, not com.sufra.mis"; exit 1; }
-          MIN=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$PLIST")
-          [ "$MIN" = "16.0" ] || { echo "MinimumOSVersion is $MIN, not 16.0"; exit 1; }
+          echo "--- the shipped ipa"
+          check_app ipacheck || { echo "THE IPA FAILED THE CHECK"; exit 1; }
 
-          BVER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")
-          COUNT=$(git rev-list --count HEAD)
-          echo "CFBundleVersion: $BVER · commits on this tree: $COUNT"
-          [ "$BVER" = "$COUNT" ] || { echo "CFBundleVersion $BVER is not this tree's commit count $COUNT"; exit 1; }
-
-          COMMIT=$(/usr/libexec/PlistBuddy -c 'Print :SufraBuildCommit' "$PLIST" 2>/dev/null || echo "")
-          SHORT=$(git rev-parse --short HEAD)
-          echo "ipa commit: $COMMIT · this run's commit: $SHORT ($GITHUB_SHA)"
-          [ "$COMMIT" = "$SHORT" ] || { echo "the ipa was built from $COMMIT, not from this run's $SHORT: an ipa from another commit must not be handed over"; exit 1; }
-          echo "ipa OK: whole, arm64, com.sufra.mis, 16.0, build $BVER, from $COMMIT"
+          echo "--- negative control: the same ipa with the binary removed must fail"
+          rm -f negcheck/Payload/Sufra.app/Sufra
+          if check_app negcheck; then
+            echo "THE CHECK DID NOT BITE: it passed with the binary missing"
+            exit 1
+          fi
+          echo "the check bites: it fails when the binary is gone"
 
       - name: Unit tests
         if: inputs.suite != 'build'
