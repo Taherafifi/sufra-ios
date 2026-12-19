@@ -64,6 +64,16 @@ jobs:
           # القديمة في Tools/baselines (بتصغر ومبتكبرش).
           python3 Tools/check_all.py
 
+      # البوابة: فحص ساكن + ١٢٦ تست على الملفات اللي مابتجمّعش بالـXcode (Foundation بس).
+      # بتاخد حوالي ١٥ ثانية، وبتوقف البناء قبل ما يحرق ٢٠ دقيقة على غلطة نطاق أو اسم نوع متعارض
+      # أو `error =` جوّه catch — التلاتة اللي وصلوا للران في ١٨١ و١٨٢ و١٩٠.
+      - name: Gate (static checks + tests, no Xcode)
+        run: |
+          if ! command -v swift >/dev/null 2>&1; then
+            echo "مفيش swift على المسار"; exit 1
+          fi
+          tools/gate/gate.sh
+
       - name: Build unsigned device app
         if: inputs.suite == 'full'
         run: |
