@@ -136,7 +136,7 @@ final class MemberExportTests: XCTestCase {
             name_match_count: matchCount,
             document_lines: [.init(date: "2026-12-01", kind: "دفعة", amount: 500, note: "",
                                    officer: "سيد")],
-            log_lines: [.init(at: "2026-12-02", action: "سجل مشترى بقيمة 900", officer: "سيد")],
+            log_lines: [.init(at: "2026-12-02", label: "سجّلت مشترى")],
             payments: [.init(date: "2026-12-03", kind: "طلب سداد", amount: 300, note: "",
                              officer: "سيد")],
             settlements: [.init(date: "2026-12-19", kind: "تسوية", amount: 120, note: "",
@@ -261,37 +261,43 @@ final class MemberExportTests: XCTestCase {
         XCTAssertFalse(MemberExport.summary(package).isEmpty)
     }
 
-    /// سطر السجل بيتحوّل لوسم من عندنا    /// سطر السجل بيتحوّل لوسم من عندنا، مش لنص السيرفر. الوسم فيه نوع العملية والتاريخ، ومفيهوش
-    /// رقم ولا اسم حد تاني ولا حالة الكتيبة.
-    func testALogLineBecomesOurOwnLabelNotTheServersText() {
-        let entry = MemberExport.LogEntry(at: "2026-12-01", action: "عدّل وجبة بقيمة 1200 ج لسيد",
-                                          officer: "سيد")
-        let result = MemberExport.logLines([entry], amongOfficers: ["سيد", "محمد"])
-        XCTAssertEqual(result.statement.count, 1)
-        let line = result.statement[0]
-        XCTAssertEqual(line.kind, "سجّلت أو عدّلت وجبة")
-        XCTAssertNil(line.amount)
-        XCTAssertFalse(line.kind.contains("1200"))
-        XCTAssertFalse(line.kind.contains("سيد"))
+    /// السجل بييجي بوسم جاهز من الدالة، ومفيش نص خام في الشكل أصلًا.
+    func testTheLogLineArrivesWithALabelAndNoRawText() {
+        let package = MemberExport.assemble(MemberExport.Response(
+            account: .init(name: "سيد", role: "officer", battalion: "الكتيبة الأولى",
+                           joined_at: nil, discharged_at: nil),
+            name_match_count: 1, document_lines: [],
+            log_lines: [.init(at: "2026-12-01", label: "سجّلت مشترى")],
+            payments: [], settlements: [], meals: .init(count: 0, share: 0)))
+        XCTAssertEqual(package.statement.count, 1)
+        XCTAssertEqual(package.statement[0].kind, "سجّلت مشترى")
+        XCTAssertNil(package.statement[0].amount)
     }
 
-    /// عملية مش معروفة: ما بتتطبعش. التنقيح بالنص مش مضمون، فالسطر بيروح «مش مؤكد» بسببه.
-    func testAnUnknownLogActionIsNeverPrinted() {
-        let entry = MemberExport.LogEntry(at: "2026-12-01", action: "عمل حاجة غريبة 900",
-                                          officer: "سيد")
-        let result = MemberExport.logLines([entry], amongOfficers: ["سيد"])
-        XCTAssertTrue(result.statement.isEmpty)
-        XCTAssertEqual(result.unconfirmed.count, 1)
-        XCTAssertEqual(result.unconfirmed[0].reason, MemberExport.battalionOnlyReason)
-        XCTAssertFalse(result.unconfirmed[0].kind.contains("900"))
+    /// وسم فاضي: العملية مش معروفة، فالسطر بيروح «مش مؤكد» بسببه بدل ما يتشال أو يتطبع.
+    func testALogLineWithNoLabelGoesToTheUnconfirmedSection() {
+        let package = MemberExport.assemble(MemberExport.Response(
+            account: .init(name: "سيد", role: "officer", battalion: "الكتيبة الأولى",
+                           joined_at: nil, discharged_at: nil),
+            name_match_count: 1, document_lines: [],
+            log_lines: [.init(at: "2026-12-01", label: nil)],
+            payments: [], settlements: [], meals: .init(count: 0, share: 0)))
+        XCTAssertTrue(package.statement.isEmpty)
+        XCTAssertEqual(package.unconfirmed.count, 1)
+        XCTAssertEqual(package.unconfirmed[0].reason, MemberExport.battalionOnlyReason)
+        XCTAssertEqual(package.unconfirmed[0].date, "2026-12-01")
     }
 
-    /// سطر سجل باسم مكرر: مش منسوب، وسببه هو سبب التكرار مش سبب الكتيبة.
+    /// سطر سجل باسم مكرر: مش منسوب، وسببه سبب التكرار مش سبب الكتيبة.
     func testALogLineWithADuplicateNameIsNotAttributed() {
-        let entry = MemberExport.LogEntry(at: "2026-12-01", action: "سجل مشترى", officer: "محمد")
-        let result = MemberExport.logLines([entry], amongOfficers: ["محمد", "محمد"])
-        XCTAssertTrue(result.statement.isEmpty)
-        XCTAssertEqual(result.unconfirmed[0].reason, MemberExport.duplicateNameReason)
+        let package = MemberExport.assemble(MemberExport.Response(
+            account: .init(name: "محمد", role: "officer", battalion: "الكتيبة الأولى",
+                           joined_at: nil, discharged_at: nil),
+            name_match_count: 2, document_lines: [],
+            log_lines: [.init(at: "2026-12-01", label: "سجّلت مشترى")],
+            payments: [], settlements: [], meals: .init(count: 0, share: 0)))
+        XCTAssertTrue(package.statement.isEmpty)
+        XCTAssertEqual(package.unconfirmed[0].reason, MemberExport.duplicateNameReason)
     }
 
     /// نفس البيانات تطلع نفس الملف بالحرف    /// نفس البيانات تطلع نفس الملف بالحرف — عشان لو حد قارن نسختين يعرف إنهم نفس الحاجة.

@@ -131,13 +131,25 @@ begin
      where btrim(coalesce(l->>'o', '')) = btrim(my_name)
   ) s;
 
-  -- سجل العمليات: النص الخام بيتشال في التطبيق، هنا بنبعت السطر بتاعه هو بس.
+  -- سجل العمليات: **النص الخام ما بيسافرش.** الدالة بتحوّله لوسم من جدول ثابت هنا، واللي بيطلع
+  -- هو الوسم بس. العملية اللي مش في الجدول بتطلع بـ`label` فاضي، والتطبيق بيعلّمها «مش مؤكد» —
+  -- التاريخ بيروح، والنص لأ.
   -- `log[].t` epoch بالميلي ثانية زي `meals[].at`، مش بالثواني — القسمة على ١٠٠٠ قبل `to_timestamp`.
-  -- من غيرها التواريخ بتطلع في سنة ٥٨٨٨٥.
   select coalesce(jsonb_agg(jsonb_build_object(
-             'at', to_char(to_timestamp(nullif(g->>'t', '')::double precision / 1000), 'YYYY-MM-DD'),
-             'action', coalesce(g->>'a', ''),
-             'officer', coalesce(g->>'u', ''))), '[]'::jsonb)
+           'at', to_char(to_timestamp(nullif(g->>'t', '')::double precision / 1000), 'YYYY-MM-DD'),
+           'label', case
+                      when coalesce(g->>'a', '') like '%وجب%' then 'سجّلت أو عدّلت وجبة'
+                      when coalesce(g->>'a', '') like '%مشتر%' then 'سجّلت مشترى'
+                      when coalesce(g->>'a', '') like '%صرف%' then 'سجّلت صرف'
+                      when coalesce(g->>'a', '') like '%عهد%' then 'حرّكت عهدة'
+                      when coalesce(g->>'a', '') like '%خزن%' then 'حرّكت الخزنة'
+                      when coalesce(g->>'a', '') like '%دفع%' then 'سجّلت دفعة'
+                      when coalesce(g->>'a', '') like '%مسح%' then 'مسحت سطر'
+                      when coalesce(g->>'a', '') like '%حذف%' then 'مسحت سطر'
+                      when coalesce(g->>'a', '') like '%تعديل%' then 'عدّلت سطر'
+                      when coalesce(g->>'a', '') like '%تسليم%' then 'عملت تسليم'
+                      else null
+                    end)), '[]'::jsonb)
     into logs
     from jsonb_array_elements(coalesce(doc->'log', '[]'::jsonb)) g
    where btrim(coalesce(g->>'u', '')) = btrim(my_name);

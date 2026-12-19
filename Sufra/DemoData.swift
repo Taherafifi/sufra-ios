@@ -16,6 +16,10 @@ enum DemoData {
     {"role":"officer","display_name":"محمود","officer_ref":"o1","battalion_id":"demo-battalion","battalions":{"name":"الكتيبة ١"}}
     """
 
+    static let deputyMember = """
+    {"role":"deputy","display_name":"سامي","officer_ref":"o2","battalion_id":"demo-battalion","battalions":{"name":"الكتيبة ١"}}
+    """
+
     /// Rich enough that every screen has something real to show: officers,
     /// meals, purchases with a receipt, a closed day with a shortfall, custodies,
     /// payments, stock, indirect costs, a supplier debt and a log.
@@ -86,9 +90,20 @@ enum DemoData {
         ((try? JSONSerialization.jsonObject(with: Data(document.utf8))) as? [String: Any]) ?? [:]
     }
 
-    static func member(role: String) -> Member? {
-        let json = role == "officer" ? officerMember : ownerMember
-        return try? JSONDecoder().decode(Member.self, from: Data(json.utf8))
+    /// `discharged` بيحط `status` مختلف عشان شاشة المفصول تفتح في بناء الاختبار. الحالة بتتحدد من
+    /// البيئة في `enterDemo`، ومش بتتغيّر في بناء حقيقي.
+    static func member(role: String, discharged: Bool = false) -> Member? {
+        let base: String
+        switch role {
+        case "officer": base = officerMember
+        case "deputy": base = deputyMember
+        default: base = ownerMember
+        }
+        guard var object = (try? JSONSerialization.jsonObject(with: Data(base.utf8))) as? [String: Any]
+        else { return nil }
+        object["status"] = discharged ? "discharged" : "active"
+        guard let data = try? JSONSerialization.data(withJSONObject: object) else { return nil }
+        return try? JSONDecoder().decode(Member.self, from: data)
     }
 
     /// A small receipt picture, drawn at runtime so the screenshots show a real

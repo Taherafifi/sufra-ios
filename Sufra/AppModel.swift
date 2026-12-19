@@ -66,7 +66,8 @@ final class AppModel: ObservableObject {
         // no session, no network. See DemoData.
         let demoEnv = ProcessInfo.processInfo.environment
         if demoEnv["SUFRA_DEMO"] == "1" {
-            enterDemo(role: demoEnv["SUFRA_DEMO_ROLE"] ?? "owner")
+            enterDemo(role: demoEnv["SUFRA_DEMO_ROLE"] ?? "owner",
+                      discharged: demoEnv["SUFRA_DEMO_DISCHARGED"] == "1")
             booted = true
             return
         }
@@ -100,12 +101,12 @@ final class AppModel: ObservableObject {
     #if DEBUG
     /// Puts the app in a self-contained state so every screen can be opened and
     /// photographed without an account, a network or a real battalion.
-    func enterDemo(role: String) {
+    func enterDemo(role: String, discharged: Bool = false) {
         Keychain.clear()
         session = Session(access: "demo", refresh: "demo", uid: "demo-user",
                           email: "demo@sufra.app",
                           exp: Date().addingTimeInterval(86_400))
-        member = DemoData.member(role: role)
+        member = DemoData.member(role: role, discharged: discharged)
         memberState = .loaded
         battalionID = DemoData.battalionID
         doc = DemoData.doc()
