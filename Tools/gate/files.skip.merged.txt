@@ -1,0 +1,7 @@
+SufraTests/StatementPaperTests.swift | بيرسم PDF فعلي بـUIGraphicsPDFRenderer عن طريق StatementPaper.swift
+SufraTests/ThemeChoiceTests.swift | بيعمل import SwiftUI
+SufraTests/AccountsTests.swift | بينادي StatementDocument.pdf(...) — رسم PDF حقيقي
+SufraTests/Items44Batch1Tests.swift | بيبني StatementPaper.Block
+SufraTests/Items44Batch2Tests.swift | بيوصل لـTrashView
+SufraTests/DemoDataTests.swift | بيستخدم XCTExpectFailure، وSwift على لينكس مفيهوش الدالة دي
+SufraTests/ChatTests.swift | فيه تست @MainActor، واكتشاف التستات على لينكس مش بينادي عليه

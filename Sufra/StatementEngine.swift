@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// كشف الحساب: what one officer owes, line by line, in the order the screen shows it.
 /// The figures are the ones BalanceEngine already settles; this only names them and adds
