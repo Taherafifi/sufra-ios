@@ -299,8 +299,6 @@ final class Items44Batch3Tests: XCTestCase {
     /// that does not read it. Item 16b is the same screen with more cash than ever came in, where the
     /// difference has to stay visible instead of being called equal.
     func testItem16OpeningTheBooksDoesNotCountCreditStockAsAnAsset() throws {
-        // متخطّي مش ناجح: الشاشة لسه مابتقراش اللي على المورد، فالتست بيقيس حاجة مش موجودة.
-        throw XCTSkip("مستني بناء جانب المورد في OpenBooksView — بند ١٦")
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
@@ -327,8 +325,6 @@ final class Items44Batch3Tests: XCTestCase {
     ///
     /// EXPECTED RED today: with no supplier side the card shows 750 + 600 - 100 = 1250.
     func testItem16bTypingMoreCashThanCameInLeavesTheGapUnclosed() throws {
-        // متخطّي مش ناجح: نفس السبب — من غير جانب المورد الفرق اللي المفروض يفضل ظاهر مش موجود.
-        throw XCTSkip("مستني بناء جانب المورد في OpenBooksView — بند ١٦")
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
@@ -361,8 +357,6 @@ final class Items44Batch3Tests: XCTestCase {
     /// EXPECTED RED for the same reason as item 16 (no supplier side on the screen). It is the 750 case
     /// of item 16b that shows why: against the demo's 100, the item's own 750 leaves 650 unexplained.
     func testItem28TheBooksCanBeOpenedWithStockOnCredit() throws {
-        // متخطّي مش ناجح: نفس السبب — «افتح الحساب» مش هيساوي طرفين قبل ما جانب المورد يتبني.
-        throw XCTSkip("مستني بناء جانب المورد في OpenBooksView — بند ١٦")
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
