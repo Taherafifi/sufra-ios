@@ -88,34 +88,95 @@ final class HandoverTransferTests: XCTestCase {
 
     /// صاحب الكتيبة بيسلّم لحساب موجود: النداء الواحد، والدور بيتنقل.
     func testTheOwnerHandingToAnAccountTransfersTheResponsibility() {
-        XCTAssertEqual(HandoverTransfer.route(callerRole: Authority.owner, recipientUserID: "u-deputy"),
+        XCTAssertEqual(HandoverTransfer.route(kind: .responsibility, callerRole: Authority.owner,
+                                              recipientUserID: "u-deputy"),
                        .transfer(recipient: "u-deputy"))
     }
 
     /// النائب بيسلّم كاش: حركة بتتسجل، ومفيش نقل مسؤولية. السيرفر كان هيرفض النداء أصلاً.
     func testADeputyHandoverIsCashOnlyAndSaysSo() {
-        XCTAssertEqual(HandoverTransfer.route(callerRole: Authority.deputy, recipientUserID: "u-x"),
+        XCTAssertEqual(HandoverTransfer.route(kind: .responsibility, callerRole: Authority.deputy,
+                                              recipientUserID: "u-x"),
                        .documentOnly(HandoverTransfer.notOwnerReason))
-        XCTAssertEqual(HandoverTransfer.route(callerRole: "officer", recipientUserID: nil),
+        XCTAssertEqual(HandoverTransfer.route(kind: .responsibility, callerRole: "officer",
+                                              recipientUserID: nil),
                        .documentOnly(HandoverTransfer.notOwnerReason))
     }
 
     /// المستلم اسم على الجدول من غير حساب: الكاش بيتسلم، والمسؤولية ما بتتنقلش — والجملة بتقول كده
     /// بدل ما تسيب صاحب الكتيبة فاكر إنه سلّم.
     func testAHandoverToANameWithNoAccountDoesNotMoveTheResponsibility() {
-        XCTAssertEqual(HandoverTransfer.route(callerRole: Authority.owner, recipientUserID: nil),
+        XCTAssertEqual(HandoverTransfer.route(kind: .responsibility, callerRole: Authority.owner,
+                                              recipientUserID: nil),
                        .documentOnly(HandoverTransfer.noAccountReason))
-        XCTAssertEqual(HandoverTransfer.route(callerRole: Authority.owner, recipientUserID: ""),
+        XCTAssertEqual(HandoverTransfer.route(kind: .responsibility, callerRole: Authority.owner,
+                                              recipientUserID: ""),
                        .documentOnly(HandoverTransfer.noAccountReason))
     }
 
     /// السببين اللي بيتقالوا للشخص لازم يفرّقوا: «مش صاحب الكتيبة» مش زي «المستلم مش حسابه».
     func testTheTwoReasonsAreDifferentSentences() {
         XCTAssertNotEqual(HandoverTransfer.notOwnerReason, HandoverTransfer.noAccountReason)
-        if case .documentOnly(let why) = HandoverTransfer.route(callerRole: Authority.deputy, recipientUserID: "u") {
+        if case .documentOnly(let why) = HandoverTransfer.route(kind: .responsibility,
+                                                                callerRole: Authority.deputy,
+                                                                recipientUserID: "u") {
             XCTAssertEqual(why, HandoverTransfer.notOwnerReason)
         } else {
             XCTFail("النائب لازم يبقى حركة كاش بس")
+        }
+    }
+
+    // MARK: الاختيار الصريح — البند ١١٧
+
+    /// التسليم الكاش ما بينقلش مسؤولية أبدًا، حتى لو اللي بيسلّم صاحب الكتيبة والمستلم عنده حساب.
+    func testACashHandoverNeverMovesTheResponsibility() {
+        XCTAssertEqual(HandoverTransfer.route(kind: .cash, callerRole: Authority.owner,
+                                              recipientUserID: "u-deputy"),
+                       .documentOnly(HandoverTransfer.cashOnlyReason))
+        XCTAssertEqual(HandoverTransfer.route(kind: .cash, callerRole: Authority.deputy,
+                                              recipientUserID: "u-x"),
+                       .documentOnly(HandoverTransfer.cashOnlyReason))
+    }
+
+    /// ونقل المسؤولية ما بيحصلش إلا لما يتطلب صريح.
+    func testTheResponsibilityMovesOnlyWhenItIsAskedFor() {
+        XCTAssertEqual(HandoverTransfer.route(kind: .responsibility, callerRole: Authority.owner,
+                                              recipientUserID: "u-deputy"),
+                       .transfer(recipient: "u-deputy"))
+        XCTAssertEqual(HandoverTransfer.route(kind: .responsibility, callerRole: Authority.deputy,
+                                              recipientUserID: "u-deputy"),
+                       .documentOnly(HandoverTransfer.notOwnerReason))
+        XCTAssertEqual(HandoverTransfer.route(kind: .responsibility, callerRole: Authority.owner,
+                                              recipientUserID: nil),
+                       .documentOnly(HandoverTransfer.noAccountReason))
+    }
+
+    /// التأكيد بيسمّي المستلم وبيمسّم اللي هيحصل: «انت تبقى نائب». مفيش تأكيد مبهم.
+    func testTheConfirmationNamesTheRecipientAndTheConsequence() {
+        let text = HandoverTransfer.confirmText(for: .responsibility, to: "محمود")
+        XCTAssertTrue(text.contains("محمود"))
+        XCTAssertTrue(text.contains("نائب"))
+        let cash = HandoverTransfer.confirmText(for: .cash, to: "محمود")
+        XCTAssertTrue(cash.contains("محمود"))
+        XCTAssertFalse(cash.contains("نائب"), "الكاش ما بيغيّرش الدور، والجملة ما تقولش إنه بيغيّره")
+    }
+
+    /// النوعين ليهم اسمين على الشاشة، مش كلمة واحدة.
+    func testTheTwoKindsHaveTwoNames() {
+        XCTAssertEqual(HandoverTransfer.Kind.cash.title, "تسليم كاش")
+        XCTAssertEqual(HandoverTransfer.Kind.responsibility.title, "تسليم المسؤولية")
+        XCTAssertEqual(HandoverTransfer.Kind.allCases.count, 2)
+    }
+
+    /// §٢٧ (تسليم اللي في الإيد) بيمرّ على نفس القاعدة بالنوع الكاش: مفيش تركيبة بتحوّله لنقل ملكية.
+    func testTheCustodyHandoverCanNeverBecomeATransfer() {
+        for role in [Authority.owner, Authority.deputy, Authority.officer, ""] {
+            for recipient in [nil, "", "u-any"] {
+                if case .transfer = HandoverTransfer.route(kind: .cash, callerRole: role,
+                                                           recipientUserID: recipient) {
+                    XCTFail("تسليم كاش اتحوّل لنقل مسؤولية: \(role) / \(recipient ?? "nil")")
+                }
+            }
         }
     }
 }

@@ -107,6 +107,9 @@ struct HandoversView: View {
     @State private var note = ""
     @State private var given = ""
     @State private var reason = ""
+    /// الاختيار الصريح: كاش ولا مسؤولية. مش بيتستنتج من الدور — بيتقال قبل الزرار.
+    @State private var kind: HandoverTransfer.Kind = .cash
+    @State private var confirmed = false
 
     private var expected: Double { HandoverEngine.cashInHand(model.doc, from) }
     private var diff: Double { parseNumber(given) - expected }
@@ -161,6 +164,17 @@ struct HandoversView: View {
                     Text("لازم ضابطين على الأقل.").font(.system(size: 13)).foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
                 }
+                // صاحب الكتيبة بس هو اللي بيشوف النوعين: النائب بيسلّم كاش، ومش بياخد اختيار مش من حقه.
+                if model.member?.role == Authority.owner {
+                    Picker("نوع التسليم", selection: $kind) {
+                        ForEach(HandoverTransfer.Kind.allCases, id: \.self) { k in
+                            Text(k.title).tag(k)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("handovers.kind")
+                    .listRowBackground(Theme.card)
+                }
                 officerPick("المسلِّم", model.doc.officers.map(\.name), $from)
                 officerPick("المستلِم", model.doc.officers.map(\.name).filter { $0 != from }, $to)
                 // the day the Mays changes hands, printed the way every other date prints: the
@@ -201,8 +215,24 @@ struct HandoversView: View {
                     HandoverDiffRow(diff: diff, from: from)
                         .listRowBackground(Theme.card)
                 }
-                PrimaryButton(title: "تسجيل التسليم وحفظ التقرير",
+                // الجملة اللي بتتقال قبل أي حاجة: مين بياخد إيه، واللي داس بيبقى إيه
+                if !to.isEmpty {
+                    Text(HandoverTransfer.confirmText(for: kind, to: to))
+                        .font(.system(size: 11))
+                        .foregroundColor(kind == .responsibility ? Theme.red : Theme.muted)
+                        .accessibilityIdentifier("handovers.confirmText")
+                        .listRowBackground(Theme.card)
+                }
+                if kind == .responsibility {
+                    Toggle("أكدت إن المسؤولية هتتنقل", isOn: $confirmed)
+                        .font(.system(size: 12))
+                        .accessibilityIdentifier("handovers.confirm")
+                        .listRowBackground(Theme.card)
+                }
+                PrimaryButton(title: kind == .responsibility ? "سلّم الميس والمسؤولية"
+                                                             : "تسجيل التسليم وحفظ التقرير",
                               enabled: !from.isEmpty && !to.isEmpty && from != to
+                                && (kind == .cash || confirmed)
                                 && (abs(diff) < 0.005 || !reason.trimmingCharacters(in: .whitespaces).isEmpty)) {
                     Task { await save() }
                 }
@@ -305,7 +335,7 @@ struct HandoversView: View {
             "reason": reasonText, "kind": "officer"
         ]
         // the owner's handover moves the responsibility too, in the same call as the money
-        let ok = await model.handOverDoc(to: to,
+        let ok = await model.handOverDoc(to: to, kind: kind,
             "تسليم الميس من \(from) إلى \(to) — اتسلّم \(Theme.number(value))"
                                       + (shortfall > 0.005 ? "، عجز \(Theme.number(shortfall))" : "")) { doc in
             var hand = doc["hand"] as? [[String: Any]] ?? []
@@ -326,12 +356,17 @@ struct HandoversView: View {
         }
         if ok {
             from = ""; to = ""; note = ""; given = ""; reason = ""; date = ""
+            kind = .cash; confirmed = false
         }
     }
 }
 
 /// §27 تسليم ميس: what is in your hand goes to another person or back to the drawer, cash
 /// and goods, with the reason for any difference.
+///
+/// **ده النوع التاني من التسليم، وما بينقلش مسؤولية أبدًا.** بيكتب المستند بس (`writeDoc`)، ومابيعدّيش
+/// على `hand_over` — فمفيش تركيبة دور ومستلم تحوّله لنقل ملكية. القاعدة متغطية بتست في
+/// `HandoverTransferTests`.
 struct CustodyHandoverView: View {
     @EnvironmentObject var model: AppModel
 

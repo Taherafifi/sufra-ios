@@ -13,7 +13,7 @@ extension AppModel {
     /// the owner; anything else is the cash handover it always was, and the app says so instead of
     /// pretending. When it does move, it moves in **one call** (`hand_over`): the document and the
     /// role together on the server, or neither.
-    func handOverDoc(to name: String, _ log: String,
+    func handOverDoc(to name: String, kind: HandoverTransfer.Kind, _ log: String,
                      _ mutate: (inout [String: Any]) -> Void) async -> Bool {
         guard session != nil, !battalionID.isEmpty else { return false }
         error = nil
@@ -26,7 +26,8 @@ extension AppModel {
         let recipient = members.first(where: { !ref.isEmpty && $0.officerRef == ref })
             ?? members.first(where: { $0.displayName == name })
 
-        switch HandoverTransfer.route(callerRole: member?.role, recipientUserID: recipient?.userID) {
+        switch HandoverTransfer.route(kind: kind, callerRole: member?.role,
+                                      recipientUserID: recipient?.userID) {
         case .documentOnly(let why):
             await push(docJSON, expectedVersion: version)
             if error == nil { notice = why }

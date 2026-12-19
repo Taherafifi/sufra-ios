@@ -82,13 +82,45 @@ extension HandoverTransfer {
     static let notOwnerReason = "التسليم ده بيسجّل حركة الكاش بس. نقل المسؤولية بيتعمل من صاحب الكتيبة."
     static let noAccountReason = "المستلم مش حسابه في الكتيبة، فالمسؤولية ما بتتنقلش. التسليم ده حركة كاش بس."
 
+    /// The two kinds of handover the same word covers. §٧ «تسليم الميس» بينقل الميس، و§٢٧ «تسليم ميس»
+    /// بينقل اللي في الإيد. **الاختيار بيتقال على الشاشة قبل الزرار**، مش بيتستنتج من الدور: صاحب
+    /// الكتيبة اللي بيسلّم كاش مش بالضرورة بيسلّم الكتيبة، والفرق بين الاتنين مش حاجة يكتشفها بعدين.
+    enum Kind: String, CaseIterable, Equatable {
+        /// الميس بيتنقل، والمسؤولية تفضل مع اللي سلّم
+        case cash
+        /// الميس والمسؤولية مع بعض — من صاحب الكتيبة، وبتأكيد باسم المستلم
+        case responsibility
+
+        var title: String {
+            switch self {
+            case .cash: return "تسليم كاش"
+            case .responsibility: return "تسليم المسؤولية"
+            }
+        }
+    }
+
+    /// The sentence that has to be read before the responsibility moves: who takes it, and what the
+    /// man pressing the button becomes.
+    static func confirmText(for kind: Kind, to name: String) -> String {
+        switch kind {
+        case .cash:
+            return "الميس هيتنقل لـ " + name + "، والمسؤولية تفضل معاك."
+        case .responsibility:
+            return "هتسلّم الميس والمسؤولية لـ " + name + ". بعد التسليم انت تبقى نائب، و"
+                + name + " يبقى مسؤول الكتيبة. ده ما بيترجعش من الشاشة دي."
+        }
+    }
+
     /// The screen offers names from the battalion's roll, and a name is not an account. The
-    /// responsibility moves only when the recipient is an account that can hold it, and the caller
-    /// is the owner; anything else is the cash handover it always was, and it says so instead of
-    /// pretending.
-    static func route(callerRole: String?, recipientUserID: String?) -> Route {
+    /// responsibility moves only when the caller **chose** it, the recipient is an account that can
+    /// hold it, and the caller is the owner. Anything else is the cash handover, and it says so
+    /// instead of pretending.
+    static func route(kind: Kind, callerRole: String?, recipientUserID: String?) -> Route {
+        guard kind == .responsibility else { return .documentOnly(cashOnlyReason) }
         if !Authority.isOwner(callerRole) { return .documentOnly(notOwnerReason) }
         guard let recipientUserID, !recipientUserID.isEmpty else { return .documentOnly(noAccountReason) }
         return .transfer(recipient: recipientUserID)
     }
+
+    static let cashOnlyReason = "التسليم ده سجّل حركة الميس بس. المسؤولية ما اتنقلتش." 
 }
