@@ -511,6 +511,14 @@ extension BooksEngine {
                  dr: [(cash, doc.carried)], cr: [(equity, doc.carried)])
         }
 
+        // the goods the mess already had at the opening
+        for o in doc.opening where !o.n.isEmpty && o.q != 0 {
+            let value = rd(o.q * o.uv)
+            guard value != 0 else { continue }
+            post(o.d, "بضاعة أول المدة " + o.n, "ost",
+                 dr: [(stock, value)], cr: [(equity, value)])
+        }
+
         // a purchase: the goods came in, and the drawer paid what was paid
         for b in doc.buys where !b.item.isEmpty && b.k != "gas" {
             let paid = max(0, b.paid)
@@ -557,6 +565,23 @@ extension BooksEngine {
         for d in doc.deposits where d.cash {
             post(d.d, "أساسي " + d.officer, "dep",
                  dr: [(cash, d.amount)], cr: [(officerPrefix + d.officer, d.amount)])
+        }
+
+        // ── the shelf ────────────────────────────────────────────────────────────────────────
+        // what was on it at the opening, and what the purchases put there, are already posted as
+        // بضاعة. What it gave up — meals, waste, counts — is posted as one figure: the difference
+        // between what came in and what the shelf still holds, read from the same engine every
+        // screen reads. Splitting it per meal means copying the FIFO costing, and two costings of
+        // the same shelf is how the two sides start disagreeing again.
+        let openingStock = doc.opening.reduce(0.0) { $0 + $1.q * $1.uv }
+        let boughtStock = doc.buys
+            .filter { !$0.item.isEmpty && $0.k != "gas" && $0.k != "m" }
+            .reduce(0.0) { $0 + $1.total }
+        let heldStock = StockEngine.storeLines(doc).totalValue
+        let leftTheShelf = rd(openingStock + boughtStock - heldStock)
+        if abs(leftTheShelf) > 0.004 {
+            post("", "اللي طلع من المخزون", "stockout",
+                 dr: [("ضباط", leftTheShelf)], cr: [(stock, leftTheShelf)])
         }
         return out
     }

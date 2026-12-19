@@ -52,3 +52,32 @@ final class BooksPostedTests: XCTestCase {
         XCTAssertEqual(BooksEngine.postedCash(d), 0, accuracy: 0.001)
     }
 }
+
+/// الشريحة ٢: رصيد البضاعة في الدفتر = قيمة المخزون اللي التطبيق بيقراها.
+final class BooksStockSliceTests: XCTestCase {
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    func testTheJournalsShelfIsTheAppsShelf() throws {
+        let d = try doc("""
+        {"per":3,"cash0":1000,
+         "ost":[{"n":"أرز","u":"كيلو","q":10,"uv":32,"d":"2026-12-01"}],
+         "buys":[{"id":"b1","item":"سكر","unit":"كيلو","qty":5,"total":100,"paid":100,
+                  "who":"مورد","p":3,"d":"2026-12-02"}],
+         "meals":[{"id":"m1","date":"2026-12-03","t":"l","name":"غدا","total":96,"eaters":["o1"],
+                   "ings":[{"n":"أرز","s":"b","use":3,"q":3,"p":96}]}],
+         "officers":[{"id":"o1","name":"محمود"}]}
+        """)
+        let shelf = StockEngine.storeLines(d).totalValue
+        var posted = 0.0
+        for e in BooksEngine.posted(d) {
+            for line in e.dr where line.account == BooksEngine.stock { posted += line.amount }
+            for line in e.cr where line.account == BooksEngine.stock { posted -= line.amount }
+        }
+        XCTAssertEqual(posted, shelf, accuracy: 0.02,
+                       "the journal's بضاعة must be the shelf the rest of the app reads")
+        XCTAssertTrue(BooksEngine.unbalanced(BooksEngine.posted(d)).isEmpty)
+    }
+}
