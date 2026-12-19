@@ -20,6 +20,16 @@ on:
         type: choice
         options: ["iPhone 16", "iPhone SE (3rd generation)"]
         default: "iPhone 16"
+      writes:
+        description: "May the packaged app write to the real battalion? false = read-only build"
+        type: choice
+        options: ["false", "true"]
+        default: "false"
+      shots:
+        description: "Upload the UI-test screenshots (they carry account data; off only when asked)"
+        type: choice
+        options: ["true", "false"]
+        default: "true"
 
 jobs:
   build:
@@ -46,6 +56,24 @@ jobs:
           xcodegen --version
           xcodegen generate
 
+      # بند ٢٥٧: أدوات Tools مكانت في أي بناء. دي فحوصات بتشتغل في ثانية وبتوقف البناء.
+      - name: Tools checkers
+        run: |
+          # الفحوصات دي heuristics، والفرع فيه نتايج موجودة من قبل ما الفحص يدخل البناء. البوابة
+          # اللي بتفشل على كل حاجة بوابة بيتعلم الناس يتجاهلوها، فالتفشيل على الجديد بس، والقواعد
+          # القديمة في Tools/baselines (بتصغر ومبتكبرش).
+          python3 Tools/check_all.py
+
+      # البوابة: فحص ساكن + ١٢٦ تست على الملفات اللي مابتجمّعش بالـXcode (Foundation بس).
+      # بتاخد حوالي ١٥ ثانية، وبتوقف البناء قبل ما يحرق ٢٠ دقيقة على غلطة نطاق أو اسم نوع متعارض
+      # أو `error =` جوّه catch — التلاتة اللي وصلوا للران في ١٨١ و١٨٢ و١٩٠.
+      - name: Gate (static checks + tests, no Xcode)
+        run: |
+          if ! command -v swift >/dev/null 2>&1; then
+            echo "مفيش swift على المسار"; exit 1
+          fi
+          tools/gate/gate.sh
+
       - name: Build unsigned device app
         if: inputs.suite == 'full'
         run: |
@@ -63,10 +91,20 @@ jobs:
       - name: Package unsigned ipa
         if: inputs.suite == 'full'
         run: |
+          set -e
           rm -rf Payload Sufra-unsigned.ipa
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Sufra.app Payload/
+          test -x Payload/Sufra.app/Sufra
+          # بند ٤١: الـipa بتطلع للقراءة بس. الكتابة على الكتيبة الحقيقية بتتفتح بشرط، والافتراضي
+          # false، والخطوة اللي بعد الباكدج بتفشل البناء لو الشرط ده اتشال.
+          if [ "${{ inputs.writes }}" = "true" ]; then
+            /usr/libexec/PlistBuddy -c 'Set :SufraAllowProductionWrites true' Payload/Sufra.app/Info.plist 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c 'Add :SufraAllowProductionWrites bool true' Payload/Sufra.app/Info.plist
+          fi
           zip -qry Sufra-unsigned.ipa Payload
+          unzip -l Sufra-unsigned.ipa | grep -q 'Payload/Sufra.app/Sufra$' \
+            || { echo "the ipa has no binary in it"; exit 1; }
           echo "--- contents ---"
           unzip -l Sufra-unsigned.ipa | sed -n '1,20p'
           echo "--- binary ---"
@@ -79,6 +117,26 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :SufraBuildCommit' Payload/Sufra.app/Info.plist || true
           ls -l Sufra-unsigned.ipa
           shasum -a 256 Sufra-unsigned.ipa
+
+      # بند ٤١: التست على الوركفلو نفسه، مش على القيمة. اللي بيشيل الـif من خطوة الكتابة بيخلي الـipa
+      # تكتب، والخطوة دي بتقرا اللي في الـipa نفسها وبتفشل.
+      - name: The packaged app writes only when it was asked to
+        if: inputs.suite == 'full'
+        run: |
+          set -e
+          unzip -p Sufra-unsigned.ipa Payload/Sufra.app/Info.plist > /tmp/shipped.plist
+          # قراءة فاشلة مش «مقفول»: `|| echo false` كانت بتخلي المفتاح الغايب يتقري كأنه false.
+          if ! ACTUAL=$(/usr/libexec/PlistBuddy -c 'Print :SufraAllowProductionWrites' /tmp/shipped.plist 2>/tmp/plist.err); then
+            echo "the shipped plist has no readable SufraAllowProductionWrites key - a broken build, not a read-only one"
+            cat /tmp/plist.err || true
+            exit 1
+          fi
+          echo "writes input = ${{ inputs.writes }}, shipped = $ACTUAL"
+          if [ "${{ inputs.writes }}" = "true" ]; then
+            [ "$ACTUAL" = "true" ] || { echo "asked for a writable build and the app shipped read-only"; exit 1; }
+          else
+            [ "$ACTUAL" != "true" ] || { echo "the build was not asked to write and the app can write - the gate is gone"; exit 1; }
+          fi
 
       # The same commit, built for the simulator, kept as its own artifact: a separate test tool
       # runs its own tests on exactly this build instead of building the app a second time. The
@@ -129,6 +187,86 @@ jobs:
           grep -m 20 -E "BUILD SUCCEEDED|error:" compile.log || true
           echo "compile passed"
 
+      # بند ٢٥٧ (إعادة الإنتاج): نفس الكوميت مرتين، ونفس البايتات. في full بس.
+      - name: Build twice and compare
+        if: inputs.suite == 'full'
+        run: |
+          set -o pipefail
+          # البناء التاني في **نفس المسار**: مسار الـderived data بيدخل البايناري، فبناءين في مسارين
+          # مختلفين بيختلفوا دايمًا — وده اللي كان بيخلّي الفحص يفشل من غير ما يكون فيه عيب.
+          # بنحفظ بايناري البناء الأول برّه، وبنشيل المجلد، وبنبني تاني في نفس الاسم.
+          A=build/Build/Products/Release-iphoneos/Sufra.app/Sufra
+          test -f "$A"
+          cp "$A" /tmp/first-binary
+          rm -rf build
+          xcodebuild \
+            -project Sufra.xcodeproj \
+            -scheme Sufra \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build2.log 2>&1 || { echo "SECOND BUILD FAILED"; tail -n 40 build2.log; exit 1; }
+          B=build/Build/Products/Release-iphoneos/Sufra.app/Sufra
+          test -f "$B"
+          HA=$(shasum -a 256 /tmp/first-binary | awk '{print $1}')
+          HB=$(shasum -a 256 "$B" | awk '{print $1}')
+          echo "first  = $HA"
+          echo "second = $HB"
+          if [ "$HA" != "$HB" ]; then
+            echo "the same commit built twice is not the same binary"
+            exit 1
+          fi
+
+      # بند ٢٥٧ — تشخيص: ليه نفس الكوميت بيطلع بايناريين مختلفين. بيشتغل في build (رخيص)
+      # ومابيوقفش الران. الكاتب: وكيل الدفع، لأن م٤ مالوش صلاحية workflow.
+      #
+      # التجربة بتميّز بين سببين: اسم مجلد البناء، أو حاجة عشوائية في المترجم نفسه.
+      #   dd1 (أول مرة) · dd1 (تاني مرة، نفس المسار) · dd2 (مسار مختلف بحرف واحد)
+      - name: Diagnose why two builds differ (item 257)
+        if: inputs.suite == 'build'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          BIN=Build/Products/Release-iphoneos/Sufra.app/Sufra
+          build_once() {
+            rm -rf "$1"
+            xcodebuild \
+              -project Sufra.xcodeproj \
+              -scheme Sufra \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath "$1" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              build > "$1.log" 2>&1 || { echo "BUILD $1 FAILED"; tail -n 20 "$1.log"; return 1; }
+          }
+          sha() { shasum -a 256 "$1/$BIN" > "$2.sha" 2>&1 || true; awk '{print $1}' "$2.sha"; }
+
+          build_once dd1 || exit 0
+          cp "dd1/$BIN" keep1.bin 2>/dev/null || true
+          H1=$(sha dd1 h1)
+          echo "dd1 first  = $H1"
+
+          build_once dd1 || exit 0
+          H2=$(sha dd1 h2)
+          echo "dd1 again  = $H2"
+
+          build_once dd2 || exit 0
+          H3=$(sha dd2 h3)
+          echo "dd2        = $H3"
+
+          echo "same path twice identical?  $([ "$H1" = "$H2" ] && echo YES || echo NO)"
+          echo "different path identical?   $([ "$H1" = "$H3" ] && echo YES || echo NO)"
+
+          A=keep1.bin
+          B="dd2/$BIN"
+          echo "size dd1 = $(stat -f%z "$A")"
+          echo "size dd2 = $(stat -f%z "$B")"
+          cmp -l "$A" "$B" > cmp.txt 2>&1 || true
+          echo "differing bytes dd1 vs dd2: $(wc -l < cmp.txt)"
+          head -10 cmp.txt > cmp10.txt 2>&1 || true
+          cat cmp10.txt
+
       - name: Unit tests
         if: inputs.suite != 'build'
         run: |
@@ -160,6 +298,9 @@ jobs:
           SUFRA_TEST_PASSWORD: ${{ secrets.SUFRA_TEST_PASSWORD }}
           SUFRA_REFRESH_TOKEN: ${{ secrets.SUFRA_REFRESH_TOKEN }}
         run: |
+          echo "::add-mask::$SUFRA_TEST_EMAIL"
+          echo "::add-mask::$SUFRA_TEST_PASSWORD"
+          echo "::add-mask::$SUFRA_REFRESH_TOKEN"
           set -o pipefail
           rm -rf Test.xcresult
           TEST_RUNNER_SUFRA_TEST_EMAIL="$SUFRA_TEST_EMAIL" \
@@ -187,20 +328,32 @@ jobs:
           tail -n 30 test.log
 
       - name: Export screenshots
-        if: always()
+        if: always() && inputs.shots == 'true' && inputs.suite != 'fast' && inputs.suite != 'build'
         run: |
           mkdir -p shots
           xcrun xcresulttool export attachments --path Test.xcresult --output-path shots || true
           echo "--- exported ---"
           find shots -type f | head -40 || true
           ls -l shots || true
+          # صفر لقطة مش نجاح: اللقطات هي الدليل اللي بنبني عليه «عدّى».
+          n=$(find shots -name '*.png' 2>/dev/null | wc -l | tr -d ' ')
+          echo "screenshots: $n"
+          if [ "${{ inputs.suite }}" = "full" ] && [ "$n" = "0" ]; then
+            echo "the run produced no screenshot at all, and the screenshots are the evidence"
+            exit 1
+          fi
 
       - name: Fail if any test failed
         if: always()
         run: |
+          # غياب الدليل مش نجاح: الخطوة دي كانت بترجع صفر لما test.log ما يتكتبش.
           if [ ! -f test.log ]; then
-            echo "no UI test results: test.log was never produced, so the real failure is in an earlier step (build or unit tests) - read that step's log"
-            exit 0
+            if [ "${{ inputs.suite }}" = "build" ]; then
+              echo "build-only run: no UI tests were expected"
+              exit 0
+            fi
+            echo "the UI test step was supposed to run and produced no test.log: that is a failure, not a skip"
+            exit 1
           fi
           if grep -q "TEST FAILED" test.log; then
             echo "tests failed"
@@ -209,6 +362,19 @@ jobs:
           fi
           grep -q "TEST SUCCEEDED" test.log || { echo "no test result found"; exit 1; }
           echo "tests passed"
+
+      - name: The run produced what it promised
+        if: always()
+        run: |
+          missing=0
+          if [ "${{ inputs.suite }}" = "full" ] && [ ! -f Sufra-unsigned.ipa ]; then
+            echo "the ipa is missing"; missing=1
+          fi
+          if [ "${{ inputs.suite }}" != "build" ] && [ ! -f unit.log ]; then
+            echo "unit.log is missing: the unit step never ran"; missing=1
+          fi
+          if [ "$missing" != "0" ]; then exit 1; fi
+          echo "everything the run promised is here"
 
       - name: Upload artifacts
         if: always()

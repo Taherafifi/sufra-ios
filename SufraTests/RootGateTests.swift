@@ -6,8 +6,9 @@ import XCTest
 /// be fetched, or a role this build does not know never reaches them.
 final class RootGateTests: XCTestCase {
 
-    private func screen(_ state: MemberState, role: String?, session: Bool = true) -> RootGate.Screen {
-        RootGate.screen(hasSession: session, memberState: state, role: role)
+    private func screen(_ state: MemberState, role: String?, session: Bool = true,
+                        status: String? = nil) -> RootGate.Screen {
+        RootGate.screen(hasSession: session, memberState: state, role: role, status: status)
     }
 
     func testNoSessionIsTheSignInForm() {
@@ -67,5 +68,43 @@ final class RootGateTests: XCTestCase {
     /// Only the two manager roles are manager roles, whatever else the server sends.
     func testTheManagerRolesAreOwnerAndDeputyOnly() {
         XCTAssertEqual(RootGate.managerRoles, ["owner", "deputy"])
+    }
+
+    /// عضو مفصول بجلسة شغالة: مايشوفش شاشة مسؤول ولا شاشة ضابط، ويشوف رسالة الفصل.
+    /// السيرفر بيرفض كل حاجة يحاولها، فالشاشة ما تعرضش أزرار بتفشل.
+    func testADischargedManagerNeverReachesTheManagerScreens() {
+        for role in ["owner", "deputy"] {
+            XCTAssertEqual(screen(.loaded, role: role, status: "discharged"), .discharged,
+                           "a discharged \(role) still had the manager's screens")
+        }
+        XCTAssertEqual(screen(.loaded, role: "officer", status: "discharged"), .discharged)
+        XCTAssertEqual(screen(.loaded, role: nil, status: "discharged"), .discharged)
+    }
+
+    /// الحالة النشطة: مفيش أي تغيير في اللي بيشوفه. دي أهم حالة في التعديل — أي حركة هنا بتكسر
+    /// شاشة حد شغال.
+    func testAnActiveMemberSeesExactlyWhatHeSawBefore() {
+        XCTAssertEqual(screen(.loaded, role: "owner", status: "active"), .manager)
+        XCTAssertEqual(screen(.loaded, role: "deputy", status: "active"), .manager)
+        XCTAssertEqual(screen(.loaded, role: "officer", status: "active"), .officer)
+        XCTAssertEqual(screen(.loaded, role: nil, status: "active"), .officer)
+    }
+
+    /// المفصول اللي انضم لكتيبة تانية: السيرفر بيرجّع الصف `active`، والبوابة لازم تسيبه يدخل على
+    /// طول بدل ما يفضل على شاشة الفصل.
+    func testAMemberWhoRejoinsIsNotStuckOnTheDischargedScreen() {
+        XCTAssertEqual(screen(.loaded, role: "officer", status: "discharged"), .discharged)
+        XCTAssertEqual(screen(.loaded, role: "officer", status: "active"), .officer,
+                       "after rejoining he must leave the discharged screen by himself")
+        XCTAssertEqual(screen(.loaded, role: "deputy", status: "active"), .manager)
+    }
+
+    /// الصف اللي ما وصلش فيه `status` (نسخة قديمة من السيرفر، أو عمود لسه ما اتقراش) بيتعامل
+    /// كـ`active`، زي `coalesce(status,'active')` على السيرفر. من غير كده أي تعطّل في القراءة
+    /// بيقفل الشاشات على كل الناس.
+    func testAMissingStatusReadsAsActive() {
+        XCTAssertEqual(screen(.loaded, role: "owner"), .manager)
+        XCTAssertEqual(screen(.loaded, role: "deputy", status: nil), .manager)
+        XCTAssertEqual(screen(.loaded, role: "officer", status: ""), .officer)
     }
 }

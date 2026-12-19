@@ -9,11 +9,32 @@ struct Member: Decodable {
     let battalionName: String?
     /// links an officer's account to his row in the battalion document
     let officerRef: String?
+    /// `active` or `discharged`. The server already refuses a discharged row everywhere it matters;
+    /// this is here so the app stops offering screens the server will refuse.
+    let status: String?
 
     private enum K: String, CodingKey {
-        case role, display_name, battalion_id, battalions, officer_ref
+        case role, display_name, battalion_id, battalions, officer_ref, status
     }
     private struct Battalion: Decodable { let name: String? }
+
+    init(role: String?, displayName: String?, battalionID: String?, battalionName: String?,
+         officerRef: String?, status: String?) {
+        self.role = role
+        self.displayName = displayName
+        self.battalionID = battalionID
+        self.battalionName = battalionName
+        self.officerRef = officerRef
+        self.status = status
+    }
+
+    /// The same row with a different role. The app only ever changes a role itself in one place — the
+    /// demo handover, where there is no server to answer with the new row — and it changes it here so
+    /// the row keeps every other field it came with.
+    func withRole(_ role: String) -> Member {
+        Member(role: role, displayName: displayName, battalionID: battalionID,
+               battalionName: battalionName, officerRef: officerRef, status: status)
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
@@ -21,6 +42,7 @@ struct Member: Decodable {
         displayName = try? c.decodeIfPresent(String.self, forKey: .display_name)
         battalionID = try? c.decodeIfPresent(String.self, forKey: .battalion_id)
         officerRef = try? c.decodeIfPresent(String.self, forKey: .officer_ref)
+        status = try? c.decodeIfPresent(String.self, forKey: .status)
         let b = try? c.decodeIfPresent(Battalion.self, forKey: .battalions)
         battalionName = b?.name
     }

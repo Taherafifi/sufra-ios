@@ -11,16 +11,6 @@ struct Session: Codable {
     var needsRefresh: Bool { exp.timeIntervalSinceNow < 60 }
 }
 
-struct ApiError: LocalizedError {
-    let message: String
-    /// The server's own code and reason, when it gave one. save_data_v2 answers with PT409 /
-    /// version_conflict and the rest, and a refusal that has to be named exactly cannot be read back
-    /// out of a sentence.
-    var code: String? = nil
-    var reason: String? = nil
-    var errorDescription: String? { message }
-}
-
 @MainActor
 final class AppModel: ObservableObject {
     @Published var session: Session?
@@ -42,7 +32,9 @@ final class AppModel: ObservableObject {
     @Published var stock = StockResult(lines: [], totalValue: 0)
     @Published var doc = BattalionData()
     @Published var today = ""
-    @Published var battalionID = ""
+    @Published var battalionID = "" {
+        didSet { Config.currentBattalionID = battalionID }
+    }
     @Published var closing = false
     @Published var expiringReceipts: [StoredReceipt] = []
     /// the document exactly as it came from the server, so a write keeps every
@@ -64,7 +56,18 @@ final class AppModel: ObservableObject {
         // no session, no network. See DemoData.
         let demoEnv = ProcessInfo.processInfo.environment
         if demoEnv["SUFRA_DEMO"] == "1" {
-            enterDemo(role: demoEnv["SUFRA_DEMO_ROLE"] ?? "owner")
+            enterDemo(role: demoEnv["SUFRA_DEMO_ROLE"] ?? "owner",
+                      discharged: demoEnv["SUFRA_DEMO_DISCHARGED"] == "1")
+            // A battalion that was loaded, and then the account turned out to be in none: the state
+            // a deleted account lands in. It goes through the same `memberGone()` the real path
+            // calls, so a UI test can prove the join screen carries none of the old figures.
+            if demoEnv["SUFRA_DEMO_ABSENT"] == "1" { memberGone() }
+            // The owner has just handed the Mays over: the row comes back as deputy, the way the
+            // server's own answer leaves it. It goes through the same `handOver` the screen calls,
+            // so a UI test can prove the gate moves him off the manager's screens with no relaunch.
+            if demoEnv["SUFRA_DEMO_HANDOVER"] == "1" {
+                _ = await handOver(rawDoc, to: session?.uid ?? "demo-user")
+            }
             booted = true
             return
         }
@@ -98,12 +101,12 @@ final class AppModel: ObservableObject {
     #if DEBUG
     /// Puts the app in a self-contained state so every screen can be opened and
     /// photographed without an account, a network or a real battalion.
-    func enterDemo(role: String) {
+    func enterDemo(role: String, discharged: Bool = false) {
         Keychain.clear()
         session = Session(access: "demo", refresh: "demo", uid: "demo-user",
                           email: "demo@sufra.app",
                           exp: Date().addingTimeInterval(86_400))
-        member = DemoData.member(role: role)
+        member = DemoData.member(role: role, discharged: discharged)
         memberState = .loaded
         battalionID = DemoData.battalionID
         doc = DemoData.doc()
@@ -271,38 +274,43 @@ final class AppModel: ObservableObject {
             return (rows, nil)
         } catch {
             let m = (error as? ApiError)?.message ?? ""
+            if let closed = RecoveryClosed.message(for: m) { return ([], closed) }
             if m.contains("too_many_tries") { return ([], "جرّبت كتير على الاسم ده. استنى ساعة وجرّب تاني.") }
             if m.contains("name_required") { return ([], "اكتب اسمك زي ما هو في الكتيبة.") }
             return ([], m.isEmpty ? "مش عارفين نوصل للسيرفر دلوقتي. جرّب تاني." : m)
         }
     }
 
-    /// بيفتح النص المشفّر بالجواب، وبيدخل بالإيميل وكلمة السر اللي جوه. nil لو نجح.
-    func recoverSignIn(row: RecoveryRow, answer: String) async -> String? {
+    /// بيفتح النص المشفّر بالجواب، وبيدخل بالإيميل وكلمة السر اللي جوه. بيرجّع نهاية معروفة: الدخول
+    /// تم، أو الجواب غلط، أو مشكلة مش من عند المستخدم. الشاشة بتعدّ المحاولات على التانية بس.
+    func recoverSignIn(row: RecoveryRow, answer: String) async -> RecoveryOutcome {
         // رقم التشفير مش مقروء = عيب عندنا، مش جواب غلط. بنقف هنا بدل ما نتهم جوابه.
         guard row.iters >= 100_000 else {
-            return "مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد."
+            return .problem("مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد.")
         }
         guard let salt = Data(base64Encoded: row.salt),
               let key = SecurityKeyCrypto.deriveKey(answer: answer, salt: salt,
                                                     iterations: Int32(row.iters)) else {
-            return "مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد."
+            return .problem("مش عارفين نشغّل الاسترجاع دلوقتي. جرّب تاني، ولو فضل كده كلّم القائد.")
         }
-        guard let plain = SecurityKeyCrypto.open(nonce: row.nonce, cipher: row.cipher, key: key),
-              let pair = SecurityKeyCrypto.split(plain) else {
-            return "الجواب مش صح."
+        guard let plain = SecurityKeyCrypto.open(nonce: row.nonce, cipher: row.cipher, key: key) else {
+            return .wrongAnswer
+        }
+        guard let pair = SecurityKeyCrypto.split(plain) else {
+            // اتفك بس اللي جوه مش إيميل وسطر وكلمة سر: عيب عندنا
+            return .problem("الاسترجاع ده مش مقروء. ظبّط سؤال الأمان تاني من «حسابي» بعد ما تدخل بكلمة السر.")
         }
         // الجواب صح والنص اتفك. لو الدخول اترفض، فكلمة السر اللي جوه بقت قديمة — مش جوابه الغلط.
         await signIn(email: pair.email, password: pair.password, captcha: nil)
         if session == nil {
             let m = error ?? ""
             if m.contains("الإيميل أو كلمة السر غلط") {
-                return "الجواب صح، بس كلمة السر اتغيرت بعد ما ظبّطت السؤال. "
-                    + "سجّل دخول بكلمة السر الجديدة، وبعدها ظبّط سؤال الأمان تاني من «حسابي»."
+                return .problem("الجواب صح، بس كلمة السر اتغيرت بعد ما ظبّطت السؤال. "
+                    + "سجّل دخول بكلمة السر الجديدة، وبعدها ظبّط سؤال الأمان تاني من «حسابي».")
             }
-            return m.isEmpty ? "الدخول ما تمّش. جرّب تاني." : m
+            return .problem(m.isEmpty ? "الدخول ما تمّش. جرّب تاني." : m)
         }
-        return nil
+        return .signedIn
     }
 
     /// بيحفظ سؤال الأمان. كلمة السر الحالية بتتأكد الأول، وبعدها (الإيميل + سطر جديد + كلمة السر)
@@ -312,11 +320,7 @@ final class AppModel: ObservableObject {
         guard let s = session else { return "مش مسجل الدخول." }
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard q.count >= 3 else { return "اكتب سؤال الأمان بكلامك." }
-        let normalised = SecurityKeyCrypto.normalise(answer)
-        guard normalised.count >= SecurityKeyCrypto.minAnswerLength else {
-            return "الجواب لازم " + String(SecurityKeyCrypto.minAnswerLength)
-                + " حروف على الأقل: الجواب القصير بيتخمّن بسهولة من غير ما حد يلمس السيرفر."
-        }
+        if let problem = SecurityKeyCrypto.answerProblem(answer) { return problem }
         if let problem = await checkPassword(password) { return problem }
         let salt = SecurityKeyCrypto.makeSalt()
         guard let key = SecurityKeyCrypto.deriveKey(answer: answer, salt: salt),
@@ -327,7 +331,7 @@ final class AppModel: ObservableObject {
         do {
             _ = try await send(path: "/rest/v1/rpc/set_security_key", method: "POST", body: [
                 "p_question": q,
-                "p_answer_len": normalised.count,
+                "p_answer_len": SecurityKeyCrypto.normalise(answer).count,
                 "p_salt": salt.base64EncodedString(),
                 "p_nonce": sealed.nonce,
                 "p_ciphertext": sealed.cipher,
@@ -359,18 +363,18 @@ final class AppModel: ObservableObject {
 
     /// تغيير إيميل الدخول. الترتيب اللي طلبه بالحرف: كلمة السر الحالية الأول، ولو صحت بس بيتطلب
     /// الإيميل الجديد مرتين. كلمة السر بتتأكد بنفس نداء الدخول اللي شاشة الدخول بتستخدمه، مش بمقارنة
-    /// محلية. بترجع nil لو نجح، أو الجملة اللي تتقال له.
-    func changeEmail(currentPassword: String, newEmail: String, confirm: String) async -> String? {
-        guard let s = session else { return "مش مسجل الدخول." }
+    /// محلية. بترجع `EmailChange.Outcome`: نهاية معروفة ومعاها الجملة، والشاشة ما بتقراش النص.
+    func changeEmail(currentPassword: String, newEmail: String, confirm: String) async -> EmailChange.Outcome {
+        guard let s = session else { return .refused("مش مسجل الدخول.") }
         let a = newEmail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let b = confirm.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !a.isEmpty else { return "اكتب الإيميل الجديد." }
+        guard !a.isEmpty else { return .refused("اكتب الإيميل الجديد.") }
         guard a.contains("@"), a.contains("."), !a.hasPrefix("@"), !a.hasSuffix("@") else {
-            return "الإيميل ده مش مكتوب صح."
+            return .refused("الإيميل ده مش مكتوب صح.")
         }
-        guard a == b else { return "الإيميلين مش زي بعض." }
-        guard a != s.email.lowercased() else { return "ده نفس الإيميل اللي بتدخل بيه." }
-        guard !currentPassword.isEmpty else { return "اكتب كلمة السر الحالية الأول." }
+        guard a == b else { return .refused("الإيميلين مش زي بعض.") }
+        guard a != s.email.lowercased() else { return .refused("ده نفس الإيميل اللي بتدخل بيه.") }
+        guard !currentPassword.isEmpty else { return .refused("اكتب كلمة السر الحالية الأول.") }
 
         // ١) كلمة السر الحالية، بنفس نداء الدخول
         do {
@@ -378,8 +382,8 @@ final class AppModel: ObservableObject {
                                body: ["email": s.email, "password": currentPassword], token: nil)
         } catch {
             let m = (error as? ApiError)?.message ?? ""
-            if m.contains("الإيميل أو كلمة السر غلط") { return "كلمة السر مش صح." }
-            return m.isEmpty ? "مش عارفين نتأكد من كلمة السر دلوقتي. جرّب تاني." : m
+            if m.contains("الإيميل أو كلمة السر غلط") { return .refused("كلمة السر مش صح.") }
+            return .refused(m.isEmpty ? "مش عارفين نتأكد من كلمة السر دلوقتي. جرّب تاني." : m)
         }
 
         // ٢) التغيير نفسه
@@ -394,7 +398,7 @@ final class AppModel: ObservableObject {
             pending = !changed && asked == a
         } catch {
             let m = (error as? ApiError)?.message ?? ""
-            return m.isEmpty ? "السيرفر ما غيّرش الإيميل. جرّب تاني." : m
+            return .refused(m.isEmpty ? EmailChange.notChanged : m)
         }
 
         // ٣) هل الجلسة عاشت بعد التغيير؟ ده اللي بيقرر لو هيتطرد من نفسه بعد ما نجح.
@@ -406,20 +410,55 @@ final class AppModel: ObservableObject {
             session = nil
         }
 
-        if pending {
-            return "بعتنالك رسالة تأكيد على " + a + ". افتحها وكمّل، وبعدها هتدخل بالإيميل الجديد."
+        let outcome = EmailChange.outcome(changed: changed, pending: pending, alive: alive, wanted: a)
+        switch outcome {
+        case .changed:
+            var keep = s
+            keep.email = a
+            session = keep
+            persist(keep)
+        case .changedSessionEnded:
+            // الجلسة ماتت مع التغيير، فاللي كان بيتخزن هنا جلسة ميتة بتفضل في الكيتشين
+            session = nil
+            Keychain.clear()
+        case .pending, .refused:
+            break
         }
-        if !changed {
-            return "السيرفر ما غيّرش الإيميل. جرّب تاني، ولو فضل كده كلّم المسؤول."
+        return outcome
+    }
+
+    /// استرجاع بكود من مسؤول الكتيبة: بيغيّر كلمة السر. بيرجّع nil لو نجح، أو الجملة اللي تتقال.
+    /// النداء بيروح من غير توكن: الضابط اللي نسي كلمة السر مش داخل أصلاً.
+    func redeemRecoveryCode(code: String, password: String) async -> String? {
+        let c = RecoveryCode.normalise(code)
+        if let problem = RecoveryCode.problem(code: c, password: password, confirm: password) {
+            return problem
         }
-        var keep = s
-        keep.email = a
-        session = keep
-        persist(keep)
-        if alive {
-            return "تم. الإيميل بقى " + a + "، وهو اللي هتدخل بيه من دلوقتي."
+        do {
+            _ = try await send(path: "/rest/v1/rpc/redeem_recovery_code", method: "POST",
+                               body: ["p_code": c, "p_new_password": password], token: nil)
+            return nil
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            if let known = RecoveryCode.serverMessage(m) { return known }
+            return m.isEmpty ? "مش عارفين نغيّر كلمة السر دلوقتي. جرّب تاني." : m
         }
-        return "الإيميل اتغيّر لـ " + a + "، بس الجلسة انتهت مع التغيير. سجّل الدخول تاني بالإيميل الجديد."
+    }
+
+    /// إصدار كود استرجاع لضابط في كتيبة المسؤول. بيرجّع الكود (بيتعرض مرة واحدة) أو السبب.
+    func issueRecoveryCode(userID: String) async -> (code: String?, problem: String?) {
+        guard let s = session else { return (nil, "مش مسجل الدخول.") }
+        do {
+            let data = try await sendTeam(path: "/rest/v1/rpc/issue_recovery_code", method: "POST",
+                                          body: ["p_officer_user": userID], token: s.access)
+            let text = (String(data: data, encoding: .utf8) ?? "")
+                .trimmingCharacters(in: CharacterSet(charactersIn: "\" \n\r"))
+            return text.isEmpty ? (nil, "السيرفر ما رجّعش كود.") : (text, nil)
+        } catch {
+            let m = (error as? ApiError)?.message ?? ""
+            if let known = RecoveryCode.issueMessage(m) { return (nil, known) }
+            return (nil, m.isEmpty ? "الكود ما اتعملش. جرّب تاني." : m)
+        }
     }
 
     /// Deleting the account ends it on the server and here, through the web app's own
@@ -441,14 +480,69 @@ final class AppModel: ObservableObject {
             let text = (error as? ApiError)?.message ?? ""
             if text.contains("owner_has_members") {
                 self.error = AccountDeletion.ownerRefusal
-            } else if let money = AccountDeletion.balanceRefusal(in: text) {
-                // the account still carries a balance: he settles it or takes it back first
-                self.error = money
-            } else {
-                self.error = text.isEmpty ? "مش عارف أحذف الحساب دلوقتي." : text
+                return false
             }
+            if let money = AccountDeletion.balanceRefusal(in: text) {
+                // the account still carries a balance: a refusal the server did send,
+                // so there is nothing to probe - he settles it or takes it back first
+                self.error = money
+                return false
+            }
+            // A refusal that never arrived is not a refusal. The request may have landed and only
+            // the reply been lost, and the app would then keep a dead session and tell him «جرّب
+            // تاني» for ever, with the battalion document still on the phone. One question to the
+            // server settles it, and nothing is deleted twice: the probe is a read.
+            switch await probeAccount() {
+            case .gone:
+                endDeadSession(AccountDeletion.deleted)
+                return true
+            case .stillThere:
+                self.error = text.isEmpty ? "الحساب ما اتحذفش. جرّب تاني." : text
+                return false
+            case .unsure:
+                // Not settled. No claim either way, and the session stays as it was.
+                self.error = SessionNote.probeUnsure
+                return false
+            }
+        }
+    }
+
+    /// Whether the account behind this session is still there, asked of the server rather than
+    /// guessed from a reply that never came. A read of the auth user: it writes nothing, deletes
+    /// nothing, and is allowed in a read-only build.
+    func probeAccount() async -> AccountProbe {
+        guard let s = session, s.access != "demo" else { return .unsure }
+        do {
+            // The probe answers its own question from the same status, so it does not also run the
+            // central verdict: one failure, one decision.
+            _ = try await sendRaw(path: "/auth/v1/user", method: "GET", body: nil,
+                                  token: s.access, extraHeaders: [:], judgeSession: false)
+            return .stillThere
+        } catch {
+            let api = error as? ApiError
+            return AccountProbe.of(status: api?.status, serverText: api?.serverText)
+        }
+    }
+
+    /// The session the server has ended. Signed out, the battalion document gone, and the sign-in
+    /// screen says why: the account is not there, the phone is fine.
+    func endDeadSession(_ note: String = SessionNote.ended) {
+        signOut()
+        error = note
+    }
+
+    /// The one place that decides a failure ends the session. The rule itself is `SessionVerdict`,
+    /// where it is pure and tested; this only carries it out, and says whether it did.
+    ///
+    /// A wrong password answers 401 on the sign-in, and that is not a session ending. A 401 on the
+    /// refresh grant is: the refresh token is dead and the session cannot be brought back.
+    @discardableResult
+    func applySessionVerdict(_ status: Int?, _ serverText: String?, path: String) -> Bool {
+        guard SessionVerdict.endsSession(status: status, serverText: serverText, path: path) else {
             return false
         }
+        endDeadSession()
+        return true
     }
 
     func signOut() {
@@ -462,6 +556,33 @@ final class AppModel: ObservableObject {
         stock = StockResult(lines: [], totalValue: 0)
         clearDocument()
         error = nil
+        clearDocument()
+    }
+
+    /// Everything the app read out of the battalion document, dropped in one place.
+    ///
+    /// The document lives in memory only, so this is the whole of what stands between one account's
+    /// battalion and the next account signed in on this phone. `battalionID` carries a `didSet`
+    /// that writes `Config.currentBattalionID`, so clearing it clears the stored battalion too.
+    func clearDocument() {
+        doc = BattalionData()
+        rawDoc = [:]
+        version = 0
+        battalionID = ""
+        stock = StockResult(lines: [], totalValue: 0)
+        today = ""
+        lastLoaded = nil
+        expiringReceipts = []
+        staleVersion = false
+    }
+
+    /// The server answered, and the answer is that this account is in no battalion. Whatever was
+    /// read before belongs to a battalion this session no longer has, so it goes with it: the join
+    /// screen must not sit on top of the old battalion's figures.
+    func memberGone() {
+        member = nil
+        memberState = .absent
+        clearDocument()
     }
 
     /// Nothing of the previous account survives a sign-out or a load that came back without a
@@ -527,7 +648,7 @@ final class AppModel: ObservableObject {
                 persist(s)
             }
             let memberData = try await send(
-                path: "/rest/v1/members?select=role,display_name,officer_ref,battalion_id,battalions(name)&user_id=eq.\(s.uid)",
+                path: "/rest/v1/members?select=role,display_name,officer_ref,battalion_id,status,battalions(name)&user_id=eq.\(s.uid)",
                 method: "GET",
                 body: nil,
                 token: s.access
@@ -535,8 +656,7 @@ final class AppModel: ObservableObject {
             let rows = (try? JSONDecoder().decode([Member].self, from: memberData)) ?? []
             guard let m = rows.first else {
                 // the server answered, and the answer is that this account is in no battalion
-                member = nil
-                memberState = .absent
+                memberGone()
                 return
             }
             member = m
@@ -578,10 +698,18 @@ final class AppModel: ObservableObject {
             today = Self.dayString(Date())
             lastLoaded = Date()
         } catch {
+            let api = error as? ApiError
+            // A session the server has ended is not a network problem, and it must not leave the
+            // officer on the manager's screens: `member` is still set from the last good read, so
+            // the gate would keep showing the battalion of an account that is gone.
+            if SessionVerdict.of(status: api?.status, serverText: api?.serverText) == .dead {
+                endDeadSession()
+                return
+            }
             // an answer we could not get is not an answer: no screens until it comes
             if member == nil { memberState = .failed }
             clearDocument()
-            self.error = (error as? ApiError)?.message ?? error.localizedDescription
+            self.error = api?.message ?? error.localizedDescription
         }
     }
 
@@ -895,7 +1023,8 @@ final class AppModel: ObservableObject {
     /// The demo's own write: the document is replaced by what was just written and the version
     /// moves, the same two things a server round trip does for a real battalion. A document the app
     /// cannot read back is refused out loud rather than dropped on the floor.
-    private func applyDemo(_ docJSON: [String: Any]) {
+    /// داخلي مش خاص لنفس السبب: `AppModelDoc` بيطبّقه في التسليم التجريبي.
+    func applyDemo(_ docJSON: [String: Any]) {
         do {
             let data = try JSONSerialization.data(withJSONObject: docJSON)
             let next = try JSONDecoder().decode(BattalionData.self, from: data)
@@ -950,13 +1079,19 @@ final class AppModel: ObservableObject {
         try await sendRaw(path: path, method: method, body: body, token: token, extraHeaders: [:])
     }
 
-    private func sendRaw(
+    /// داخلي مش خاص: `AppModelDoc` بينده عليه للتسليم، و`private` في Swift على مستوى الملف مش النوع.
+    func sendRaw(
         path: String,
         method: String,
         body: [String: Any]?,
         token: String?,
-        extraHeaders: [String: String]
+        extraHeaders: [String: String],
+        judgeSession: Bool = true
     ) async throws -> Data {
+        if !WriteGate.allows(path: path, method: method,
+                             mayWrite: Config.mayWrite(battalionID: battalionID)) {
+            throw ApiError(message: Config.readOnlyNote)
+        }
         guard let url = URL(string: base + path) else {
             throw ApiError(message: "عنوان السيرفر غلط.")
         }
@@ -982,36 +1117,17 @@ final class AppModel: ObservableObject {
 
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         if code >= 400 {
-            let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            let reason = (object?["message"] as? String) ?? ""
-            let refusal = (object?["code"] as? String) ?? ""
-            throw ApiError(message: Self.arabic(data),
-                           code: refusal.isEmpty ? nil : refusal,
-                           reason: reason.isEmpty ? nil : reason)
+            // The status goes onto the error now. It was computed here and dropped, so a dead
+            // session and a dead server reached the screens as the same sentence.
+            let failure = ApiFailure.make(status: code, body: data)
+            // Every request in the app comes through here, so this is the one place a dead session
+            // is caught: no screen can keep a session the server has ended.
+            if judgeSession {
+                applySessionVerdict(failure.status, failure.serverText, path: path)
+            }
+            throw failure
         }
         return data
-    }
-
-    private static func arabic(_ data: Data) -> String {
-        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        let raw = (obj?["msg"] as? String)
-            ?? (obj?["message"] as? String)
-            ?? (obj?["error_description"] as? String)
-            ?? "حصلت مشكلة مؤقتة. جرّب تاني بعد شوية."
-
-        if raw.contains("Invalid login credentials") { return "الإيميل أو كلمة السر غلط" }
-        if raw.contains("captcha") { return "التحقق من إنك مش روبوت لسه ما خلصش. استنى لحظة وجرّب تاني." }
-        if raw.contains("Email not confirmed") { return "لازم تأكّد الإيميل الأول من الرسالة اللي وصلتلك." }
-        if raw.contains("Invalid API key") { return "مشكلة في إعدادات الاتصال بالسيرفر." }
-        if raw.contains("JWT") || raw.contains("token is expired") { return "الجلسة انتهت. سجّل الدخول تاني." }
-        if raw.contains("User already registered") { return "الإيميل ده مسجّل قبل كده، سجّل دخول." }
-        // a refusal the app has no sentence for is still not left as the server's own words with
-        // nothing after them: the man gets what happened, and the technical line to send on
-        if raw.range(of: "\\p{Arabic}", options: .regularExpression) == nil {
-            return "السيرفر رفض الحفظ، والسبب مش معروف للبرنامج. الرسالة التقنية: " + raw
-                + " — خد صورة من الشاشة دي وابعتها لمسؤول الميس."
-        }
-        return raw
     }
 }
 

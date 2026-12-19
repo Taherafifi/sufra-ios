@@ -68,6 +68,14 @@ enum SecurityKeyCrypto {
         return text
     }
 
+    /// اللي يمنع الحفظ قبل ما نلمس السيرفر: جواب أقصر من الحد بيتخمّن. النص تحت الخانة بيوعد
+    /// بالطول، والزرار لازم يقفل على نفس الوعد بدل ما يخليه يدوس وياخد الرفض بعدها.
+    static func answerProblem(_ answer: String) -> String? {
+        normalise(answer).count >= minAnswerLength
+            ? nil
+            : "الجواب لازم " + String(minAnswerLength) + " حروف على الأقل."
+    }
+
     /// اللي بيتشفّر: الإيميل زي ما اتخزن بالحرف، وسطر جديد، وكلمة السر.
     static func payload(email: String, password: String) -> String {
         email + "\n" + password

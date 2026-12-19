@@ -247,6 +247,12 @@ enum ChatEngine {
     }
 
     /// The reference the complaint was filed under. The web app writes it into the line as
+    /// القرار في الشكوى بيتكتب من مسؤول الكتيبة (صاحبها أو نائبه)، مش من أي عضو. الشاشة كانت
+    /// بتعرض أزرار القرار لكل الناس، فأي ضابط كان يقدر يقفل شكوى زميله.
+    static func canDecide(role: String) -> Bool {
+        role == "owner" || role == "deputy"
+    }
+
     /// «مرجع الشكوى: X»; a line without one is known by its message id, the way the web names it.
     static func complaintRef(_ message: ChatMessage) -> String {
         if let ref = value(after: "مرجع الشكوى:", in: message.body) { return ref }

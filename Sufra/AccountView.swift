@@ -278,10 +278,13 @@ struct ChangeEmailView: View {
     private func change() async {
         busy = true
         note = nil
-        let problem = await model.changeEmail(currentPassword: password, newEmail: newEmail, confirm: confirm)
-        note = problem
-        done = problem?.hasPrefix("تم.") == true
+        let outcome = await model.changeEmail(currentPassword: password, newEmail: newEmail, confirm: confirm)
+        note = outcome.message
+        done = outcome.isSuccess
         if done { password = ""; newEmail = ""; confirm = "" }
+        // الشاشة كانت بتفضل تقول «كلمة السر صح» بعد المحاولة، فتغيير تاني في نفس الشيت بيعدي من
+        // خطوة كلمة السر من غير كلمة سر. التحقق بيتصفّر مع كل محاولة.
+        verified = false
         busy = false
     }
 }

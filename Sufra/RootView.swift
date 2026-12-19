@@ -16,7 +16,8 @@ struct RootView: View {
     private var gate: RootGate.Screen {
         RootGate.screen(hasSession: model.session != nil,
                         memberState: model.memberState,
-                        role: model.member?.role)
+                        role: model.member?.role,
+                        status: model.member?.status)
     }
 
     var body: some View {
@@ -59,6 +60,8 @@ struct RootView: View {
                     NavigationStack { OfficerView() }
                 case .manager:
                     managerTabs
+                case .discharged:
+                    dischargedScreen
                 }
         }
     }
@@ -183,6 +186,25 @@ struct RootView: View {
         }
     }
 
+    /// الشيت المفتوح على شاشة المفصول: انضمام بكود، أو مشاركة ملف بياناته.
+    private enum DischargedSheet: Identifiable {
+        case join
+        case pick([MemberExport.Battalion])
+        case share([URL])
+
+        var id: String {
+            switch self {
+            case .join: return "join"
+            case .pick: return "pick"
+            case .share: return "share"
+            }
+        }
+    }
+
+    @State private var dischargedSheet: DischargedSheet?
+    @State private var exporting = false
+    @State private var exportProblem = ""
+
     /// How long the gate waits for the member row before it says something.
     private static let checkDeadline: UInt64 = 12
     /// Set when the deadline has passed and the gate is still waiting.
@@ -223,6 +245,127 @@ struct RootView: View {
             try? await Task.sleep(nanoseconds: Self.checkDeadline * 1_000_000_000)
             if model.memberState == .loading { checkExpired = true }
         })
+    }
+
+    /// A session whose account was discharged from the battalion. The row keeps its old role, and
+    /// the server refuses every write it could try, so the screen says what happened instead of
+    /// offering buttons that fail.
+    ///
+    /// A discharged account may join another battalion: the server moves his row over, flips the
+    /// status back to active and clears the discharge stamps. So the way out of this screen is a
+    /// code, and joining is the same `joinWithCode` the join screen uses — which already asks the
+    /// server who he is again on the way back, so the gate leaves this screen by itself.
+    private var dischargedScreen: some View {
+        centered(VStack(spacing: 12) {
+            Text("حسابك اتفصل من الكتيبة")
+                .font(.system(size: 16, weight: .bold)).foregroundColor(Theme.label)
+            Text("مش مسموح لك تشوف شاشات الكتيبة بعد الفصل. تقدر تنزّل بياناتك وتقراها من الملف، أو تنضم لكتيبة تانية بكود من مسؤولها. لو الفصل حصل بالغلط، كلّم مسؤول الكتيبة.")
+                .font(.system(size: 12)).foregroundColor(Theme.muted)
+                .multilineTextAlignment(.center)
+            PrimaryButton(title: exporting ? "بنجهّز الملف..." : "نزّل بياناتي",
+                          enabled: !exporting) {
+                Task { await downloadMine() }
+            }
+            .accessibilityIdentifier("root.dischargedDownload")
+            if !exportProblem.isEmpty {
+                Text(exportProblem)
+                    .font(.system(size: 11)).foregroundColor(Theme.red)
+                    .multilineTextAlignment(.center)
+            }
+            PrimaryButton(title: "انضم بكود") { dischargedSheet = .join }
+                .accessibilityIdentifier("root.dischargedJoin")
+            Button("خروج من الحساب") { model.signOut() }
+                .font(.system(size: 13)).foregroundColor(Theme.muted)
+                .accessibilityIdentifier("root.dischargedSignOut")
+        }
+        .padding(24))
+        .sheet(item: $dischargedSheet) { sheet in
+            switch sheet {
+            case .join:
+                VStack(spacing: 0) {
+                    HStack {
+                        Spacer()
+                        Button("إلغاء") { dischargedSheet = nil }
+                            .font(.system(size: 13)).foregroundColor(Theme.muted)
+                            .padding(.horizontal, 16).padding(.top, 12)
+                            .accessibilityIdentifier("root.joinCancel")
+                    }
+                    JoinBattalionView()
+                }
+            case .pick(let battalions):
+                battalionPicker(battalions)
+            case .share(let urls):
+                ShareSheet(items: urls) { _ in dischargedSheet = nil }
+            }
+        }
+        // A successful join moves him into a battalion and the gate leaves this screen. Closing the
+        // sheet on the way out keeps it from sitting over the battalion he just joined.
+        // النموذج القديم بـبارامتر واحد: التطبيق بيتنشر على iOS 16، والنموذج ببارامترين iOS 17.
+        .onChange(of: gate) { now in
+            if now != .discharged { dischargedSheet = nil }
+        }
+    }
+
+    /// كتيبة كتيبة: مفيش ملف بيجمع الكل، فالسؤال قبل التصدير. الاسم والمعرّف بس، مفيش بيانات.
+    private func battalionPicker(_ battalions: [MemberExport.Battalion]) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button("إلغاء") { dischargedSheet = nil }
+                    .font(.system(size: 13)).foregroundColor(Theme.muted)
+                Spacer()
+                Text("اختار الكتيبة")
+                    .font(.system(size: 15, weight: .semibold)).foregroundColor(Theme.label)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+
+            List(battalions) { battalion in
+                Button {
+                    Task { await download(battalion.id) }
+                } label: {
+                    HStack {
+                        Text(battalion.title).font(.system(size: 14)).foregroundColor(Theme.label)
+                        Spacer()
+                        Image(systemName: "square.and.arrow.down")
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                    }
+                }
+                .accessibilityIdentifier("export.battalion." + battalion.id)
+            }
+        }
+    }
+
+    /// The two files, then the system share sheet. Nothing about the battalion is drawn on this
+    /// screen: the export is read from the server into the files, and the files are what he reads.
+    private func downloadMine() async {
+        exporting = true
+        defer { exporting = false }
+        exportProblem = ""
+        let list = await model.exportBattalions()
+        if let problem = list.problem {
+            exportProblem = problem
+            return
+        }
+        switch MemberExport.choice(list.items) {
+        case .nothing:
+            exportProblem = "مفيش كتيبة مسجلة على حسابك، فمفيش بيانات نصدّرها."
+        case .one(let battalion):
+            await download(battalion.id)
+        case .pick(let battalions):
+            dischargedSheet = .pick(battalions)
+        }
+    }
+
+    /// كتيبة واحدة: الملفين بتوعها وبس.
+    private func download(_ battalionID: String) async {
+        exporting = true
+        defer { exporting = false }
+        exportProblem = ""
+        let result = await model.exportMyData(battalionID: battalionID)
+        if let problem = result.problem {
+            exportProblem = problem
+            return
+        }
+        dischargedSheet = .share(result.urls)
     }
 
     /// The member row could not be fetched. Nothing opens until it can: the manager's screens are

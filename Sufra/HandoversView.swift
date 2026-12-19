@@ -311,6 +311,7 @@ struct HandoversView: View {
             "given": (value * 100).rounded() / 100,
             "reason": reasonText, "kind": "officer"
         ]
+        // the owner's handover moves the responsibility too, in the same call as the money
         guard var hand = model.writableRows("hand") else { model.refuseRowsWrite(); return }
         guard var cl = model.writableRows("cl") else { model.refuseRowsWrite(); return }
         hand.append(record)
@@ -325,7 +326,8 @@ struct HandoversView: View {
                                                        day: day, period: model.rawDoc["per"] ?? 0,
                                                        shortfallNote: shortNote))
 
-        let ok = await model.writeDoc("تسليم الميس من \(from) إلى \(to) — اتسلّم \(Theme.number(value))"
+        let ok = await model.handOverDoc(to: to,
+                                      "تسليم الميس من \(from) إلى \(to) — اتسلّم \(Theme.number(value))"
                                       + (shortfall > 0.005 ? "، عجز \(Theme.number(shortfall))" : "")) { doc in
             doc["hand"] = hand
             doc["cl"] = cl

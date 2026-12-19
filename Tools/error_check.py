@@ -61,8 +61,37 @@ def scan(path):
     return lines, out
 
 
+def read_baseline(path):
+    """The findings that were already there when the check was made part of the build.
+
+    The count alone would be wrong: a fix in one screen and a new block in another leave the number
+    the same. The key is the file and the note, so a block that was known stays known and a block
+    that moved stays known, while a new one fails the build.
+    """
+    known = set()
+    if not path or not os.path.exists(path):
+        return known
+    for line in io.open(path, encoding='utf-8').read().split('\n'):
+        if not line.strip() or line.startswith('#'):
+            continue
+        parts = line.split('\t')
+        if len(parts) == 2:
+            known.add((parts[0].strip(), parts[1].strip()))
+    return known
+
+
 def main():
     move = '--move' in sys.argv
+    baseline = None
+    write_baseline = None
+    for i, a in enumerate(sys.argv):
+        if a == '--baseline' and i + 1 < len(sys.argv):
+            baseline = sys.argv[i + 1]
+        if a == '--write-baseline' and i + 1 < len(sys.argv):
+            write_baseline = sys.argv[i + 1]
+    known = read_baseline(baseline)
+    seen = []
+    fresh = []
     total = 0
     for path in files():
         lines, found = scan(path)
@@ -72,6 +101,9 @@ def main():
             total += 1
             state = 'bottom' if note.startswith('child #') and not note.startswith('child #1 ') else 'top'
             print('%-34s line %4d  %-24s %s' % (path, i + 1, note, state))
+            seen.append((path, note))
+            if baseline and (path, note) not in known:
+                fresh.append((path, i + 1, note))
             if move and state == 'bottom':
                 block = lines[i:end + 1]
                 rest = lines[:i] + lines[end + 1:]
@@ -92,7 +124,24 @@ def main():
                 print('   moved to the top of its form')
                 break
     print('--- %d error block(s)' % total)
+    if write_baseline:
+        rows = ['# error_check baseline — the blocks that were already at the bottom when this check',
+                '# joined the build. A new one fails the build; fixing one only shrinks this list.',
+                '']
+        for path, note in sorted(set(seen)):
+            rows.append(path + '\t' + note)
+        io.open(write_baseline, 'w', encoding='utf-8').write('\n'.join(rows) + '\n')
+        print('--- baseline written to %s (%d)' % (write_baseline, len(set(seen))))
+        return 0
+    if baseline:
+        if fresh:
+            print('--- %d NEW block(s) at the bottom, not in the baseline:' % len(fresh))
+            for path, line, note in fresh:
+                print('    %s:%d  %s' % (path, line, note))
+            return 1
+        print('--- no new blocks')
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

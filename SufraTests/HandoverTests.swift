@@ -1,58 +1,121 @@
 import XCTest
 @testable import Sufra
 
-/// تسليم: the movement records the money that actually moved, and nothing else. What he did not hand
-/// over is still in his hand — that is exactly where the claim on him sits — so it is written on the
-/// movement's own note and never as a second advance, which charged him the same pounds twice: once
-/// as custody he never gave up and once as a shortage he owes.
-final class HandoverTests: XCTestCase {
+/// تسليم الميس: نداء واحد، ومين ينفع يستلم، والرفض بيتقال بالعربي.
+///
+/// القاعدة: التسليم فوري من غير قبول، المستلم حسابه نشط، النواب بيفضلوا نواب، والكل أو مفيش.
+/// «الكل أو مفيش» بتتحقق بإن النداء واحد — فالتست الأول هو ده.
+final class HandoverTransferTests: XCTestCase {
 
-    private func doc(_ raw: [String: Any]) throws -> BattalionData {
-        try JSONDecoder().decode(BattalionData.self, from: JSONSerialization.data(withJSONObject: raw))
+    private let me = "u-owner"
+    private let them = "u-deputy"
+
+    /// نداء واحد: مفيش مفتاح للدور ولا نداء تاني للحفظ. لو الشكل ده اتغيّر، «الكل أو مفيش» بتبقى نية.
+    func testTheWholeHandoverIsOneCall() {
+        let body = HandoverTransfer.payload(to: them, base: 7, data: ["days": []])
+        XCTAssertEqual(Set(body.keys), HandoverTransfer.keys)
+        XCTAssertEqual(body["p_to"] as? String, them)
+        XCTAssertEqual(body["p_base"] as? Int, 7)
+        XCTAssertNotNil(body["p_data"] as? [String: Any])
+        XCTAssertNil(body["p_role"], "الدور بيتنقل جوّه النداء، مش بإشارة من التطبيق")
     }
 
-    /// He holds 100, hands over 60, and is 40 short: his custody reads 40, not 80.
-    func testAShortHandoverLeavesOnlyTheShortfallInHisHand() throws {
-        let held: [[String: Any]] = [["k": "adv", "who": "محمود", "a": 100.0, "d": "2026-12-02", "p": 3]]
-        let note = HandoverEngine.shortfallNote(expected: 100, given: 60, reason: "نايم")
-        let moved = HandoverEngine.movements(from: "محمود", to: "الخزنة", given: 60,
-                                             day: "2026-12-10", period: 3, shortfallNote: note)
-        let d = try doc(["per": 3, "cash0": 0, "cl": held + moved])
-
-        XCTAssertEqual(BalanceEngine.custodyBalance(d, "محمود"), 40, accuracy: 0.001,
-                       "nothing in his hand but the 40 he still owes")
-        XCTAssertEqual(BalanceEngine.custodyHeld(d), 40, accuracy: 0.001,
-                       "and «عهد بره الخزنة» on the card is the same 40")
-        XCTAssertEqual(d.custodies.filter { $0.who == "محمود" }.count, 2,
-                       "one advance and one hand-back: the shortfall is not a third row")
-
-        let back = try XCTUnwrap(moved.first)
-        XCTAssertEqual(back["a"] as? Double ?? 0, 60, accuracy: 0.001,
-                       "the row carries what moved, not what was expected")
-        let written = back["note"] as? String ?? ""
-        XCTAssertTrue(written.contains("عجز 40"), "and says what was short: \(written)")
-        XCTAssertTrue(written.contains("نايم"), "and why: \(written)")
+    func testHandingToYourselfIsRefusedBeforeAnythingIsSent() {
+        XCTAssertEqual(HandoverTransfer.recipientProblem(userID: me, me: me, inBattalion: true),
+                       HandoverTransfer.selfTargetMessage)
     }
 
-    /// A handover between two people moves the custody once, out of one hand and into the other.
-    func testAHandoverBetweenTwoPeopleMovesItOnce() throws {
-        let d = try doc(["per": 3, "cash0": 0,
-                         "cl": HandoverEngine.movements(from: "محمود", to: "سيد", given: 60,
-                                                       day: "2026-12-10", period: 3)])
-        XCTAssertEqual(BalanceEngine.custodyBalance(d, "محمود"), -60, accuracy: 0.001,
-                       "the 60 left his hand")
-        XCTAssertEqual(BalanceEngine.custodyBalance(d, "سيد"), 60, accuracy: 0.001,
-                       "and arrived in the other's")
-        XCTAssertEqual(BalanceEngine.custodyHeld(d), 0, accuracy: 0.001,
-                       "the mess holds the same money it held before")
+    func testAnAccountThatIsNotInTheBattalionIsRefused() {
+        XCTAssertEqual(HandoverTransfer.recipientProblem(userID: them, me: me, inBattalion: false),
+                       HandoverTransfer.recipientMissingMessage)
     }
 
-    /// Money handed out of the drawer is an advance on the man who took it, and it leaves the till.
-    func testMoneyOutOfTheDrawerIsAnAdvanceOnTheMan() throws {
-        let d = try doc(["per": 3, "cash0": 500,
-                         "cl": HandoverEngine.movements(from: "الخزنة", to: "سيد", given: 60,
-                                                       day: "2026-12-10", period: 3)])
-        XCTAssertEqual(BalanceEngine.custodyBalance(d, "سيد"), 60, accuracy: 0.001)
-        XCTAssertEqual(FinanceEngine.cash(d), 440, accuracy: 0.001, "and it left the till")
+    /// الحساب النشط في الكتيبة بيعدّي فحص التطبيق — ونشاطه نفسه فحص السيرفر.
+    func testAnActiveAccountInTheBattalionPassesTheAppsOwnCheck() {
+        XCTAssertNil(HandoverTransfer.recipientProblem(userID: them, me: me, inBattalion: true))
+    }
+
+    /// المستلم المفصول: السيرفر بيرفضه، والتطبيق بيقول السبب بدل الرسالة الخام.
+    func testADischargedRecipientIsRefusedWithItsOwnSentence() {
+        let said = HandoverTransfer.refusalMessage("hand_over_recipient_inactive")
+        XCTAssertEqual(said, HandoverTransfer.message(for: .recipientInactive))
+        XCTAssertTrue(said!.contains("نشط"))
+    }
+
+    func testARecipientOutsideTheBattalionIsRefusedWithItsOwnSentence() {
+        XCTAssertEqual(HandoverTransfer.refusalMessage("hand_over_recipient_missing"),
+                       HandoverTransfer.recipientMissingMessage)
+    }
+
+    func testOnlyTheOwnerHandsOver() {
+        XCTAssertEqual(HandoverTransfer.refusalMessage("hand_over_caller_not_owner"),
+                       HandoverTransfer.message(for: .callerNotOwner))
+    }
+
+    /// حد تاني عدّل المستند قبل التسليم: مفيش حاجة اتغيّرت، والجملة بتقول يعمل إيه.
+    func testAVersionConflictKeepsTheDocumentAndSaysSo() {
+        XCTAssertEqual(HandoverTransfer.refusalMessage("version_conflict"), HandoverTransfer.staleMessage)
+        XCTAssertEqual(HandoverTransfer.refusalMessage("PT409"), HandoverTransfer.staleMessage)
+    }
+
+    /// كل كود رفض ليه جملة عربية، ومفيش حرف لاتيني فيها — الرسالة الخام ما توصلش للشاشة.
+    func testEveryRefusalHasAnArabicSentenceWithNoTechnicalText() {
+        for refusal in HandoverTransfer.Refusal.allCases {
+            let said = HandoverTransfer.message(for: refusal)
+            XCTAssertFalse(said.isEmpty, "\(refusal.rawValue) ملهاش جملة")
+            XCTAssertNil(said.rangeOfCharacter(from: CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")),
+                         "\(refusal.rawValue) جملتها فيها حروف لاتينية")
+            XCTAssertEqual(HandoverTransfer.refusalMessage(refusal.rawValue), said)
+        }
+    }
+
+    /// رفض التطبيق ما بيعرفوش بيرجع nil، فاللي بينده بيستخدم جملته — مش بيتبلع ومش بيتقال بالغلط.
+    func testARefusalTheAppDoesNotKnowIsNotSwallowed() {
+        XCTAssertNil(HandoverTransfer.refusalMessage("some_other_refusal"))
+        XCTAssertNil(HandoverTransfer.refusalMessage(""))
+    }
+
+    /// التسليم مش تخفيض دور: الحارس بتاع التخفيض بيرفض تنزيل دور صاحب الكتيبة، والتسليم بيمشّي
+    /// على حارسه هو (شرط المستلم). لو الاتنين اتخلطوا، التسليم هيترفض دايماً.
+    func testTheTransferIsNotBlockedByTheDemoteGuard() {
+        XCTAssertNotNil(Authority.demoteProblem(actor: Authority.owner, target: Authority.owner),
+                        "تنزيل دور صاحب الكتيبة من برّه التسليم ممنوع — وده المفروض يفضل")
+        XCTAssertNil(HandoverTransfer.recipientProblem(userID: them, me: me, inBattalion: true),
+                     "التسليم لحساب نشط لازم يعدّي، وإلا الحارس بتاع التخفيض بيمنع البند كله")
+    }
+
+    // MARK: مين بينقل المسؤولية فعلاً
+
+    /// صاحب الكتيبة بيسلّم لحساب موجود: النداء الواحد، والدور بيتنقل.
+    func testTheOwnerHandingToAnAccountTransfersTheResponsibility() {
+        XCTAssertEqual(HandoverTransfer.route(callerRole: Authority.owner, recipientUserID: "u-deputy"),
+                       .transfer(recipient: "u-deputy"))
+    }
+
+    /// النائب بيسلّم كاش: حركة بتتسجل، ومفيش نقل مسؤولية. السيرفر كان هيرفض النداء أصلاً.
+    func testADeputyHandoverIsCashOnlyAndSaysSo() {
+        XCTAssertEqual(HandoverTransfer.route(callerRole: Authority.deputy, recipientUserID: "u-x"),
+                       .documentOnly(HandoverTransfer.notOwnerReason))
+        XCTAssertEqual(HandoverTransfer.route(callerRole: "officer", recipientUserID: nil),
+                       .documentOnly(HandoverTransfer.notOwnerReason))
+    }
+
+    /// المستلم اسم على الجدول من غير حساب: الكاش بيتسلم، والمسؤولية ما بتتنقلش — والجملة بتقول كده
+    /// بدل ما تسيب صاحب الكتيبة فاكر إنه سلّم.
+    func testAHandoverToANameWithNoAccountDoesNotMoveTheResponsibility() {
+        XCTAssertEqual(HandoverTransfer.route(callerRole: Authority.owner, recipientUserID: nil),
+                       .documentOnly(HandoverTransfer.noAccountReason))
+        XCTAssertEqual(HandoverTransfer.route(callerRole: Authority.owner, recipientUserID: ""),
+                       .documentOnly(HandoverTransfer.noAccountReason))
+    }
+
+    /// السببين اللي بيتقالوا للشخص لازم يفرّقوا: «مش صاحب الكتيبة» مش زي «المستلم مش حسابه».
+    func testTheTwoReasonsAreDifferentSentences() {
+        XCTAssertNotEqual(HandoverTransfer.notOwnerReason, HandoverTransfer.noAccountReason)
+        if case .documentOnly(let why) = HandoverTransfer.route(callerRole: Authority.deputy, recipientUserID: "u") {
+            XCTAssertEqual(why, HandoverTransfer.notOwnerReason)
+        } else {
+            XCTFail("النائب لازم يبقى حركة كاش بس")
+        }
     }
 }

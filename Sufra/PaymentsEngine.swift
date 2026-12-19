@@ -74,6 +74,14 @@ enum PaymentsEngine {
     static let sent = "اتبعت للمسؤول، وهتشوف حالته هنا."
 
     /// Why a request cannot be sent, or nil when it can.
+    /// اللي الضابط بيشوفه من طلبات السداد: طلباته هو. المسؤول بيشوف طلبات الكتيبة كلها عشان
+    /// يقرر فيها. النداء بيجيب الجدول كله وRLS هي اللي بتحدد، فلو سياسة القراءة واسعة الضابط
+    /// كان بيشوف طلبات زمايله.
+    static func visible(_ rows: [PaymentRequest], myID: String, isManager: Bool) -> [PaymentRequest] {
+        if isManager { return rows }
+        return rows.filter { $0.userID == myID }
+    }
+
     static func submitProblem(amount: Double, hasProof: Bool) -> String? {
         if !(amount > 0) { return needAmount }
         if !hasProof { return needProof }

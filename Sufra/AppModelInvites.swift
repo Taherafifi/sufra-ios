@@ -4,8 +4,14 @@ import Foundation
 /// the app sends the same RPCs with the same arguments and shows what comes back.
 extension AppModel {
 
-    private func sendTeam(path: String, method: String, body: [String: Any]?,
+    /// داخلي مش خاص: `AppModelExport` بينده عليها من ملف تاني، وده النداء الوحيد اللي بيرجّع
+    /// جسم الرد بدل ما يفكّه.
+    func sendTeam(path: String, method: String, body: [String: Any]?,
                           token: String) async throws -> Data {
+        if !WriteGate.allows(path: path, method: method,
+                             mayWrite: Config.mayWrite(battalionID: battalionID)) {
+            throw ApiError(message: Config.readOnlyNote)
+        }
         guard let url = URL(string: Config.supabaseURL.absoluteString + path) else {
             throw ApiError(message: "عنوان السيرفر غلط.")
         }
@@ -19,77 +25,31 @@ extension AppModel {
         let (data, response) = try await URLSession.shared.data(for: req)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let text = String(data: data, encoding: .utf8) ?? ""
-            throw ApiError(message: Self.teamMessage(text))
+            // The status rides along with the sentence: a 401 here means the session the officer is
+            // holding belongs to an account that is gone, and the gate has to hear that as such.
+            // (`http` is not in scope in this branch: the guard binds it for what comes after.)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let failure = ApiFailure.make(status: code, body: data)
+            throw ApiError(message: InvitesEngine.teamMessage(text), code: failure.code,
+                           reason: failure.reason, status: code,
+                           serverText: failure.serverText)
         }
         return data
     }
 
-    private static func teamMessage(_ text: String) -> String {
-        if text.contains("not_owner") { return "الدعوة دي للمالك بس." }
-        if text.contains("not_manager") { return "ده للمسؤول بس." }
-        if text.contains("already") { return "الكود ده اتستخدم قبل كده." }
-        if text.contains("expired") { return "الكود ده انتهت صلاحيته. اطلب كود جديد." }
-        if let line = stillAttached(text) { return line }
-        if text.contains("owner") {
-            return InvitesEngine.dischargeProblem(role: "owner", linkedOfficer: false) ?? plainServerMessage(text)
-        }
-        return plainServerMessage(text)
-    }
-
-    /// `still_attached:<battalion>:<manager>:<phone>` — the caller is already an active member of a
-    /// battalion, so `join_with_code` refuses before it even looks at the code. The server carries
-    /// the battalion, the manager and his number in the error so the app can say the true thing
-    /// instead of printing the key: a man who is already in a battalion was being told his code was
-    /// wrong, which sends him to the manager for a new code he does not need.
-    private static func stillAttached(_ text: String) -> String? {
-        guard let range = text.range(of: "still_attached:") else { return nil }
-        let rest = text[range.upperBound...]
-        let body = rest.split(separator: "\"", maxSplits: 1, omittingEmptySubsequences: false).first
-        let fields = (body.map(String.init) ?? String(rest))
-            .split(separator: ":", omittingEmptySubsequences: false)
-            .map(String.init)
-        let battalion = fields.count > 0 ? fields[0] : ""
-        let manager = fields.count > 1 ? fields[1] : ""
-        let phone = fields.count > 2 ? fields[2] : ""
-        var line = "انت لسه في كتيبة " + battalion
-        if !manager.isEmpty { line += "، والمسؤول " + manager }
-        if !phone.isEmpty { line += " على " + phone }
-        line += ". حسابك لازم يتفصل من الكتيبة دي الأول، وبعدها انضم بالكود."
-        return line
-    }
-
-    /// The last resort: the server's own sentence, never its raw body and never a bare key. A
-    /// message shaped like `some_code:extra` is a key the app has no words for, and printing it puts
-    /// a server identifier on his screen.
-    private static func plainServerMessage(_ text: String) -> String {
-        let body = messageField(text) ?? text
-        let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return "مش عارف أوصل للسيرفر دلوقتي." }
-        let head = trimmed.split(separator: ":", maxSplits: 1).first.map(String.init) ?? trimmed
-        let looksLikeAKey = trimmed.contains(":") && head.allSatisfy { $0.isASCII && ($0.isLetter || $0 == "_") }
-        if looksLikeAKey {
-            return "السيرفر رفض الطلب، والسبب مش مفهوم للتطبيق. جرّب تاني، ولو فضل كده كلّم المسؤول."
-        }
-        return trimmed
-    }
-
-    /// The `message` field of a PostgREST error body, when the body is one.
-    private static func messageField(_ text: String) -> String? {
-        guard let data = text.data(using: .utf8),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let message = object["message"] as? String
-        else { return nil }
-        return message
-    }
+    // رسايل الرفض بقت في `InvitesEngine.teamMessage` عشان تتغطى باختبار. مكانها هنا كان بيخلي
+    // الرسالة الإنجليزية الخام توصل للمستخدم من غير ما حد يقدر يمسكها في اختبار.
 
     // MARK: members and invites
 
-    func battalionMembers() async -> [BattalionMember] {
+    /// nil when the read failed. An empty list means "the battalion has no members", which is a
+    /// different answer, and the difference decides whether a removal may go ahead at all.
+    func battalionMembers() async -> [BattalionMember]? {
         guard let s = session, s.access != "demo" else { return [] }
         guard let data = try? await sendTeam(
             path: "/rest/v1/members?select=user_id,role,display_name,officer_ref",
-            method: "GET", body: nil, token: s.access) else { return [] }
-        return (try? JSONDecoder().decode([BattalionMember].self, from: data)) ?? []
+            method: "GET", body: nil, token: s.access) else { return nil }
+        return try? JSONDecoder().decode([BattalionMember].self, from: data)
     }
 
     /// The invites that are still open: unused and not expired, which is what the web app shows.
@@ -162,9 +122,17 @@ extension AppModel {
     func dischargeMember(userID: String, name: String) async -> Bool {
         guard let s = session else { return false }
         error = nil
-        let member = (await battalionMembers()).first { $0.userID == userID }
-        let linked = !(member?.officerRef.isEmpty ?? true)
-        if let problem = InvitesEngine.dischargeProblem(role: member?.role ?? "", linkedOfficer: linked) {
+        guard let rows = await battalionMembers() else {
+            error = InvitesEngine.rosterMissing
+            return false
+        }
+        guard let member = rows.first(where: { $0.userID == userID }) else {
+            error = InvitesEngine.memberNotFound
+            return false
+        }
+        if let problem = InvitesEngine.dischargeProblem(actor: self.member?.role, role: member.role,
+                                                        linkedOfficer: !member.officerRef.isEmpty,
+                                                        found: true) {
             error = problem
             return false
         }
@@ -178,7 +146,14 @@ extension AppModel {
                 token: s.access)
             return true
         } catch {
-            self.error = (error as? ApiError)?.message ?? "العضو ما اتفصلش. جرّب تاني."
+            let text = (error as? ApiError)?.message ?? ""
+            if text.contains("owner_untouchable") {
+                self.error = Authority.ownerUntouchable
+            } else if text.contains("not_manager") {
+                self.error = Authority.notManager
+            } else {
+                self.error = text.isEmpty ? "العضو ما اتفصلش. جرّب تاني." : text
+            }
             return false
         }
     }
@@ -196,7 +171,7 @@ extension AppModel {
     /// that kept failing (`.failed`, which offers a retry and a way out).
     func reloadMember() async {
         guard let s = session, s.access != "demo" else { return }
-        let path = "/rest/v1/members?select=role,display_name,officer_ref,battalion_id,battalions(name)"
+        let path = "/rest/v1/members?select=role,display_name,officer_ref,battalion_id,status,battalions(name)"
             + "&user_id=eq.\(s.uid)"
         var lastError: String?
         for attempt in 0..<4 {
@@ -216,15 +191,22 @@ extension AppModel {
                 // the server answered, and the answer is that there is no member row yet
                 lastError = nil
             } catch {
-                lastError = (error as? ApiError)?.message ?? error.localizedDescription
+                let api = error as? ApiError
+                // The account is not there any more: no retry loop, no «حاول تاني», and nothing of
+                // the old battalion left on the phone.
+                if SessionVerdict.of(status: api?.status, serverText: api?.serverText) == .dead {
+                    endDeadSession()
+                    return
+                }
+                lastError = api?.message ?? error.localizedDescription
             }
         }
-        member = nil
         if let lastError {
+            member = nil
             error = lastError
             memberState = .failed
         } else {
-            memberState = .absent
+            memberGone()
         }
     }
 

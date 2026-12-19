@@ -8,3 +8,4 @@ test.log
 shots/
 Sufra.xcodeproj/
 __pycache__/
+.gate-build/

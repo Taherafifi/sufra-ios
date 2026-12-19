@@ -134,16 +134,26 @@ enum InvitesEngine {
         return "لسه ما اتدعاش"
     }
 
-    /// Why this member cannot be removed, or nil when they can. The owner is never removed, and a
-    /// member tied to an officer goes through that officer's departure, so his money is settled
-    /// before the account is cut loose.
-    static func dischargeProblem(role: String, linkedOfficer: Bool) -> String? {
-        if role == "owner" { return "صاحب الكتيبة مش بيتفصل." }
+    /// Why this member cannot be removed, or nil when they can. Who may touch whom is `Authority`'s
+    /// call — one place for it — and a member tied to an officer goes through that officer's
+    /// departure, so his money is settled before the account is cut loose.
+    static func dischargeProblem(actor: String?, role: String, linkedOfficer: Bool,
+                                 found: Bool) -> String? {
+        if !found { return rosterMissing }
+        if let problem = Authority.dischargeProblem(actor: actor, target: role) { return problem }
         if linkedOfficer {
             return "العضو ده مربوط بضابط في الميس. سجّل إنه مشي من شاشة الضباط الأول، عشان حسابه يتقفل صح، وبعدها افصله من هنا."
         }
         return nil
     }
+
+    /// Said instead of removing anybody when the member list could not be read. A failed read used to
+    /// fall through as an empty role, which read as "no reason to refuse", and the removal went ahead
+    /// on a member nobody had actually seen.
+    static let rosterMissing = "مش عارفين نجيب قايمة الأعضاء دلوقتي، فمش هنفصل حد من غير ما نشوفه. اسحب الشاشة وجرّب تاني."
+
+    /// The member the row was for is not in the list the server returned.
+    static let memberNotFound = "العضو ده مش في قايمة الكتيبة دلوقتي. اسحب الشاشة وجرّب تاني."
 
     /// Why a joined officer's account is not cut from the members screen: it is tied to an officer
     /// on the roll, and cutting it loose before his money is settled loses what he owes and what he
@@ -153,8 +163,33 @@ enum InvitesEngine {
     /// ١٤٥ — القسم الفاضي في شاشة المسؤولين. القسم نفسه بقى مايختفيش، والسطر ده بيقول ليه فاضي.
     static let noAdminsNote = "مفيش نواب مسؤولين لسه. تقدر تدعو واحد من هنا."
 
-    /// A deputy is removed by the battalion owner, the way the screen has always gated it.
-    static let ownerOnlyNote = "الفصل بيتعمل من صاحب الكتيبة."
+    /// Said on a row the caller is not allowed to touch at all.
+    static let ownerOnlyNote = Authority.notManager
+
+    /// اسم النائب: مكتوب، ومش مكرر على نائب موجود ولا على دعوة نائب مفتوحة. المقارنة بعد التطبيع،
+    /// فمسافة زيادة أو حرف كبير مش بيخلوا الاسم جديد، والاسم ده اللي المسؤول هيدوّر بيه بعدين.
+    static func deputyNameProblem(_ name: String, taken: [String]) -> String? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if n.count < 3 { return "اكتب اسم النائب." }
+        let key = normaliseName(n)
+        if taken.contains(where: { normaliseName($0) == key }) {
+            return "فيه نائب بالاسم ده بالفعل. لو ده شخص تاني، زوّد حاجة تفرّقه."
+        }
+        return nil
+    }
+
+    static func normaliseName(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+            .lowercased()
+    }
+
+    /// إلغاء كود أو دعوة بيقفل باب مش بيرجع: اللي دخل بالكود خلاص دخل، واللي عنده الكود مش هيعرف
+    /// يستخدمه تاني. فالسؤال بيقول إيه اللي هيتلغي قبل ما يتلغي.
+    static func revokeQuestion(_ what: String) -> String {
+        "تلغي " + what + "؟ الإلغاء ما بيرجعش."
+    }
 
     static func dischargeQuestion(_ name: String) -> String {
         "فصل " + name + " من الكتيبة؟"
@@ -177,5 +212,70 @@ enum InvitesEngine {
         case "officer": return "ضابط"
         default: return role
         }
+    }
+
+    // MARK: رسايل الرفض
+
+    /// The Arabic sentence behind a refused team call. A refusal the app shows in English is a
+    /// defect in its own right, so this lives here where a test can reach it.
+    static func teamMessage(_ text: String) -> String {
+        if text.contains("forbidden") { return "مش مسموح بالحاجة دي من حسابك. كلّم مسؤول الكتيبة." }
+        if text.contains("not_owner") { return "الدعوة دي للمالك بس." }
+        if text.contains("not_manager") { return "ده للمسؤول بس." }
+        if text.contains("already") { return "الكود ده اتستخدم قبل كده." }
+        if text.contains("expired") { return "الكود ده انتهت صلاحيته. اطلب كود جديد." }
+        if let line = stillAttached(text) { return line }
+        if text.contains("owner") {
+            return dischargeProblem(actor: Authority.owner, role: "owner",
+                                                  linkedOfficer: false, found: true)
+                ?? plainServerMessage(text)
+        }
+        return plainServerMessage(text)
+    }
+
+    /// `still_attached:<battalion>:<manager>:<phone>` — the caller is already an active member of a
+    /// battalion, so `join_with_code` refuses before it even looks at the code. The server carries
+    /// the battalion, the manager and his number in the error so the app can say the true thing
+    /// instead of printing the key: a man who is already in a battalion was being told his code was
+    /// wrong, which sends him to the manager for a new code he does not need.
+    static func stillAttached(_ text: String) -> String? {
+        guard let range = text.range(of: "still_attached:") else { return nil }
+        let rest = text[range.upperBound...]
+        let body = rest.split(separator: "\"", maxSplits: 1, omittingEmptySubsequences: false).first
+        let fields = (body.map(String.init) ?? String(rest))
+            .split(separator: ":", omittingEmptySubsequences: false)
+            .map(String.init)
+        let battalion = fields.count > 0 ? fields[0] : ""
+        let manager = fields.count > 1 ? fields[1] : ""
+        let phone = fields.count > 2 ? fields[2] : ""
+        var line = "انت لسه في كتيبة " + battalion
+        if !manager.isEmpty { line += "، والمسؤول " + manager }
+        if !phone.isEmpty { line += " على " + phone }
+        line += ". حسابك لازم يتفصل من الكتيبة دي الأول، وبعدها انضم بالكود."
+        return line
+    }
+
+    /// The last resort: the server's own sentence, never its raw body and never a bare key. A
+    /// message shaped like `some_code:extra` is a key the app has no words for, and printing it puts
+    /// a server identifier on his screen.
+    static func plainServerMessage(_ text: String) -> String {
+        let body = messageField(text) ?? text
+        let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return "مش عارف أوصل للسيرفر دلوقتي." }
+        let head = trimmed.split(separator: ":", maxSplits: 1).first.map(String.init) ?? trimmed
+        let looksLikeAKey = trimmed.contains(":") && head.allSatisfy { $0.isASCII && ($0.isLetter || $0 == "_") }
+        if looksLikeAKey {
+            return "السيرفر رفض الطلب، والسبب مش مفهوم للتطبيق. جرّب تاني، ولو فضل كده كلّم المسؤول."
+        }
+        return trimmed
+    }
+
+    /// The `message` field of a PostgREST error body, when the body is one.
+    static func messageField(_ text: String) -> String? {
+        guard let data = text.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let message = object["message"] as? String
+        else { return nil }
+        return message
     }
 }

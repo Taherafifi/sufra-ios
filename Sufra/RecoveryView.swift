@@ -11,12 +11,15 @@ struct RecoveryView: View {
     @State private var rows: [AppModel.RecoveryRow] = []
     @State private var picked: AppModel.RecoveryRow?
     @State private var answer = ""
+    @State private var showAnswer = false
     @State private var busy = false
     @State private var note: String?
-    @State private var wrongTries = 0
+    /// العدّاد على الجهاز مش في الشاشة: قفل الشيت وفتحه تاني ما بيرجّعوش صفر
+    @State private var tries = RecoveryLock.tries()
+    @State private var lockedAt = RecoveryLock.lockedAt()
     @State private var searched = false
 
-    private var locked: Bool { wrongTries >= 5 }
+    private var locked: Bool { RecoveryLock.locked(tries: tries, lockedAt: lockedAt, now: Date()) }
 
     var body: some View {
         ZStack {
@@ -69,14 +72,30 @@ struct RecoveryView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(Theme.label)
                             .accessibilityIdentifier("recovery.question")
-                        SecureField("الجواب", text: $answer)
-                            .disabled(locked)
-                            .accessibilityIdentifier("recovery.answer")
+                        HStack(spacing: 8) {
+                            if showAnswer {
+                                TextField("الجواب", text: $answer)
+                                    .disabled(locked)
+                                    .accessibilityIdentifier("recovery.answer")
+                            } else {
+                                SecureField("الجواب", text: $answer)
+                                    .disabled(locked)
+                                    .accessibilityIdentifier("recovery.answer")
+                            }
+                            Button {
+                                showAnswer.toggle()
+                            } label: {
+                                Image(systemName: showAnswer ? "eye.slash" : "eye")
+                                    .foregroundColor(Theme.muted)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("recovery.answerReveal")
+                        }
                         PrimaryButton(title: "ادخل", enabled: !busy && !locked && !answer.isEmpty) {
                             Task { await open(row) }
                         }
                         if locked {
-                            Text("قفلنا الشاشة بعد ٥ محاولات. اقفل التطبيق وافتحه تاني، أو كلّم مسؤول الكتيبة.")
+                            Text("قفلنا الشاشة بعد ٥ محاولات. استنى ربع ساعة وجرّب تاني، أو كلّم مسؤول الكتيبة.")
                                 .font(.system(size: 12))
                                 .foregroundColor(Theme.red)
                         }
@@ -96,6 +115,11 @@ struct RecoveryView: View {
             .navigationTitle("دخلت بسؤال الأمان")
             .navigationBarTitleDisplayMode(.inline)
         }
+        .onAppear {
+            RecoveryLock.resetIfExpired(now: Date())
+            tries = RecoveryLock.tries()
+            lockedAt = RecoveryLock.lockedAt()
+        }
     }
 
     private func search() async {
@@ -112,13 +136,20 @@ struct RecoveryView: View {
     private func open(_ row: AppModel.RecoveryRow) async {
         busy = true
         note = nil
-        let problem = await model.recoverSignIn(row: row, answer: answer)
-        if let problem {
-            wrongTries += 1
-            note = problem
-            answer = ""
-        } else {
+        switch await model.recoverSignIn(row: row, answer: answer) {
+        case .signedIn:
+            RecoveryLock.clear()
             dismiss()
+        case .wrongAnswer:
+            let step = RecoveryLock.afterWrong(tries: tries, now: Date())
+            tries = step.tries
+            lockedAt = step.lockedAt
+            RecoveryLock.record(tries: step.tries, lockedAt: step.lockedAt)
+            note = "الجواب مش صح."
+            answer = ""
+        case .problem(let why):
+            // مشكلة شبكة أو عيب عندنا: مش محاولة، وما بتقرّبش القفل
+            note = why
         }
         busy = false
     }

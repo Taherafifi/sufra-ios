@@ -97,7 +97,12 @@ extension AppModel {
         let (data, response) = try await URLSession.shared.data(for: req)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         if code >= 400 {
-            throw ApiError(message: "الشات مش متاح دلوقتي.")
+            // The same verdict every other request gets. A dead session is not a chat outage, and
+            // the sentence it lands on must not be this screen's.
+            let text = String(data: data, encoding: .utf8) ?? ""
+            let ended = applySessionVerdict(code, text, path: path)
+            throw ApiError(message: ended ? SessionNote.ended : "الشات مش متاح دلوقتي.",
+                           status: code, serverText: text)
         }
         return data
     }
@@ -210,7 +215,12 @@ extension AppModel {
             doc["cmp"] = cmp
         }
         if ok {
-            _ = await chatSend(ChatEngine.decisionLine(state, note: note), replyTo: replyTo > 0 ? replyTo : nil)
+            let sent = await chatSend(ChatEngine.decisionLine(state, note: note),
+                                      replyTo: replyTo > 0 ? replyTo : nil)
+            if !sent {
+                // القرار اتسجل على المستند، والرد ما وصلش للشات: الضابط مش هيشوف القرار مكان ما شكا
+                self.error = "القرار اتسجل، بس الرد ما اتبعتش في الشات. ابعت الرد تاني عشان الضابط يشوف القرار مكان شكوته."
+            }
         }
         return ok
     }
