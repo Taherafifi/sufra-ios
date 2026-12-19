@@ -274,7 +274,8 @@ struct RootView: View {
         }
         // A successful join moves him into a battalion and the gate leaves this screen. Closing the
         // sheet on the way out keeps it from sitting over the battalion he just joined.
-        .onChange(of: gate) { _, now in
+        // النموذج القديم بـبارامتر واحد: التطبيق بيتنشر على iOS 16، والنموذج ببارامترين iOS 17.
+        .onChange(of: gate) { now in
             if now != .discharged { dischargedSheet = nil }
         }
     }
