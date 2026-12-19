@@ -163,7 +163,19 @@ struct LooseMap: Decodable {
             if let n = (try? c.decodeIfPresent(Double.self, forKey: key)) ?? nil {
                 values[key.stringValue] = n
             } else if let s = (try? c.decodeIfPresent(String.self, forKey: key)) ?? nil {
-                values[key.stringValue] = parseNumber(s)
+                // a figure written as text goes through the one reader (item 264). An entry that is
+                // not a figure is counted as rejected and gets no figure at all: the zero the old
+                // reader put there was invented, and item 113 is where he sees the entry named.
+                switch NumberField.read(s) {
+                case .number(let n):
+                    values[key.stringValue] = n
+                case .blank:
+                    // the document wrote nothing under this key. The map is keyed by item, so the
+                    // item stays with a figure of nothing rather than disappearing from the screen.
+                    values[key.stringValue] = 0
+                case .unreadable:
+                    rejected += 1
+                }
             } else {
                 rejected += 1
             }
@@ -200,10 +212,18 @@ enum Loose {
         optionalDouble(c, key) ?? 0
     }
 
+    /// The figure the field holds, or nil when it holds nothing this build can read (item 264).
+    ///
+    /// A figure written as text goes through the one reader, so `1.234,5` is refused here as it is
+    /// refused in a box, and text that is not a figure is **absent**, not zero: the old
+    /// `parseNumber` answer invented a zero the document never carried, and the screens then showed
+    /// a figure nobody wrote.
     static func optionalDouble<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Double? {
         if let n = (try? c.decodeIfPresent(Double.self, forKey: key)) ?? nil { return n }
         if let n = (try? c.decodeIfPresent(Int.self, forKey: key)) ?? nil { return Double(n) }
-        if let s = (try? c.decodeIfPresent(String.self, forKey: key)) ?? nil { return parseNumber(s) }
+        if let s = (try? c.decodeIfPresent(String.self, forKey: key)) ?? nil {
+            return NumberField.read(s).value
+        }
         return nil
     }
 
