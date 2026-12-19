@@ -14,7 +14,7 @@
 -- اللي **مش** بترجّعه: المخزون، المشتريات، الموردين، الخزنة، إجماليات الكتيبة، أسماء باقي الأعضاء،
 -- وأي سطر مش مكتوب عليه اسمه.
 
-create or replace function public.my_export()
+create or replace function public.my_export(p_battalion uuid default null)
 returns jsonb
 language plpgsql
 security definer
@@ -35,10 +35,15 @@ begin
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
 
-  -- تسويته: منها الكتيبة والاسم. لو ليه أكتر من تسوية، الأخيرة هي اللي بتتحسب — قرار محتاج تأكيد.
+  -- تسويته: منها الكتيبة والاسم.
+  --
+  -- قرار طاهر: آخر كتيبة بس. **بس «آخر» محتاج عمود ترتيب، وأنا مش عارفه** — الأعمدة اللي وصلتني
+  -- من الـinsert مفيهاش وقت. فالدالة بتاخد صف واحد، والباراميتر `p_battalion` بيسيب الباب مفتوح
+  -- لتحديد الكتيبة من غير إعادة كتابة. أول ما اسم العمود يتأكد، سطر واحد بيتغير هنا.
   select * into st
     from public.member_settlements
    where user_id = me
+     and (p_battalion is null or battalion_id = p_battalion)
    order by battalion_id
    limit 1;
 
@@ -173,8 +178,8 @@ begin
   );
 end $function$;
 
-comment on function public.my_export() is
+comment on function public.my_export(uuid) is
   'بيانات العضو المفصول: هو بس، من غير قراءة كتيبة. المصدر member_settlements + battalion_data.';
 
-revoke all on function public.my_export() from public;
-grant execute on function public.my_export() to authenticated;
+revoke all on function public.my_export(uuid) from public;
+grant execute on function public.my_export(uuid) to authenticated;

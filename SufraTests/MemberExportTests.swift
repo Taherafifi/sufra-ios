@@ -173,7 +173,33 @@ final class MemberExportTests: XCTestCase {
         }
     }
 
-    /// رد فاضي (أو السيرفر رجّع شكل ناقص) لسه بيطلع ملف سليم، مش crash.
+    /// الملفين بيتكتبوا فعلًا، واللي بيرجع هو اللي على القرص.
+    func testTheTwoFilesAreActuallyWritten() throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("export-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let urls = MemberExport.writeFiles(package([], []), in: dir)
+        XCTAssertEqual(urls.count, 2)
+        for url in urls {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "missing \(url.lastPathComponent)")
+            let text = try String(contentsOf: url, encoding: .utf8)
+            XCTAssertFalse(text.isEmpty)
+        }
+        XCTAssertTrue(urls.contains { $0.lastPathComponent == "سيد-account.json" })
+        XCTAssertTrue(urls.contains { $0.lastPathComponent == "سيد-account.txt" })
+    }
+
+    /// الاسم اللي فيه حروف مش مسموحة في مسار ملف ما بيكسرش المسار.
+    func testTheFileNameSurvivesOddCharacters() {
+        XCTAssertEqual(MemberExport.fileBaseName("سيد/علي"), "سيد-علي")
+        XCTAssertEqual(MemberExport.fileBaseName("  سيد  "), "سيد")
+        XCTAssertEqual(MemberExport.fileBaseName(""), "member")
+        XCTAssertEqual(MemberExport.fileBaseName("///"), "member")
+    }
+
+    /// رد فاضي (أو السيرفر رجّع شكل ناقص) لسه بيطلع ملف سليم، مش crash.    /// رد فاضي (أو السيرفر رجّع شكل ناقص) لسه بيطلع ملف سليم، مش crash.
     func testAnEmptyResponseStillProducesAPackage() {
         let package = MemberExport.assemble(MemberExport.Response(
             account: nil, name_match_count: nil, document_lines: nil, log_lines: nil,

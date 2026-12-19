@@ -328,6 +328,35 @@ enum MemberExport {
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
+    // MARK: الملفات
+
+    /// اسم الملف من اسمه. الحروف العربية والأرقام تفضل، وأي حاجة تانية بتبقى شرطة — عشان مسار
+    /// ملف مش يتكسر باسم فيه `/` أو `:`.
+    static func fileBaseName(_ name: String) -> String {
+        let mapped = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            .map { $0.isLetter || $0.isNumber ? String($0) : "-" }
+            .joined()
+        let collapsed = mapped.split(separator: "-", omittingEmptySubsequences: true)
+            .joined(separator: "-")
+        return collapsed.isEmpty ? "member" : collapsed
+    }
+
+    /// بيكتب ملفين جنب بعض: JSON للبيانات، ونص مقروء. بيرجّع اللي اتكتب فعلًا — مش اللي كان المفروض
+    /// يتكتب — عشان الشاشة ما تقولش «جاهز» وملف ناقص.
+    static func writeFiles(_ package: Package, in directory: URL) -> [URL] {
+        let base = fileBaseName(package.account.name)
+        let jsonURL = directory.appendingPathComponent(base + "-account.json")
+        let textURL = directory.appendingPathComponent(base + "-account.txt")
+        var urls: [URL] = []
+        if let data = json(package).data(using: .utf8), (try? data.write(to: jsonURL)) != nil {
+            urls.append(jsonURL)
+        }
+        if let data = summary(package).data(using: .utf8), (try? data.write(to: textURL)) != nil {
+            urls.append(textURL)
+        }
+        return urls
+    }
+
     // MARK: الملف نفسه
 
     /// JSON بمفاتيح ثابتة الترتيب، عشان نفس البيانات تطلع نفس الملف في كل مرة.

@@ -160,8 +160,22 @@ struct RootView: View {
         }
     }
 
-    /// Whether the discharged screen is showing the join sheet.
-    @State private var joiningAnotherBattalion = false
+    /// الشيت المفتوح على شاشة المفصول: انضمام بكود، أو مشاركة ملف بياناته.
+    private enum DischargedSheet: Identifiable {
+        case join
+        case share([URL])
+
+        var id: String {
+            switch self {
+            case .join: return "join"
+            case .share: return "share"
+            }
+        }
+    }
+
+    @State private var dischargedSheet: DischargedSheet?
+    @State private var exporting = false
+    @State private var exportProblem = ""
 
     /// How long the gate waits for the member row before it says something.
     private static let checkDeadline: UInt64 = 12
@@ -217,31 +231,60 @@ struct RootView: View {
         centered(VStack(spacing: 12) {
             Text("حسابك اتفصل من الكتيبة")
                 .font(.system(size: 16, weight: .bold)).foregroundColor(Theme.label)
-            Text("مش مسموح لك تشوف شاشات الكتيبة بعد الفصل. لو ده حصل بالغلط، كلّم مسؤول الكتيبة. أو انضم لكتيبة تانية بكود من مسؤولها.")
+            Text("مش مسموح لك تشوف شاشات الكتيبة بعد الفصل. تقدر تنزّل بياناتك وتقراها من الملف، أو تنضم لكتيبة تانية بكود من مسؤولها. لو الفصل حصل بالغلط، كلّم مسؤول الكتيبة.")
                 .font(.system(size: 12)).foregroundColor(Theme.muted)
                 .multilineTextAlignment(.center)
-            PrimaryButton(title: "انضم بكود") { joiningAnotherBattalion = true }
+            PrimaryButton(title: exporting ? "بنجهّز الملف..." : "نزّل بياناتي",
+                          enabled: !exporting) {
+                Task { await downloadMine() }
+            }
+            .accessibilityIdentifier("root.dischargedDownload")
+            if !exportProblem.isEmpty {
+                Text(exportProblem)
+                    .font(.system(size: 11)).foregroundColor(Theme.red)
+                    .multilineTextAlignment(.center)
+            }
+            PrimaryButton(title: "انضم بكود") { dischargedSheet = .join }
                 .accessibilityIdentifier("root.dischargedJoin")
             Button("خروج من الحساب") { model.signOut() }
                 .font(.system(size: 13)).foregroundColor(Theme.muted)
                 .accessibilityIdentifier("root.dischargedSignOut")
         }
         .padding(24))
-        .sheet(isPresented: $joiningAnotherBattalion) {
-            NavigationStack {
-                JoinBattalionView()
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("إلغاء") { joiningAnotherBattalion = false }
+        .sheet(item: $dischargedSheet) { sheet in
+            switch sheet {
+            case .join:
+                NavigationStack {
+                    JoinBattalionView()
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("إلغاء") { dischargedSheet = nil }
+                            }
                         }
-                    }
+                }
+            case .share(let urls):
+                ShareSheet(items: urls) { _ in dischargedSheet = nil }
             }
         }
         // A successful join moves him into a battalion and the gate leaves this screen. Closing the
         // sheet on the way out keeps it from sitting over the battalion he just joined.
         .onChange(of: gate) { _, now in
-            if now != .discharged { joiningAnotherBattalion = false }
+            if now != .discharged { dischargedSheet = nil }
         }
+    }
+
+    /// The two files, then the system share sheet. Nothing about the battalion is drawn on this
+    /// screen: the export is read from the server into the files, and the files are what he reads.
+    private func downloadMine() async {
+        exporting = true
+        defer { exporting = false }
+        exportProblem = ""
+        let result = await model.exportMyData()
+        if let problem = result.problem {
+            exportProblem = problem
+            return
+        }
+        dischargedSheet = .share(result.urls)
     }
 
     /// The member row could not be fetched. Nothing opens until it can: the manager's screens are
