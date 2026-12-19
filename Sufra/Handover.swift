@@ -6,7 +6,7 @@ import Foundation
 /// والنواب الموجودين بيفضلوا نواب، والكل أو مفيش. عشان «الكل أو مفيش» تبقى ضمان مش نية، التسليم
 /// **نداء واحد**: نقل الدور وحفظ المستند في نفس المعاملة على السيرفر (`hand_over`). لو كانوا نداءين،
 /// دور اتنقل وفلوس ما اتنقلتش تبقى حالة ممكنة، ودي الحالة اللي البند موجود عشان يقفلها.
-enum Handover {
+enum HandoverTransfer {
 
     /// أكواد الرفض اللي السيرفر بيرجّعها. متكررة بالحرف في `supabase/migrations/2026-12-19_hand_over.sql`؛
     /// أي تغيير في واحد لازم يتغيّر في التاني، وإلا الرفض هيوصل بالإنجليزي.
@@ -68,7 +68,7 @@ enum Handover {
     }
 }
 
-extension Handover {
+extension HandoverTransfer {
 
     /// What a handover on the screen actually does.
     enum Route: Equatable {

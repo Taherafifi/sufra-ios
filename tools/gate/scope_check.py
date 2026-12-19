@@ -6,8 +6,14 @@ Swift's `private` is scoped to the file, not the type. A method declared `privat
 does not compile those files) nor `swiftc -parse` (which does not resolve names) catches it. That is
 exactly how `cannot find 'http' in scope` and, before it, a private `sendRaw` reach the run.
 
-This checks the one thing it can check statically: a `private`/`fileprivate` **function** declared in
-`AppModel*.swift`, called as a bare `name(` from another file that declares no function of that name.
+Three static checks, each one a build error the gate and `swiftc -parse` both miss:
+
+1. **A private function called from another file.** `private`/`fileprivate` is scoped to the file, not
+   the type, so a `private func` in `AppModel.swift` called from `AppModelDoc.swift` compiles nowhere.
+2. **A top-level type declared twice.** A new `enum Handover` beside the existing `struct Handover`
+   made every use ambiguous and the whole target failed to build (run #190).
+3. **A bare `error = …` inside a `catch`.** Swift binds the thrown error to `error` there, so the
+   assignment hits the constant, not `self.error` — `cannot assign to value: 'error' is immutable`.
 
 **Scope, honestly:** only the `AppModel` split is checked. Scanning every file produced eleven hits
 and every one was a false positive — `row(`, `content(`, `meal(` are common method names called on
@@ -60,12 +66,40 @@ def main():
             if pattern.search(src):
                 problems.append((name, ", ".join(sorted(owners)), base))
 
+    # ٢) نوع على المستوى الأعلى معرّف مرتين
+    decls = {}
+    for path in files:
+        src = open(path, encoding="utf-8").read()
+        # عمود صفر بس: الأنواع المتداخلة (private enum K جوّه نوع) قانونية ومش تعارض
+        for m in re.finditer(r"^(?:public |internal |private |fileprivate )?(?:final )?(?:struct|enum|class|protocol|actor)\s+(\w+)",
+                             src, re.M):
+            decls.setdefault(m.group(1), set()).add(os.path.basename(path))
+    for name, where in sorted(decls.items()):
+        if len(where) > 1:
+            problems.append((name, ", ".join(sorted(where)), "معرّف مرتين — الاستخدام هيبقى غامض"))
+
+    # ٣) `error =` جوّه catch: بيكتب في المتغيّر اللي Swift بيربطه بالخطأ، مش في self.error
+    for path in files:
+        lines = open(path, encoding="utf-8").read().split("\n")
+        depth = 0
+        in_catch = []
+        for i, line in enumerate(lines, 1):
+            # `} catch {` بيفتح ويقفل قوس على نفس السطر، فالعمق اللي بيدخل بيه هو اللي بعد السطر
+            opens = bool(re.search(r"\bcatch\b[^\n]*\{", line))
+            depth += line.count("{") - line.count("}")
+            if opens:
+                in_catch.append(depth)
+            while in_catch and depth < in_catch[-1]:
+                in_catch.pop()
+            if in_catch and re.match(r"\s*error\s*=[^=]", line):
+                problems.append(("error", os.path.basename(path), f"سطر {i}: `error =` جوّه catch — لازم self.error"))
+
     if problems:
-        print("نداء لدالة private من ملف تاني — مش هتجمّع:")
+        print("فحص النطاق لقى حاجات مش هتجمّع:")
         for name, owners, user in problems:
-            print(f"  {name}()  private في {owners}  ومنادى من {user}")
+            print(f"  {name}  |  {owners}  |  {user}")
         return 1
-    print(f"النطاق سليم: مفيش دالة private بتتنادى من ملف تاني ({len(private_in)} دالة private اتفحصت)")
+    print(f"الفحص سليم: {len(private_in)} دالة private، {len(decls)} نوع، ومفيش `error =` جوّه catch")
     return 0
 
 

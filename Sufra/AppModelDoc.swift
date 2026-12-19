@@ -26,7 +26,7 @@ extension AppModel {
         let recipient = members.first(where: { !ref.isEmpty && $0.officerRef == ref })
             ?? members.first(where: { $0.displayName == name })
 
-        switch Handover.route(callerRole: member?.role, recipientUserID: recipient?.userID) {
+        switch HandoverTransfer.route(callerRole: member?.role, recipientUserID: recipient?.userID) {
         case .documentOnly(let why):
             await push(docJSON, expectedVersion: version)
             if error == nil { notice = why }
@@ -47,12 +47,12 @@ extension AppModel {
             applyDemo(docJSON)
             if let me = member { member = me.withRole(Authority.deputy) }
             memberState = .loaded
-            notice = Handover.doneNotice
+            notice = HandoverTransfer.doneNotice
             return error == nil
         }
         do {
             let data = try await sendRaw(path: "/rest/v1/rpc/hand_over", method: "POST",
-                                         body: Handover.payload(to: userID, base: version, data: docJSON),
+                                         body: HandoverTransfer.payload(to: userID, base: version, data: docJSON),
                                          token: s.access, extraHeaders: [:])
             guard let newVersion = Self.versionFromRPC(data) else {
                 error = "السيرفر رد على التسليم بشكل مش متوقع، فمش متأكد إنه اتسجل. "
@@ -60,14 +60,15 @@ extension AppModel {
                 return false
             }
             version = newVersion
-            notice = Handover.doneNotice
+            notice = HandoverTransfer.doneNotice
             await reloadMember()
             return error == nil
         } catch {
             let api = error as? ApiError
             let text = [api?.reason, api?.serverText, api?.message]
                 .compactMap { $0 }.joined(separator: " ")
-            error = Handover.refusalMessage(text) ?? (api?.message ?? error.localizedDescription)
+            self.error = HandoverTransfer.refusalMessage(text)
+                ?? (api?.message ?? error.localizedDescription)
             return false
         }
     }
