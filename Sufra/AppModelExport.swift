@@ -12,7 +12,32 @@ extension AppModel {
         let problem: String?
     }
 
-    func exportMyData() async -> ExportFiles {
+    struct BattalionList {
+        let items: [MemberExport.Battalion]
+        let problem: String?
+    }
+
+    /// الكتائب اللي كان فيها. الاسم والمعرّف بس — قائمة اختيار، مش بيانات.
+    func exportBattalions() async -> BattalionList {
+        guard let s = session else {
+            return BattalionList(items: [], problem: "سجّل الدخول الأول.")
+        }
+        if s.access == "demo" {
+            return BattalionList(items: [], problem: "التصدير مش متاح في النسخة التجريبية.")
+        }
+        do {
+            let data = try await sendTeam(path: "/rest/v1/rpc/my_export_battalions",
+                                          method: "POST", body: [:], token: s.access)
+            let items = (try? JSONDecoder().decode([MemberExport.Battalion].self, from: data)) ?? []
+            return BattalionList(items: items, problem: nil)
+        } catch {
+            let text = (error as? ApiError)?.message ?? ""
+            return BattalionList(items: [],
+                                 problem: text.isEmpty ? "مش عارفين نجيب كتائبك. جرّب تاني." : text)
+        }
+    }
+
+    func exportMyData(battalionID: String) async -> ExportFiles {
         guard let s = session else {
             return ExportFiles(urls: [], problem: "سجّل الدخول الأول.")
         }
@@ -21,7 +46,7 @@ extension AppModel {
         }
         do {
             let data = try await sendTeam(path: "/rest/v1/rpc/my_export", method: "POST",
-                                          body: [:], token: s.access)
+                                          body: ["p_battalion": battalionID], token: s.access)
             let response = try JSONDecoder().decode(MemberExport.Response.self, from: data)
             let package = MemberExport.assemble(response)
             let urls = MemberExport.writeFiles(package, in: FileManager.default.temporaryDirectory)

@@ -328,6 +328,38 @@ enum MemberExport {
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
+    // MARK: الكتائب
+
+    /// كتيبة كان فيها، عشان يختار يصدّر أنهي واحدة. الاسم والمعرّف بس.
+    struct Battalion: Decodable, Equatable, Identifiable {
+        let battalion_id: String?
+        let name: String?
+
+        var id: String { battalion_id ?? "" }
+        var title: String {
+            let n = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return n.isEmpty ? "كتيبة" : n
+        }
+    }
+
+    enum Choice: Equatable {
+        /// مفيش كتيبة: مفيش حاجة تتصدّر
+        case nothing
+        /// كتيبة واحدة: تتصدّر على طول من غير سؤال
+        case one(Battalion)
+        /// أكتر من واحدة: يختار
+        case pick([Battalion])
+    }
+
+    /// مفيش ملف بيجمع الكل: كل كتيبة لوحدها، فالسؤال قبل التصدير مش بعده.
+    static func choice(_ battalions: [Battalion]) -> Choice {
+        switch battalions.count {
+        case 0: return .nothing
+        case 1: return .one(battalions[0])
+        default: return .pick(battalions)
+        }
+    }
+
     // MARK: الملفات
 
     /// اسم الملف من اسمه. الحروف العربية والأرقام تفضل، وأي حاجة تانية بتبقى شرطة — عشان مسار

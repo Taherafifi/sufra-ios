@@ -173,7 +173,58 @@ final class MemberExportTests: XCTestCase {
         }
     }
 
-    /// الملفين بيتكتبوا فعلًا، واللي بيرجع هو اللي على القرص.
+    /// كتيبة واحدة: تتصدّر على طول. أكتر: يختار. ولا واحدة: مفيش حاجة.
+    func testTheBattalionListDecidesWhetherToAsk() {
+        let a = MemberExport.Battalion(battalion_id: "b1", name: "الأولى")
+        let b = MemberExport.Battalion(battalion_id: "b2", name: "التانية")
+        XCTAssertEqual(MemberExport.choice([]), .nothing)
+        XCTAssertEqual(MemberExport.choice([a]), .one(a))
+        XCTAssertEqual(MemberExport.choice([a, b]), .pick([a, b]))
+    }
+
+    /// كتيبة من غير اسم لسه بتتعرض باسم مفهوم، مش سطر فاضي.
+    func testABattalionWithNoNameStillHasATitle() {
+        XCTAssertEqual(MemberExport.Battalion(battalion_id: "b1", name: nil).title, "كتيبة")
+        XCTAssertEqual(MemberExport.Battalion(battalion_id: "b1", name: "  ").title, "كتيبة")
+        XCTAssertEqual(MemberExport.Battalion(battalion_id: "b1", name: "الأولى").title, "الأولى")
+    }
+
+    /// كتيبتين مختلفتين: كل واحدة بتطلع ملفها لوحدها، ومفيش سطر من التانية بيدخل فيها.
+    func testTwoBattalionsNeverMixInOneFile() throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("export-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        var first = response(matchCount: 1)
+        first = MemberExport.Response(account: first.account, name_match_count: 1,
+                                      document_lines: first.document_lines,
+                                      log_lines: first.log_lines,
+                                      payments: first.payments, settlements: first.settlements,
+                                      meals: first.meals)
+        let second = MemberExport.Response(
+            account: .init(name: "سيد", role: "officer", battalion: "التانية",
+                           joined_at: nil, discharged_at: nil),
+            name_match_count: 1, document_lines: [], log_lines: [],
+            payments: [], settlements: [], meals: .init(count: 0, share: 0))
+
+        let one = MemberExport.assemble(first)
+        let two = MemberExport.assemble(second)
+        XCTAssertEqual(one.account.battalionName, "الكتيبة الأولى")
+        XCTAssertEqual(two.account.battalionName, "التانية")
+        XCTAssertEqual(two.statement.count, 0, "التانية مالهاش سطور، وما خدتش سطور الأولى")
+
+        let urlsOne = MemberExport.writeFiles(one, in: dir)
+        let urlsTwo = MemberExport.writeFiles(two, in: dir)
+        XCTAssertEqual(urlsOne.count, 2)
+        XCTAssertEqual(urlsTwo.count, 2)
+        let textTwo = try String(contentsOf: urlsTwo.first { $0.pathExtension == "txt" }!,
+                                 encoding: .utf8)
+        XCTAssertTrue(textTwo.contains("التانية"))
+        XCTAssertFalse(textTwo.contains("الأولى"))
+    }
+
+    /// الملفين بيتكتبوا فعلًا، واللي بيرجع هو اللي على القرص.    /// الملفين بيتكتبوا فعلًا، واللي بيرجع هو اللي على القرص.
     func testTheTwoFilesAreActuallyWritten() throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("export-\(UUID().uuidString)")

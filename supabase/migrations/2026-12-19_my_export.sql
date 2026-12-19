@@ -8,13 +8,15 @@
 -- و`name` و`battalion_id`). فالدالة بتقرا منها، وتوصل للكتيبة، وترجّع سطوره هو.
 --
 -- اللي بترجّعه: حسابه، وعدد الضباط اللي بالاسم ده (مش أسماؤهم)، وسطور المستند اللي مكتوب عليها
--- اسمه هو، وسطور السجل بتاعته، وطلبات السداد والتسويات (بالهوية)، والوجبات (متوقفة لحد ما مفتاحها
--- يتأكد — تحت).
+-- اسمه هو، وسطور السجل بتاعته، وطلبات السداد والتسويات (بالهوية)، والوجبات (عدد ونصيب).
+--
+-- **كتيبة كتيبة:** `my_export_battalions()` بترجّع الكتائب اللي كان فيها (الاسم والمعرّف بس)،
+-- و`my_export(p_battalion)` بترجّع بيانات كتيبة واحدة. مفيش ملف بيجمع الكل.
 --
 -- اللي **مش** بترجّعه: المخزون، المشتريات، الموردين، الخزنة، إجماليات الكتيبة، أسماء باقي الأعضاء،
 -- وأي سطر مش مكتوب عليه اسمه.
 
-create or replace function public.my_export(p_battalion uuid default null)
+create or replace function public.my_export(p_battalion uuid)
 returns jsonb
 language plpgsql
 security definer
@@ -30,21 +32,18 @@ declare
   logs jsonb;
   pays jsonb;
   settles jsonb;
+  meals jsonb;
 begin
   if me is null then
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
 
-  -- تسويته: منها الكتيبة والاسم.
-  --
-  -- قرار طاهر: آخر كتيبة بس. **بس «آخر» محتاج عمود ترتيب، وأنا مش عارفه** — الأعمدة اللي وصلتني
-  -- من الـinsert مفيهاش وقت. فالدالة بتاخد صف واحد، والباراميتر `p_battalion` بيسيب الباب مفتوح
-  -- لتحديد الكتيبة من غير إعادة كتابة. أول ما اسم العمود يتأكد، سطر واحد بيتغير هنا.
+  -- تسويته في الكتيبة اللي اختارها: منها الاسم. القرار: كل الكتائب اللي كان فيها، بس التنزيل
+  -- كتيبة كتيبة — مفيش ملف بيجمع الكل.
   select * into st
     from public.member_settlements
    where user_id = me
-     and (p_battalion is null or battalion_id = p_battalion)
-   order by battalion_id
+     and battalion_id = p_battalion
    limit 1;
 
   if st is null then
@@ -160,6 +159,18 @@ begin
     from public.member_settlements s2
    where s2.user_id = me;
 
+  -- الوجبات: هو اسم في `en` (أسماء الضباط)، مش في `eaters` (معرّفات). نصيبه = إجمالي الوجبة على
+  -- عدد اللي أكلوا منها. محتوى الوجبة ومكوّناتها ما بيطلعوش.
+  select coalesce(jsonb_build_object(
+           'count', count(*),
+           'share', coalesce(sum(
+             coalesce(nullif(m->>'total', '')::numeric, 0)
+             / greatest(1, jsonb_array_length(coalesce(m->'en', '[]'::jsonb)))), 0)),
+         jsonb_build_object('count', 0, 'share', 0))
+    into meals
+    from jsonb_array_elements(coalesce(doc->'meals', '[]'::jsonb)) m
+   where coalesce(m->'en', '[]'::jsonb) @> to_jsonb(btrim(my_name));
+
   return jsonb_build_object(
     'account', jsonb_build_object(
       'name', my_name,
@@ -173,8 +184,7 @@ begin
     'log_lines', logs,
     'payments', pays,
     'settlements', settles,
-    -- الوجبات متوقفة: مفاتيح `meals` في المستند مش متأكدة، ومش هخمّن على حاجة بتخرج في ملف.
-    'meals', jsonb_build_object('count', 0, 'share', 0)
+    'meals', meals
   );
 end $function$;
 
@@ -183,3 +193,46 @@ comment on function public.my_export(uuid) is
 
 revoke all on function public.my_export(uuid) from public;
 grant execute on function public.my_export(uuid) to authenticated;
+
+-- ═══ قائمة الكتائب اللي كان فيها ═══
+--
+-- الاسم والمعرّف بس. مفيش أرقام ولا أعضاء ولا أي حاجة تانية — دي قائمة اختيار، مش بيانات.
+create or replace function public.my_export_battalions()
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+declare
+  me uuid := auth.uid();
+  out_json jsonb;
+begin
+  if me is null then
+    raise exception 'not_authenticated' using errcode = '42501';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'battalion_id', s.battalion_id,
+           'name', coalesce(b.name, '')) order by coalesce(b.name, '')), '[]'::jsonb)
+    into out_json
+    from (select distinct battalion_id from public.member_settlements where user_id = me) s
+    left join public.battalions b on b.id = s.battalion_id;
+
+  return out_json;
+end $function$;
+
+comment on function public.my_export_battalions() is
+  'الكتائب اللي العضو كان فيها: الاسم والمعرّف بس، عشان يختار يصدّر أنهي واحدة.';
+
+revoke all on function public.my_export_battalions() from public;
+grant execute on function public.my_export_battalions() to authenticated;
+
+-- ═══ سيناريو قبول على التجريبي: ضابط عنده تسويتين في كتيبتين ═══
+--
+-- ١) حساب اختبار ضابط، عضو في كتيبة أ، واتفصل، وبعدها انضم لكتيبة ب واتفصل.
+-- ٢) `select public.my_export_battalions();` كحساب الاختبار ← **صفين**، الاسم والمعرّف بس.
+-- ٣) `select public.my_export('<battalion_a>');` ← بياناته في أ بس. مفيش ولا سطر من ب.
+-- ٤) `select public.my_export('<battalion_b>');` ← بياناته في ب بس. مفيش ولا سطر من أ.
+-- ٥) في الاتنين: مفيش اسم ضابط تاني، ولا رقم خزنة، ولا مخزون، ولا إجمالي كتيبة.
+-- ٦) حساب تاني بيفتح نفس الدالتين ← مفيش أي صف من الاتنين (الحماية بـ`auth.uid()`).
+-- ٧) من غير تسجيل دخول (anon) ← `not_authenticated`، ومفيش تنفيذ أصلًا.

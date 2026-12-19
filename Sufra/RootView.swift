@@ -163,11 +163,13 @@ struct RootView: View {
     /// الشيت المفتوح على شاشة المفصول: انضمام بكود، أو مشاركة ملف بياناته.
     private enum DischargedSheet: Identifiable {
         case join
+        case pick([MemberExport.Battalion])
         case share([URL])
 
         var id: String {
             switch self {
             case .join: return "join"
+            case .pick: return "pick"
             case .share: return "share"
             }
         }
@@ -262,6 +264,8 @@ struct RootView: View {
                             }
                         }
                 }
+            case .pick(let battalions):
+                battalionPicker(battalions)
             case .share(let urls):
                 ShareSheet(items: urls) { _ in dischargedSheet = nil }
             }
@@ -273,13 +277,59 @@ struct RootView: View {
         }
     }
 
+    /// كتيبة كتيبة: مفيش ملف بيجمع الكل، فالسؤال قبل التصدير. الاسم والمعرّف بس، مفيش بيانات.
+    private func battalionPicker(_ battalions: [MemberExport.Battalion]) -> some View {
+        NavigationStack {
+            List(battalions) { battalion in
+                Button {
+                    Task { await download(battalion.id) }
+                } label: {
+                    HStack {
+                        Text(battalion.title).font(.system(size: 14)).foregroundColor(Theme.label)
+                        Spacer()
+                        Image(systemName: "square.and.arrow.down")
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                    }
+                }
+                .accessibilityIdentifier("export.battalion." + battalion.id)
+            }
+            .navigationTitle("اختار الكتيبة")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("إلغاء") { dischargedSheet = nil }
+                }
+            }
+        }
+    }
+
     /// The two files, then the system share sheet. Nothing about the battalion is drawn on this
     /// screen: the export is read from the server into the files, and the files are what he reads.
     private func downloadMine() async {
         exporting = true
         defer { exporting = false }
         exportProblem = ""
-        let result = await model.exportMyData()
+        let list = await model.exportBattalions()
+        if let problem = list.problem {
+            exportProblem = problem
+            return
+        }
+        switch MemberExport.choice(list.items) {
+        case .nothing:
+            exportProblem = "مفيش كتيبة مسجلة على حسابك، فمفيش بيانات نصدّرها."
+        case .one(let battalion):
+            await download(battalion.id)
+        case .pick(let battalions):
+            dischargedSheet = .pick(battalions)
+        }
+    }
+
+    /// كتيبة واحدة: الملفين بتوعها وبس.
+    private func download(_ battalionID: String) async {
+        exporting = true
+        defer { exporting = false }
+        exportProblem = ""
+        let result = await model.exportMyData(battalionID: battalionID)
         if let problem = result.problem {
             exportProblem = problem
             return
