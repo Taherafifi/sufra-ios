@@ -99,15 +99,19 @@ extension HandoverTransfer {
         }
     }
 
-    /// The sentence that has to be read before the responsibility moves: who takes it, and what the
-    /// man pressing the button becomes.
-    static func confirmText(for kind: Kind, to name: String) -> String {
+    /// The sentence that has to be read before the responsibility moves: the kind, who takes it, the
+    /// money that moves with it, and what the man pressing the button becomes. `amount` arrives
+    /// already written the way the screen writes money; `nil` means nobody typed it yet, and the
+    /// sentence says so instead of assuming a number.
+    static func confirmText(for kind: Kind, to name: String, amount: String? = nil) -> String {
+        let money = "المبلغ اللي بيتسلّم: " + (amount ?? "لسه ما اتكتبش")
         switch kind {
         case .cash:
-            return "الميس هيتنقل لـ " + name + "، والمسؤولية تفضل معاك."
+            return Kind.cash.title + ": الميس هيتنقل لـ " + name + "، " + money
+                + "، والمسؤولية تفضل معاك."
         case .responsibility:
-            return "هتسلّم الميس والمسؤولية لـ " + name + ". بعد التسليم انت تبقى نائب، و"
-                + name + " يبقى مسؤول الكتيبة. ده ما بيترجعش من الشاشة دي."
+            return Kind.responsibility.title + ": هتسلّم الميس والمسؤولية لـ " + name + "، " + money
+                + ". بعد التسليم انت تبقى نائب، و" + name + " يبقى مسؤول الكتيبة. ده ما بيترجعش من الشاشة دي."
         }
     }
 

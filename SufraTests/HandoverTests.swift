@@ -161,6 +161,41 @@ final class HandoverTransferTests: XCTestCase {
         XCTAssertFalse(cash.contains("نائب"), "الكاش ما بيغيّرش الدور، والجملة ما تقولش إنه بيغيّره")
     }
 
+    /// الاعتراض الأول: الجملة كانت بتسمّي المستلم والدور وبس، والمبلغ اللي بيتسلّم ما كانش فيها
+    /// خالص. دلوقتي النوع بيتقال بالنص، والمبلغ بيتقال بالنص، ولو المبلغ لسه ما اتكتبش الجملة
+    /// بتقول كده بدل ما تفترض رقم من «المفروض في إيده».
+    func testTheConfirmationSaysTheAmountAndWhichOfTheTwoIsMoving() {
+        let cash = HandoverTransfer.confirmText(for: .cash, to: "محمود", amount: "4,500")
+        XCTAssertTrue(cash.hasPrefix("تسليم كاش: "), cash)
+        XCTAssertTrue(cash.contains("4,500"), cash)
+        XCTAssertTrue(cash.contains("المبلغ اللي بيتسلّم"), cash)
+
+        let full = HandoverTransfer.confirmText(for: .responsibility, to: "محمود", amount: "4,500")
+        XCTAssertTrue(full.hasPrefix("تسليم المسؤولية: "), full)
+        XCTAssertTrue(full.contains("4,500"), full)
+        XCTAssertTrue(full.contains("محمود"), full)
+
+        for kind in HandoverTransfer.Kind.allCases {
+            let blank = HandoverTransfer.confirmText(for: kind, to: "محمود")
+            XCTAssertTrue(blank.contains("لسه ما اتكتبش"), blank)
+            XCTAssertFalse(blank.contains("4,500"), blank)
+        }
+    }
+
+    /// الاعتراض التاني: الجملة بتقول «انت تبقى نائب، والمستلم يبقى مسؤول الكتيبة». ده مش رأي —
+    /// ده اللي السيرفر بيعمله في نفس النداء، والكومنت في الميجريشن بيقوله بنفس الترتيب.
+    /// التست بيقفل التلاتة: النوعين، والمبلغ، والدورين.
+    func testTheConfirmationNamesBothRolesInTheOrderTheServerWritesThem() {
+        let full = HandoverTransfer.confirmText(for: .responsibility, to: "محمود", amount: "0")
+        let callerFirst = full.range(of: "انت تبقى نائب")
+        let recipientAfter = full.range(of: "محمود يبقى مسؤول الكتيبة")
+        XCTAssertNotNil(callerFirst, full)
+        XCTAssertNotNil(recipientAfter, full)
+        if let a = callerFirst, let b = recipientAfter {
+            XCTAssertTrue(a.lowerBound < b.lowerBound, "اللي سلّم بينزل الأول، والمستلم بياخد بعده: " + full)
+        }
+    }
+
     /// النوعين ليهم اسمين على الشاشة، مش كلمة واحدة.
     func testTheTwoKindsHaveTwoNames() {
         XCTAssertEqual(HandoverTransfer.Kind.cash.title, "تسليم كاش")

@@ -115,6 +115,12 @@ struct HandoversView: View {
     private var diff: Double { parseNumber(given) - expected }
     private var records: [HandoverEngine.Record] { HandoverEngine.rows(model.doc) }
 
+    /// المبلغ اللي بيتسلّم، مكتوب زي ما الشاشة بتكتب الفلوس. `nil` لو لسه ما اتكتبش: الجملة
+    /// بتقول كده بدل ما تحسب المفروض وتحطّه كأنه اللي اتسلّم.
+    private var amountText: String? {
+        given.trimmingCharacters(in: .whitespaces).isEmpty ? nil : Theme.number(parseNumber(given))
+    }
+
     /// The stored day, or today when nothing was picked yet.
     private var dayString: String { date.isEmpty ? model.today : date }
 
@@ -217,7 +223,7 @@ struct HandoversView: View {
                 }
                 // الجملة اللي بتتقال قبل أي حاجة: مين بياخد إيه، واللي داس بيبقى إيه
                 if !to.isEmpty {
-                    Text(HandoverTransfer.confirmText(for: kind, to: to))
+                    Text(HandoverTransfer.confirmText(for: kind, to: to, amount: amountText))
                         .font(.system(size: 11))
                         .foregroundColor(kind == .responsibility ? Theme.red : Theme.muted)
                         .accessibilityIdentifier("handovers.confirmText")
