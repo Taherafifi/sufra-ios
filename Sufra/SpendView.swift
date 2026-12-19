@@ -129,7 +129,7 @@ struct SpendView: View {
                     .listRowBackground(Theme.card)
                     .accessibilityIdentifier("spend.empty")
                 } else {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                         HStack {
                             Text(row.why.isEmpty ? row.who : row.why)
                                 .font(.system(size: 13)).foregroundColor(Theme.label)
@@ -152,6 +152,7 @@ struct SpendView: View {
                             .accessibilityIdentifier("spend.delete")
                         }
                         .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("spend.row.\(index)")
                     }
                 }
             }
