@@ -30,17 +30,6 @@ final class SufraShotsCoverageTests: XCTestCase {
         missed.append(why)
     }
 
-    /// Pushes this walk cannot photograph: the row behind them has no accessibility identifier, so
-    /// it can be neither opened by name nor tested. That is a defect in the screen, not a decision.
-    /// It is an open item: «معرّف وصول لصفوف المشتريات وصفوف المخزون».
-    ///
-    /// They are named in the log and kept out of `missed` for one run only, so the next run can be
-    /// read for the five rows that do not open. When the identifiers land, `declare` goes away and
-    /// these two move back into the walk's claim like every other row.
-    private func declare(_ why: String) {
-        print("SHOT-DECLARED: " + why)
-    }
-
     /// (accessibility identifier on المزيد, the name the picture gets), in the order the rows sit.
     private let screens: [(id: String, name: String)] = [
         ("more.officers",         "more-officers"),
@@ -168,6 +157,16 @@ final class SufraShotsCoverageTests: XCTestCase {
         if row.minY < window.minY + 70 { dy = 0.8 }
         if row.maxY > window.maxY - 140 { dy = 0.2 }
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap()
+    }
+
+    /// The first row on the screen that carries `prefix` followed by the row's own name, found by
+    /// identifier and not by position: the walk has to open the same kind of row every run even
+    /// when the order or the count changes.
+    private func firstRow(_ prefix: String, in app: XCUIApplication) -> XCUIElement? {
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+            .element(boundBy: 0)
+        return row.exists ? row : nil
     }
 
     /// True once المزيد's own bar is gone, which means the row pushed a screen.
@@ -333,7 +332,22 @@ final class SufraShotsCoverageTests: XCTestCase {
         } else {
             miss("tab-price-history, المشتريات tab is not in the tab bar [\(onScreen(app))]")
         }
-        declare("tab-buy-detail, purchase rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
+
+        // المشتريات: a purchase row opens its own detail. The row is named `buy.row.<id>`, so the
+        // walk opens whichever row the demo has instead of needing a fixture.
+        if app.tapTab("المشتريات", timeout: 20),
+           app.staticTexts["buy.total"].waitForExistence(timeout: 40) {
+            if let row = firstRow("buy.row.", in: app), reveal(row, in: app) {
+                tapRow(row, in: app)
+                Thread.sleep(forTimeInterval: 1.8)
+                shot(app, "tab-buy-detail")
+                dismissSheet(app)
+            } else {
+                miss("tab-buy-detail, no row on المشتريات carries a buy.row. identifier [\(onScreen(app))]")
+            }
+        } else {
+            miss("tab-buy-detail, المشتريات tab is not in the tab bar [\(onScreen(app))]")
+        }
 
         // المخزون: the stocktake push. The stock detail rows have no identifier either.
         if app.tapTab("المخزون", timeout: 20),
@@ -352,7 +366,21 @@ final class SufraShotsCoverageTests: XCTestCase {
         } else {
             miss("tab-stocktake, either the المخزون tab is not in the tab bar or inventory.total is not on it [\(onScreen(app))]")
         }
-        declare("tab-stock-detail, stock rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
+
+        // المخزون: a stock row opens the rows that made the total. Named `inventory.row.<item>`.
+        if app.tapTab("المخزون", timeout: 20),
+           app.staticTexts["inventory.total"].waitForExistence(timeout: 40) {
+            if let row = firstRow("inventory.row.", in: app), reveal(row, in: app) {
+                tapRow(row, in: app)
+                Thread.sleep(forTimeInterval: 1.8)
+                shot(app, "tab-stock-detail")
+                dismissSheet(app)
+            } else {
+                miss("tab-stock-detail, no row on المخزون carries an inventory.row. identifier [\(onScreen(app))]")
+            }
+        } else {
+            miss("tab-stock-detail, المخزون tab is not in the tab bar [\(onScreen(app))]")
+        }
 
         // الوجبات: the meal plan push behind the المزيد menu, then the new-meal form.
         if app.tapTab("الوجبات", timeout: 20),

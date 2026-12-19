@@ -253,6 +253,10 @@ struct InventoryView: View {
                             // the line is a total; opening it shows the rows that made it
                             .contentShape(Rectangle())
                             .onTapGesture { opened = line }
+                            // named by the item, not by position: `StockLine.id` is a fresh UUID on
+                            // every build and would name a different row each run
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("inventory.row." + line.name)
                     }
                 }
             }

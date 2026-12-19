@@ -552,6 +552,10 @@ private struct PurchaseDayGroup: View {
                              onOpen: onOpen,
                              onDelete: onDelete,
                              onPhoto: onPhoto)
+                    // the row is reachable by name: `contain` keeps the buttons inside it
+                    // individually addressable while the card itself gets the identifier
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("buy.row." + buy.id)
             }
         }
     }
