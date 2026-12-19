@@ -202,7 +202,8 @@ extension AppModel {
         }
     }
 
-    /// Attaches receipt photos to a purchase, up to three like the web app.
+    /// Attaches receipt photos to a purchase. قرار طاهر: **صورتين بالكتير** لكل أمر شراء —
+    /// واللي زيادة بيترفض بكلامه، مش بيتقصّ في السكات.
     func attachPhotos(_ ids: [String], to buyID: String) async {
         guard !ids.isEmpty else { return }
         guard session != nil, !battalionID.isEmpty else { return }
@@ -210,8 +211,11 @@ extension AppModel {
         var buys = docJSON["buys"] as? [[String: Any]] ?? []
         guard let idx = buys.firstIndex(where: { ($0["id"] as? String) == buyID }) else { return }
         var ph = buys[idx]["ph"] as? [String] ?? []
-        let room = max(0, 3 - ph.count)
-        ph.append(contentsOf: ids.prefix(room))
+        if let why = ReceiptStorage.photoProblem(existing: ph, adding: ids.count) {
+            error = why
+            return
+        }
+        ph.append(contentsOf: ids.prefix(ReceiptStorage.photoRoom(existing: ph)))
         buys[idx]["ph"] = ph
         docJSON["buys"] = buys
         await push(docJSON, expectedVersion: version)

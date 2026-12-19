@@ -74,3 +74,37 @@ final class ReceiptStorageTests: XCTestCase {
         if let now { XCTAssertFalse(ReceiptStorage.mustDelete(createdAt: up, serverNow: now)) }
     }
 }
+
+/// بند ٧١ — قرار طاهر: **صورتين بالكتير** لكل أمر شراء، ومضغوطة أصغر حاجة لسه مقروءة.
+final class ReceiptLimitTests: XCTestCase {
+
+    func testTwoPhotosAreTheMostAPurchaseKeeps() {
+        XCTAssertEqual(ReceiptStorage.maxPhotos, 2)
+        XCTAssertNil(ReceiptStorage.photoProblem(existing: [], adding: 1))
+        XCTAssertNil(ReceiptStorage.photoProblem(existing: ["a"], adding: 1))
+        XCTAssertNotNil(ReceiptStorage.photoProblem(existing: ["a", "b"], adding: 1),
+                        "a third photo is refused, not quietly dropped")
+        XCTAssertEqual(ReceiptStorage.photoRoom(existing: ["a"]), 1)
+        XCTAssertEqual(ReceiptStorage.photoRoom(existing: ["a", "b"]), 0)
+    }
+
+    /// اللي بيختار تلاتة مرة واحدة وهو معاه ولا صورة: الصورتين الأولانيين بيدخلوا، والتالت مرفوض
+    /// بكلام — مش بيتقصّ في السكات.
+    func testPickingThreeAtOnceIsRefusedWithTheNumberOfWhatFits() throws {
+        let problem = try XCTUnwrap(ReceiptStorage.photoProblem(existing: [], adding: 3))
+        XCTAssertTrue(problem.contains("2"), problem)
+        XCTAssertNil(ReceiptStorage.photoProblem(existing: [], adding: 2))
+    }
+
+    /// الضغط: السقف أصغر من الأول، والخطوات بتنزل بجودة الصورة وبتقف عند حد مقروء.
+    func testTheCompressionTargetIsSmallerAndHasAReadableFloor() {
+        XCTAssertLessThanOrEqual(ReceiptStorage.targetBytes, 100_000)
+        XCTAssertGreaterThanOrEqual(ReceiptStorage.floorMaxSide, 1000,
+                                    "below a thousand pixels a receipt's print stops being readable")
+        XCTAssertEqual(ReceiptStorage.qualitySteps.last ?? 0, 0.40, accuracy: 0.001,
+                       "and the last step is the lowest quality it goes to")
+        XCTAssertEqual(ReceiptStorage.qualitySteps.first ?? 0, 0.65, accuracy: 0.001)
+        XCTAssertEqual(ReceiptStorage.qualitySteps, ReceiptStorage.qualitySteps.sorted(by: >),
+                       "the steps go down, so the loop stops at the first one that fits")
+    }
+}
