@@ -129,7 +129,8 @@ begin
   end if;
 
   -- ═══ س٨: المسار السعيد — آخر واحد، لأنه بيحفظ المستند ═══
-  -- المتوقع: بيرجع نسخة أحدث، اللي سلّم بقى deputy، والمستلم بقى owner
+  -- المتوقع: بيرجع نسخة أحدث، اللي سلّم بقى **officer** (ضابط عادي، مش نائب — القاعدة اتصحّحت
+  -- ٩:٠٦ م)، والمستلم بقى owner
   perform set_config('request.jwt.claims', json_build_object('sub', owner_user)::text, true);
   begin
     newv := public.hand_over(p_to => deputy, p_base => ver, p_data => base);
@@ -138,9 +139,9 @@ begin
   end;
   select role into r_owner  from public.members where user_id = owner_user;
   select role into r_deputy from public.members where user_id = deputy;
-  raise notice 'س٨ المسار السعيد | المتوقع ok و owner→deputy و recipient→owner | طلع % / % / %',
+  raise notice 'س٨ المسار السعيد | المتوقع ok و owner→officer و recipient→owner | طلع % / % / %',
     got, r_owner, r_deputy;
-  if got not like 'ok:%' or r_owner <> 'deputy' or r_deputy <> 'owner' then fails := fails + 1; end if;
+  if got not like 'ok:%' or r_owner <> 'officer' or r_deputy <> 'owner' then fails := fails + 1; end if;
 
   raise notice 'س٨ب المستند بعد التسليم | المتوقع نسخة أحدث من % | طلع %', ver,
     (select version from public.battalion_data where battalion_id = b);
@@ -158,6 +159,14 @@ begin
   select count(*) into owners from public.members where battalion_id = b and role = 'owner';
   raise notice 'س٩ الأدوار | المتوقع صفين اتغيّروا ومالك واحد | طلع % / %', changed, owners;
   if changed <> 2 or owners <> 1 then fails := fails + 1; end if;
+
+  -- ═══ س٩ب: النواب اللي كانوا قبل التسليم ومش المستلم — لسه نواب، بالاسم ═══
+  select count(*) into changed
+    from jsonb_each_text(before_roles) a
+   where a.value = 'deputy' and a.key <> deputy::text
+     and (after_roles ->> a.key) is distinct from 'deputy';
+  raise notice 'س٩ب النواب التانيين | المتوقع صفر اتغيّر | طلع %', changed;
+  if changed <> 0 then fails := fails + 1; end if;
 
   raise notice '── إجمالي الفشل: % من ١٠ تحقّقات ──', fails;
   if fails > 0 then
