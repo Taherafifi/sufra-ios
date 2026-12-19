@@ -39,4 +39,10 @@ enum DayPick {
     static func problem(_ text: String) -> String? {
         date(text) == nil ? "التاريخ مش مظبوط. اختاره من المنتقي." : nil
     }
+
+    /// الاختيار من المنتقي: اليوم بيتكتب بالشكل اللي المستند بيحتفظ بيه، والمنتقي بيتقفل.
+    static func apply(_ picked: Date, day: inout String, open: inout Bool) {
+        day = DayText.day(picked)
+        open = false
+    }
 }

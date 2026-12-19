@@ -5,14 +5,6 @@ import SwiftUI
 /// الشاشات كانت بتفتح `DatePicker` جرافيكال جوه الصف وتسيبها مفتوحة: الصف بيفضل واخد نص
 /// الشاشة، وبيزق اللي تحته، والمستخدم لازم يدوس تاني عشان يقفلها بعد ما اختار. هنا التقويم
 /// نفسه، و`DayPick.apply` هو اللي بيحوّل الاختيار لتاريخ المستند ويقفل المفتوح.
-enum DayPick {
-    /// الاختيار: اليوم بيتكتب بالشكل اللي المستند بيحتفظ بيه (`yyyy-MM-dd`)، والمنتقي بيتقفل.
-    static func apply(_ picked: Date, day: inout String, open: inout Bool) {
-        day = DayText.day(picked)
-        open = false
-    }
-}
-
 struct InlineDayPicker: View {
     /// اسم الحقل على الشاشة
     let label: String

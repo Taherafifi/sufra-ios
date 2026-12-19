@@ -52,8 +52,8 @@ struct OfficerPayView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
 
-            FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true, digitsOnly: true,
-                     hint: NumberField.read(amount).typedRefusal("المبلغ"))
+            FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true,
+                     hint: NumberField.read(amount).typedRefusal("المبلغ"), digitsOnly: true)
             FieldRow(label: "ملاحظة (اختياري)", text: $note)
             PhotosPicker(selection: $picked, matching: .images) {
                 Label(proof.isEmpty ? "ارفع صورة إثبات التحويل" : "الصورة مختارة ✓",

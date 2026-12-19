@@ -181,8 +181,8 @@ struct SpendView: View {
             }
 
             KitSection("مصروف جديد") {
-                FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true, digitsOnly: true,
-                         hint: NumberField.read(amount).typedRefusal("المبلغ"))
+                FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true,
+                         hint: NumberField.read(amount).typedRefusal("المبلغ"), digitsOnly: true)
                     .listRowBackground(Theme.card)
                 Picker("اتدفع لمين", selection: $who) {
                     Text("اختار").tag("")
