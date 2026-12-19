@@ -370,4 +370,22 @@ final class MonthCloseTests: XCTestCase {
         XCTAssertEqual(c.difference, 300, accuracy: 0.001, "the shortfall is the goods")
         XCTAssertFalse(c.balances)
     }
+
+    /// The closed month's period goes through the one reader (item 264): a figure written as text is
+    /// that figure, and text that is not a figure is no month at all — not month zero, which would
+    /// name a month the document never closed.
+    func testTheClosedMonthPeriodIsReadByTheOneReader() throws {
+        func closed(_ per: Any) -> [String: Any] {
+            ["per": 3, "closeUndo": ["st": "closed", "label": "شهر ٣", "per": per, "at": 1000]]
+        }
+        XCTAssertEqual(try XCTUnwrap(MonthCloseEngine.closedMonth(closed("٣"))).per, 3,
+                       "a period written in Arabic digits is the same month")
+        XCTAssertEqual(try XCTUnwrap(MonthCloseEngine.closedMonth(closed("3"))).per, 3)
+        XCTAssertEqual(try XCTUnwrap(MonthCloseEngine.closedMonth(closed(3))).per, 3)
+        XCTAssertNil(MonthCloseEngine.closedMonth(closed("مفيش")),
+                     "text that is not a figure is no month, not month zero")
+        XCTAssertNil(MonthCloseEngine.closedMonth(closed("1.234,5")),
+                     "and the European order is refused here too")
+    }
+
 }
