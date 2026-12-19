@@ -182,19 +182,24 @@ jobs:
         if: inputs.suite == 'full'
         run: |
           set -o pipefail
-          rm -rf build2
+          # البناء التاني في **نفس المسار**: مسار الـderived data بيدخل البايناري، فبناءين في مسارين
+          # مختلفين بيختلفوا دايمًا — وده اللي كان بيخلّي الفحص يفشل من غير ما يكون فيه عيب.
+          # بنحفظ بايناري البناء الأول برّه، وبنشيل المجلد، وبنبني تاني في نفس الاسم.
+          A=build/Build/Products/Release-iphoneos/Sufra.app/Sufra
+          test -f "$A"
+          cp "$A" /tmp/first-binary
+          rm -rf build
           xcodebuild \
             -project Sufra.xcodeproj \
             -scheme Sufra \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build2 \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build > build2.log 2>&1 || { echo "SECOND BUILD FAILED"; tail -n 40 build2.log; exit 1; }
-          A=build/Build/Products/Release-iphoneos/Sufra.app/Sufra
-          B=build2/Build/Products/Release-iphoneos/Sufra.app/Sufra
-          test -f "$A" && test -f "$B"
-          HA=$(shasum -a 256 "$A" | awk '{print $1}')
+          B=build/Build/Products/Release-iphoneos/Sufra.app/Sufra
+          test -f "$B"
+          HA=$(shasum -a 256 /tmp/first-binary | awk '{print $1}')
           HB=$(shasum -a 256 "$B" | awk '{print $1}')
           echo "first  = $HA"
           echo "second = $HB"
