@@ -31,16 +31,25 @@ final class Items44Batch3Tests: XCTestCase {
 
     @discardableResult
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 8) -> Bool {
+        // «hittable» is not enough. A tile parked under the floating tab bar reports itself hittable
+        // and the tap lands on the bar: run #180 measured exactly that on the تقفيل اليوم tile, and
+        // run #174 read it as «day.cash did not render» when the screen had never opened. A tile is
+        // only reachable when it sits clear of the navigation bar and of the tab bar.
+        func reachable() -> Bool {
+            guard element.exists, element.isHittable else { return false }
+            let row = element.frame
+            let window = app.frame
+            return row.minY > window.minY + 70 && row.maxY < window.maxY - 140
+        }
         for _ in 0..<tries {
-            if element.exists && element.isHittable { break }
+            if reachable() { break }
             app.swipeUp()
             sleep(1)
         }
         // reveal() ends on a swipe, and a tap that lands while the list is still coasting is read
-        // as «stop scrolling», not as a tap on the row: run #174 lost the تقفيل اليوم shortcut that
-        // way and the test reported «day.cash did not render» when the screen had never opened.
+        // as «stop scrolling», not as a tap: let it settle before the caller taps.
         Thread.sleep(forTimeInterval: 0.9)
-        return element.exists && element.isHittable
+        return reachable()
     }
 
     /// The day-close screen is up: it sets `day.root` on its own body, so waiting for that is what
@@ -133,6 +142,9 @@ final class Items44Batch3Tests: XCTestCase {
             shortcut.tap()
         }
         guard dayCloseOpened(app) else {
+            let bars = app.navigationBars.allElementsBoundByIndex.map { $0.identifier }
+            print("ITEMS44-WHY: home.dayclose frame=\(shortcut.frame) window=\(app.frame) "
+                  + "bars=\(bars) hittable=\(shortcut.isHittable)")
             XCTFail("home.dayclose was tapped but تقفيل اليوم never opened: day.root never rendered")
             return
         }
