@@ -556,7 +556,6 @@ final class AppModel: ObservableObject {
         stock = StockResult(lines: [], totalValue: 0)
         clearDocument()
         error = nil
-        clearDocument()
     }
 
     /// Everything the app read out of the battalion document, dropped in one place.
@@ -574,6 +573,7 @@ final class AppModel: ObservableObject {
         lastLoaded = nil
         expiringReceipts = []
         staleVersion = false
+        documentTooNew = nil
     }
 
     /// The server answered, and the answer is that this account is in no battalion. Whatever was
@@ -585,18 +585,6 @@ final class AppModel: ObservableObject {
         clearDocument()
     }
 
-    /// Nothing of the previous account survives a sign-out or a load that came back without a
-    /// document (item 47). The screens read `rawDoc` and `doc`, so a leftover document is another
-    /// battalion's money drawn as this one's.
-    func clearDocument() {
-        rawDoc = [:]
-        doc = BattalionData()
-        version = 0
-        battalionID = ""
-        stock = StockResult(lines: [], totalValue: 0)
-        lastLoaded = nil
-        documentTooNew = nil
-    }
 
     private func refreshSession(refreshToken: String) async throws -> Session {
         let data = try await send(

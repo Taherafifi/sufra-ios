@@ -244,8 +244,8 @@ enum MonthCloseEngine {
 
     /// When the last backup this app took was, or nil when it never took one.
     static func backupAt(_ raw: [String: Any]) -> Double? {
-        let at = number(raw["bkAt"])
-        return at > 0 ? at : nil
+        guard let at = figure(raw["bkAt"]), at > 0 else { return nil }
+        return at
     }
 
     /// The meals a closed month kept. The close archives the period's meal rows under `arch`, each
