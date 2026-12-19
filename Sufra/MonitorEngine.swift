@@ -26,8 +26,34 @@ enum MonitorEngine {
         max(0, rd(FinanceEngine.required(doc, o) - FinanceEngine.depositOf(doc, o)))
     }
 
+    /// The six figures the review panel prints beside the findings.
+    static let panelFigures = 6
+
+    /// How many checks ran, worked out where the findings are: this screen's list already holds the
+    /// audit's findings, so the panel that added the audit's count on top of it counted every audit
+    /// finding twice.
+    static func checks(_ doc: BattalionData, today: String) -> Int {
+        findings(doc, today: today).count + panelFigures
+    }
+
+    /// Payments the app refused because they were more than the man owes. They are kept on the
+    /// document and named here: money asked for and not taken is the manager's business, and a
+    /// refusal nobody sees is the same as a silent write.
+    static func overPaymentFindings(_ doc: BattalionData) -> [Finding] {
+        doc.payOver.map { row in
+            let name = doc.officers.first { $0.id == row.officer }?.name ?? row.officer
+            return Finding(id: "over:" + row.id,
+                           severity: "warn",
+                           title: name + ": دفعة " + NumberText.plain(row.amount) + " جنيه اترفضت",
+                           why: row.why,
+                           fix: "المستحق عليه " + NumberText.plain(row.owed)
+                               + " جنيه. صحّح المبلغ، ولو الفلوس اتقبضت فعلًا سجّل الباقي كعهدة.",
+                           place: "التحصيل")
+        }
+    }
+
     static func findings(_ doc: BattalionData, today: String) -> [Finding] {
-        var out: [Finding] = []
+        var out: [Finding] = overPaymentFindings(doc)
 
         // 1. meals still carrying a gas cylinder that is closed or gone
         let cylinders = Dictionary(uniqueKeysWithValues: doc.gasCylinders.map { ($0.id, $0) })
@@ -221,7 +247,7 @@ enum MonitorEngine {
         // say «تمام» on one line and «2» on the next about the same review. They belong here with
         // everything else the review holds: one screen, one number, and each one names where it is
         // fixed — a man with seven officers missing a phone still goes to الضباط, where all seven are.
-        for line in StockEngine.compute(doc).lines where line.qty < -1e-6 {
+        for line in StockEngine.compute(doc).lines where line.qty < StockEngine.negativeThreshold {
             out.append(Finding(id: "stockneg:" + line.name,
                                severity: "bad",
                                title: "رصيد " + line.name + " سالب",
@@ -249,8 +275,13 @@ enum MonitorEngine {
         // row, with the man, the figure, the why and the fix: a summary line standing in for them
         // said the program had computed one line twice and disagreed with itself, which is not what
         // any of these findings are, and it showed the same problem a second time on one screen.
+        // One rule for a duplicate meal, and it is this screen's: the audit's own copy matched on the
+        // day, the type and the name alone, so two different meals that happened to share a name came
+        // out as a duplicate, and a real duplicate was shown twice — once by each rule. Its id is
+        // skipped here and the stricter rule below is the one that stands.
         let known = Set(out.map { $0.id })
-        for f in AuditEngine.findings(doc, today: today) where !known.contains(f.id) {
+        for f in AuditEngine.findings(doc, today: today)
+        where !known.contains(f.id) && !f.id.hasPrefix("audit:dup:") {
             out.append(f)
         }
 

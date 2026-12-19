@@ -22,6 +22,13 @@ extension AppModel {
             error = "اكتب مبلغ أكبر من صفر"
             return false
         }
+        // a collection is capped at what he actually owes: a larger figure collects money for an
+        // account that does not owe it, and the extra then sits on no screen at all
+        let standing = BalanceEngine.accounts(doc).rows.first { $0.officerID == officerID }?.standing ?? 0
+        if let why = PaymentsEngine.collectProblem(standing: standing, amount: amount) {
+            error = why
+            return false
+        }
         let name = doc.officers.first { $0.id == officerID }?.name ?? officerID
         let row = SettleEngine.paymentRow(officerID: officerID, name: name, amount: amount,
                                           date: date.isEmpty ? today : date,
@@ -102,8 +109,11 @@ extension AppModel {
             paid = settle.net
             note = SettleEngine.offRosterNote(settle)
         }
-        guard let next = SettleEngine.markedPaid(rawDoc, settleID: settleID, net: paid, note: note) else {
-            error = "مفيش تصفية بالرقم ده."
+        // nothing to move: marking it paid would close the settle with the books exactly where they
+        // were, and the screen would say the money moved
+        let outcome = SettleEngine.paidResult(rawDoc, settleID: settleID, net: paid, note: note)
+        guard let next = outcome.doc else {
+            error = outcome.problem ?? "مفيش تصفية بالرقم ده."
             return false
         }
         var docJSON = next

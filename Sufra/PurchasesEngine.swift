@@ -19,6 +19,10 @@ struct PriceRow {
     let cheapestWho: String
     let cheapestPrice: Double
     let points: [PricePoint]
+    /// Purchases of the same item in a unit that does not convert into `unit`, so they are not in
+    /// last/min/max/avg. The figures above are a part of the item's history, and the row has to say
+    /// so instead of reading as the whole of it.
+    let skipped: Int
 }
 
 struct BuyDay {
@@ -64,10 +68,11 @@ enum PurchasesEngine {
         for item in order.sorted() {
             let rows = groups[item] ?? []
             guard let base = rows.first?.unit else { continue }
+            let skipped = rows.filter { $0.qty > 0 && !canConvert($0.unit, base) }.count
             let points: [PricePoint] = rows
                 .filter { canConvert($0.unit, base) && $0.qty > 0 }
                 .map { b in
-                    let q = Units.convert(b.qty, from: b.unit, to: base)
+                    let q = Units.convert(b.qty, from: b.unit, to: base) ?? 0
                     return PricePoint(d: b.d, who: b.who, unitPrice: q > 0 ? b.total / q : 0)
                 }
                 .sorted { $0.d < $1.d }
@@ -83,7 +88,9 @@ enum PurchasesEngine {
                 supplierCount[who, default: 0] += 1
             }
             let averages = supplierSum.map { ($0.key, $0.value / (supplierCount[$0.key] ?? 1)) }
-            let cheapest = averages.min { $0.1 < $1.1 }
+            // two suppliers at the same average used to flip between builds: the dictionary has no
+            // order, so the name breaks the tie and the answer is the same every time
+            let cheapest = averages.min { ($0.1, $0.0) < ($1.1, $1.0) }
 
             out.append(PriceRow(item: item,
                                 unit: base,
@@ -93,7 +100,8 @@ enum PurchasesEngine {
                                 avg: sum / Double(prices.count),
                                 cheapestWho: cheapest?.0 ?? "",
                                 cheapestPrice: cheapest?.1 ?? 0,
-                                points: points))
+                                points: points,
+                                skipped: skipped))
         }
         return out
     }

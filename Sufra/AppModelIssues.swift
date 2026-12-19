@@ -34,10 +34,23 @@ extension AppModel {
         if let count { row["cnt"] = count }
         if !note.trimmingCharacters(in: .whitespaces).isEmpty { row["note"] = note }
 
+        // a transfer, not a note: the kitchen gains what the store loses. Without this the same
+        // goods sat in the store and in the kitchen at once.
+        let movement = IssueEngine.stockOut(doc, item: name, unit: unit, qty: qty, kind: kind)
+        if let problem = movement.problem {
+            error = problem
+            return false
+        }
+
         var docJSON = rawDoc
         guard var issues = DocRows.writable(docJSON["iss"]) else { refuseRowsWrite(); return false }
         issues.append(row)
         docJSON["iss"] = issues
+        if let out = movement.used {
+            var used = docJSON["used"] as? [String: Double] ?? [:]
+            used[out.name, default: 0] += out.qty
+            docJSON["used"] = used
+        }
         appendLog(&docJSON, "صرف \(Theme.number(qty)) \(unit) \(name)" + (kind == "m" ? " (نثريات)" : ""))
         await push(docJSON, expectedVersion: version)
         return error == nil
@@ -55,6 +68,14 @@ extension AppModel {
         }
         guard var issues = DocRows.writable(docJSON["iss"]) else { refuseRowsWrite(); return }
         guard let index = issues.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
+        // the store has to move with the figure it is carrying: `used` was written once when the issue
+        // was recorded, and rewriting only the row left the shelf short by the old quantity forever
+        guard let old = doc.issues.first(where: { $0.id == id }) else { return }
+        let edited = IssueEngine.editedUsed(doc, old: old, item: item, unit: unit, qty: qty, kind: kind)
+        if let problem = edited.problem {
+            error = problem
+            return
+        }
         issues[index]["k"] = kind
         issues[index]["item"] = item
         issues[index]["unit"] = unit
@@ -63,6 +84,7 @@ extension AppModel {
         if let count { issues[index]["cnt"] = count } else { issues[index].removeValue(forKey: "cnt") }
         if note.isEmpty { issues[index].removeValue(forKey: "note") } else { issues[index]["note"] = note }
         docJSON["iss"] = issues
+        if let used = edited.used { docJSON["used"] = used }
         appendLog(&docJSON, "تعديل صرف \(item) — \(Theme.number(qty)) \(unit)")
         await push(docJSON, expectedVersion: version)
     }

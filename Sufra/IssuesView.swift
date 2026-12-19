@@ -246,11 +246,19 @@ struct IssuesView: View {
                         HStack(spacing: 10) {
                             Text("اتصرف \(Theme.number(row.issued))")
                             Text("استُخدم \(Theme.number(row.usedInMeals))")
+                            if row.spoiled != 0 { Text("هلك \(Theme.number(row.spoiled))") }
                             if row.counted != 0 { Text("جرد \(Theme.number(row.counted))") }
                             Text("الفعلي \(Theme.number(row.actual))")
                         }
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
+                        // a shelf eaten past what was issued is a fault in the data, not a state this
+                        // build produces: new writes are refused before they get here
+                        if row.overUsed != 0 {
+                            Text("عيب في البيانات: مستهلك أكتر من المصروف بـ \(Theme.number(row.overUsed))")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(Theme.red)
+                        }
                     }
                     .listRowBackground(Theme.card)
                 }

@@ -53,7 +53,11 @@ extension AppModel {
     func submitPayment(amount: Double, note: String, proof: String, nonce: String) async -> Bool {
         guard let s = session else { return false }
         error = nil
-        if let problem = PaymentsEngine.submitProblem(amount: amount, hasProof: !proof.isEmpty) {
+        // a request for more than he owes is refused here, where the number is still his to change
+        let me = member?.officerRef ?? ""
+        let myStanding = BalanceEngine.accounts(doc).rows.first { $0.officerID == me }?.standing ?? 0
+        if let problem = PaymentsEngine.submitProblem(amount: amount, hasProof: !proof.isEmpty,
+                                                      standing: myStanding) {
             error = problem
             return false
         }
@@ -97,11 +101,25 @@ extension AppModel {
         // a member whose role did not load is treated as an officer: the decision is the
         // manager's, and guessing the other way would let the wrong person move money
         let isManager = Authority.isManager(member?.role)
+        // a settled account is closed: the settle zeroed it and moved the money, so an approval now
+        // would take cash out of the drawer and land on a row that reads zero forever
+        let closed = SettleEngine.closedByPaidSettle(doc, officerID: request.officerRef)
         if let problem = PaymentsEngine.decisionProblem(request, officerExists: officerExists,
                                                         isManager: isManager,
-                                                        approving: approving, amount: amount) {
+                                                        approving: approving, amount: amount,
+                                                        closed: closed) {
             error = problem
             return false
+        }
+        // the cap comes before the server is asked: a decision the server takes and the document
+        // then refuses would leave the two saying different things
+        if approving {
+            let owed = BalanceEngine.accounts(doc).rows
+                .first { $0.officerID == request.officerRef }?.standing ?? 0
+            if let why = PaymentsEngine.collectProblem(standing: owed, amount: amount) {
+                error = why
+                return false
+            }
         }
         if s.access == "demo" { return true }
         var payload: [String: Any] = ["p_id": request.id, "p_confirm": approving]
@@ -140,6 +158,15 @@ extension AppModel {
         guard Config.mayWrite(battalionID: battalionID) else { return }
         let already = PaymentsEngine.writtenRequestIDs(rawDoc)
         guard !already.contains(request.id) else { return }
+        // the same cap, on the write itself: a confirmation that arrived from anywhere else is not
+        // a reason to record money he does not owe
+        let owed = BalanceEngine.accounts(doc).rows
+            .first { $0.officerID == request.officerRef }?.standing ?? 0
+        if let why = PaymentsEngine.collectProblem(standing: owed, amount: amount) {
+            error = why
+            recordRefused(request: request, amount: amount, owed: owed, why: why)
+            return
+        }
         let day = today.isEmpty ? DayText.today() : today
         let name = request.officerName.isEmpty
             ? (doc.officers.first { $0.id == request.officerRef }?.name ?? "")
@@ -149,6 +176,22 @@ extension AppModel {
                                                        amount: amount, day: day,
                                                        id: UUID().uuidString, name: name),
                             log: "سداد مؤكد من " + name + " " + Theme.number(amount) + " (إيصال تحويل)")
+    }
+
+    /// A confirmation refused for being more than he owes: kept on the document so المراقبة names
+    /// it, and nothing goes into `pays`.
+    private func recordRefused(request: PaymentRequest, amount: Double, owed: Double, why: String) {
+        let millis = (Date().timeIntervalSince1970 * 1000).rounded()
+        _ = request
+        let row = PaymentsEngine.overRow(requestID: request.id, officer: request.officerRef,
+                                         amount: amount, owed: owed, why: why, at: millis)
+        Task { @MainActor in
+            _ = await writeDoc("دفعة مرفوضة: " + why) { doc in
+                var over = doc["payOver"] as? [[String: Any]] ?? []
+                over.append(row)
+                doc["payOver"] = over
+            }
+        }
     }
 
     private func logRejection(_ request: PaymentRequest, note: String) async {
@@ -173,21 +216,48 @@ extension AppModel {
         let roll = Set(doc.officers.map { $0.id })
         let pending = PaymentsEngine.toReconcile(list, decidedBy: me, alreadyWritten: done,
                                                  officers: roll, now: Date())
-        guard !pending.isEmpty else { return }
+        // the confirmed requests this document will never carry are named in the log, once each: a
+        // decision the manager took that never landed was silent before this line existed
+        let stuck = PaymentsEngine.unwritten(list, decidedBy: me, alreadyWritten: done,
+                                             officers: roll, now: Date())
+            .filter { !PaymentsEngine.alreadyLogged(rawDoc, id: $0.id) }
+        guard !pending.isEmpty || !stuck.isEmpty else { return }
         let day = today.isEmpty ? DayText.today() : today
-        // a payment confirmed on the server is money in the drawer: it is written whole, or the
-        // write is refused and the same list is offered again on the next load (item 77ب)
-        guard var pays = writableRows("pays") else {
+        // a payment confirmed on the server is money in the drawer: both lists are read whole
+        // before anything is written, or the write is refused (item 77ب)
+        guard var pays = writableRows("pays"), var over = writableRows("payOver") else {
             refuseRowsWrite()
             return
         }
-        for request in pending {
-            pays.append(PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
-                                              amount: request.accepted, day: day,
-                                              id: UUID().uuidString))
-        }
-        _ = await writeDoc("سداد مؤكد من السيرفر: " + String(pending.count)) { doc in
+        let label = pending.isEmpty ? "" : "سداد مؤكد من السيرفر: " + String(pending.count)
+        // the standings are read here, from the document as the app models it: inside `writeDoc` the
+        // document is a `[String: Any]` and the accounts engine reads a `BattalionData`
+        let standings = Dictionary(BalanceEngine.accounts(doc).rows.map { ($0.officerID, $0.standing) },
+                                   uniquingKeysWith: { first, _ in first })
+        _ = await writeDoc(label) { doc in
+            for request in pending {
+                // what the server confirmed is not automatically what he owes: a row over the cap is
+                // recorded as a refusal and left out of the book
+                let owed = standings[request.officerRef] ?? 0
+                if let why = PaymentsEngine.collectProblem(standing: owed, amount: request.accepted) {
+                    over.append(PaymentsEngine.overRow(requestID: request.id,
+                                                       officer: request.officerRef,
+                                                       amount: request.accepted, owed: owed,
+                                                       why: why,
+                                                       at: (Date().timeIntervalSince1970 * 1000).rounded()))
+                    appendLog(&doc, "دفعة من السيرفر مرفوضة: " + why)
+                    continue
+                }
+                pays.append(PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
+                                                  amount: request.accepted, day: day,
+                                                  id: UUID().uuidString))
+            }
             doc["pays"] = pays
+            doc["payOver"] = over
+            for request in stuck {
+                let name = list.first { $0.id == request.id }?.officerName ?? ""
+                appendLog(&doc, PaymentsEngine.unwrittenLogLine(request, name: name))
+            }
         }
     }
 }

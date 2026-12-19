@@ -57,7 +57,7 @@ enum AuditEngine {
         }
 
         // a stock item gone negative
-        for line in stock.lines where line.qty < -1e-6 {
+        for line in stock.lines where line.qty < StockEngine.negativeThreshold {
             out.append(Finding(id: "audit:neg:" + line.name,
                                severity: "bad",
                                title: "رصيد \(line.name) سالب (\(NumberText.plain(line.qty)) \(line.unit)): اتصرف أكتر من اللي اتسجل",

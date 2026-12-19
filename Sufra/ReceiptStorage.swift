@@ -20,8 +20,36 @@ enum ReceiptStorage {
     static let clockSkewTolerance: TimeInterval = 5 * 60
     /// The bucket is 1 GB on the free plan; report well before that.
     static let capacityGuardBytes: Int64 = 700 * 1024 * 1024
-    /// Compression target per photo.
-    static let targetBytes = 150_000
+    /// Compression target per photo. قرار طاهر: أصغر حاجة لسه مقروءة — الرقم اللي تحت هو
+    /// السقف، والقايمة اللي جنبه هي الخطوات اللي بيفضل ينزل بيها لحد ما يوصل له.
+    static let targetBytes = 90_000
+    /// The long side the photo starts at, and the smallest it may shrink to and still be read.
+    static let startMaxSide: Double = 1280
+    static let floorMaxSide: Double = 1024
+    /// The quality steps it tries in order. Below the last one the receipt stops being readable,
+    /// and an unreadable receipt is worse than a heavy one.
+    static let qualitySteps: [Double] = [0.65, 0.55, 0.45, 0.40]
+
+    /// أقصى صورتين لكل أمر شراء (قرار طاهر).
+    static let maxPhotos = 2
+
+    /// كم صورة كمان تاخدها المشتريات دي، أو ليه مفيش مكان.
+    static func photoProblem(existing: [String], adding: Int) -> String? {
+        guard adding > 0 else { return nil }
+        let count = existing.count
+        guard count + adding > maxPhotos else { return nil }
+        if count >= maxPhotos {
+            return "المشتريات دي عليها " + String(count) + " صور — الأقصى " + String(maxPhotos)
+                + ". امسح صورة قبل ما تضيف غيرها."
+        }
+        return "مفيش مكان غير لـ" + String(max(0, maxPhotos - count))
+            + " صورة — الأقصى " + String(maxPhotos) + " لكل أمر شراء."
+    }
+
+    /// كم صورة تتحفظ من اللي اختارها: المكان الفاضي، ولو مفيش، صفر.
+    static func photoRoom(existing: [String]) -> Int {
+        max(0, maxPhotos - existing.count)
+    }
 
     /// One folder per battalion, one file per photo id.
     static func objectPath(battalionID: String, photoID: String) -> String {

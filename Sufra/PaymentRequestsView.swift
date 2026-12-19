@@ -118,7 +118,11 @@ struct PaymentRequestsView: View {
             set: { if !$0 { confirming = nil } }
         )) {
             TextField("المبلغ", text: $amountText).keyboardType(.decimalPad)
-            Button("تأكيد") { Task { await confirm() } }
+            // the request is carried by the button: the alert clears `confirming` as it closes, and a
+            // method that read it afterwards found nothing and the confirmation never ran
+            if let row = confirming {
+                Button("تأكيد") { Task { await confirm(row) } }
+            }
             Button("إلغاء", role: .cancel) { confirming = nil }
         } message: {
             Text(confirmLine)
@@ -206,8 +210,7 @@ struct PaymentRequestsView: View {
         }
     }
 
-    private func confirm() async {
-        guard let request = confirming else { return }
+    private func confirm(_ request: PaymentRequest) async {
         // the confirmed amount is money that leaves the drawer: it is read, never guessed (item 44)
         let taken = NumberField.read(amountText).take("المبلغ المؤكد", .figure)
         guard let amount = taken.figure else {

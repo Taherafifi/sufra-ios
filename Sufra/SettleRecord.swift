@@ -161,7 +161,7 @@ extension SettleEngine {
         guard let lists = writableLists(out) else { return nil }
         var rows = lists[storeKey] ?? []
         guard let index = rows.firstIndex(where: { text($0, "id") == settleID }),
-              let snapshot = rows[index]["row"] as? [String: Any] else { return nil }
+              var snapshot = rows[index]["row"] as? [String: Any] else { return nil }
         let record = rows[index]
         let movement = movementID(settleID)
         let officer = text(record, "o")
@@ -178,14 +178,28 @@ extension SettleEngine {
             out["deps"] = taken.rows
             var spends = lists["sp"] ?? []
             if taken.left > 0.005 {
-                // his أساسي could not cover what he took: the rest is a payout the drawer really made
+                // his أساسي could not cover what he took: the rest is a payout the drawer really made,
+                // under an id that says where it came from instead of one the settle owns
                 for i in spends.indices where text(spends[i], "id") == movement {
                     spends[i]["a"] = taken.left
+                    spends[i]["id"] = restorePrefix + settleID
                 }
+                // …and it is money on him now. Nothing else charges it: his fee could not cover it,
+                // and his carried balance still reads as if the drawer had never handed it over, so
+                // without the row a second settle pays him the same pounds again.
+                var dues = out["odue"] as? [[String: Any]] ?? []
+                dues.append(["o": officer, "a": rd(taken.left), "d": DayText.today(),
+                             "note": "رجوع تصفية: اللي خده فوق أساسيه"])
+                out["odue"] = dues
             } else {
                 spends.removeAll { text($0, "id") == movement }
             }
             out["sp"] = spends
+            // his deposit rows are the record of his fee now. The officer's own `dep` is the figure a
+            // document with no rows falls back to, and the drain above leaves the rows at zero — so
+            // left on the snapshot it read the whole fee as paid again the moment they emptied, and
+            // he came back owing nothing after taking his fee out.
+            snapshot.removeValue(forKey: "dep")
         }
         var roll = lists["officers"] ?? []
         roll.append(snapshot)
@@ -222,6 +236,11 @@ extension SettleEngine {
         var out = deps
         for i in out.indices where text(out[i], "o") == officer {
             guard left > 0.005 else { break }
+            // A folded row is a month that has closed: its figure is the record of what he paid then,
+            // and the money is already inside the carried balance. Taking the payout out of it
+            // rewrote a closed month's row and left the row this period could actually charge
+            // untouched — the man was restored with his fee still reading as paid.
+            guard !foldedFlag(out[i]) else { continue }
             let have = max(0, number(out[i], "a"))
             guard have > 0.005 else { continue }
             let take = min(have, left)
@@ -334,6 +353,33 @@ extension SettleEngine {
     /// The document with the settle marked paid and its movement written — once. A settle whose
     /// movement is already in the document only gets its flag set, so the same id can never move
     /// money twice. Nil when there is no such settle.
+    /// Why a settle cannot be marked paid, or nil when it can.
+    ///
+    /// A settle whose net is zero writes no movement at all: `markedPaid` would flip it to paid
+    /// while the drawer, the officer and the books all stayed exactly where they were, and the
+    /// screen would say the money moved.
+    static func settlePayProblem(net: Double) -> String? {
+        abs(net) > 0.005
+            ? nil
+            : "صافي التصفية صفر، مفيش فلوس تتحرك. راجع البضاعة والنقص قبل ما تقفلها."
+    }
+
+    /// What he gets when he answers that the money moved: the document carrying the movement, or the
+    /// reason it cannot be paid. One place, so the rule is tested here rather than trusted to a
+    /// screen — a settle with nothing to move stays open and says why, instead of closing quietly.
+    static func paidResult(_ raw: [String: Any], settleID: String, net: Double,
+                           note: String?) -> (doc: [String: Any]?, problem: String?) {
+        let rows = raw[storeKey] as? [[String: Any]] ?? []
+        guard rows.contains(where: { text($0, "id") == settleID }) else {
+            return (nil, "مفيش تصفية بالرقم ده.")
+        }
+        if let why = settlePayProblem(net: net) { return (nil, why) }
+        guard let out = markedPaid(raw, settleID: settleID, net: net, note: note) else {
+            return (nil, "مفيش تصفية بالرقم ده.")
+        }
+        return (out, nil)
+    }
+
     static func markedPaid(_ raw: [String: Any], settleID: String,
                            net override: Double? = nil,
                            note: String? = nil) -> [String: Any]? {

@@ -14,6 +14,8 @@ struct CollectionView: View {
     /// set before the first await, so a second tap on the same button cannot record the collection
     /// twice: it finds the flag up and returns
     @State private var busy = false
+    /// the collection's own key, made once for the form and replaced only after it is written
+    @State private var batch = UUID().uuidString
     /// the day picker is open
     @State private var picking = false
 
@@ -311,6 +313,9 @@ struct CollectionView: View {
     }
 
     private func save() async {
+        // one key for this collection, kept on the form: a second press carries the same key, so the
+        // rows it writes are the rows that are already there — not a second collection
+        let batch = self.batch
         let day = date.isEmpty ? model.today : date
         let receiver = receivedBy.isEmpty ? "الخزنة" : receivedBy
         // A row left empty means «مقبوضش منه حاجة», so it is skipped. A row with something that is
@@ -328,12 +333,21 @@ struct CollectionView: View {
             model.error = "مفيش مبالغ متقبوضة. اكتب اللي اتقبض من ضابط واحد على الأقل."
             return
         }
+        // one collection is written once, so it is checked as a whole: a line asking for more than
+        // that man owes stops the whole collection, and the line is named
+        let standings = Dictionary(accounts.rows.map { ($0.officerID, $0.standing) },
+                                   uniquingKeysWith: { first, _ in first })
+        for pair in pairs {
+            let name = model.doc.officers.first { $0.id == pair.0 }?.name ?? pair.0
+            if let why = PaymentsEngine.collectProblem(standing: standings[pair.0] ?? 0,
+                                                       amount: pair.1) {
+                model.error = "«" + name + "»: " + why
+                return
+            }
+        }
         busy = true
         defer { busy = false }
         saved = 0
-        // one key for this collection: every row it writes carries it, so the same collection
-        // cannot be written twice
-        let batch = UUID().uuidString
         var lines: [String] = []
         for pair in pairs {
             let name = model.doc.officers.first { $0.id == pair.0 }?.name ?? pair.0
@@ -344,22 +358,24 @@ struct CollectionView: View {
         let named = pairs.map { pair in
             (id: pair.0, name: model.doc.officers.first { $0.id == pair.0 }?.name ?? "", amount: pair.1)
         }
-        // the collection is money: the payments list is read whole before a batch of rows goes into
-        // it, and a list with an entry nobody can read is not written over (item 77ب)
-        guard var pays = model.writableRows("pays") else { model.refuseRowsWrite(); return }
-        for row in named {
-            pays.append(SettleEngine.paymentRow(officerID: row.id, name: row.name,
-                                                amount: row.amount, date: day,
-                                                receivedBy: receiver,
-                                                id: "collect:" + batch + ":" + row.id))
-        }
+        // the collection is money: the payments list is read whole through the guarded reader
+        // before a batch goes into it (item 77ب), and collectedRows skips a row this batch
+        // already wrote, so a double tap cannot collect a man twice
+        guard let pays = model.writableRows("pays") else { model.refuseRowsWrite(); return }
+        let result = PaymentsEngine.collectedRows(pays, batch: batch,
+                                                  rows: named.map { ($0.id, $0.name, $0.amount) },
+                                                  day: day, receiver: receiver)
+        let written = result.written
         let ok = await model.writeDoc("تحصيل \(Theme.number(total)) جنيه من \(pairs.count) ضابط — استلمها \(receiver)") { doc in
-            doc["pays"] = pays
+            doc["pays"] = result.rows
         }
         if ok {
             saved = total
             savedCount = pairs.count
             amounts = [:]
+            // a new key for the next collection: this one is written
+            self.batch = UUID().uuidString
         }
+        _ = written
     }
 }

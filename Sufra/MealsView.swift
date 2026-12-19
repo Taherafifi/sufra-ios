@@ -247,7 +247,11 @@ struct MealsView: View {
 
     @ViewBuilder
     private var deleteButtons: some View {
-        Button("احذف", role: .destructive) { confirmDelete() }
+        // the row is carried by the button itself: the dialog clears `pendingDelete` as it closes, so
+        // a button that read it afterwards always found nothing and the delete never ran
+        if let meal = pendingDelete {
+            Button("احذف", role: .destructive) { confirmDelete(meal) }
+        }
         Button("إلغاء", role: .cancel) { pendingDelete = nil }
     }
 
@@ -337,8 +341,7 @@ struct MealsView: View {
         Task { _ = await model.reverseMealGas(meal) }
     }
 
-    private func confirmDelete() {
-        guard let meal = pendingDelete else { return }
+    private func confirmDelete(_ meal: Meal) {
         pendingDelete = nil
         Task { await model.deleteMeal(meal) }
     }
@@ -580,6 +583,11 @@ struct IngredientPicker: View {
                     ForEach(food, id: \.name) { item in
                         Button(item.label) {
                             line.n = item.name
+                            // the shelf that actually holds it: issued goods are already paid for and
+                            // spoil if they sit, so they go first when there are any
+                            let shelf = MealEngine.shelf(doc, item: item.name)
+                            line.s = MealEngine.defaultShelf(issued: shelf.issued,
+                                                             store: shelf.store)
                             line.s = "b"
                             // ١٦١ — الصنف بيجيب سعره معاه بدل ما السعر يتساب للتخمين، وما
                             // بيدوسش على سعر كتبه هو بنفسه
@@ -620,115 +628,22 @@ struct IngredientPicker: View {
     }
 }
 
-struct MealDraft {
-    init() {}
-
-    /// The form opened on a meal that already exists: every field comes back the way it was
-    /// written, so an edit starts from the meal and not from an empty page.
-    init(meal: Meal) {
-        date = meal.date
-        type = meal.t
-        name = meal.name
-        eaters = Set(meal.eaters)
-        sub = meal.sub
-        if let guest = meal.guest {
-            guestCount = guest.n > 0 ? NumberText.plain(guest.n) : ""
-            guestMode = guest.mode.isEmpty ? "f" : guest.mode
-            host = guest.host
-            guestWho = guest.who
-        }
-        if let cents = meal.gasCents, cents > 0 {
-            gasAmount = NumberText.plain(cents / 100)
-        }
-        lines = meal.ings.map { ing in
-            var line = Line()
-            line.n = ing.n
-            let qty = ing.use ?? ing.q ?? 0
-            line.q = qty > 0 ? NumberText.plain(qty) : ""
-            line.p = ing.p > 0 ? NumberText.plain(ing.p) : ""
-            line.s = ing.s.isEmpty ? "b" : ing.s
-            line.pieces = ing.b == "c"
-            return line
-        }
-        if meal.ings.isEmpty {
-            flatTotal = NumberText.plain(meal.total)
-        }
-    }
-
-    var date = ""
-    var type = "l"
-    var name = ""
-    var eaters: Set<String> = []
-    var sub = false
-    var guestCount = ""
-    /// f = on the mess, c = cash, o = on the host
-    var guestMode = "f"
-    var host = ""
-    var guestWho = ""
-    var flatTotal = ""
-    /// what this meal burned from the open cylinder, in pounds
-    var gasAmount = ""
-    var lines: [Line] = []
-
-    struct Line: Identifiable {
-        let id = UUID()
-        var n = ""
-        var q = ""
-        var p = ""
-        /// b = stock, i = issued
-        var s = "b"
-        var pieces = false
-    }
-
-    func num(_ s: String) -> Double { parseNumber(s) }
-
-    /// The sentence that stops the save when a box holds something that is not a figure, or nil
-    /// when every box is readable (item 44). A blank box stays blank: the flat total is empty while
-    /// the lines carry the meal, and a line with no quantity is a line nobody filled in.
-    var figureProblem: String? {
-        for line in lines where !line.n.isEmpty {
-            let qty = NumberField.read(line.q).take("كمية \(line.n)", .optional)
-            if let why = qty.sentence { return why }
-            let price = NumberField.read(line.p).take("سعر \(line.n)", .optional)
-            if let why = price.sentence { return why }
-        }
-        for (text, label) in [(flatTotal, "تكلفة الوجبة"), (gasAmount, "غاز الوجبة"),
-                              (guestCount, "عدد الضيوف")] {
-            let taken = NumberField.read(text).take(label, .optional)
-            if let why = taken.sentence { return why }
-        }
-        return nil
-    }
-
-    var total: Double {
-        let used = lines.filter { !$0.n.isEmpty && num($0.q) > 0 }
-        if used.isEmpty { return num(flatTotal) }
-        // ١٦١-٤ — سطر الصرف بيدخل بصفر، مش بسعره
-        return used.reduce(0.0) { $0 + MealEngine.lineCost(source: $1.s, qty: num($1.q), price: num($1.p)) }
-    }
-
-    /// the meal's gas in piastres, the unit the document stores
-    var gasCents: Double { (num(gasAmount) * 100).rounded() }
-
-    var guestN: Double { max(0, floor(num(guestCount))) }
-
-    var portions: Double { Double(eaters.count) + guestN }
-
-    var perHead: Double {
-        if sub { return 0 }
-        return MealEngine.perHead(total: total, units: portions)
-    }
-
-    /// What a supported meal costs each officer: the Mays carries the cost and every officer on
-    /// the books takes an equal share of it, the way BalanceEngine.accounts divides the subsidy.
-    func subsidyEach(officers: Double) -> Double {
-        guard sub, officers > 0 else { return 0 }
-        return total / officers
-    }
-}
 
 struct MealFormView: View {
     @EnvironmentObject var model: AppModel
+
+    /// What the two shelves hold for this item, printed beside the shelf picker: he chooses with the
+    /// figures in front of him instead of guessing where the goods are.
+    private func shelfNote(_ name: String) -> String {
+        let shelf = MealEngine.shelf(model.doc, item: name)
+        let issued = shelf.issued
+        let store = shelf.store
+        var parts: [String] = []
+        if issued > 1e-6 { parts.append("في الصرف " + Theme.number(issued)) }
+        if store > 1e-6 { parts.append("في المخزون " + Theme.number(store)) }
+        if parts.isEmpty { return "مش في المخزون ولا في الصرف — سجّل مشتريات أو صرف الأول." }
+        return parts.joined(separator: " · ")
+    }
     @Environment(\.dismiss) private var dismiss
 
     /// when the form is opened from a saved dish, the dish it fills itself from
@@ -864,8 +779,15 @@ struct MealFormView: View {
                                 }
                                 .labelsHidden()
                                 .pickerStyle(.menu)
-                                // a picked item carries its own shelf, the way the web app locks it
-                                .disabled(!line.n.isEmpty)
+                                // he picks the shelf himself: the web locks it to the item, but a
+                                // line whose goods sit on the other shelf could never be corrected,
+                                // and the decision is his to make on the line, not the app's
+                            }
+                            if !line.n.isEmpty {
+                                Text(shelfNote(line.n))
+                                    .font(.system(size: 11))
+                                    .foregroundColor(Theme.muted)
+                                    .accessibilityIdentifier("meal.shelf")
                             }
                             HStack {
                                 // ١٦١ — الكمية بتقول وحدتها: «الكمية كيلو» مش «الكمية» وتسيب

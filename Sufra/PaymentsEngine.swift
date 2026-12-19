@@ -82,10 +82,26 @@ enum PaymentsEngine {
         return rows.filter { $0.userID == myID }
     }
 
-    static func submitProblem(amount: Double, hasProof: Bool) -> String? {
+    /// `standing` is what he still owes: a request for more than that asks the mess to hold money
+    /// for a man who does not owe it, and the extra would land as credit — an advance, which is
+    /// refused on every path.
+    static func submitProblem(amount: Double, hasProof: Bool, standing: Double) -> String? {
         if !(amount > 0) { return needAmount }
         if !hasProof { return needProof }
-        return nil
+        return collectProblem(standing: standing, amount: amount)
+    }
+
+    /// The row a payment leaves behind when it is refused for being more than the man owes, so the
+    /// money is named on a screen instead of disappearing. Nothing is written to `pays` for it.
+    static func overRow(requestID: Int, officer: String, amount: Double, owed: Double,
+                        why: String, at millis: Double) -> [String: Any] {
+        ["id": "over:" + String(requestID) + ":" + String(Int(millis)),
+         "req": requestID,
+         "o": officer,
+         "a": (amount * 100).rounded() / 100,
+         "owed": (owed * 100).rounded() / 100,
+         "why": why,
+         "at": millis]
     }
 
     /// The idempotency key the server uses to recognise the same submit twice. It is built from a
@@ -118,16 +134,20 @@ enum PaymentsEngine {
     static let notManager = "القرار للمسؤول بس."
     static let officerGone = "الضابط ده مش موجود في الميس حاليا"
     static let badAmount = "مبلغ غلط"
+    static let closedAccount = "حسابه اتقفل بتصفية مدفوعة، والفلوس اتحركت وقتها. الدفعة دلوقتي بتتحسب على حساب مقفول: الخزنة بتتحرك وحسابه بيفضل صفر."
 
     /// Why this manager cannot decide this request, or nil when they can. A decision is only ever
     /// possible once: the request has to still be pending, the decider has to be the manager, and
-    /// the man it belongs to has to still be on the roll.
+    /// the man it belongs to has to still be on the roll — and his account has to still be open.
+    /// A man whose settle is paid left the roll and his account was zeroed by the settle: approving
+    /// a request for him moves the drawer and lands on an account nobody reads any more.
     static func decisionProblem(_ request: PaymentRequest?, officerExists: Bool, isManager: Bool,
-                                approving: Bool, amount: Double) -> String? {
+                                approving: Bool, amount: Double, closed: Bool = false) -> String? {
         guard let request else { return notPending }
         if !request.isPending { return notPending }
         if !isManager { return notManager }
         if !officerExists { return officerGone }
+        if approving && closed { return closedAccount }
         if approving && !(amount > 0) { return badAmount }
         return nil
     }
@@ -161,6 +181,79 @@ enum PaymentsEngine {
             guard let at = millis(request.decidedAt) else { return false }
             return now.timeIntervalSince1970 * 1000 - at < 60 * 24 * 60 * 60 * 1000
         }
+    }
+
+    /// A confirmed request the document will never carry, and why: the money is on the officer's
+    /// account in the server's view and not in the books, and until now nothing said so.
+    struct UnwrittenRequest {
+        let id: Int
+        let officer: String
+        let amount: Double
+        let reason: String
+    }
+
+    /// Every confirmed request that `toReconcile` leaves behind, each with the reason it is left
+    /// behind. The same rules, read the other way round: what is not written is named.
+    static func unwritten(_ list: [PaymentRequest], decidedBy me: String,
+                          alreadyWritten: Set<Int>, officers: Set<String>,
+                          now: Date) -> [UnwrittenRequest] {
+        list.compactMap { request in
+            guard request.status == "confirmed" else { return nil }
+            guard !alreadyWritten.contains(request.id) else { return nil }
+            if request.decidedBy != me {
+                return UnwrittenRequest(id: request.id, officer: request.officerRef,
+                                        amount: request.accepted,
+                                        reason: "اتأكد من مسؤول تاني، مش من الجهاز ده")
+            }
+            if !officers.contains(request.officerRef) {
+                return UnwrittenRequest(id: request.id, officer: request.officerRef,
+                                        amount: request.accepted,
+                                        reason: "الضابط مش على الكشف")
+            }
+            guard let at = millis(request.decidedAt) else {
+                return UnwrittenRequest(id: request.id, officer: request.officerRef,
+                                        amount: request.accepted,
+                                        reason: "القرار من غير وقت")
+            }
+            if now.timeIntervalSince1970 * 1000 - at >= 60 * 24 * 60 * 60 * 1000 {
+                return UnwrittenRequest(id: request.id, officer: request.officerRef,
+                                        amount: request.accepted,
+                                        reason: "فات عليه ٦٠ يوم")
+            }
+            return nil
+        }
+    }
+
+    /// The line the log carries, so a confirmed payment that never reached the books can be found
+    /// later instead of being silent.
+    static func unwrittenLogLine(_ request: UnwrittenRequest, name: String) -> String {
+        let who = name.trimmingCharacters(in: .whitespaces)
+        return "طلب سداد مؤكد #" + String(request.id) + (who.isEmpty ? " " : " لـ" + who + " ")
+            + NumberText.plain(request.amount) + " جنيه ما اتسجلش: " + request.reason
+    }
+
+    /// Whether the log already carries this request, so a screen that reconciles on every visit does
+    /// not write the same line again each time.
+    static func alreadyLogged(_ raw: [String: Any], id: Int) -> Bool {
+        let log = raw["log"] as? [[String: Any]] ?? []
+        let marker = "#" + String(id) + " "
+        return log.contains { (($0["a"] as? String) ?? "").contains(marker) }
+    }
+
+    /// Why a collection cannot be recorded, or nil when it can.
+    ///
+    /// The cap is what he actually has standing between him and the mess: a payment larger than that
+    /// takes money for an account that does not owe it, and the difference then sits on no screen.
+    /// `standing` is the same figure الضباط and التصفية print for him.
+    static func collectProblem(standing: Double, amount: Double) -> String? {
+        guard amount > 0.005 else { return "اكتب مبلغ أكبر من صفر" }
+        guard standing > 0.005 else {
+            return "مفيش عليه حاجة تتحصّل — اللي بينه وبين الميس " + NumberText.plain(standing) + " جنيه."
+        }
+        guard amount <= standing + 0.005 else {
+            return "المبلغ أكبر من اللي عليه: " + NumberText.plain(standing) + " جنيه بس."
+        }
+        return nil
     }
 
     /// The ids already written into the document: the `req` on its payment rows, and the register
@@ -222,5 +315,42 @@ enum PaymentsEngine {
         if let d = formatter.date(from: iso) { return d.timeIntervalSince1970 * 1000 }
         formatter.formatOptions = [.withInternetDateTime]
         return formatter.date(from: iso).map { $0.timeIntervalSince1970 * 1000 }
+    }
+}
+
+extension PaymentsEngine {
+
+    /// A collection's rows written into the document — once, whatever the button does.
+    ///
+    /// `batch` is the collection's own key, made once for the form and kept until it is written. The
+    /// row ids are `collect:<batch>:<officer>`, so a second press of the same form finds its rows
+    /// already there and writes nothing: the same pounds cannot land twice because a finger slipped.
+    static func collected(_ raw: [String: Any], batch: String, rows: [(officer: String, name: String, amount: Double)],
+                          day: String, receiver: String) -> (doc: [String: Any], written: Int) {
+        var out = raw
+        let result = collectedRows(out["pays"] as? [[String: Any]] ?? [], batch: batch, rows: rows,
+                                   day: day, receiver: receiver)
+        out["pays"] = result.rows
+        return (out, result.written)
+    }
+
+    /// The same, on the payments list itself — for a screen that reads that list through its own
+    /// guarded reader before it writes (a list with an entry nobody can read is not written over).
+    /// One place decides what a collection writes, whichever way the list reached it.
+    static func collectedRows(_ pays: [[String: Any]], batch: String,
+                              rows: [(officer: String, name: String, amount: Double)],
+                              day: String, receiver: String) -> (rows: [[String: Any]], written: Int) {
+        var out = pays
+        let taken = Set(out.compactMap { $0["id"] as? String })
+        var written = 0
+        for row in rows {
+            let id = "collect:" + batch + ":" + row.officer
+            guard !taken.contains(id) else { continue }
+            out.append(SettleEngine.paymentRow(officerID: row.officer, name: row.name,
+                                               amount: row.amount, date: day,
+                                               receivedBy: receiver, id: id))
+            written += 1
+        }
+        return (out, written)
     }
 }

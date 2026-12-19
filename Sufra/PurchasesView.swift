@@ -24,20 +24,19 @@ enum PhotoStore {
         dir.appendingPathComponent(id).appendingPathExtension("jpg")
     }
 
-    /// Squeezes a receipt photo down to roughly 150 KB while keeping the text
-    /// readable: shrink to 1440 px, then lower the quality until it fits, and
-    /// only then shrink further.
+    /// قرار طاهر: أصغر حاجة لسه مقروءة. بيبدأ من ١٢٨٠ بكسل وينزل بجودة الصورة خطوة خطوة لحد ما
+    /// يدخل تحت السقف، وبعدين يصغّر المقاس لحد ١٠٢٤ — ومابينزلش تحت كده، لأن إيصال مش مقروء أسوأ
+    /// من إيصال تقيل.
     static func compress(_ data: Data) -> Data? {
         guard let image = UIImage(data: data) else { return nil }
-        var quality: CGFloat = 0.72
-        var out = encode(image, maxSide: 1440, quality: quality)
-        while let d = out, d.count > ReceiptStorage.targetBytes, quality > 0.45 {
-            quality -= 0.12
-            out = encode(image, maxSide: 1440, quality: quality)
+        let start = CGFloat(ReceiptStorage.startMaxSide)
+        let floor = CGFloat(ReceiptStorage.floorMaxSide)
+        var out: Data?
+        for quality in ReceiptStorage.qualitySteps {
+            out = encode(image, maxSide: start, quality: CGFloat(quality))
+            if let d = out, d.count <= ReceiptStorage.targetBytes { return d }
         }
-        if let d = out, d.count > ReceiptStorage.targetBytes {
-            out = encode(image, maxSide: 1200, quality: 0.6)
-        }
+        out = encode(image, maxSide: floor, quality: CGFloat(ReceiptStorage.qualitySteps.last ?? 0.40))
         return out
     }
 
@@ -244,12 +243,15 @@ struct PurchasesView: View {
 
     @ViewBuilder
     private var deleteButtons: some View {
-        Button("احذف", role: .destructive) { confirmDelete() }
+        // the row is carried by the button itself: the dialog clears `pendingDelete` as it closes, so
+        // a button that read it afterwards always found nothing and the delete never ran
+        if let buy = pendingDelete {
+            Button("احذف", role: .destructive) { confirmDelete(buy) }
+        }
         Button("إلغاء", role: .cancel) { pendingDelete = nil }
     }
 
-    private func confirmDelete() {
-        guard let buy = pendingDelete else { return }
+    private func confirmDelete(_ buy: Buy) {
         pendingDelete = nil
         Task { await model.deleteBuy(buy) }
     }
@@ -914,7 +916,7 @@ struct BuyFormView: View {
                     } label: {
                         Label("صوّر الفاتورة", systemImage: "camera")
                     }
-                    .disabled(uploading || saving || draft.photos.count >= 3)
+                    .disabled(uploading || saving || draft.photos.count >= ReceiptStorage.maxPhotos)
                     .accessibilityIdentifier("buy.photoShoot")
                     if !cameraNote.isEmpty {
                         Text(cameraNote)
@@ -1001,7 +1003,7 @@ struct BuyFormView: View {
         uploading = true
         defer { uploading = false }
         for item in items {
-            guard draft.photos.count < 3 else { break }
+            guard draft.photos.count < ReceiptStorage.maxPhotos else { break }
             guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
             // the photo goes to the battalion's folder so the deputies see it too
             if let id = await model.uploadReceipt(data) {
@@ -1020,7 +1022,7 @@ struct BuyFormView: View {
     private func openCamera() async {
         cameraNote = ""
         cameraSettings = false
-        guard draft.photos.count < 3 else {
+        guard draft.photos.count < ReceiptStorage.maxPhotos else {
             cameraNote = CameraAccess.limitNote
             return
         }
@@ -1047,7 +1049,7 @@ struct BuyFormView: View {
     /// The shot takes the same route a picked photo takes: the battalion's folder first, and the
     /// phone alone when there is no connection.
     private func takePhoto(_ image: UIImage) async {
-        guard draft.photos.count < 3 else { return }
+        guard draft.photos.count < ReceiptStorage.maxPhotos else { return }
         guard let data = image.jpegData(compressionQuality: 0.9) else {
             cameraNote = CameraAccess.failedNote
             return
@@ -1158,6 +1160,11 @@ struct PriceHistoryList: View {
                                     Text("أرخص مورد: \(p.cheapestWho) (\(Theme.number(p.cheapestPrice)))")
                                         .font(.system(size: 11))
                                         .foregroundColor(Theme.green)
+                                }
+                                if p.skipped > 0 {
+                                    Text("الأرقام دي على \(Theme.number(Double(p.skipped))) مشتريات بوحدة تانية مش بتتحول لـ\(p.unit) — مش داخلة في الحساب.")
+                                        .font(.system(size: 11))
+                                        .foregroundColor(Theme.muted)
                                 }
                             }
                             .listRowBackground(Theme.card)

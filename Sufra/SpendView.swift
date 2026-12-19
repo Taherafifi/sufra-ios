@@ -23,11 +23,15 @@ extension SpendEngine {
 
     /// The suppliers he can record a payment against: the names the books already carry, with
     /// money still owed on them — the web app's own list on its suppliers screen. A name with
-    /// nothing owed is not offered, because paying it would be a payment against no debt.
-    static func supplierNames(_ doc: BattalionData) -> [String] {
-        BalanceEngine.debts(doc)
+    /// nothing owed is not offered, because paying it would be a payment against no debt. An
+    /// archived supplier is not offered either: he is still owed what he is owed, and his history
+    /// still reads, but he is not somebody the mess deals with any more.
+    static func supplierNames(_ doc: BattalionData, archived: [String] = []) -> [String] {
+        let hidden = Set(archived)
+        return BalanceEngine.debts(doc)
             .filter { $0.value > 0.005 }
             .keys
+            .filter { !hidden.contains($0) }
             .sorted()
     }
 
@@ -45,9 +49,47 @@ extension SpendEngine {
     }
 
     /// Why a spend cannot be deleted here, or nil when it can. A row from a closed period belongs
-    /// to that month's record, and the web app refuses it the same way.
+    /// to that month's record, and the web app refuses it the same way. A settle's own line is not a
+    /// spend: it is the other half of a settle record, and deleting it here would leave the record
+    /// paid with no money behind it.
     static func deleteProblem(_ spend: Spend, currentPeriod: Double) -> String? {
-        spend.per == currentPeriod ? nil : "السطر ده من فترة مقفولة، ومينفعش يتمسح من هنا."
+        if spend.k == "settle" {
+            return "السطر ده سطر تصفية، مش مصروف. بيتشال من شاشة التصفية مع التصفية نفسها."
+        }
+        // a row with no period is not a closed month's row: it is a row the app cannot place, and
+        // calling it «من فترة مقفولة» told him something about it that nobody knows
+        if spend.per <= 0.005 {
+            return "السطر ده مالوش فترة مسجّلة — عيب في السطر نفسه، ومينفعش يتمسح من هنا."
+        }
+        return spend.per == currentPeriod ? nil : "السطر ده من فترة مقفولة، ومينفعش يتمسح من هنا."
+    }
+
+    /// The document after the delete, and whether anything was actually taken out.
+    ///
+    /// `removed` answers the question the screen used to assume: the alert cleared the row it was
+    /// asked about before the button ran, so the delete found nothing, wrote nothing, and the screen
+    /// still said «تم». A delete that took nothing out has to be able to say so.
+    static func removal(_ raw: [String: Any], id: String, label: String,
+                        at millis: Double) -> (doc: [String: Any], removed: Bool) {
+        guard let after = removed(raw, id: id, label: label, at: millis) else { return (raw, false) }
+        let before = (raw["sp"] as? [[String: Any]])?.count ?? 0
+        let now = (after["sp"] as? [[String: Any]])?.count ?? 0
+        return (after, now < before)
+    }
+
+    /// Why a row cannot be deleted from here, or nil when it can. A row the document kept without an
+    /// id cannot be named, and a delete that cannot name its row is a delete of somebody else's.
+    static func removeProblem(_ row: Spend) -> String? {
+        row.id.isEmpty
+            ? "السطر ده مكتوب من غير رقم، فمينفعش يتمسح بالرقم: ممكن يتمسح سطر تاني مكانه. "
+                + "لو لازم يتمسح، اعمله من الدفتر."
+            : nil
+    }
+
+    /// The log line a delete writes, or nil when nothing was deleted: «حذف» over a row that is still
+    /// there is a claim the books then have to live with.
+    static func deletionLog(removed: Bool, label: String) -> String? {
+        removed ? "حذف " + label : nil
     }
 
     /// The document with one spend taken out and kept in the trash, so it can be brought back —
@@ -57,6 +99,7 @@ extension SpendEngine {
     static func removed(_ raw: [String: Any], id: String, label: String,
                         at millis: Double) -> [String: Any]? {
         var out = raw
+        guard !id.isEmpty else { return out }
         guard var rows = DocRows.writable(out["sp"]),
               var trash = DocRows.writable(out["trash"]) else { return nil }
         guard let index = rows.firstIndex(where: { (($0["id"] as? String) ?? "") == id })
@@ -93,7 +136,9 @@ struct SpendView: View {
         }
     }
 
-    private var suppliers: [String] { SpendEngine.supplierNames(model.doc) }
+    private var suppliers: [String] {
+        SpendEngine.supplierNames(model.doc, archived: SupplierEngine.archived(model.rawDoc))
+    }
 
     /// The picker's options. The stored list, plus the name written a moment ago while it is the
     /// one being paid: it lives for that visit only, because it drops out as soon as he picks
@@ -124,6 +169,17 @@ struct SpendView: View {
 
     var body: some View {
         ScreenList("spend.root") {
+            // the reason a save or a delete was refused goes where the eye already is: «سجّل المصروف»
+            // sits in the form above the list, and the same line at the bottom of a long list was a
+            // button that did nothing as far as the man pressing it could tell
+            if let err = model.error {
+                KitSection {
+                    Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                        .accessibilityIdentifier("spend.error")
+                        .listRowBackground(Color.clear)
+                }
+            }
+
             KitSection("مصروف جديد") {
                 FieldRow(label: "المبلغ", text: $amount, keyboard: .decimalPad, latin: true,
                          hint: NumberField.read(amount).typedRefusal("المبلغ"))
@@ -212,14 +268,6 @@ struct SpendView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
-
             KitSection {
                 Text("المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، بتاع تلاجات) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
@@ -257,19 +305,38 @@ struct SpendView: View {
     }
 
     private func remove(_ row: Spend) async {
+        asking = nil
+        if let problem = SpendEngine.removeProblem(row) {
+            model.error = problem
+            return
+        }
         if let problem = SpendEngine.deleteProblem(row, currentPeriod: model.doc.per) {
             model.error = problem
             return
         }
         let label = "سداد " + row.who + " " + Theme.number(row.amount)
-        guard let next = SpendEngine.removed(model.rawDoc, id: row.id, label: label,
-                                             at: Date().timeIntervalSince1970 * 1000) else {
+        // unreadable list: refuse before writing (77ب); missing row: say so, and no log
+        // line claims a delete that never happened
+        guard SpendEngine.removed(model.rawDoc, id: row.id, label: label,
+                                  at: Date().timeIntervalSince1970 * 1000) != nil else {
             model.refuseRowsWrite()
             return
         }
-        _ = await model.writeDoc("حذف " + label) { doc in
-            doc["sp"] = next["sp"] ?? doc["sp"] ?? []
-            doc["trash"] = next["trash"] ?? doc["trash"] ?? []
+        var gone = false
+        _ = await model.writeDoc("") { doc in
+            let outcome = SpendEngine.removal(doc, id: row.id, label: label,
+                                              at: Date().timeIntervalSince1970 * 1000)
+            gone = outcome.removed
+            doc["sp"] = outcome.doc["sp"] ?? doc["sp"] ?? []
+            doc["trash"] = outcome.doc["trash"] ?? doc["trash"] ?? []
+            if let line = SpendEngine.deletionLog(removed: outcome.removed, label: label) {
+                // on the model: the view has no log of its own, and an unqualified call here did not
+                // compile even though it read right
+                model.appendLog(&doc, line)
+            }
+        }
+        if !gone {
+            model.error = "السطر مش موجود — يمكن حد مسحه قبلك. السجل مكتوب فيه حاجة؟ بص في السلة."
         }
     }
 
@@ -277,6 +344,13 @@ struct SpendView: View {
         guard let value = amountTaken.figure else { model.error = amountTaken.sentence; return }
         let name = payee
         if let problem = SpendEngine.payProblem(supplier: name, amount: value) {
+            model.error = problem
+            return
+        }
+        // the day and the period are written together: a day from a closed month would put the
+        // money in a month it does not belong to
+        if let problem = SpendDates.problem(date: DayText.day(date),
+                                            periodStart: model.doc.perStart) {
             model.error = problem
             return
         }

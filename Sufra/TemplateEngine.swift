@@ -74,7 +74,10 @@ enum TemplateEngine {
         let lines = template.ings.map { row -> (String, String, String, String, Bool) in
             // a row read back from the document holds numbers as NSNumber; one just built from a
             // meal holds them as Double. Both are the same figure, so read either.
-            let qty = num(row["use"]) ?? num(row["q"]) ?? 0
+            // the web app fills the form from the quantity that was bought (`x.q`), not from what
+            // was consumed (`use`): a template that opened with 8 kilos while 10 were bought logged
+            // the next meal short, and its cost and every eater's share came out low with it
+            let qty = num(row["q"]) ?? num(row["use"]) ?? 0
             let price = num(row["p"]) ?? 0
             return ((row["n"] as? String) ?? "",
                     qty > 0 ? NumberText.plain(qty) : "",

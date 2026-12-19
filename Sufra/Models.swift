@@ -82,6 +82,12 @@ struct BattalionData: Decodable {
     /// وبيعضل موجود في `allBuys` للتاريخ.
     var buys: [Buy] { allBuys.filter { $0.del == nil } }
     var used: [String: Double] = [:]
+    /// The kitchen's own store: what was issued to it, less what it cooked and what spoiled.
+    /// Those goods were paid for when they were bought, so they cost nothing to cook with —
+    /// they are the free pool the chef plans from, and the second section of the stocktake.
+    var payOver: [PaymentOver] = []
+    var usedI: [String: Double] = [:]
+    var adjI: [String: Double] = [:]
     var waste: [WasteItem] = []
     var adj: [String: Double] = [:]
     var meals: [Meal] = []
@@ -129,7 +135,7 @@ struct BattalionData: Decodable {
     var rejectedRows: Int { rejected.count }
 
     private enum K: String, CodingKey {
-        case ost, buys, used, waste, adj, meals
+        case ost, buys, used, waste, adj, meals, usedI, adjI, payOver
         case per, perStart, cash0, ob, fee, gas
         case pays, sp, cl, officers, deps, offGone, short, days, settle
         case open, odebt, odue, ogas, gasCylinders, mst, mrem, iss, leaves, hand, log
@@ -152,6 +158,9 @@ struct BattalionData: Decodable {
         opening = rows(OpeningItem.self, .ost)
         allBuys = rows(Buy.self, .buys)
         used = Loose.map(c, .used)
+        payOver = rows(PaymentOver.self, .payOver)
+        usedI = Loose.map(c, .usedI)
+        adjI = Loose.map(c, .adjI)
         waste = rows(WasteItem.self, .waste)
         adj = Loose.map(c, .adj)
         meals = rows(Meal.self, .meals)
@@ -474,6 +483,30 @@ struct Payment: Decodable {
         receivedBy = (try? c.decodeIfPresent(String.self, forKey: .r)) ?? ""
         at = Loose.optionalDouble(c, .at)
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+    }
+}
+
+/// دفعة اترفضت لأنها أكبر من اللي عليه: kept so the refusal is named on a screen instead of the
+/// money vanishing. Nothing is written to `pays` for one.
+struct PaymentOver: Decodable {
+    let id: String
+    let requestID: Int
+    let officer: String
+    let amount: Double
+    let owed: Double
+    let why: String
+    let at: Double
+
+    private enum K: String, CodingKey { case id, req, o, a, owed, why, at }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        requestID = (try? c.decodeIfPresent(Int.self, forKey: .req)) ?? 0
+        officer = (try? c.decodeIfPresent(String.self, forKey: .o)) ?? ""
+        amount = (try? c.decodeIfPresent(Double.self, forKey: .a)) ?? 0
+        owed = (try? c.decodeIfPresent(Double.self, forKey: .owed)) ?? 0
+        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+        at = (try? c.decodeIfPresent(Double.self, forKey: .at)) ?? 0
     }
 }
 

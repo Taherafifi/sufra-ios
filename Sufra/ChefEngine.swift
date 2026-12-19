@@ -36,26 +36,29 @@ enum ChefEngine {
         let counted: Bool
     }
 
+    /// The names the store's items are read by. A name matches when the whole folded name is one
+    /// of these, so each ingredient carries every word a man writes for it and no stems: «بطاط»
+    /// alone used to catch anything with those letters in it.
     static let ingredients: [Ingredient] = [
-        Ingredient(key: "chicken", name: "فراخ", aliases: ["فراخ", "دجاج", "فرخ"], pieceWeight: 0.3, counted: false),
-        Ingredient(key: "meat", name: "لحمة", aliases: ["لحم", "كفته", "مفروم", "كندوز", "ضاني", "بتلو"], pieceWeight: 0.25, counted: false),
+        Ingredient(key: "chicken", name: "فراخ", aliases: ["فراخ", "دجاج", "فرخ", "فرخة", "دجاجة"], pieceWeight: 0.3, counted: false),
+        Ingredient(key: "meat", name: "لحمة", aliases: ["لحم", "لحمة", "كفتة", "مفروم", "كندوز", "ضاني", "بتلو"], pieceWeight: 0.25, counted: false),
         Ingredient(key: "fish", name: "سمك", aliases: ["سمك", "بلطي", "بوري"], pieceWeight: 0.35, counted: false),
         Ingredient(key: "rice", name: "رز", aliases: ["رز", "ارز"], pieceWeight: nil, counted: false),
-        Ingredient(key: "pasta", name: "مكرونة", aliases: ["مكرون", "معكرون", "سباجتي", "شعري"], pieceWeight: nil, counted: false),
+        Ingredient(key: "pasta", name: "مكرونة", aliases: ["مكرونة", "معكرونة", "سباجتي", "شعري"], pieceWeight: nil, counted: false),
         Ingredient(key: "lentil", name: "عدس", aliases: ["عدس"], pieceWeight: nil, counted: false),
         Ingredient(key: "fava", name: "فول", aliases: ["فول"], pieceWeight: nil, counted: false),
-        Ingredient(key: "potato", name: "بطاطس", aliases: ["بطاط"], pieceWeight: 0.15, counted: false),
-        Ingredient(key: "tomato", name: "طماطم", aliases: ["طماطم", "قوطه"], pieceWeight: 0.1, counted: false),
+        Ingredient(key: "potato", name: "بطاطس", aliases: ["بطاطس", "بطاطا"], pieceWeight: 0.15, counted: false),
+        Ingredient(key: "tomato", name: "طماطم", aliases: ["طماطم", "قوطة"], pieceWeight: 0.1, counted: false),
         Ingredient(key: "onion", name: "بصل", aliases: ["بصل"], pieceWeight: 0.15, counted: false),
-        Ingredient(key: "okra", name: "بامية", aliases: ["بام"], pieceWeight: 0.01, counted: false),
-        Ingredient(key: "mol", name: "ملوخية", aliases: ["ملوخ"], pieceWeight: nil, counted: false),
-        Ingredient(key: "peas", name: "بسلة", aliases: ["بسل"], pieceWeight: nil, counted: false),
-        Ingredient(key: "zucc", name: "كوسة", aliases: ["كوس"], pieceWeight: 0.12, counted: false),
+        Ingredient(key: "okra", name: "بامية", aliases: ["بامية"], pieceWeight: 0.01, counted: false),
+        Ingredient(key: "mol", name: "ملوخية", aliases: ["ملوخية"], pieceWeight: nil, counted: false),
+        Ingredient(key: "peas", name: "بسلة", aliases: ["بسلة"], pieceWeight: nil, counted: false),
+        Ingredient(key: "zucc", name: "كوسة", aliases: ["كوسة"], pieceWeight: 0.12, counted: false),
         Ingredient(key: "eggp", name: "باذنجان", aliases: ["باذنجان", "بتنجان"], pieceWeight: 0.25, counted: false),
         Ingredient(key: "carrot", name: "جزر", aliases: ["جزر"], pieceWeight: 0.1, counted: false),
-        Ingredient(key: "eggs", name: "بيض", aliases: ["بيض"], pieceWeight: nil, counted: true),
+        Ingredient(key: "eggs", name: "بيض", aliases: ["بيض", "بيضة"], pieceWeight: nil, counted: true),
         Ingredient(key: "bread", name: "عيش", aliases: ["عيش", "خبز"], pieceWeight: nil, counted: true),
-        Ingredient(key: "oil", name: "زيت", aliases: ["زيت", "سمن"], pieceWeight: nil, counted: false),
+        Ingredient(key: "oil", name: "زيت", aliases: ["زيت", "سمن", "سمنة"], pieceWeight: nil, counted: false),
         Ingredient(key: "cheese", name: "جبنة", aliases: ["جبن"], pieceWeight: nil, counted: false)
     ]
 
@@ -65,9 +68,17 @@ enum ChefEngine {
 
     /// Which ingredient a typed name means, or nil when the store holds something the chef does
     /// not know how to cook with.
+    ///
+    /// The whole name has to be one of the ingredient's own names. Matching on "contains" read
+    /// زيتون as زيت and فول سوداني as فول, so the plan cooked a dish out of something that was not
+    /// on the shelf. «ال» in front of the name is the only thing dropped.
     static func canon(_ name: String) -> String? {
         let folded = normalize(name)
-        for item in ingredients where item.aliases.contains(where: { folded.contains(normalize($0)) }) {
+        let bare = folded.hasPrefix("ال") ? String(folded.dropFirst(2)) : folded
+        for item in ingredients where item.aliases.contains(where: {
+            let alias = normalize($0)
+            return alias == folded || alias == bare
+        }) {
             return item.key
         }
         return nil
@@ -127,18 +138,28 @@ enum ChefEngine {
     // MARK: - units
 
     /// One base unit per ingredient: kilos, litres, or pieces for eggs and bread.
-    static func toBase(_ key: String, unit: String, qty: Double, ratio: Double) -> Double {
-        guard let item = ingredient(key) else { return qty }
+    ///
+    /// nil when the store's own unit is one the chef cannot size. It used to fall back to half a
+    /// kilo for anything it did not recognise, so five sacks of rice read as two and a half kilos
+    /// and the plan said the store was short while it was full. A unit it cannot read is named in
+    /// `Store.unknown` now instead of being guessed at.
+    static func toBase(_ key: String, unit: String, qty: Double, ratio: Double) -> Double? {
+        guard let item = ingredient(key) else { return nil }
         let u = normalize(unit)
         if item.counted {
             if u == "دسته" { return qty * 12 }
-            if u == "كرتونه" || u == "طبق" { return qty * (ratio > 0 ? ratio : 30) }
-            return qty
+            // a carton of eggs is only a number of eggs when the store says how many: 30 was a
+            // guess, and a guess here turns one carton into a different number of eggs
+            if u == "كرتونه" || u == "طبق" { return ratio > 0 ? qty * ratio : nil }
+            if u == "قطعه" || u == "قطع" || u == "حبه" || u == "بيضه" { return qty }
+            return nil
         }
-        if u == "كيلو" || u == "لتر" { return qty }
-        if u == "جرام" { return qty / 1000 }
+        if u == "كيلو" || u == "كجم" || u == "كيلوجرام" || u == "لتر" { return qty }
+        if u == "جرام" || u == "جم" || u == "غرام" { return qty / 1000 }
+        if u == "مل" || u == "مللي" { return qty / 1000 }
+        // pieces of a weighed ingredient: only when the store says what one piece weighs
         if ratio > 0, let pw = item.pieceWeight { return qty * ratio * pw }
-        return qty * (item.pieceWeight ?? 0.5)
+        return nil
     }
 
     /// How a quantity reads in the store's own language.
@@ -169,6 +190,8 @@ enum ChefEngine {
 
     static func store(_ doc: BattalionData) -> Store {
         var pools: [String: Pool] = [:]
+        var valued: [String: Double] = [:]
+        var valuedQty: [String: Double] = [:]
         var unknown: [String] = []
         var order: [String] = []
         for line in StockEngine.compute(doc).lines where line.qty > 1e-6 {
@@ -176,14 +199,43 @@ enum ChefEngine {
                 if !unknown.contains(line.name) { unknown.append(line.name) }
                 continue
             }
-            let base = toBase(key, unit: line.unit, qty: line.qty, ratio: line.ratio)
+            guard let base = toBase(key, unit: line.unit, qty: line.qty, ratio: line.ratio) else {
+                // the chef cannot size this unit, so the line is named rather than guessed at
+                if !unknown.contains(line.name) { unknown.append(line.name) }
+                continue
+            }
             if pools[key] == nil {
                 pools[key] = Pool(free: 0, paid: 0, unitCost: 0)
                 order.append(key)
             }
             pools[key]?.paid += base
-            let perUnit = toBase(key, unit: line.unit, qty: 1, ratio: line.ratio)
-            if perUnit > 0, line.unitCost > 0 { pools[key]?.unitCost = line.unitCost / perUnit }
+            let perUnit = toBase(key, unit: line.unit, qty: 1, ratio: line.ratio) ?? 0
+            if perUnit > 0, line.unitCost > 0 {
+                valued[key, default: 0] += base * (line.unitCost / perUnit)
+                valuedQty[key, default: 0] += base
+            }
+        }
+        // the kitchen's shelf is free to cook from: those goods were paid for when they were bought,
+        // so a meal made from them costs no money. Without this pool every meal was priced as if its
+        // ingredients had to be bought again, which is what made the suggestion's cost too high.
+        for line in StockEngine.computeIssued(doc).lines where line.qty > 1e-6 {
+            guard let key = canon(line.name),
+                  let base = toBase(key, unit: line.unit, qty: line.qty, ratio: line.ratio) else {
+                if !unknown.contains(line.name) { unknown.append(line.name) }
+                continue
+            }
+            if pools[key] == nil {
+                pools[key] = Pool(free: 0, paid: 0, unitCost: 0)
+                order.append(key)
+            }
+            pools[key]?.free += base
+        }
+        // one ingredient can sit in the store on more than one line (فراخ and دجاج, two prices):
+        // its cost is the weighted average of what is actually there, not whichever line came last
+        for key in order {
+            if let q = valuedQty[key], q > 1e-9, let value = valued[key] {
+                pools[key]?.unitCost = value / q
+            }
         }
         return Store(pools: pools, unknown: unknown, order: order)
     }

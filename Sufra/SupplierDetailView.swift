@@ -11,6 +11,13 @@ struct SupplierDetailView: View {
     let name: String
     let doc: BattalionData
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var model: AppModel
+
+    @State private var renameOpen = false
+    @State private var newName = ""
+    @State private var deleteOpen = false
+
+    private var archived: Bool { SupplierEngine.isArchived(model.rawDoc, name) }
 
     private var unpaid: [Buy] {
         doc.buys.filter { $0.who == name && $0.total - $0.paid > 0.005 }
@@ -86,12 +93,44 @@ struct SupplierDetailView: View {
                         .listRowBackground(Color.clear)
                 }
 
+                // اسم غلط، أو مورد خلاص مفيش تعامل معاه: الاتنين بيتحلّوا من هنا، والقرار في
+                // `SupplierEngine` — الشاشة بتعرض اللي المحرك يقوله، مش بتقرر بنفسها.
+                KitSection("اسمه وتعريفه") {
+                    Button("غيّر الاسم") { renameOpen = true }
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                        .listRowBackground(Theme.card)
+                    Button(archived ? "رجّعه للقوايم" : "أرشفه — مش بتتعامل معاه") {
+                        Task { archived ? await model.restoreSupplier(name) : await model.archiveSupplier(name) }
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.terra)
+                    .listRowBackground(Theme.card)
+                    Button("امسحه خالص") { deleteOpen = true }
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.red)
+                        .listRowBackground(Theme.card)
+                }
+
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
+            .alert("اسم المورد", isPresented: $renameOpen) {
+                TextField("الاسم الجديد", text: $newName)
+                Button("غيّر") { Task { await rename() } }
+                Button("إلغاء", role: .cancel) { newName = "" }
+            } message: {
+                Text("الاسم بيتغيّر على كل مشترياته ودفعاته، والمستحق فضله زي ما هو.")
+            }
+            .alert("تمسح «\(name)»؟", isPresented: $deleteOpen) {
+                Button("امسح", role: .destructive) { Task { await delete() } }
+                Button("إلغاء", role: .cancel) { }
+            } message: {
+                Text("المسح للمورد اللي مالوش أي حركات. لو عليه مشتريات أو دفعات، أرشفه بدل ما تمسحه.")
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("تم") { dismiss() }
@@ -125,5 +164,16 @@ struct SupplierDetailView: View {
         parts.append("إجمالي \(Theme.number(buy.total))")
         if buy.paid > 0.005 { parts.append("اتدفع \(Theme.number(buy.paid))") }
         return parts.joined(separator: " · ")
+    }
+
+    private func rename() async {
+        let clean = newName.trimmingCharacters(in: .whitespaces)
+        newName = ""
+        guard !clean.isEmpty else { return }
+        if await model.renameSupplier(from: name, to: clean) { dismiss() }
+    }
+
+    private func delete() async {
+        if await model.deleteSupplier(name) { dismiss() }
     }
 }

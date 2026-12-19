@@ -29,6 +29,16 @@ struct MonthCloseView: View {
         let day = CashCount.day(model.rawDoc)
         return day.isEmpty ? "من غير يوم" : HomeEngine.dayLabel(day)
     }
+
+    /// What the عدّ الخزنة step says: the count against what the books expected when it was taken,
+    /// not against the drawer as it stands today.
+    private var countDetail: String {
+        guard let saved = CountRecord.read(model.rawDoc) else {
+            return "الدفتر بيقول \(Theme.number(bookBalance)) جنيه. سجّل اللي عدّيته في دفتر الخزنة."
+        }
+        return CountRecord.comparison(saved, bookNow: bookBalance).message
+    }
+
     /// The meals marked as having used the gas of the cylinder in use that has not been spread
     /// over them yet, counted by the engine so the screen and the refusal agree.
     private var pendingGasMeals: [Meal] { MonthCloseEngine.pendingGas(model.doc) }
@@ -114,9 +124,7 @@ struct MonthCloseView: View {
                                 + " — افتح «الضباط» وسجّل «اتدفع» أو «لسه»، وإلا الشهر مش هيتقفل."))
         out.append(Step(title: "عدّ الخزنة",
                         ok: countProblem == nil,
-                        detail: countProblem ?? ("العدّ " + countedText + " يوم " + countDayText
-                                                 + "، ومفيش حركة بعده. الدفتر "
-                                                 + Theme.number(bookBalance) + ".")))
+                        detail: countProblem ?? countDetail))
         out.append(Step(title: "مراجعة البيانات",
                         ok: badFindings.isEmpty,
                         detail: badFindings.isEmpty

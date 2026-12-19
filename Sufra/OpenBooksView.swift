@@ -19,6 +19,9 @@ struct OpenBooksView: View {
     @State private var dueOfficer = ""
     @State private var dueAmount = ""
     @State private var confirmDemo = false
+    /// فتح الحساب نهائي: الاتنين بيسألوا الأول، وبيقولوا الأرقام اللي هتتكتب
+    @State private var confirmOpen = false
+    @State private var confirmOpenEmpty = false
 
     private var books: [String: Any] { model.rawDoc["books"] as? [String: Any] ?? [:] }
     /// The journal reads `books.open`; the screen used to write `books.opened`, so a book it had
@@ -154,9 +157,24 @@ struct OpenBooksView: View {
 
             WhiteCard {
                 // اللوحة: «افتح الحساب» هو الزرار الأساسي الوحيد، والاتنين التانيين أهدى بنفس نصوصهم.
-                PrimaryButton(title: "افتح الحساب", enabled: !opened) { Task { await open() } }
+                PrimaryButton(title: "افتح الحساب", enabled: !opened) { confirmOpen = true }
+                    .confirmationDialog("افتح الحساب؟", isPresented: $confirmOpen, titleVisibility: .visible) {
+                        Button("افتح الحساب", role: .destructive) { Task { await open() } }
+                        Button("إلغاء", role: .cancel) { }
+                    } message: {
+                        Text(OpeningEngine.openConfirmation(cash: parseNumber(cash),
+                                                           stock: parseNumber(stock),
+                                                           gas: parseNumber(gas),
+                                                           equity: equity))
+                    }
                 SecondaryButton(title: "افتح من صفر (مفيش أرصدة قديمة)", enabled: !opened) {
-                    Task { await openEmpty() }
+                    confirmOpenEmpty = true
+                }
+                .confirmationDialog("افتح الحساب من صفر؟", isPresented: $confirmOpenEmpty, titleVisibility: .visible) {
+                    Button("افتح من صفر", role: .destructive) { Task { await openEmpty() } }
+                    Button("إلغاء", role: .cancel) { }
+                } message: {
+                    Text(OpeningEngine.openEmptyConfirmation())
                 }
                 Button {
                     confirmDemo = true
@@ -238,12 +256,14 @@ struct OpenBooksView: View {
         let label = key == "custody" ? "العهدة" : (key == "shortage" ? "العجز" : "المبلغ")
         let taken = NumberField.read(amount).take(label, .figure)
         guard let figure = taken.figure else { model.error = taken.sentence; return }
-        var books = (model.rawDoc["books"] as? [String: Any]) ?? [:]
-        guard var rows = DocRows.writable(books[key]) else { model.refuseRowsWrite(); return }
-        rows.append(["name": name, "amount": figure])
-        books[key] = rows
+        // into the place the engines read, not into `books.*`: a custody, a shortage and a supplier
+        // debt each have their own rows, and writing them beside the books left them on the screen
+        // and in no total
         _ = await model.writeDoc("بداية الحساب: \(name)") { doc in
-            doc["books"] = books
+            if let next = OpeningEngine.added(doc, kind: key, name: name, amount: figure,
+                                              today: DayText.today(), period: doc["per"] as? Double ?? 0) {
+                doc = next
+            }
         }
         if key == "custody" { custodyName = ""; custodyAmount = "" }
         if key == "shortage" { shortageName = ""; shortageAmount = "" }
@@ -257,28 +277,18 @@ struct OpenBooksView: View {
         guard let stockFigure = stockTaken.figure else { model.error = stockTaken.sentence; return }
         guard let gasFigure = gasTaken.figure else { model.error = gasTaken.sentence; return }
         _ = await model.writeDoc("فتح الحساب") { doc in
-            var books = doc["books"] as? [String: Any] ?? [:]
-            books["open"] = true
-            books["cash"] = cashFigure
-            books["stock"] = stockFigure
-            books["gas"] = gasFigure
-            books["equity"] = (equity * 100).rounded() / 100
-            books["openedAt"] = Date().timeIntervalSince1970 * 1000
-            doc["books"] = books
-            doc["cash0"] = (cashFigure * 100).rounded() / 100
+            doc = OpeningEngine.opened(doc, cash: cashFigure, stock: stockFigure,
+                                       gas: gasFigure, equity: equity,
+                                       at: Date().timeIntervalSince1970 * 1000,
+                                       openingCash: cashFigure)
         }
     }
 
     private func openEmpty() async {
         _ = await model.writeDoc("فتح الحساب من صفر") { doc in
-            var books = doc["books"] as? [String: Any] ?? [:]
-            books["open"] = true
-            books["cash"] = 0
-            books["stock"] = 0
-            books["gas"] = 0
-            books["equity"] = 0
-            books["openedAt"] = Date().timeIntervalSince1970 * 1000
-            doc["books"] = books
+            doc = OpeningEngine.opened(doc, cash: 0, stock: 0, gas: 0, equity: 0,
+                                       at: Date().timeIntervalSince1970 * 1000,
+                                       openingCash: nil)
         }
     }
 

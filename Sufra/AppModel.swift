@@ -877,6 +877,9 @@ final class AppModel: ObservableObject {
             // count taken from تقفيل اليوم reads the same way as one taken from دفتر الخزنة
             docJSON = CashCount.recorded(docJSON, value: rd(c), day: today,
                                          at: Date().timeIntervalSince1970 * 1000, period: doc.per)
+            // and the drawer the books expected when it was taken, so a difference compares
+            // against that figure and not with the drawer as it stands today
+            docJSON["countExp"] = rd(FinanceEngine.ledgerRows(doc, today: today).last?.bal ?? 0)
         }
         if let dg, !rows.isEmpty {
             let what = dg < 0 ? "عجز" : "زيادة"

@@ -19,6 +19,7 @@ enum BooksEngine {
     static let deposits = "أساسي الميس"
     static let loss = "خسائر"
     static let equity = "حق الميس"
+    static let misc = "نثريات"
 
     static let officerPrefix = "ضابط:"
     static let custodyPrefix = "عهد:"
@@ -337,10 +338,22 @@ enum BooksEngine {
 
     /// One movement turned into its two sides, exactly the way the web app's bkBuild does it.
     static func build(_ key: String, _ input: Input) -> Built {
+        // A required field left blank used to be written as «بدون اسم»: an entry posted to a person
+        // who does not exist, with nothing on the screen saying a field was missing. The kind
+        // itself says which fields it needs, so the refusal is the same list the form shows.
+        let kind = kind(key)
+        let person = input.officer.trimmingCharacters(in: .whitespaces)
+        let who = input.who.trimmingCharacters(in: .whitespaces)
+        let item = input.item.trimmingCharacters(in: .whitespaces)
+        if kind.needsOfficer && person.isEmpty { return failed("اختار الضابط") }
+        if kind.needsWho && who.isEmpty {
+            return failed("اكتب " + (kind.whoLabel.isEmpty ? "الاسم" : kind.whoLabel))
+        }
+        if kind.needsItem && item.isEmpty {
+            return failed("اكتب " + (kind.itemLabel.isEmpty ? "الصنف" : kind.itemLabel))
+        }
+
         let v = rd(input.amount)
-        let person = input.officer.isEmpty ? "بدون اسم" : input.officer
-        let who = input.who.isEmpty ? "بدون اسم" : input.who
-        let item = input.item.isEmpty ? "بدون اسم" : input.item
 
         switch key {
         case "bas":
@@ -465,6 +478,156 @@ enum BooksEngine {
 
         default:
             return failed("نوع الحركة مش معروف")
+        }
+    }
+}
+
+extension BooksEngine {
+
+    /// The journal the document itself makes — derived, not hand-written.
+    ///
+    /// The books were a separate journal somebody kept by hand: a purchase, a meal, a waste and a
+    /// cylinder never reached them, so `snapshot.difference` was the sum of everything the document
+    /// did outside the books. This reads the document and posts what it did, in the same accounts
+    /// `BalanceEngine.recon` counts, so the two sides can be made to agree instead of drifting.
+    ///
+    /// The first slice is the drawer: every pound that enters or leaves it, against the account it
+    /// came from or went to. `postedCash` is asserted against `FinanceEngine.cash` — the journal's
+    /// cash must be the drawer the rest of the app reads, or the journal is a second opinion.
+    static func posted(_ doc: BattalionData) -> [Entry] {
+        var out: [Entry] = []
+        func post(_ d: String, _ t: String, _ tag: String, dr: [(String, Double)], cr: [(String, Double)]) {
+            let debit = dr.filter { abs($0.1) > 0.004 }
+            let credit = cr.filter { abs($0.1) > 0.004 }
+            guard !debit.isEmpty || !credit.isEmpty else { return }
+            out.append(Entry(id: "p" + String(out.count),
+                             d: d, t: t, tag: tag,
+                             dr: debit.map { Line(account: $0.0, amount: rd($0.1)) },
+                             cr: credit.map { Line(account: $0.0, amount: rd($0.1)) }))
+        }
+
+        // what the mess started with, and what the last close carried in
+        if doc.cash0 != 0 {
+            post("", "رصيد افتتاحي", "open", dr: [(cash, doc.cash0)], cr: [(equity, doc.cash0)])
+        }
+        if doc.carried != 0 {
+            post("", "المرحّل من الشهر اللي فات", "carry",
+                 dr: [(cash, doc.carried)], cr: [(equity, doc.carried)])
+        }
+
+        // the goods the mess already had at the opening
+        for o in doc.opening where !o.n.isEmpty && o.q != 0 {
+            let value = rd(o.q * o.uv)
+            guard value != 0 else { continue }
+            post(o.d, "بضاعة أول المدة " + o.n, "ost",
+                 dr: [(stock, value)], cr: [(equity, value)])
+        }
+
+        // a purchase: the goods came in, and the drawer paid what was paid
+        for b in doc.buys where !b.item.isEmpty {
+            let paid = max(0, b.paid)
+            let owed = max(0, b.total - paid)
+            // an incidental and a cylinder are not the shelf: each has its own account, and posting
+            // them as بضاعة would put money on a shelf that never held them
+            let to = b.k == "m" ? misc : (b.k == "gas" ? gas : stock)
+            post(b.d, (b.k == "m" ? "نثريات " : b.k == "gas" ? "أنبوبة " : "مشتريات ") + b.item, "buy",
+                 dr: [(to, rd(paid + owed))],
+                 cr: [(cash, rd(paid))] + (owed > 0.004 ? [(supplierPrefix + b.who, rd(owed))] : []))
+        }
+
+        // money out to a man's hand, and what comes back
+        for c in doc.custodies where !c.who.isEmpty {
+            switch c.kind {
+            case "adv", "oadv":
+                post(c.d, "عهدة " + c.who, "cuout",
+                     dr: [(custodyPrefix + c.who, c.amount)], cr: [(cash, c.amount)])
+            case "ret":
+                post(c.d, "رجوع عهدة " + c.who, "cuin",
+                     dr: [(cash, c.amount)], cr: [(custodyPrefix + c.who, c.amount)])
+            default:
+                break
+            }
+        }
+
+        // a payment in, a spend out
+        for p in doc.pays {
+            post(p.d, p.why.isEmpty ? "دفعة من " + p.officer : p.why, "pay",
+                 dr: [(cash, p.amount)], cr: [(officerPrefix + p.officer, p.amount)])
+        }
+        for s in doc.spends {
+            let to = s.k == "settle" ? officerPrefix + s.who : supplierPrefix + s.who
+            post(s.d, s.why.isEmpty ? "مصروف " + s.who : s.why, "spend",
+                 dr: [(to, s.amount)], cr: [(cash, s.amount)])
+        }
+
+        // an opening shortage: money that was never in the box, owed by the man it stands against
+        for s in doc.shortages {
+            let amount = s.total
+            guard amount > 0.004 else { continue }
+            post("", "عجز " + s.from, "short",
+                 dr: [("زيادة:" + s.from, amount)], cr: [(cash, amount)])
+        }
+
+        // the fee money the drawer is holding for the men
+        for d in doc.deposits where d.cash {
+            post(d.d, "أساسي " + d.officer, "dep",
+                 dr: [(cash, d.amount)], cr: [(officerPrefix + d.officer, d.amount)])
+        }
+
+        // ── the shelf ────────────────────────────────────────────────────────────────────────
+        // what was on it at the opening, and what the purchases put there, are already posted as
+        // بضاعة. What it gave up — meals, waste, counts — is posted as one figure: the difference
+        // between what came in and what the shelf still holds, read from the same engine every
+        // screen reads. Splitting it per meal means copying the FIFO costing, and two costings of
+        // the same shelf is how the two sides start disagreeing again.
+        let openingStock = doc.opening.reduce(0.0) { $0 + $1.q * $1.uv }
+        let boughtStock = doc.buys
+            .filter { !$0.item.isEmpty && $0.k != "gas" && $0.k != "m" }
+            .reduce(0.0) { $0 + $1.total }
+        let heldStock = StockEngine.storeLines(doc).totalValue
+        let leftTheShelf = rd(openingStock + boughtStock - heldStock)
+        if abs(leftTheShelf) > 0.004 {
+            post("", "اللي طلع من المخزون", "stockout",
+                 dr: [("ضباط", leftTheShelf)], cr: [(stock, leftTheShelf)])
+        }
+
+        // النثريات: bought in, and what was used of them. The used figure is the engine's own
+        // (`miscUsed`), so the account that is left is the remaining value the screen prints.
+        let usedMisc = BalanceEngine.miscUsed(doc)
+        if abs(usedMisc) > 0.004 {
+            post("", "المستهلك من النثريات", "miscout",
+                 dr: [("ضباط", usedMisc)], cr: [(misc, usedMisc)])
+        }
+
+        // غاز: what the cylinders were worth at the opening, what was bought, less what they still
+        // hold — the same figure غاز الأنبوبة shows.
+        let boughtGas = doc.buys.filter { $0.k == "gas" }.reduce(0.0) { $0 + $1.total }
+        let openingGas = doc.oldGas.reduce(0.0) { $0 + $1.qty * $1.unitValue }
+        let heldGas = BalanceEngine.gasBalance(doc)
+        let usedGas = rd(boughtGas + openingGas - heldGas)
+        if abs(usedGas) > 0.004 {
+            post("", "الغاز المستهلك", "gasout",
+                 dr: [("ضباط", usedGas)], cr: [(gas, usedGas)])
+        }
+        return out
+    }
+
+    /// What the derived journal says is in the drawer.
+    static func postedCash(_ doc: BattalionData) -> Double {
+        var total = 0.0
+        for e in posted(doc) {
+            for line in e.dr where line.account == cash { total += line.amount }
+            for line in e.cr where line.account == cash { total -= line.amount }
+        }
+        return rd(total)
+    }
+
+    /// Every entry the journal makes balances: what is debited is what is credited.
+    static func unbalanced(_ entries: [Entry]) -> [Entry] {
+        entries.filter { e in
+            let dr = rd(e.dr.reduce(0.0) { $0 + $1.amount })
+            let cr = rd(e.cr.reduce(0.0) { $0 + $1.amount })
+            return abs(dr - cr) > 0.011
         }
     }
 }

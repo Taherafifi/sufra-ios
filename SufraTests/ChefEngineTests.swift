@@ -24,13 +24,13 @@ final class ChefEngineTests: XCTestCase {
     // MARK: units
 
     func testUnitsAreConvertedToOneBasePerIngredient() {
-        XCTAssertEqual(ChefEngine.toBase("rice", unit: "كيلو", qty: 10, ratio: 0), 10, accuracy: 0.001)
-        XCTAssertEqual(ChefEngine.toBase("rice", unit: "جرام", qty: 500, ratio: 0), 0.5, accuracy: 0.001)
+        XCTAssertEqual(ChefEngine.toBase("rice", unit: "كيلو", qty: 10, ratio: 0) ?? -1, 10, accuracy: 0.001)
+        XCTAssertEqual(ChefEngine.toBase("rice", unit: "جرام", qty: 500, ratio: 0) ?? -1, 0.5, accuracy: 0.001)
         // a chicken counted in pieces: four to the kilo, a third of a kilo each
-        XCTAssertEqual(ChefEngine.toBase("chicken", unit: "قطعه", qty: 1, ratio: 4), 1.2, accuracy: 0.001)
+        XCTAssertEqual(ChefEngine.toBase("chicken", unit: "قطعه", qty: 1, ratio: 4) ?? -1, 1.2, accuracy: 0.001)
         // eggs and bread are counted, never weighed
-        XCTAssertEqual(ChefEngine.toBase("eggs", unit: "دسته", qty: 1, ratio: 0), 12, accuracy: 0.001)
-        XCTAssertEqual(ChefEngine.toBase("bread", unit: "قطعه", qty: 5, ratio: 0), 5, accuracy: 0.001)
+        XCTAssertEqual(ChefEngine.toBase("eggs", unit: "دسته", qty: 1, ratio: 0) ?? -1, 12, accuracy: 0.001)
+        XCTAssertEqual(ChefEngine.toBase("bread", unit: "قطعه", qty: 5, ratio: 0) ?? -1, 5, accuracy: 0.001)
     }
 
     func testAmountsReadInTheStoreLanguage() {

@@ -198,7 +198,7 @@ enum BalanceEngine {
             var r = rows[key] ?? Build()
             if r.item.isEmpty { r.item = b.item }
             if r.unit.isEmpty { r.unit = b.unit }
-            r.boughtQty += Units.convert(b.qty, from: b.unit, to: r.unit)
+            r.boughtQty += Units.convert(b.qty, from: b.unit, to: r.unit) ?? 0
             r.boughtValue += b.total
             rows[key] = r
         }
@@ -208,7 +208,7 @@ enum BalanceEngine {
             var r = rows[key] ?? Build()
             if r.item.isEmpty { r.item = i.item }
             if r.unit.isEmpty { r.unit = i.unit }
-            r.boughtQty += Units.convert(i.qty, from: i.unit, to: r.unit)
+            r.boughtQty += Units.convert(i.qty, from: i.unit, to: r.unit) ?? 0
             rows[key] = r
         }
 
@@ -312,6 +312,20 @@ enum BalanceEngine {
         custodyNames(doc).reduce(0.0) { $0 + custodyBalance(doc, $1) }
     }
 
+    /// The custody figure cut the way a man reads it: what is in their hands, and what they owe.
+    /// Adding the two into one number showed a mess holding 200 and owed 50 as «150» — a figure
+    /// that is neither, and that hides the man who owes behind the one who holds. The suppliers'
+    /// card already reads both sides apart; this is the same reading for العهد.
+    static func custodySides(_ doc: BattalionData) -> (held: Double, owed: Double) {
+        var held = 0.0
+        var owed = 0.0
+        for name in custodyNames(doc) {
+            let balance = custodyBalance(doc, name)
+            if balance > 0.005 { held += balance } else if balance < -0.005 { owed += -balance }
+        }
+        return (rd(held), rd(owed))
+    }
+
     static func shortageRemaining(_ s: Shortage) -> Double {
         let paid = s.pays.reduce(0.0) { $0 + $1.amount }
         let got = s.got.reduce(0.0) { $0 + $1.v }
@@ -375,7 +389,10 @@ enum BalanceEngine {
         // month is read, so a restore cannot move a piastre from one officer to another
         let periodRoll = (roll + settledOut.filter { id in !roll.contains(id) }).sorted()
         let n = Double(periodRoll.count)
-        let subsTotal = doc.meals.filter { $0.sub }.reduce(0.0) { $0 + $1.total }
+        // the cash a guest paid at a subsidised meal is already in the drawer, so it is not spread
+        // over the battalion a second time: only what is left of the meal is carried by the officers
+        let subsTotal = doc.meals.filter { $0.sub }
+            .reduce(0.0) { $0 + $1.total - MealEngine.guestCashShare($1) }
         // Gas and incidentals are the Mays's running costs, so they are shared over every
         // officer on the roll, not only over those who ate: a man who ate nothing all month
         // still lived off the same kitchen soap. A meal's own cost, a meal's gas and the waste

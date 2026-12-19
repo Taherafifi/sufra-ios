@@ -15,8 +15,18 @@ struct SuppliersView: View {
     @State private var addingSupplier = false
 
     private var debts: [String: Double] { BalanceEngine.debts(model.doc) }
+
+    /// Suppliers he has archived: not dealt with any more. They leave the three lists below and keep
+    /// their money and their history — what is still owed to one of them is still owed, and it still
+    /// counts on the card. They sit in their own section so the way back is on the screen.
+    private var archivedNames: [String] { SupplierEngine.archived(model.rawDoc) }
+    private var openDebts: [String: Double] {
+        let hidden = Set(archivedNames)
+        return debts.filter { !hidden.contains($0.key) }
+    }
+
     private var owed: [(name: String, value: Double)] {
-        debts.filter { $0.value > 0.005 }.map { ($0.key, $0.value) }.sorted { $0.value > $1.value }
+        openDebts.filter { $0.value > 0.005 }.map { ($0.key, $0.value) }.sorted { $0.value > $1.value }
     }
     private var total: Double { owed.reduce(0.0) { $0 + $1.value } }
 
@@ -24,14 +34,14 @@ struct SuppliersView: View {
     /// full. He used to be dropped off the screen the moment his debt reached zero, so a name that
     /// had just been written down appeared nowhere at all.
     private var noDebt: [(name: String, value: Double)] {
-        debts.filter { abs($0.value) <= 0.005 }.map { ($0.key, $0.value) }.sorted { $0.name < $1.name }
+        openDebts.filter { abs($0.value) <= 0.005 }.map { ($0.key, $0.value) }.sorted { $0.name < $1.name }
     }
 
     /// Names the drawer has already paid more than they were owed, so the balance went negative.
     /// `value` is the amount paid beyond the debt, not the minus: it is money out of the drawer
     /// that no screen was showing.
     private var overpaid: [(name: String, value: Double)] {
-        debts.filter { $0.value < -0.005 }.map { ($0.key, -$0.value) }.sorted { $0.value > $1.value }
+        openDebts.filter { $0.value < -0.005 }.map { ($0.key, -$0.value) }.sorted { $0.value > $1.value }
     }
 
     private var custody: [(name: String, value: Double)] {
@@ -70,10 +80,23 @@ struct SuppliersView: View {
                     .font(.system(size: 11))
                     .foregroundColor(Theme.onPanel.opacity(0.85))
                 Spacer()
-                Text(Theme.number(custodyTotal))
+                Text(Theme.number(custodySides.held))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.onPanel)
                     .environment(\.layoutDirection, .leftToRight)
+            }
+            // وعليهم: الرقمين منفصلين، لأن واحد بيشيل ٢٠٠ وواحد عليه ٥٠ مش «١٥٠»
+            if custodySides.owed > 0.005 {
+                HStack {
+                    Text("عليهم")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.onPanel.opacity(0.85))
+                    Spacer()
+                    Text(Theme.number(custodySides.owed))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.gold)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -81,7 +104,7 @@ struct SuppliersView: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
     }
 
-    private var custodyTotal: Double { custody.reduce(0.0) { $0 + $1.value } }
+    private var custodySides: (held: Double, owed: Double) { BalanceEngine.custodySides(model.doc) }
 
     private var owedWord: String {
         switch owed.count {
@@ -321,6 +344,35 @@ struct SuppliersView: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundColor(Theme.terra)
                                 .environment(\.layoutDirection, .leftToRight)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                }
+            }
+
+
+            // الموردين اللي اتأرشفوا: مش في قوايم السداد والاختيار، لكن مستحقاتهم لسه محسوبة،
+            // وتاريخهم لسه باسمهم. القسم ده هو الطريق الراجع.
+            if !archivedNames.isEmpty {
+                SectionHead(title: "موردين متأرشفين")
+                    .padding(.horizontal, 4)
+                    .listRowBackground(Color.clear)
+
+                KitSection {
+                    ForEach(archivedNames, id: \.self) { name in
+                        Button {
+                            openedSupplier = name
+                        } label: {
+                            HStack(spacing: 10) {
+                                Text(name)
+                                    .font(.system(size: 13))
+                                    .foregroundColor(Theme.label)
+                                Spacer(minLength: 0)
+                                Text(Theme.number(debts[name] ?? 0))
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(Theme.muted)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
                         }
                         .listRowBackground(Theme.card)
                     }
