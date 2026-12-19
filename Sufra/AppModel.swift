@@ -441,6 +441,9 @@ final class AppModel: ObservableObject {
             let text = (error as? ApiError)?.message ?? ""
             if text.contains("owner_has_members") {
                 self.error = AccountDeletion.ownerRefusal
+            } else if let money = AccountDeletion.balanceRefusal(in: text) {
+                // the account still carries a balance: he settles it or takes it back first
+                self.error = money
             } else {
                 self.error = text.isEmpty ? "مش عارف أحذف الحساب دلوقتي." : text
             }
