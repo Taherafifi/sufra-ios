@@ -23,11 +23,15 @@ extension SpendEngine {
 
     /// The suppliers he can record a payment against: the names the books already carry, with
     /// money still owed on them — the web app's own list on its suppliers screen. A name with
-    /// nothing owed is not offered, because paying it would be a payment against no debt.
-    static func supplierNames(_ doc: BattalionData) -> [String] {
-        BalanceEngine.debts(doc)
+    /// nothing owed is not offered, because paying it would be a payment against no debt. An
+    /// archived supplier is not offered either: he is still owed what he is owed, and his history
+    /// still reads, but he is not somebody the mess deals with any more.
+    static func supplierNames(_ doc: BattalionData, archived: [String] = []) -> [String] {
+        let hidden = Set(archived)
+        return BalanceEngine.debts(doc)
             .filter { $0.value > 0.005 }
             .keys
+            .filter { !hidden.contains($0) }
             .sorted()
     }
 
@@ -120,7 +124,9 @@ struct SpendView: View {
         }
     }
 
-    private var suppliers: [String] { SpendEngine.supplierNames(model.doc) }
+    private var suppliers: [String] {
+        SpendEngine.supplierNames(model.doc, archived: SupplierEngine.archived(model.rawDoc))
+    }
 
     /// The picker's options. The stored list, plus the name written a moment ago while it is the
     /// one being paid: it lives for that visit only, because it drops out as soon as he picks

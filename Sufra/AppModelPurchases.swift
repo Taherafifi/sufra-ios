@@ -255,3 +255,84 @@ extension AppModel {
         }
     }
 }
+
+extension AppModel {
+
+    /// «اسم المورد غلط»: the same supplier under the right name. Every row that carries the old name
+    /// is rewritten in one write, so no purchase or payment is left behind under a name nobody reads.
+    /// The refusal cases are the engine's: an empty name, the same name, or a name another supplier
+    /// already has — two debts that became one would add together with nothing saying they were two.
+    func renameSupplier(from: String, to: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        if let why = SupplierEngine.renameProblem(rawDoc, from: from, to: to) {
+            error = why
+            return false
+        }
+        let clean = to.trimmingCharacters(in: .whitespaces)
+        guard let next = SupplierEngine.renamed(rawDoc, from: from, to: clean) else {
+            error = "الاسم ما اتغيّرش. جرّب تاني."
+            return false
+        }
+        var docJSON = next
+        appendLog(&docJSON, "تغيير اسم المورد: «\(from)» بقى «\(clean)»")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// A supplier typed by mistake: nothing was ever bought from him or paid to him, so the name goes.
+    /// A supplier with any movement is refused here and pointed at the archive instead.
+    func deleteSupplier(_ name: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        if let why = SupplierEngine.deleteProblem(rawDoc, name: name) {
+            error = why
+            return false
+        }
+        guard let next = SupplierEngine.deleted(rawDoc, name: name) else {
+            error = "ما اتمسحش. جرّب تاني."
+            return false
+        }
+        var docJSON = next
+        appendLog(&docJSON, "مسح مورد: «\(name)» — مالوش حركات")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// He is not dealt with any more. The name stops being offered in the pickers, and everything he
+    /// was part of keeps his name: what is still owed to him is still owed, and the report still reads.
+    func archiveSupplier(_ name: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        if let why = SupplierEngine.archiveProblem(rawDoc, name: name) {
+            error = why
+            return false
+        }
+        guard let next = SupplierEngine.archivedDoc(rawDoc, name: name) else {
+            error = "ما اتأرشفش. جرّب تاني."
+            return false
+        }
+        var docJSON = next
+        appendLog(&docJSON, "أرشفة مورد: «\(name)» — تاريخه فضل باسمه")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
+    /// Bringing an archived supplier back to the pickers.
+    func restoreSupplier(_ name: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        if let why = SupplierEngine.restoreProblem(rawDoc, name: name) {
+            error = why
+            return false
+        }
+        guard let next = SupplierEngine.restoredDoc(rawDoc, name: name) else {
+            error = "ما رجعش. جرّب تاني."
+            return false
+        }
+        var docJSON = next
+        appendLog(&docJSON, "رجوع مورد من الأرشيف: «\(name)»")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+}
