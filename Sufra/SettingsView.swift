@@ -59,11 +59,11 @@ struct SettingsView: View {
                     .listRowBackground(Theme.card)
                 FieldRow(label: "رقم واتساب المسؤول", text: $whatsapp, keyboard: .phonePad, latin: true)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "أساسي الميس الافتراضي", text: $fee, keyboard: .decimalPad, latin: true, digitsOnly: true,
-                         hint: NumberField.read(fee).typedRefusal("أساسي الميس الافتراضي"))
+                FieldRow(label: "أساسي الميس الافتراضي", text: $fee, keyboard: .decimalPad, latin: true,
+                         hint: NumberField.read(fee).typedRefusal("أساسي الميس الافتراضي"), digitsOnly: true)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "رصيد الخزنة الافتتاحي", text: $cash0, keyboard: .decimalPad, latin: true, digitsOnly: true,
-                         hint: NumberField.read(cash0).typedRefusal("رصيد الخزنة الافتتاحي"))
+                FieldRow(label: "رصيد الخزنة الافتتاحي", text: $cash0, keyboard: .decimalPad, latin: true,
+                         hint: NumberField.read(cash0).typedRefusal("رصيد الخزنة الافتتاحي"), digitsOnly: true)
                     .listRowBackground(Theme.card)
             }
 
@@ -94,8 +94,8 @@ struct SettingsView: View {
 
 
             KitSection("النسخة والصيانة") {
-                FieldRow(label: "فكّرني بالنسخة كل (أيام)", text: $backupDays, keyboard: .numberPad, latin: true, digitsOnly: true,
-                         hint: NumberField.read(backupDays).typedRefusal("فكّرني بالنسخة كل (أيام)", need: .count))
+                FieldRow(label: "فكّرني بالنسخة كل (أيام)", text: $backupDays, keyboard: .numberPad, latin: true,
+                         hint: NumberField.read(backupDays).typedRefusal("فكّرني بالنسخة كل (أيام)", need: .count), digitsOnly: true)
                     .listRowBackground(Theme.card)
                 NavigationLink { BackupView() } label: {
                     Text("النسخة الاحتياطية").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
