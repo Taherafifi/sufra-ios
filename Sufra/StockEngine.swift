@@ -48,7 +48,22 @@ enum StockEngine {
         var c: Double
     }
 
+    /// The store: what the shelves hold now. `totalValue` is the mess's goods both ways — this
+    /// store plus the kitchen's — because the goods that went to the kitchen were paid for and are
+    /// still the mess's until they are eaten or wasted. Reading the store alone dropped their value
+    /// the day they were issued, and nothing on any screen said the mess had lost it.
+    ///
+    /// The store's own quantity already comes down by what was issued: recording an issue adds it to
+    /// `used`, which this reads below. The kitchen's rows are the other half of that movement, not a
+    /// second one.
     static func compute(_ data: BattalionData) -> StockResult {
+        let store = storeLines(data)
+        let kitchen = issuedLines(data, cost: store)
+        return StockResult(lines: store.lines, totalValue: store.totalValue + kitchen.totalValue)
+    }
+
+    /// The store's own lines and value, with nothing of the kitchen's in them.
+    static func storeLines(_ data: BattalionData) -> StockResult {
         var qty: [String: Double] = [:]
         var unit: [String: String] = [:]
         var ppu: [String: Double] = [:]
@@ -165,10 +180,17 @@ enum StockEngine {
     /// and gas rows), less what the meals marked as issued cooked, less what spoiled out of it, plus
     /// its own counts.
     ///
-    /// Its value is nothing on purpose: those goods were paid for when they were bought, so cooking
-    /// from them costs no money — that is the free pool the chef plans from, and the reason every meal
-    /// used to be priced as if it had been bought again.
+    /// Its value is the value of the goods that went into it: what they were worth on the shelf the
+    /// day they left it. Those goods were paid for when they were bought, so eating them costs no
+    /// new money — the value is already on the card, in the kitchen instead of on the shelf. A free
+    /// issue (goods the store never carried, so it has no price for them) is worth nothing.
     static func computeIssued(_ data: BattalionData) -> StockResult {
+        issuedLines(data, cost: storeLines(data))
+    }
+
+    private static func issuedLines(_ data: BattalionData, cost: StockResult) -> StockResult {
+        var price: [String: Double] = [:]
+        for line in cost.lines { price[line.name] = line.unitCost }
         var qty: [String: Double] = [:]
         var unit: [String: String] = [:]
         var ratio: [String: Double] = [:]
@@ -206,11 +228,14 @@ enum StockEngine {
         }
 
         var lines: [StockLine] = []
+        var total = 0.0
         for k in order {
-            lines.append(StockLine(name: k, unit: unit[k] ?? "", qty: qty[k] ?? 0,
-                                   ratio: ratio[k] ?? 0, unitCost: 0))
+            let line = StockLine(name: k, unit: unit[k] ?? "", qty: qty[k] ?? 0,
+                                 ratio: ratio[k] ?? 0, unitCost: price[k] ?? 0)
+            total += line.value
+            lines.append(line)
         }
-        return StockResult(lines: lines, totalValue: 0)
+        return StockResult(lines: lines, totalValue: total)
     }
 
     static func movements(for name: String, in data: BattalionData) -> [StockMove] {
