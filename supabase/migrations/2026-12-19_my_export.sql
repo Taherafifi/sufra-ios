@@ -132,15 +132,18 @@ begin
   ) s;
 
   -- سجل العمليات: النص الخام بيتشال في التطبيق، هنا بنبعت السطر بتاعه هو بس.
+  -- `log[].t` epoch بالميلي ثانية زي `meals[].at`، مش بالثواني — القسمة على ١٠٠٠ قبل `to_timestamp`.
+  -- من غيرها التواريخ بتطلع في سنة ٥٨٨٨٥.
   select coalesce(jsonb_agg(jsonb_build_object(
-             'at', to_char(to_timestamp(nullif(g->>'t', '')::double precision), 'YYYY-MM-DD'),
+             'at', to_char(to_timestamp(nullif(g->>'t', '')::double precision / 1000), 'YYYY-MM-DD'),
              'action', coalesce(g->>'a', ''),
              'officer', coalesce(g->>'u', ''))), '[]'::jsonb)
     into logs
     from jsonb_array_elements(coalesce(doc->'log', '[]'::jsonb)) g
    where btrim(coalesce(g->>'u', '')) = btrim(my_name);
 
-  -- بالهوية: طلبات السداد والتسويات.
+  -- بالهوية: طلبات السداد والتسويات. **ومقفولة على الكتيبة كمان**: `user_id` لوحده بيرجّع سطور
+  -- من كتيبة تانية لنفس العضو — ده اللي طلع في التجريبي.
   select coalesce(jsonb_agg(jsonb_build_object(
            'date', to_char(r.created_at, 'YYYY-MM-DD'),
            'kind', 'طلب سداد',
@@ -148,7 +151,8 @@ begin
            'note', coalesce(r.note, ''))), '[]'::jsonb)
     into pays
     from public.payment_requests r
-   where r.user_id = me;
+   where r.user_id = me
+     and r.battalion_id = st.battalion_id;
 
   select coalesce(jsonb_agg(jsonb_build_object(
            'date', '',
@@ -157,7 +161,8 @@ begin
            'note', 'الاسم: ' || coalesce(s2.name, ''))), '[]'::jsonb)
     into settles
     from public.member_settlements s2
-   where s2.user_id = me;
+   where s2.user_id = me
+     and s2.battalion_id = st.battalion_id;
 
   -- الوجبات: هو اسم في `en` (أسماء الضباط)، مش في `eaters` (معرّفات). نصيبه = إجمالي الوجبة على
   -- عدد اللي أكلوا منها. محتوى الوجبة ومكوّناتها ما بيطلعوش.
