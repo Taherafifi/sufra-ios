@@ -19,6 +19,7 @@ enum BooksEngine {
     static let deposits = "أساسي الميس"
     static let loss = "خسائر"
     static let equity = "حق الميس"
+    static let misc = "نثريات"
 
     static let officerPrefix = "ضابط:"
     static let custodyPrefix = "عهد:"
@@ -520,11 +521,14 @@ extension BooksEngine {
         }
 
         // a purchase: the goods came in, and the drawer paid what was paid
-        for b in doc.buys where !b.item.isEmpty && b.k != "gas" {
+        for b in doc.buys where !b.item.isEmpty {
             let paid = max(0, b.paid)
             let owed = max(0, b.total - paid)
-            post(b.d, "مشتريات " + b.item, "buy",
-                 dr: [(stock, rd(paid + owed))],
+            // an incidental and a cylinder are not the shelf: each has its own account, and posting
+            // them as بضاعة would put money on a shelf that never held them
+            let to = b.k == "m" ? misc : (b.k == "gas" ? gas : stock)
+            post(b.d, (b.k == "m" ? "نثريات " : b.k == "gas" ? "أنبوبة " : "مشتريات ") + b.item, "buy",
+                 dr: [(to, rd(paid + owed))],
                  cr: [(cash, rd(paid))] + (owed > 0.004 ? [(supplierPrefix + b.who, rd(owed))] : []))
         }
 
@@ -582,6 +586,25 @@ extension BooksEngine {
         if abs(leftTheShelf) > 0.004 {
             post("", "اللي طلع من المخزون", "stockout",
                  dr: [("ضباط", leftTheShelf)], cr: [(stock, leftTheShelf)])
+        }
+
+        // النثريات: bought in, and what was used of them. The used figure is the engine's own
+        // (`miscUsed`), so the account that is left is the remaining value the screen prints.
+        let usedMisc = BalanceEngine.miscUsed(doc)
+        if abs(usedMisc) > 0.004 {
+            post("", "المستهلك من النثريات", "miscout",
+                 dr: [("ضباط", usedMisc)], cr: [(misc, usedMisc)])
+        }
+
+        // غاز: what the cylinders were worth at the opening, what was bought, less what they still
+        // hold — the same figure غاز الأنبوبة shows.
+        let boughtGas = doc.buys.filter { $0.k == "gas" }.reduce(0.0) { $0 + $1.total }
+        let openingGas = doc.oldGas.reduce(0.0) { $0 + $1.qty * $1.unitValue }
+        let heldGas = BalanceEngine.gasBalance(doc)
+        let usedGas = rd(boughtGas + openingGas - heldGas)
+        if abs(usedGas) > 0.004 {
+            post("", "الغاز المستهلك", "gasout",
+                 dr: [("ضباط", usedGas)], cr: [(gas, usedGas)])
         }
         return out
     }

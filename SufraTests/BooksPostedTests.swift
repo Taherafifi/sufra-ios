@@ -81,3 +81,50 @@ final class BooksStockSliceTests: XCTestCase {
         XCTAssertTrue(BooksEngine.unbalanced(BooksEngine.posted(d)).isEmpty)
     }
 }
+
+/// الشريحة ٣: النثريات والغاز — كل واحد في حسابه، مش على رف المخزون.
+final class BooksMiscGasSliceTests: XCTestCase {
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    private func balance(_ d: BattalionData, _ account: String) -> Double {
+        var total = 0.0
+        for e in BooksEngine.posted(d) {
+            for line in e.dr where line.account == account { total += line.amount }
+            for line in e.cr where line.account == account { total -= line.amount }
+        }
+        return total
+    }
+
+    /// نثريات اتشرت بـ١٠٠ واتستهلك منها ٦٠: حساب النثريات = ٤٠، والمخزون ما اتلمسش.
+    func testIncidentalsGoToTheirOwnAccount() throws {
+        let d = try doc("""
+        {"per":3,"cash0":1000,
+         "buys":[{"id":"b1","item":"صابون","unit":"قطعة","qty":10,"total":100,"paid":100,
+                  "k":"m","cu":"محمود","p":3,"d":"2026-12-02"}],
+         "mrem":{"b|صابون":4}}
+        """)
+        XCTAssertEqual(balance(d, BooksEngine.misc), 40, accuracy: 0.02,
+                       "100 bought less 60 used = 40 still there")
+        XCTAssertEqual(balance(d, BooksEngine.stock), 0, accuracy: 0.02,
+                       "an incidental is not on the shelf")
+        XCTAssertTrue(BooksEngine.unbalanced(BooksEngine.posted(d)).isEmpty)
+    }
+
+    /// أنبوبة بـ٤٠٠ اتوزّعت كلها: حساب الغاز = ٠، والمستهلك ٤٠٠ على الضباط.
+    func testGasHasItsOwnAccountAndEmptiesWhenDistributed() throws {
+        let d = try doc("""
+        {"per":3,"cash0":1000,
+         "buys":[{"id":"b1","item":"أنبوبة","unit":"قطعة","qty":1,"total":400,"paid":400,
+                  "k":"gas","who":"مورد الغاز","p":3,"d":"2026-12-02"}],
+         "gasCylinders":[{"id":"g1","costCents":40000,"remainingCents":0,"closed":true,
+                          "waiting":false,"source":"b"}]}
+        """)
+        XCTAssertEqual(balance(d, BooksEngine.gas), 0, accuracy: 0.02,
+                       "the cylinder holds nothing, so its account holds nothing")
+        XCTAssertEqual(balance(d, BooksEngine.stock), 0, accuracy: 0.02)
+        XCTAssertTrue(BooksEngine.unbalanced(BooksEngine.posted(d)).isEmpty)
+    }
+}
