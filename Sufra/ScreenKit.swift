@@ -131,6 +131,9 @@ private struct LatinDirection: ViewModifier {
             content.environment(\.layoutDirection, .leftToRight)
         } else {
             content
+        }
+    }
+}
 
 /// The sentence under a figure box, the same one the write refuses with (item 44): it names the
 /// box, shows the shape, and says why. It is one view so the two places a box appears — a `FieldRow`
