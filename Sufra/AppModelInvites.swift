@@ -25,7 +25,12 @@ extension AppModel {
         let (data, response) = try await URLSession.shared.data(for: req)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let text = String(data: data, encoding: .utf8) ?? ""
-            throw ApiError(message: InvitesEngine.teamMessage(text))
+            // The status rides along with the sentence: a 401 here means the session the officer is
+            // holding belongs to an account that is gone, and the gate has to hear that as such.
+            let failure = ApiFailure.make(status: http.statusCode, body: data)
+            throw ApiError(message: InvitesEngine.teamMessage(text), code: failure.code,
+                           reason: failure.reason, status: http.statusCode,
+                           serverText: failure.serverText)
         }
         return data
     }
@@ -184,15 +189,22 @@ extension AppModel {
                 // the server answered, and the answer is that there is no member row yet
                 lastError = nil
             } catch {
-                lastError = (error as? ApiError)?.message ?? error.localizedDescription
+                let api = error as? ApiError
+                // The account is not there any more: no retry loop, no «حاول تاني», and nothing of
+                // the old battalion left on the phone.
+                if SessionVerdict.of(status: api?.status, serverText: api?.serverText) == .dead {
+                    endDeadSession()
+                    return
+                }
+                lastError = api?.message ?? error.localizedDescription
             }
         }
-        member = nil
         if let lastError {
+            member = nil
             error = lastError
             memberState = .failed
         } else {
-            memberState = .absent
+            memberGone()
         }
     }
 

@@ -11,16 +11,6 @@ struct Session: Codable {
     var needsRefresh: Bool { exp.timeIntervalSinceNow < 60 }
 }
 
-struct ApiError: LocalizedError {
-    let message: String
-    /// The server's own code and reason, when it gave one. save_data_v2 answers with PT409 /
-    /// version_conflict and the rest, and a refusal that has to be named exactly cannot be read back
-    /// out of a sentence.
-    var code: String? = nil
-    var reason: String? = nil
-    var errorDescription: String? { message }
-}
-
 @MainActor
 final class AppModel: ObservableObject {
     @Published var session: Session?
@@ -68,6 +58,10 @@ final class AppModel: ObservableObject {
         if demoEnv["SUFRA_DEMO"] == "1" {
             enterDemo(role: demoEnv["SUFRA_DEMO_ROLE"] ?? "owner",
                       discharged: demoEnv["SUFRA_DEMO_DISCHARGED"] == "1")
+            // A battalion that was loaded, and then the account turned out to be in none: the state
+            // a deleted account lands in. It goes through the same `memberGone()` the real path
+            // calls, so a UI test can prove the join screen carries none of the old figures.
+            if demoEnv["SUFRA_DEMO_ABSENT"] == "1" { memberGone() }
             booted = true
             return
         }
@@ -460,11 +454,47 @@ final class AppModel: ObservableObject {
             let text = (error as? ApiError)?.message ?? ""
             if text.contains("owner_has_members") {
                 self.error = AccountDeletion.ownerRefusal
-            } else {
-                self.error = text.isEmpty ? "مش عارف أحذف الحساب دلوقتي." : text
+                return false
             }
-            return false
+            // A refusal that never arrived is not a refusal. The request may have landed and only
+            // the reply been lost, and the app would then keep a dead session and tell him «جرّب
+            // تاني» for ever, with the battalion document still on the phone. One question to the
+            // server settles it, and nothing is deleted twice: the probe is a read.
+            switch await probeAccount() {
+            case .gone:
+                endDeadSession(AccountDeletion.deleted)
+                return true
+            case .stillThere:
+                self.error = text.isEmpty ? "الحساب ما اتحذفش. جرّب تاني." : text
+                return false
+            case .unsure:
+                // Not settled. No claim either way, and the session stays as it was.
+                self.error = SessionNote.probeUnsure
+                return false
+            }
         }
+    }
+
+    /// Whether the account behind this session is still there, asked of the server rather than
+    /// guessed from a reply that never came. A read of the auth user: it writes nothing, deletes
+    /// nothing, and is allowed in a read-only build.
+    func probeAccount() async -> AccountProbe {
+        guard let s = session, s.access != "demo" else { return .unsure }
+        do {
+            _ = try await sendRaw(path: "/auth/v1/user", method: "GET", body: nil,
+                                  token: s.access, extraHeaders: [:])
+            return .stillThere
+        } catch {
+            let api = error as? ApiError
+            return AccountProbe.of(status: api?.status, serverText: api?.serverText)
+        }
+    }
+
+    /// The session the server has ended. Signed out, the battalion document gone, and the sign-in
+    /// screen says why: the account is not there, the phone is fine.
+    func endDeadSession(_ note: String = SessionNote.ended) {
+        signOut()
+        error = note
     }
 
     func signOut() {
@@ -477,6 +507,33 @@ final class AppModel: ObservableObject {
         locked = false
         stock = StockResult(lines: [], totalValue: 0)
         error = nil
+        clearDocument()
+    }
+
+    /// Everything the app read out of the battalion document, dropped in one place.
+    ///
+    /// The document lives in memory only, so this is the whole of what stands between one account's
+    /// battalion and the next account signed in on this phone. `battalionID` carries a `didSet`
+    /// that writes `Config.currentBattalionID`, so clearing it clears the stored battalion too.
+    func clearDocument() {
+        doc = BattalionData()
+        rawDoc = [:]
+        version = 0
+        battalionID = ""
+        stock = StockResult(lines: [], totalValue: 0)
+        today = ""
+        lastLoaded = nil
+        expiringReceipts = []
+        staleVersion = false
+    }
+
+    /// The server answered, and the answer is that this account is in no battalion. Whatever was
+    /// read before belongs to a battalion this session no longer has, so it goes with it: the join
+    /// screen must not sit on top of the old battalion's figures.
+    func memberGone() {
+        member = nil
+        memberState = .absent
+        clearDocument()
     }
 
     private func refreshSession(refreshToken: String) async throws -> Session {
@@ -531,8 +588,7 @@ final class AppModel: ObservableObject {
             let rows = (try? JSONDecoder().decode([Member].self, from: memberData)) ?? []
             guard let m = rows.first else {
                 // the server answered, and the answer is that this account is in no battalion
-                member = nil
-                memberState = .absent
+                memberGone()
                 return
             }
             member = m
@@ -558,9 +614,17 @@ final class AppModel: ObservableObject {
             today = Self.dayString(Date())
             lastLoaded = Date()
         } catch {
+            let api = error as? ApiError
+            // A session the server has ended is not a network problem, and it must not leave the
+            // officer on the manager's screens: `member` is still set from the last good read, so
+            // the gate would keep showing the battalion of an account that is gone.
+            if SessionVerdict.of(status: api?.status, serverText: api?.serverText) == .dead {
+                endDeadSession()
+                return
+            }
             // an answer we could not get is not an answer: no screens until it comes
             if member == nil { memberState = .failed }
-            self.error = (error as? ApiError)?.message ?? error.localizedDescription
+            self.error = api?.message ?? error.localizedDescription
         }
     }
 
@@ -886,35 +950,10 @@ final class AppModel: ObservableObject {
 
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         if code >= 400 {
-            let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            let reason = (object?["message"] as? String) ?? ""
-            let refusal = (object?["code"] as? String) ?? ""
-            throw ApiError(message: Self.arabic(data),
-                           code: refusal.isEmpty ? nil : refusal,
-                           reason: reason.isEmpty ? nil : reason)
+            // The status goes onto the error now. It was computed here and dropped, so a dead
+            // session and a dead server reached the screens as the same sentence.
+            throw ApiFailure.make(status: code, body: data)
         }
         return data
-    }
-
-    private static func arabic(_ data: Data) -> String {
-        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        let raw = (obj?["msg"] as? String)
-            ?? (obj?["message"] as? String)
-            ?? (obj?["error_description"] as? String)
-            ?? "حصلت مشكلة مؤقتة. جرّب تاني بعد شوية."
-
-        if raw.contains("Invalid login credentials") { return "الإيميل أو كلمة السر غلط" }
-        if raw.contains("captcha") { return "التحقق من إنك مش روبوت لسه ما خلصش. استنى لحظة وجرّب تاني." }
-        if raw.contains("Email not confirmed") { return "لازم تأكّد الإيميل الأول من الرسالة اللي وصلتلك." }
-        if raw.contains("Invalid API key") { return "مشكلة في إعدادات الاتصال بالسيرفر." }
-        if raw.contains("JWT") || raw.contains("token is expired") { return "الجلسة انتهت. سجّل الدخول تاني." }
-        if raw.contains("User already registered") { return "الإيميل ده مسجّل قبل كده، سجّل دخول." }
-        // a refusal the app has no sentence for is still not left as the server's own words with
-        // nothing after them: the man gets what happened, and the technical line to send on
-        if raw.range(of: "\\p{Arabic}", options: .regularExpression) == nil {
-            return "السيرفر رفض الحفظ، والسبب مش معروف للبرنامج. الرسالة التقنية: " + raw
-                + " — خد صورة من الشاشة دي وابعتها لمسؤول الميس."
-        }
-        return raw
     }
 }

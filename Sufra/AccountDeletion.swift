@@ -8,6 +8,9 @@ enum AccountDeletion {
     static let word = "حذف"
     static let ask = "اكتب كلمة «حذف» عشان نأكد حذف حسابك نهائيًا. الحذف مش بيرجع."
     static let refused = "ما اتحذفش"
+    /// Said when the account is really gone, and the app found out by asking rather than by getting
+    /// an answer it could read. The reply to a deletion can be lost after the deletion landed.
+    static let deleted = "الحساب اتحذف، ومفيش أي بيانات كتيبة على الجهاز."
     static let ownerRefusal = "أنت مسؤول كتيبة فيها أعضاء. انقل المسؤولية لحد تاني أو افصل الأعضاء، وبعدها احذف حسابك."
 
     /// Who cannot walk away yet: the owner of a battalion that still has other members. The count is
