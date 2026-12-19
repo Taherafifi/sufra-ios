@@ -159,6 +159,30 @@ final class SufraShotsCoverageTests: XCTestCase {
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap()
     }
 
+    /// Closes whatever sheet is up, by the sheet's own «تم» where it has one. A swipe is read as a
+    /// scroll on some of these screens and leaves the sheet open, and every push after it is then
+    /// looked for through an open sheet: run 50473331979 opened the purchase detail, swiped, the
+    /// sheet stayed, and المخزون and الوجبات were both reported missing behind it.
+    private func closeSheet(_ app: XCUIApplication) -> Bool {
+        for _ in 0..<4 {
+            if sheetIsGone(app) { return true }
+            let done = app.buttons["تم"]
+            if done.exists && done.isHittable {
+                done.tap()
+            } else {
+                dismissSheet(app)
+            }
+            Thread.sleep(forTimeInterval: 1.4)
+        }
+        return sheetIsGone(app)
+    }
+
+    /// A sheet is up while its «تم» is on screen: these sheets all carry one, and the screens behind
+    /// them do not.
+    private func sheetIsGone(_ app: XCUIApplication) -> Bool {
+        !app.buttons["تم"].exists
+    }
+
     /// How many rows the screen gives a name to under `prefix`. A miss that says 0 is a screen
     /// problem; a miss that says 3 is a walk problem.
     private func namedRows(_ prefix: String, in app: XCUIApplication) -> Int {
@@ -345,14 +369,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 // check found no bar, called the sheet closed, and every push after it was looked
                 // for through an open sheet - which is why the two rows below were declared gaps
                 // instead of screenshots. Close it by its own button, then check its own bar.
-                let done = app.navigationBars["تاريخ الأسعار"].buttons["تم"]
-                if done.waitForExistence(timeout: 10) {
-                    done.tap()
-                } else {
-                    dismissSheet(app)
-                }
-                Thread.sleep(forTimeInterval: 1.4)
-                if app.navigationBars["تاريخ الأسعار"].exists {
+                if !closeSheet(app) {
                     // no return: the assertion at the end is what fails the test, and an early exit
                     // would turn a miss into a green run - the thing item 254 exists to stop.
                     miss("tab-price-history, the price sheet did not close, so the tabs after it cannot be reached")
@@ -372,7 +389,9 @@ final class SufraShotsCoverageTests: XCTestCase {
                 tapRow(row, in: app)
                 Thread.sleep(forTimeInterval: 1.8)
                 shot(app, "tab-buy-detail")
-                dismissSheet(app)
+                if !closeSheet(app) {
+                    miss("tab-buy-detail, the purchase detail sheet did not close, so the tabs after it cannot be reached")
+                }
             } else {
                 miss("tab-buy-detail, no row on المشتريات carries a buy.row. identifier"
                      + " [rows: \(namedRows("buy.row.", in: app)) | \(onScreen(app))]")
@@ -406,7 +425,9 @@ final class SufraShotsCoverageTests: XCTestCase {
                 tapRow(row, in: app)
                 Thread.sleep(forTimeInterval: 1.8)
                 shot(app, "tab-stock-detail")
-                dismissSheet(app)
+                if !closeSheet(app) {
+                    miss("tab-stock-detail, the stock detail sheet did not close")
+                }
             } else {
                 miss("tab-stock-detail, no row on المخزون carries an inventory.row. identifier"
                      + " [rows: \(namedRows("inventory.row.", in: app)) | \(onScreen(app))]")
