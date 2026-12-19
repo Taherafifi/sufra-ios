@@ -346,10 +346,13 @@ jobs:
       - name: Fail if any test failed
         if: always()
         run: |
-          # غياب الدليل مش نجاح: الخطوة دي كانت بترجع صفر لما test.log ما يتكتبش.
+          # غياب الدليل مش نجاح لما الدليل كان مطلوب أصلًا. خطوة الواجهة شرطها suite == 'full' بس،
+          # ففي fast وbuild (ودفع main، اللي inputs بتاعته فاضية) مفيش test.log من الأساس، ومطالبة
+          # fast بيه خلّت كل ران fast أحمر مهما كانت التستات (امتحان #204: وحدة 1098 صفر فشل).
+          # في full غياب اللوج لسه فشل، ولو اللوج موجود في أي وضع بيتحكم عليه زي ما هو تحت.
           if [ ! -f test.log ]; then
-            if [ "${{ inputs.suite }}" = "build" ]; then
-              echo "build-only run: no UI tests were expected"
+            if [ "${{ inputs.suite }}" != "full" ]; then
+              echo "suite '${{ inputs.suite }}' does not run UI tests, so no test.log was expected; the unit step above is the judge here"
               exit 0
             fi
             echo "the UI test step was supposed to run and produced no test.log: that is a failure, not a skip"
