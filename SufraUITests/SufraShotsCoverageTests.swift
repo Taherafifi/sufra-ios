@@ -213,6 +213,15 @@ final class SufraShotsCoverageTests: XCTestCase {
         return row.exists ? row : nil
     }
 
+    /// Taps a control where it stands, without asking the accessibility layer to scroll it into
+    /// view first. `element.tap()` on a SwiftUI toolbar button comes back kAXErrorCannotComplete on
+    /// the simulator — the whole of test02 died there on `meals.more` in run 50478859631 — while a
+    /// coordinate tap at the same point goes through.
+    private func hit(_ element: XCUIElement, in app: XCUIApplication) {
+        guard element.exists else { return }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     /// True once المزيد's own bar is gone, which means the row pushed a screen.
     private func leftMoreRoot(_ app: XCUIApplication, seconds: Int = 45) -> Bool {
         for _ in 0..<(seconds * 2) {
@@ -235,7 +244,7 @@ final class SufraShotsCoverageTests: XCTestCase {
     private func back(_ app: XCUIApplication) {
         let navBack = app.navigationBars.buttons.element(boundBy: 0)
         if navBack.exists && navBack.isHittable {
-            navBack.tap()
+            hit(navBack, in: app)
         } else {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5))
@@ -350,11 +359,18 @@ final class SufraShotsCoverageTests: XCTestCase {
 
         if let supplier = namedRow("supplier.row.", in: app), reveal(supplier, in: app) {
             let target = namedRow("supplier.row.", in: app) ?? supplier
-            tapRow(target, in: app)
-            Thread.sleep(forTimeInterval: 1.8)
-            shot(app, "supplier-sheet")
-            if !closeSheet(app) {
-                miss("supplier-sheet, the supplier's sheet did not close")
+            // the name, not the middle of the card: the card carries the pay field in its lower half
+            target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            // the sheet is up only when its own «تم» is: run 50478859631 took a picture called
+            // supplier-sheet that was the list, because the tap opened nothing and nothing said so
+            if app.buttons["تم"].waitForExistence(timeout: 12) {
+                Thread.sleep(forTimeInterval: 1.4)
+                shot(app, "supplier-sheet")
+                if !closeSheet(app) {
+                    miss("supplier-sheet, the supplier's sheet did not close")
+                }
+            } else {
+                miss("supplier-sheet, tapping the supplier row opened no sheet [\(onScreen(app))]")
             }
         } else {
             miss("supplier-sheet, no row on الموردين carries a supplier.row. identifier"
@@ -369,7 +385,7 @@ final class SufraShotsCoverageTests: XCTestCase {
     private func popBack(_ app: XCUIApplication) {
         let navBack = app.navigationBars.buttons.element(boundBy: 0)
         if navBack.exists && navBack.isHittable {
-            navBack.tap()
+            hit(navBack, in: app)
         } else {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5))
@@ -424,7 +440,7 @@ final class SufraShotsCoverageTests: XCTestCase {
            app.staticTexts["buy.total"].waitForExistence(timeout: 40) {
             let prices = app.buttons["buy.prices"]
             if prices.waitForExistence(timeout: 20) {
-                prices.tap()
+                hit(prices, in: app)
                 Thread.sleep(forTimeInterval: 1.6)
                 shot(app, "tab-price-history")
                 // The sheet closes with «تم». The walk used to look for a bar titled
@@ -471,7 +487,7 @@ final class SufraShotsCoverageTests: XCTestCase {
             let stocktake = app.buttons["inventory.stocktake"]
             _ = stocktake.waitForExistence(timeout: 40)
             if reveal(stocktake, in: app) {
-                stocktake.tap()
+                hit(stocktake, in: app)
                 Thread.sleep(forTimeInterval: 2.0)
                 shot(app, "tab-stocktake")
                 popBack(app)
@@ -508,10 +524,10 @@ final class SufraShotsCoverageTests: XCTestCase {
 
             let more = control("meals.more", in: app)
             if more.waitForExistence(timeout: 20) {
-                more.tap()
+                hit(more, in: app)
                 let plan = app.buttons["الجدول"]
                 if plan.waitForExistence(timeout: 15) {
-                    plan.tap()
+                    hit(plan, in: app)
                     Thread.sleep(forTimeInterval: 2.0)
                     shot(app, "tab-meal-plan")
                     popBack(app)
@@ -525,7 +541,7 @@ final class SufraShotsCoverageTests: XCTestCase {
 
             let add = control("meal.add", in: app)
             if add.waitForExistence(timeout: 20) {
-                add.tap()
+                hit(add, in: app)
                 Thread.sleep(forTimeInterval: 1.8)
                 shot(app, "tab-meal-new")
                 dismissSheet(app)
