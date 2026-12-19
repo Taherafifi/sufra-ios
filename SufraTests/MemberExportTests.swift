@@ -250,6 +250,37 @@ final class MemberExportTests: XCTestCase {
         XCTAssertEqual(MemberExport.fileBaseName("///"), "member")
     }
 
+    /// **الرد الحقيقي** بيتفكّ من JSON، مش مبني في الكود. الاختبارات التانية بتبني `Response` مباشرة،
+    /// فمفتاح مكتوب غلط في `Decodable` ما كانش هيتكشف غير على الجهاز. الشكل ده هو اللي رجع من
+    /// التجريبي.
+    func testTheRealResponseShapeDecodes() throws {
+        let json = """
+        {
+          "account": {"name": "محمد سيد", "role": "officer", "battalion": "الكتيبة الأولى",
+                      "joined_at": null, "discharged_at": null},
+          "name_match_count": 1,
+          "document_lines": [
+            {"date": "2026-12-01", "kind": "دفعة", "amount": 500, "note": "دفعة", "officer": "محمد سيد"}
+          ],
+          "log_lines": [{"at": "2026-12-01", "label": "سجّلت مشترى"}],
+          "payments": [{"date": "2026-12-03", "kind": "طلب سداد", "amount": 300, "note": ""}],
+          "settlements": [{"date": "", "kind": "تسوية", "amount": 120, "note": "الاسم: محمد سيد"}],
+          "meals": {"count": 1, "share": 100}
+        }
+        """
+        let response = try JSONDecoder().decode(MemberExport.Response.self,
+                                                from: Data(json.utf8))
+        XCTAssertEqual(response.name_match_count, 1)
+        XCTAssertEqual(response.account?.name, "محمد سيد")
+        XCTAssertEqual(response.document_lines?.count, 1)
+        XCTAssertEqual(response.log_lines?.first?.label, "سجّلت مشترى")
+        XCTAssertEqual(response.meals?.count, 1)
+
+        let package = MemberExport.assemble(response)
+        XCTAssertEqual(package.statement.count, 4, "دفعة + سجل + سداد + تسوية")
+        XCTAssertTrue(package.unconfirmed.isEmpty)
+    }
+
     /// رد فاضي (أو السيرفر رجّع شكل ناقص) لسه بيطلع ملف سليم، مش crash.    /// رد فاضي (أو السيرفر رجّع شكل ناقص) لسه بيطلع ملف سليم، مش crash.
     func testAnEmptyResponseStillProducesAPackage() {
         let package = MemberExport.assemble(MemberExport.Response(
