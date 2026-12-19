@@ -57,9 +57,9 @@ final class GasGuardTests: XCTestCase {
         XCTAssertEqual(hit.difference, 200, accuracy: 0.001)
     }
 
-    /// The parking helper is not wired into the save — the database counts `waiting` as open — but
-    /// it stays correct for the day the rule is fixed: a waiting cylinder keeps its whole value, so
-    /// the gas balance is exactly the same afterwards.
+    /// The parking helper is wired into the save (item 27): the database counts `waiting` as open,
+    /// and a waiting cylinder keeps its whole value, so the gas balance is exactly the same after
+    /// the save parks it.
     func testAnExtraLiveCylinderIsParkedAndNothingMoves() throws {
         let r = try raw("""
         {"per":3,"cash0":0,
@@ -78,6 +78,32 @@ final class GasGuardTests: XCTestCase {
                        accuracy: 0.001, "no pound moves: the parked cylinder still counts")
         XCTAssertEqual(BalanceEngine.gasBalance(after), 420, accuracy: 0.001)
         XCTAssertEqual(GasSource.active(after)?.id, "a")
+    }
+
+    /// Parking is never silent: the notice names the cylinders that are waiting their turn, and the
+    /// suffix is what the screens show, not the whole id.
+    func testTheParkedNoteNamesTheCylinders() {
+        let note = GasGuard.parkedNote(["cyl-0001-abcd", "cyl-0002-wxyz"])
+        XCTAssertTrue(note.contains("abcd"), note)
+        XCTAssertTrue(note.contains("wxyz"), note)
+        XCTAssertTrue(note.contains("مستنية دورها"), note)
+        XCTAssertTrue(note.contains("رصيد الغاز"), "and says no money moved: \(note)")
+    }
+
+    /// A meal that names a cylinder and carries no `gasCents` yet is a mark, not money: parking that
+    /// cylinder would leave the mark pointing at a waiting one, which the database refuses. The save
+    /// asks this before it parks anything.
+    func testACylinderTheMealsAreStillMarkedOnIsCounted() throws {
+        let r = try raw("""
+        {"per":3,
+         "gasCylinders":[{"id":"a","closed":false,"remainingCents":12000,"costCents":20000},
+                         {"id":"b","closed":false,"remainingCents":30000,"costCents":30000}],
+         "meals":[{"id":"m1","gasCylinder":"b"},{"id":"m2","gasCylinder":"b"},
+                  {"id":"m3","gasCylinder":"a","gasCents":9000}]}
+        """)
+        let marked = GasGuard.pending(r)
+        XCTAssertEqual(marked["b"], 2, "two meals are marked on b and their gas was never spread")
+        XCTAssertNil(marked["a"], "a meal whose gas was spread is money, not a mark")
     }
 
     /// The third refusal the database can send: a parked cylinder with meals still waiting on it, or

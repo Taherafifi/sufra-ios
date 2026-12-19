@@ -72,11 +72,14 @@ enum GasGuard {
         return out
     }
 
-    /// NOT WIRED IN. The document with every extra live cylinder parked as waiting. The database
-    /// counts a cylinder as open only when `closed` is not true AND `waiting` is not true, so
-    /// parking, buying a second and reopening a stranded one are all states it accepts — a waiting
-    /// cylinder keeps its whole value in the gas balance and no money moves. This stays unwired
-    /// because the screens let him park a cylinder himself, not because the rule forbids it.
+    /// The document with every extra live cylinder parked as waiting. The database counts a cylinder
+    /// as open only when `closed` is not true AND `waiting` is not true, so parking, buying a second
+    /// and reopening a stranded one are all states it accepts — a waiting cylinder keeps its whole
+    /// value in the gas balance and no money moves.
+    ///
+    /// Wired into the save (item 27): the screens let him buy a second cylinder while one is still
+    /// open, and the server refuses that document as `gas_multiple_open` with no way out on the
+    /// screen that caused it. The save parks the extras instead, and says which ones in a sentence.
     /// Nil when the cylinder list holds an entry nobody can read: the list is written whole (item 77ب).
     static func parked(_ raw: [String: Any]) -> (doc: [String: Any], ids: [String])? {
         var out = raw
@@ -98,23 +101,38 @@ enum GasGuard {
         return (out, ids)
     }
 
+    /// The cylinders the meals are still marked on: a meal that names a cylinder and carries no
+    /// `gasCents` yet, so the mark is not money until the gas is spread. Parking one of those leaves
+    /// a mark pointing at a waiting cylinder, which the database refuses as `gas_unsettled_not_open`.
+    static func pending(_ raw: [String: Any]) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for meal in DocRows.read(raw, "meals").rows {
+            let id = (meal["gasCylinder"] as? String) ?? ""
+            guard !id.isEmpty, meal["gasCents"] == nil else { continue }
+            out[id, default: 0] += 1
+        }
+        return out
+    }
+
+    /// The sentence that says which cylinders are waiting their turn, so parking is never silent.
+    static func parkedNote(_ ids: [String]) -> String {
+        let names = ids.map { String($0.suffix(4)) }.joined(separator: " · ")
+        return "الأنبوبة " + names + " اتسجلت مستنية دورها: قيمتها لسه محسوبة في رصيد الغاز، ومفيش فلوس "
+            + "اتحركت. لما اللي شغالة تخلص، افتح «غاز الأنبوبة» وابدأ اللي بعدها."
+    }
+
     /// The sentence for a document that parks a cylinder while meals are still waiting on it, or
     /// that has no active cylinder at all: both are refused by the database as
     /// gas_unsettled_not_open, and both are fixed on the gas screen.
     static func unsettled(_ raw: [String: Any]) -> String {
         let cylinders = DocRows.read(raw, "gasCylinders").rows
         // a meal marked as using a cylinder whose gas has not been spread yet: a mark, not money
-        var pending: [String: Int] = [:]
-        for meal in DocRows.read(raw, "meals").rows {
-            let id = (meal["gasCylinder"] as? String) ?? ""
-            guard !id.isEmpty, meal["gasCents"] == nil else { continue }
-            pending[id, default: 0] += 1
-        }
+        let marked = GasGuard.pending(raw)
         if let parked = cylinders.first(where: {
-            (($0["waiting"] as? Bool) == true) && (pending[(($0["id"] as? String) ?? "")] ?? 0) > 0
+            (($0["waiting"] as? Bool) == true) && (marked[(($0["id"] as? String) ?? "")] ?? 0) > 0
         }) {
             let id = (parked["id"] as? String) ?? ""
-            let count = pending[id] ?? 0
+            let count = marked[id] ?? 0
             return "الأنبوبة " + String(id.suffix(4)) + " مستنية دورها وفيها " + String(count)
                 + " وجبة متعلّم عليها استخدام الغاز. وزّع الغاز من «غاز الأنبوبة» الأول — التوزيع "
                 + "هو اللي بيحوّل العلامة لفلوس على الوجبات — وبعدها الأنبوبة التانية تبدأ دورها."
