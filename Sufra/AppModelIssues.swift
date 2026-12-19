@@ -68,6 +68,14 @@ extension AppModel {
         }
         var issues = docJSON["iss"] as? [[String: Any]] ?? []
         guard let index = issues.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
+        // the store has to move with the figure it is carrying: `used` was written once when the issue
+        // was recorded, and rewriting only the row left the shelf short by the old quantity forever
+        guard let old = doc.issues.first(where: { $0.id == id }) else { return }
+        let edited = IssueEngine.editedUsed(doc, old: old, item: item, unit: unit, qty: qty, kind: kind)
+        if let problem = edited.problem {
+            error = problem
+            return
+        }
         issues[index]["k"] = kind
         issues[index]["item"] = item
         issues[index]["unit"] = unit
@@ -76,6 +84,7 @@ extension AppModel {
         if let count { issues[index]["cnt"] = count } else { issues[index].removeValue(forKey: "cnt") }
         if note.isEmpty { issues[index].removeValue(forKey: "note") } else { issues[index]["note"] = note }
         docJSON["iss"] = issues
+        if let used = edited.used { docJSON["used"] = used }
         appendLog(&docJSON, "تعديل صرف \(item) — \(Theme.number(qty)) \(unit)")
         await push(docJSON, expectedVersion: version)
     }

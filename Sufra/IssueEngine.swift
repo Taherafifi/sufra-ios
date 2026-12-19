@@ -127,6 +127,46 @@ enum IssueEngine {
 
 extension IssueEngine {
 
+    /// What editing an issue does to the store's `used` map, or why it cannot be done.
+    ///
+    /// The store comes down by `used`, and `used` is written once, when the issue is recorded. An edit
+    /// that only rewrote the row left the shelf where it was: an issue edited from 3 to 10 kept the
+    /// store short by 3, and one edited down to 1 kept it short by 3 as well — the same pounds in the
+    /// wrong place with nothing saying so.
+    static func editedUsed(_ doc: BattalionData, old: Issue, item: String, unit: String,
+                           qty: Double, kind: String) -> (used: [String: Double]?, problem: String?) {
+        var used = doc.used
+        let store = StockEngine.compute(doc)
+        func storeAmount(_ name: String, _ unit: String, _ amount: Double) -> (String, Double)? {
+            guard let line = store.lines.first(where: { $0.name == name }),
+                  let q = Units.convert(amount, from: unit, to: line.unit) else { return nil }
+            return (line.name, q)
+        }
+        // the old issue is given back first: the shelf the new figure is measured against must not
+        // still be short by the figure it is replacing
+        var givenBack = (name: "", qty: 0.0)
+        if old.kind != "m", let back = storeAmount(old.item, old.unit, old.qty) {
+            used[back.0] = max(0, (used[back.0] ?? 0) - back.1)
+            givenBack = back
+        }
+        guard kind != "m" else { return (used, nil) }
+        guard qty > 0 else { return (nil, "اكتب الكمية اللي اتصرفت") }
+        guard let line = store.lines.first(where: { $0.name == item }) else {
+            return (nil, "الصنف ده مش في المخزون، فمفيش حاجة تتصرف منه.")
+        }
+        guard let converted = Units.convert(qty, from: unit, to: line.unit) else {
+            return (nil, "الوحدة «" + unit + "» مش بتتحول لـ«" + line.unit + "».")
+        }
+        let available = line.qty + (givenBack.name == line.name ? givenBack.qty : 0)
+        guard converted <= available + 0.0001 else {
+            return (nil, "«" + line.name + "»: الصرف " + NumberText.plain(converted)
+                + " والمتاح " + NumberText.plain(max(0, available))
+                + " في المخزون — سجّل مشتريات أو سجّلها كمخزون الأول.")
+        }
+        used[line.name] = (used[line.name] ?? 0) + converted
+        return (used, nil)
+    }
+
     /// What recording an issue takes out of the store, in the store's own unit.
     ///
     /// The incidental store (`kind == "m"`) has its own inventory and its own count, so it takes
