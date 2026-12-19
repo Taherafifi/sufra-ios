@@ -77,6 +77,15 @@ extension SpendEngine {
         return (after, now < before)
     }
 
+    /// Why a row cannot be deleted from here, or nil when it can. A row the document kept without an
+    /// id cannot be named, and a delete that cannot name its row is a delete of somebody else's.
+    static func removeProblem(_ row: Spend) -> String? {
+        row.id.isEmpty
+            ? "السطر ده مكتوب من غير رقم، فمينفعش يتمسح بالرقم: ممكن يتمسح سطر تاني مكانه. "
+                + "لو لازم يتمسح، اعمله من الدفتر."
+            : nil
+    }
+
     /// The log line a delete writes, or nil when nothing was deleted: «حذف» over a row that is still
     /// there is a claim the books then have to live with.
     static func deletionLog(removed: Bool, label: String) -> String? {
@@ -88,6 +97,9 @@ extension SpendEngine {
     static func removed(_ raw: [String: Any], id: String, label: String,
                         at millis: Double) -> [String: Any] {
         var out = raw
+        // a row with no id has nothing to be found by: matching "" would find the first id-less row
+        // in the list, which is a different payment — deleting a supplier's payment took another's
+        guard !id.isEmpty else { return out }
         var rows = out["sp"] as? [[String: Any]] ?? []
         guard let index = rows.firstIndex(where: { (($0["id"] as? String) ?? "") == id })
         else { return out }
@@ -285,6 +297,10 @@ struct SpendView: View {
 
     private func remove(_ row: Spend) async {
         asking = nil
+        if let problem = SpendEngine.removeProblem(row) {
+            model.error = problem
+            return
+        }
         if let problem = SpendEngine.deleteProblem(row, currentPeriod: model.doc.per) {
             model.error = problem
             return

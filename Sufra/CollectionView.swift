@@ -14,6 +14,8 @@ struct CollectionView: View {
     /// set before the first await, so a second tap on the same button cannot record the collection
     /// twice: it finds the flag up and returns
     @State private var busy = false
+    /// the collection's own key, made once for the form and replaced only after it is written
+    @State private var batch = UUID().uuidString
     /// the day picker is open
     @State private var picking = false
 
@@ -307,6 +309,9 @@ struct CollectionView: View {
     }
 
     private func save() async {
+        // one key for this collection, kept on the form: a second press carries the same key, so the
+        // rows it writes are the rows that are already there — not a second collection
+        let batch = self.batch
         let day = date.isEmpty ? model.today : date
         let receiver = receivedBy.isEmpty ? "الخزنة" : receivedBy
         let pairs = amounts.compactMap { key, value -> (String, Double)? in
@@ -329,9 +334,6 @@ struct CollectionView: View {
         busy = true
         defer { busy = false }
         saved = 0
-        // one key for this collection: every row it writes carries it, so the same collection
-        // cannot be written twice
-        let batch = UUID().uuidString
         var lines: [String] = []
         for pair in pairs {
             let name = model.doc.officers.first { $0.id == pair.0 }?.name ?? pair.0
@@ -342,20 +344,20 @@ struct CollectionView: View {
         let named = pairs.map { pair in
             (id: pair.0, name: model.doc.officers.first { $0.id == pair.0 }?.name ?? "", amount: pair.1)
         }
+        var written = 0
         let ok = await model.writeDoc("تحصيل \(Theme.number(total)) جنيه من \(pairs.count) ضابط — استلمها \(receiver)") { doc in
-            var pays = doc["pays"] as? [[String: Any]] ?? []
-            for row in named {
-                pays.append(SettleEngine.paymentRow(officerID: row.id, name: row.name,
-                                                    amount: row.amount, date: day,
-                                                    receivedBy: receiver,
-                                                    id: "collect:" + batch + ":" + row.id))
-            }
-            doc["pays"] = pays
+            let out = PaymentsEngine.collected(doc, batch: batch, rows: named.map { ($0.id, $0.name, $0.amount) },
+                                               day: day, receiver: receiver)
+            written = out.written
+            doc = out.doc
         }
         if ok {
             saved = total
             savedCount = pairs.count
             amounts = [:]
+            // a new key for the next collection: this one is written
+            self.batch = UUID().uuidString
         }
+        _ = written
     }
 }

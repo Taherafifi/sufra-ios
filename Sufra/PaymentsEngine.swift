@@ -269,3 +269,29 @@ enum PaymentsEngine {
         return formatter.date(from: iso).map { $0.timeIntervalSince1970 * 1000 }
     }
 }
+
+extension PaymentsEngine {
+
+    /// A collection's rows written into the document — once, whatever the button does.
+    ///
+    /// `batch` is the collection's own key, made once for the form and kept until it is written. The
+    /// row ids are `collect:<batch>:<officer>`, so a second press of the same form finds its rows
+    /// already there and writes nothing: the same pounds cannot land twice because a finger slipped.
+    static func collected(_ raw: [String: Any], batch: String, rows: [(officer: String, name: String, amount: Double)],
+                          day: String, receiver: String) -> (doc: [String: Any], written: Int) {
+        var out = raw
+        var pays = out["pays"] as? [[String: Any]] ?? []
+        let taken = Set(pays.compactMap { $0["id"] as? String })
+        var written = 0
+        for row in rows {
+            let id = "collect:" + batch + ":" + row.officer
+            guard !taken.contains(id) else { continue }
+            pays.append(SettleEngine.paymentRow(officerID: row.officer, name: row.name,
+                                                amount: row.amount, date: day,
+                                                receivedBy: receiver, id: id))
+            written += 1
+        }
+        out["pays"] = pays
+        return (out, written)
+    }
+}
