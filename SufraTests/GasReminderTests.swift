@@ -109,4 +109,19 @@ final class GasReminderTests: XCTestCase {
         XCTAssertEqual(after.gasReminder?.life ?? -1, 22, accuracy: 0.001, "and the learned life stays")
         XCTAssertEqual(after.gasReminder?.at ?? -1, 1000, accuracy: 0.001, "the stamp is untouched")
     }
+
+    /// The stamp goes through the one reader (item 264): a stamp written in Arabic digits is a
+    /// stamp, and a stamp the reader refuses is not «stamped at zero» — the counter starts instead
+    /// of a refused figure standing in for a real one.
+    func testTheStampIsReadByTheOneReader() throws {
+        let arabic = try raw(#"{"per":3,"gasRem":{"at":"٢٠٠٠","life":0,"snooze":0}}"#)
+        XCTAssertNil(GasReminderEngine.started(arabic, at: 5000),
+                     "a stamp written in Arabic digits is a stamp: the counter is already started")
+        let european = try raw(#"{"per":3,"gasRem":{"at":"1.234,5","life":0,"snooze":0}}"#)
+        XCTAssertNotNil(GasReminderEngine.started(european, at: 5000),
+                        "a stamp the reader refuses is not a stamp at zero: the counter starts")
+        let none = try raw(#"{"per":3}"#)
+        XCTAssertNotNil(GasReminderEngine.started(none, at: 5000))
+    }
+
 }
