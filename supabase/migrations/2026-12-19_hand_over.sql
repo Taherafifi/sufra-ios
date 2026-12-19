@@ -1,0 +1,89 @@
+-- تسليم الميس — الدالة الوحيدة اللي بتنقل المسؤولية.
+--
+-- **التجريبي بس. ميتنفذش على الإنتاج قبل ما الـ٨ سيناريوهات في
+-- `supabase/fixtures/2026-12-19_hand_over_scenarios.sql` يعدّوا هناك.**
+--
+-- القاعدة (قرار طاهر): التسليم فوري من غير قبول من المستلم، والمستلم لازم حسابه نشط، والنواب
+-- الموجودين بيفضلوا نواب، والكل أو مفيش.
+--
+-- «الكل أو مفيش» هنا ضمان مش نية: نقل الدور وحفظ المستند في **معاملة واحدة**. الترتيب مقصود —
+-- الحفظ الأول (واللي سلّم لسه `owner`، فحراسة `save_data_v2` بتعدّيه)، ونقل الدور بعده. أي رفض من
+-- الحفظ بيرجّع كل حاجة، ومفيش لحظة يكون فيها الدور اتنقل والمستند ما اتحفظش.
+--
+-- الرجوع: `drop function if exists public.hand_over(uuid, integer, jsonb);` — مفيش جدول اتغيّر،
+-- ومفيش صفوف اتكتبت. الدور بيتنقل بالدالة، فمسحها بيرجّع التطبيق لسلوكه القديم (التسليم بينقل
+-- الفلوس والعهدة بس، ومابينقلش الدور).
+
+create or replace function public.hand_over(p_to uuid, p_base integer, p_data jsonb)
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  my_battalion uuid;
+  my_role      text;
+  to_role      text;
+  to_status    text;
+  to_battalion uuid;
+  new_version  integer;
+begin
+  -- ١) مين بينده
+  if auth.uid() is null then
+    raise exception 'hand_over_not_signed_in';
+  end if;
+  if p_to = auth.uid() then
+    raise exception 'hand_over_self';
+  end if;
+
+  select m.battalion_id, m.role
+    into my_battalion, my_role
+    from public.members m
+   where m.user_id = auth.uid();
+
+  -- صاحب الكتيبة بس. النائب بيفصل ويشيل، بس ما بيسلّمش الكتيبة.
+  if my_battalion is null or my_role is distinct from 'owner' then
+    raise exception 'hand_over_caller_not_owner';
+  end if;
+
+  -- ٢) المستلم: موجود، في نفس الكتيبة، وحسابه نشط
+  select m.role, m.status, m.battalion_id
+    into to_role, to_status, to_battalion
+    from public.members m
+   where m.user_id = p_to;
+
+  if to_battalion is null or to_battalion <> my_battalion then
+    raise exception 'hand_over_recipient_missing';
+  end if;
+
+  -- صريح على `status`، مش مستنتج من الدور: الحساب المفصول بيحتفظ بدوره القديم، فلو الفحص كان على
+  -- الدور كان هيعدّي.
+  if coalesce(to_status, 'active') <> 'active' then
+    raise exception 'hand_over_recipient_inactive';
+  end if;
+
+  -- ٣) المستند الأول — ولسه الدور مع اللي بيسلّم
+  new_version := public.save_data_v2(p_base => p_base, p_data => p_data);
+
+  -- ٤) وبعدين الدور: اللي سلّم ينزل نائب، والمستلم يبقى owner، والنواب التانيين ما بيتلمسوش
+  update public.members set role = 'deputy' where user_id = auth.uid();
+  update public.members set role = 'owner'  where user_id = p_to;
+
+  return new_version;
+end;
+$$;
+
+-- نفس قاعدة الصلاحيات اللي على باقي الدوال: مفيش تنفيذ للـanon، والتنفيذ للمستخدم المسجّل بس.
+-- `revoke ... from public` لوحدها **مش كفاية**: Supabase بتدي EXECUTE لـanon وauthenticated
+-- تلقائيًا على أي دالة جديدة، فلازم الـrevoke يكون منهم بالاسم.
+revoke all on function public.hand_over(uuid, integer, jsonb) from public;
+revoke all on function public.hand_over(uuid, integer, jsonb) from anon;
+grant execute on function public.hand_over(uuid, integer, jsonb) to authenticated;
+
+-- ── التحقق بعد التنفيذ ──
+-- ١) الدالة موجودة ومعاها الصلاحيات الصح:
+--   select proname, prosecdef from pg_proc where proname = 'hand_over';
+--   select has_function_privilege('anon', 'public.hand_over(uuid,integer,jsonb)', 'execute');          -- false
+--   select has_function_privilege('authenticated', 'public.hand_over(uuid,integer,jsonb)', 'execute'); -- true
+-- ٢) صاحب الكتيبة واحد بس في كل كتيبة بعد أي تسليم:
+--   select battalion_id, count(*) from public.members where role = 'owner' group by 1 having count(*) > 1;

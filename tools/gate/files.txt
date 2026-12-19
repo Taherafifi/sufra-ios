@@ -41,3 +41,5 @@ SufraTests/SessionVerdictTests.swift
 SufraTests/SignInRulesTests.swift
 SufraTests/SignUpIntentTests.swift
 SufraTests/WriteGateTests.swift
+Sufra/Handover.swift
+SufraTests/HandoverTests.swift
