@@ -177,7 +177,8 @@ enum MonthCloseEngine {
     /// nothing back.
     static func archivedMeals(_ raw: [String: Any], per: Double) -> [Meal] {
         DocRows.read(raw, "arch").rows.compactMap { row in
-            guard abs(number(row["per"]) - per) < 0.001 else { return nil }
+            // a row whose period cannot be read is not this period's: it is left where it is
+            guard let rowPer = figure(row["per"]), abs(rowPer - per) < 0.001 else { return nil }
             guard let data = try? JSONSerialization.data(withJSONObject: row) else { return nil }
             return try? JSONDecoder().decode(Meal.self, from: data)
         }
@@ -224,12 +225,16 @@ enum MonthCloseEngine {
         guard let undo = raw["closeUndo"] as? [String: Any],
               let text = undo["st"] as? String, !text.isEmpty
         else { return nil }
-        let per = number(undo["per"])
+        // a record whose period cannot be read is no closed month this build can open: naming a
+        // month it invented would be worse than saying there is no record
+        guard let per = figure(undo["per"]) else { return nil }
         let approved = DocRows.read(raw, "months").rows.contains {
-            number($0["per"]) == per && (($0["approved"] as? Bool) ?? false)
+            figure($0["per"]) == per && (($0["approved"] as? Bool) ?? false)
         }
+        // the instant the close was taken, or 0 when the record carries nothing readable: a time,
+        // not money, and nothing is decided by it
         return ClosedMonth(label: (undo["label"] as? String) ?? "شهر \(Int(per))",
-                           per: per, at: number(undo["at"]), approved: approved)
+                           per: per, at: figure(undo["at"]) ?? 0, approved: approved)
     }
 
     /// Why the closed month cannot be opened, or nil when it can.
@@ -258,11 +263,14 @@ enum MonthCloseEngine {
         return out
     }
 
-    private static func number(_ v: Any?) -> Double {
+    /// The figure the document wrote, or nil when it wrote nothing this build can read (item 264).
+    /// The one reader, the same one a box uses: a figure written as text folds the same way, and
+    /// text that is not a figure is not a zero the engine then acts on.
+    private static func figure(_ v: Any?) -> Double? {
         if let d = v as? Double { return d }
         if let i = v as? Int { return Double(i) }
-        if let s = v as? String { return parseNumber(s) }
-        return 0
+        if let s = v as? String { return NumberField.read(s).value }
+        return nil
     }
 
     private static func isCash(_ v: Any?) -> Bool {

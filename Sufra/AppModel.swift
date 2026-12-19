@@ -441,6 +441,9 @@ final class AppModel: ObservableObject {
             let text = (error as? ApiError)?.message ?? ""
             if text.contains("owner_has_members") {
                 self.error = AccountDeletion.ownerRefusal
+            } else if let money = AccountDeletion.balanceRefusal(in: text) {
+                // the account still carries a balance: he settles it or takes it back first
+                self.error = money
             } else {
                 self.error = text.isEmpty ? "مش عارف أحذف الحساب دلوقتي." : text
             }
@@ -772,11 +775,31 @@ final class AppModel: ObservableObject {
             return
         }
         let stamped = DocSchema.stamped(docJSON)
+        // The one-cylinder rule, satisfied here instead of left to the server. The screens let him
+        // buy a second cylinder while one is still open, and the database refuses that document as
+        // `gas_multiple_open` with nothing on the screen that caused it to fix. Parking the extras
+        // as waiting moves no money — a waiting cylinder keeps its whole value in the gas balance —
+        // and the notice names them, so his document never changes without him being told.
+        //
+        // A cylinder the meals are still marked on is not parked: parking it leaves a mark pointing
+        // at a waiting cylinder, which the database refuses as `gas_unsettled_not_open`. That
+        // sentence says how to clear it first.
+        var payload = stamped
+        if let park = GasGuard.parked(payload), !park.ids.isEmpty {
+            let marked = GasGuard.pending(payload)
+            if park.ids.allSatisfy({ (marked[$0] ?? 0) == 0 }) {
+                payload = park.doc
+                notice = GasGuard.parkedNote(park.ids)
+            } else {
+                error = GasGuard.unsettled(payload)
+                return
+            }
+        }
         // a demo battalion is a real document, and a write to it lands exactly as it would on the
         // server: in the document the screens read, with the version moving under it. Nothing is
         // sent anywhere, and nothing is dropped — a write that cannot be read back says so.
         if s.access == "demo" {
-            applyDemo(stamped)
+            applyDemo(payload)
             return
         }
         // the guard: a verification build must never write to his real document
@@ -806,7 +829,7 @@ final class AppModel: ObservableObject {
             let data = try await sendRaw(
                 path: "/rest/v1/rpc/save_data_v2",
                 method: "POST",
-                body: ["p_base": expectedVersion, "p_data": stamped],
+                body: ["p_base": expectedVersion, "p_data": payload],
                 token: s.access,
                 extraHeaders: [:]
             )

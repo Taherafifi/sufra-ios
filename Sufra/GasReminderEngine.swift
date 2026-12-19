@@ -61,7 +61,7 @@ enum GasReminderEngine {
     /// Starts the counter if it has never been started. Returns the document to write, or nil
     /// when there is nothing to do.
     static func started(_ raw: [String: Any], at millis: Double) -> [String: Any]? {
-        if let rem = raw["gasRem"] as? [String: Any], (number(rem["at"])) > 0 { return nil }
+        if let rem = raw["gasRem"] as? [String: Any], let at = figure(rem["at"]), at > 0 { return nil }
         var out = raw
         out["gasRem"] = ["at": millis, "life": 0, "snooze": 0, "hist": [[String: Any]]()]
         return out
@@ -106,10 +106,13 @@ enum GasReminderEngine {
         return out
     }
 
-    private static func number(_ v: Any?) -> Double {
+    /// The figure the document wrote, or nil when it wrote nothing this build can read (item 264).
+    /// The one reader, the same one a box uses: a reminder stamped with text that is not a figure is
+    /// not «stamped at zero», it is a reminder with no readable stamp.
+    private static func figure(_ v: Any?) -> Double? {
         if let d = v as? Double { return d }
         if let i = v as? Int { return Double(i) }
-        if let s = v as? String { return parseNumber(s) }
-        return 0
+        if let s = v as? String { return NumberField.read(s).value }
+        return nil
     }
 }

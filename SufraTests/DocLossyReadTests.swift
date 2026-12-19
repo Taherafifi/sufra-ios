@@ -15,6 +15,51 @@ final class DocLossyReadTests: XCTestCase {
         try JSONDecoder().decode(BattalionData.self, from: data(json))
     }
 
+    /// A map of figures where one entry is text: a figure is read by the one reader, and an entry
+    /// that is not a figure is counted as rejected instead of becoming a zero nobody wrote.
+    func testAMapEntryThatIsNotAFigureIsCountedNotZeroed() throws {
+        let json = #"{"a": 40, "b": "١٢", "c": "مفيش", "d": "1.234,5"}"#
+        let map = try JSONDecoder().decode(LooseMap.self, from: data(json))
+        XCTAssertEqual(map.values["a"], 40)
+        XCTAssertEqual(map.values["b"], 12, "Arabic digits are the same figure")
+        XCTAssertNil(map.values["c"], "text is not a figure, and it is not zero")
+        XCTAssertNil(map.values["d"], "the European order is refused here too")
+        XCTAssertEqual(map.rejected, 2, "both entries are counted, not swallowed")
+    }
+
+    // MARK: 264 — a figure written as text goes through the one reader
+
+    /// The field the models read through `Loose.optionalDouble`.
+    private struct Figure: Decodable {
+        let n: Double?
+        enum CodingKeys: String, CodingKey { case n }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            n = Loose.optionalDouble(c, .n)
+        }
+    }
+
+    private func figure(_ json: String) throws -> Double? {
+        try JSONDecoder().decode(Figure.self, from: data(json)).n
+    }
+
+    /// A figure the document wrote as text is read by the same reader a box uses: the Arabic digits
+    /// fold, the thousands marks are checked, and `1.234,5` is refused instead of guessed.
+    func testAFigureWrittenAsTextIsReadByTheOneReader() throws {
+        XCTAssertEqual(try figure(#"{"n":"١٢٠"}"#), 120)
+        XCTAssertEqual(try figure(#"{"n":"1,234.5"}"#), 1234.5)
+        XCTAssertEqual(try figure(#"{"n":1200}"#), 1200, "a plain number is unchanged")
+    }
+
+    /// Text that is not a figure is absent, not zero: the document never said zero, and the old
+    /// reader invented one (items 44، 264).
+    func testTextThatIsNotAFigureIsAbsentAndNotZero() throws {
+        XCTAssertNil(try figure(#"{"n":"مفيش"}"#))
+        XCTAssertNil(try figure(#"{"n":"1.234,5"}"#), "the European order is refused here too")
+        XCTAssertNil(try figure(#"{"n":""}"#))
+        XCTAssertEqual(try figure(#"{"n":"0"}"#), 0, "a written zero is still a figure")
+    }
+
     // MARK: 77ب — an array read row by row
 
     func testAReadableArrayGivesEveryRow() {

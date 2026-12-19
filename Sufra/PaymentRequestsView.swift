@@ -128,7 +128,13 @@ struct PaymentRequestsView: View {
             set: { if !$0 { rejecting = nil } }
         )) {
             TextField("السبب", text: $rejectNote)
-            Button("رفض الطلب", role: .destructive) { Task { await reject() } }
+            // taken before the alert dismisses: the dismissal nils `rejecting`, and a handler
+            // that read it afterwards rejected nothing
+            Button("رفض الطلب", role: .destructive) {
+                let request = rejecting
+                rejecting = nil
+                if let request { Task { await reject(request) } }
+            }
             Button("إلغاء", role: .cancel) { rejecting = nil }
         } message: {
             Text("الرفض مش بيسجّل أي مبلغ، وبيوصل للضابط على حالته.")
@@ -216,8 +222,7 @@ struct PaymentRequestsView: View {
         if ok { await load() }
     }
 
-    private func reject() async {
-        guard let request = rejecting else { return }
+    private func reject(_ request: PaymentRequest) async {
         busy = true
         defer { busy = false }
         let ok = await model.decidePayment(request, approving: false, amount: 0, note: rejectNote)

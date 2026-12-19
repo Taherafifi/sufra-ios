@@ -42,4 +42,17 @@ final class SchemaStampTests: XCTestCase {
         XCTAssertEqual(doc.cash0, 1200, accuracy: 0.001, "the number the write added does not disturb the read")
         XCTAssertEqual(doc.rejectedRows, 0)
     }
+
+    /// The schema number goes through the one reader (item 264). A number written as text is that
+    /// number, and text that is not a number is not «no number»: the document says it carries a
+    /// shape, this build cannot tell which one, so it is refused rather than written over.
+    func testASchemaNumberWrittenAsTextIsReadByTheOneReader() {
+        XCTAssertEqual(DocSchema.of(["schema": "١"]), 1, "Arabic digits are the same number")
+        XCTAssertEqual(DocSchema.of(["schema": "1"]), 1)
+        XCTAssertEqual(DocSchema.of([:]), 0, "a document written before there was a number")
+        XCTAssertTrue(DocSchema.tooNew(["schema": "مفيش"]),
+                      "text that is not a number is not «no number»")
+        XCTAssertTrue(DocSchema.tooNewNote.contains("مش مقروء"), "and the sentence says so")
+    }
+
 }
