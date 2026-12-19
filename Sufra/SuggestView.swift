@@ -3,6 +3,21 @@ import SwiftUI
 /// اقتراح: what the kitchen can cook out of what is actually in the store, for how many men and
 /// how many days, what is one ingredient short, and a plan that avoids repeating a dish inside
 /// three days. The arithmetic is ChefEngine's, which is a port of the web app's chef.
+/// What the two boxes on اقتراح mean, read by the one reader (items 44، 264). The screen is a
+/// preview, so a box that holds something that is not a figure previews one man and one day: the
+/// zero the old reader answered with would have previewed nothing at all, and silently.
+enum SuggestRules {
+    static func people(_ text: String) -> Int {
+        guard let n = NumberField.read(text).value else { return 1 }
+        return max(1, Int(n))
+    }
+
+    static func days(_ text: String) -> Int {
+        guard let n = NumberField.read(text).value else { return 1 }
+        return max(1, min(31, Int(n)))
+    }
+}
+
 struct SuggestView: View {
     @EnvironmentObject var model: AppModel
 
@@ -11,8 +26,8 @@ struct SuggestView: View {
     @State private var from = ""
     @State private var types: Set<String> = ["b", "l", "d"]
 
-    private var head: Int { max(1, Int(parseNumber(people))) }
-    private var span: Int { max(1, min(31, Int(parseNumber(days)))) }
+    private var head: Int { SuggestRules.people(people) }
+    private var span: Int { SuggestRules.days(days) }
     private var start: String { from.isEmpty ? model.today : from }
 
     private var store: ChefEngine.Store { ChefEngine.store(model.doc) }
