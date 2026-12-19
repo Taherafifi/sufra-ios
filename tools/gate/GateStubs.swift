@@ -1,7 +1,7 @@
 import Foundation
 
 enum Theme {
-    static func number(_ value: Double) -> String { String(format: "%.2f", value) }
+    static func number(_ value: Double) -> String { NumberText.plain(value) }
 }
 
 

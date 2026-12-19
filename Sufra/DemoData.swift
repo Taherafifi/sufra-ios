@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// Sample battalion used only for screenshots and for anyone opening the app in
 /// demo mode. It never talks to the server: every write is ignored.
@@ -135,6 +137,7 @@ enum DemoData {
         return try? JSONDecoder().decode(Member.self, from: Data(json.utf8))
     }
 
+    #if canImport(UIKit)
     /// A small receipt picture, drawn at runtime so the screenshots show a real
     /// photo instead of an empty box. Stored where the app keeps its receipts.
     static func seedReceipt(id: String) {
@@ -158,4 +161,5 @@ enum DemoData {
             PhotoStore.cache(jpeg, id: id)
         }
     }
+    #endif
 }
