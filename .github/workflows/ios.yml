@@ -183,7 +183,7 @@ jobs:
             $ONLY_ARGS \
             -resultBundlePath Test.xcresult \
             > test.log 2>&1 || true
-          grep -m 80 -E "Test Case|UITEST|error:|TEST (SUCCEEDED|FAILED)" test.log || true
+          grep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true
           tail -n 30 test.log
 
       - name: Export screenshots
