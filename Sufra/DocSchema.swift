@@ -17,7 +17,13 @@ enum DocSchema {
     static func of(_ doc: [String: Any]) -> Int {
         if let n = doc["schema"] as? Int { return n }
         if let n = doc["schema"] as? NSNumber { return n.intValue }
-        if let s = doc["schema"] as? String { return Int(parseNumber(s)) }
+        if let s = doc["schema"] as? String {
+            // a number written as text goes through the one reader (item 264). Text that is not a
+            // number is not «no number»: the document says it carries a shape and this build cannot
+            // tell which one, so it is refused rather than written over (item 40).
+            if let n = NumberField.read(s).value { return Int(n) }
+            return Int.max
+        }
         return 0
     }
 
@@ -32,6 +38,6 @@ enum DocSchema {
     static func tooNew(_ doc: [String: Any]) -> Bool { of(doc) > current }
 
     /// Why a write did not happen, in a sentence, when the document is newer than this build.
-    static let tooNewNote = "المستند ده مكتوب بنسخة أحدث من التطبيق اللي معاك، فمش هكتب فوقه. "
-        + "حدّث التطبيق الأول."
+    static let tooNewNote = "المستند ده مكتوب بنسخة أحدث من التطبيق اللي معاك، أو رقم نسخته مش مقروء، "
+        + "فمش هكتب فوقه. حدّث التطبيق الأول."
 }
