@@ -38,7 +38,12 @@ enum StocktakeEngine {
         // count writes is the waste itself, and a waste of more than there is would take the balance
         // below zero through the back door
         guard -delta <= current + 0.0001 else { return nil }
-        let figure = source == .store ? ((abs(delta) * unitCost) * 100).rounded() / 100 : 0
+        // The loss is the value of what was lost, wherever it was standing. Goods bought with money
+        // carry their cost into the kitchen too; a free issue carries none, and its line has no price,
+        // so the figure comes out zero on its own. Reading the source instead wrote every kitchen
+        // shortage as a quantity with no money in it — the rice's pounds left the card and nothing
+        // said where they went.
+        let figure = ((abs(delta) * unitCost) * 100).rounded() / 100
         let countedText = NumberText.plain(counted)
         let currentText = NumberText.plain(current)
         let diffText = NumberText.plain(abs(delta))

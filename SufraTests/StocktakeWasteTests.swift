@@ -65,17 +65,32 @@ final class StocktakeWasteTests: XCTestCase {
 
     // MARK: - الجرد بالمصدر (٢٤، الكوميت ٣)
 
-    /// نقص في الصرف: كمية بلا فلوس، على `adjI` مش `adj`، والهالك مصدره "i".
-    func testAShortageInTheKitchenIsAQuantityWithNoMoney() throws {
+    /// نقص في صنف صرفه مجاني (مالوش سعر في المخزن): كمية بلا فلوس، على `adjI` مش `adj`، والهالك مصدره "i".
+    func testAShortageOfAFreeIssueIsAQuantityWithNoMoney() throws {
         let outcome = try XCTUnwrap(StocktakeEngine.outcome(name: "أرز", current: 3, unitCost: 0,
                                                             counted: 2, period: 3, source: .issued))
         XCTAssertEqual(outcome.key, "adjI", "the kitchen keeps its own count")
         XCTAssertEqual(outcome.adj, 0, "the waste row is the movement, not an adjustment as well")
-        XCTAssertEqual(outcome.loss, 0, "no money: those goods were paid for when they were bought")
+        XCTAssertEqual(outcome.loss, 0, "a free issue has no price, so its waste has no money in it")
         let waste = try XCTUnwrap(outcome.waste)
         XCTAssertEqual(waste["src"] as? String, "i")
         XCTAssertEqual(waste["v"] as? Double, 0)
         XCTAssertEqual(waste["qty"] as? Double, 1)
+    }
+
+    /// وقرار طاهر: الرز اللي اتشرى بفلوس قيمته معاه في أي مخزن، وهلاكه بيتحمّل بتكلفته —
+    /// في المطبخ زي المخزن بالظبط. ٣ كيلو بـ١٠، اتعدّوا ٢ ← الهالك جنيه واحد قيمته ١٠.
+    func testAShortageOfBoughtGoodsInTheKitchenCarriesTheirValue() throws {
+        let outcome = try XCTUnwrap(StocktakeEngine.outcome(name: "أرز", current: 3, unitCost: 10,
+                                                            counted: 2, period: 3, source: .issued))
+        XCTAssertEqual(outcome.key, "adjI", "still the kitchen's own count")
+        XCTAssertEqual(outcome.loss, 10, accuracy: 1e-9,
+                       "a kilo of bought rice does not become free by moving to the kitchen")
+        let waste = try XCTUnwrap(outcome.waste)
+        XCTAssertEqual(waste["src"] as? String, "i")
+        XCTAssertEqual(waste["v"] as? Double, 10)
+        XCTAssertEqual(waste["qty"] as? Double, 1)
+        XCTAssertTrue(outcome.message.contains(NumberText.plain(10)), outcome.message)
     }
 
     /// زيادة في الصرف: تعديل على `adjI`، ومفيش هالك.
