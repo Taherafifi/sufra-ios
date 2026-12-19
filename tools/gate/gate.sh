@@ -48,6 +48,7 @@ import PackageDescription
 
 let package = Package(
     name: "SufraGate",
+    platforms: [.macOS(.v13)],
     targets: [
         .target(name: "Sufra", path: "Sources/Sufra"),
         .testTarget(name: "SufraTests", dependencies: ["Sufra"], path: "Tests/SufraTests")
