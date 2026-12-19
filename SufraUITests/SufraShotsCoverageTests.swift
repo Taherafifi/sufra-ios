@@ -30,17 +30,6 @@ final class SufraShotsCoverageTests: XCTestCase {
         missed.append(why)
     }
 
-    /// Pushes this walk cannot photograph: the row behind them has no accessibility identifier, so
-    /// it can be neither opened by name nor tested. That is a defect in the screen, not a decision.
-    /// It is an open item: «معرّف وصول لصفوف المشتريات وصفوف المخزون».
-    ///
-    /// They are named in the log and kept out of `missed` for one run only, so the next run can be
-    /// read for the five rows that do not open. When the identifiers land, `declare` goes away and
-    /// these two move back into the walk's claim like every other row.
-    private func declare(_ why: String) {
-        print("SHOT-DECLARED: " + why)
-    }
-
     /// (accessibility identifier on المزيد, the name the picture gets), in the order the rows sit.
     private let screens: [(id: String, name: String)] = [
         ("more.officers",         "more-officers"),
@@ -163,12 +152,75 @@ final class SufraShotsCoverageTests: XCTestCase {
     /// Taps a row where it is clear of the two bars: near its bottom when it sits under the
     /// navigation bar, near its top when it sits under the tab bar, its centre otherwise.
     private func tapRow(_ element: XCUIElement, in app: XCUIApplication) {
+        guard element.exists else { return }
         let row = element.frame
         let window = app.frame
         var dy = 0.5
         if row.minY < window.minY + 70 { dy = 0.8 }
         if row.maxY > window.maxY - 140 { dy = 0.2 }
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap()
+    }
+
+    /// Closes whatever sheet is up, by the sheet's own «تم» where it has one. A swipe is read as a
+    /// scroll on some of these screens and leaves the sheet open, and every push after it is then
+    /// looked for through an open sheet: run 50473331979 opened the purchase detail, swiped, the
+    /// sheet stayed, and المخزون and الوجبات were both reported missing behind it.
+    private func closeSheet(_ app: XCUIApplication) -> Bool {
+        for _ in 0..<4 {
+            if sheetIsGone(app) { return true }
+            let done = app.buttons["تم"]
+            if done.exists && done.isHittable {
+                // a coordinate tap: `tap()` asks the accessibility layer to scroll the button into
+                // view first, and on a SwiftUI sheet that call comes back kAXErrorCannotComplete
+                done.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            } else {
+                dismissSheet(app)
+            }
+            Thread.sleep(forTimeInterval: 1.4)
+        }
+        return sheetIsGone(app)
+    }
+
+    /// A sheet is up while its «تم» is on screen: these sheets all carry one, and the screens behind
+    /// them do not.
+    private func sheetIsGone(_ app: XCUIApplication) -> Bool {
+        !app.buttons["تم"].exists
+    }
+
+    /// How many rows the screen gives a name to under `prefix`. A miss that says 0 is a screen
+    /// problem; a miss that says 3 is a walk problem.
+    private func namedRows(_ prefix: String, in app: XCUIApplication) -> Int {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+            .count
+    }
+
+    /// The name of the first row on the screen that carries `prefix`, taken as a string. The row is
+    /// then looked up by that exact name and not by its position: a query bound by position resolves
+    /// to whatever sits at that position when the tap is synthesised, and run 50476324299 tapped the
+    /// nav bar's «المزيد» instead of a purchase row for exactly that reason.
+    private func firstName(_ prefix: String, in app: XCUIApplication) -> String? {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+            .allElementsBoundByIndex
+            .map { $0.identifier }
+            .first { !$0.isEmpty }
+    }
+
+    /// The row itself, by its own name.
+    private func namedRow(_ prefix: String, in app: XCUIApplication) -> XCUIElement? {
+        guard let id = firstName(prefix, in: app) else { return nil }
+        let row = app.descendants(matching: .any)[id].firstMatch
+        return row.exists ? row : nil
+    }
+
+    /// Taps a control where it stands, without asking the accessibility layer to scroll it into
+    /// view first. `element.tap()` on a SwiftUI toolbar button comes back kAXErrorCannotComplete on
+    /// the simulator — the whole of test02 died there on `meals.more` in run 50478859631 — while a
+    /// coordinate tap at the same point goes through.
+    private func hit(_ element: XCUIElement, in app: XCUIApplication) {
+        guard element.exists else { return }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     /// True once المزيد's own bar is gone, which means the row pushed a screen.
@@ -193,7 +245,7 @@ final class SufraShotsCoverageTests: XCTestCase {
     private func back(_ app: XCUIApplication) {
         let navBack = app.navigationBars.buttons.element(boundBy: 0)
         if navBack.exists && navBack.isHittable {
-            navBack.tap()
+            hit(navBack, in: app)
         } else {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5))
@@ -227,10 +279,21 @@ final class SufraShotsCoverageTests: XCTestCase {
 
         var taken = 0
         for screen in screens {
-            let element = row(screen.id, in: app)
-            guard reveal(element, in: app) else {
-                miss("\(screen.id) never became tappable on المزيد")
-                continue
+            var element = row(screen.id, in: app)
+            if !reveal(element, in: app) {
+                // «never became tappable» is not the same as «not on the screen»: run #58 lost
+                // more.log after المراقبة pushed and popped, because the list came back scrolled
+                // past it. Come back to the top of المزيد and walk down once more before calling
+                // it a miss.
+                for _ in 0..<12 {
+                    app.swipeDown()
+                    Thread.sleep(forTimeInterval: 0.3)
+                }
+                element = row(screen.id, in: app)
+                if !reveal(element, in: app) {
+                    miss("\(screen.id) never became tappable on المزيد [\(onScreen(app))]")
+                    continue
+                }
             }
             // reveal() ends on a swipe, and a tap that lands while the list is still coasting is
             // read as «stop scrolling», not as a tap on the row. Run #171 lost five rows that way
@@ -261,11 +324,74 @@ final class SufraShotsCoverageTests: XCTestCase {
                       + missed.joined(separator: " | "))
     }
 
+    /// The suppliers sheet: the list prints what a supplier is owed on his row, and his own sheet
+    /// has to print the same money. Two pictures, so the two figures can be read side by side —
+    /// before this, the row said 600 for a supplier and his sheet said 0.
+    func test03_SupplierSheet() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
+        app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
+        app.launchEnvironment["SUFRA_DEMO"] = "1"
+        app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60),
+                      "الرئيسية did not render")
+
+        guard app.tapTab("المزيد"), app.navigationBars["المزيد"].waitForExistence(timeout: 30) else {
+            miss("المزيد did not open, so the suppliers sheet cannot be reached")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.0)
+
+        let suppliersRow = row("more.suppliers", in: app)
+        guard reveal(suppliersRow, in: app) else {
+            miss("more.suppliers never became tappable on المزيد [\(onScreen(app))]")
+            return
+        }
+        Thread.sleep(forTimeInterval: 0.9)
+        tapRow(suppliersRow, in: app)
+        guard leftMoreRoot(app, seconds: 30) else {
+            miss("الموردين did not open [\(onScreen(app))]")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.6)
+        shot(app, "more-suppliers")
+
+        if let supplier = namedRow("supplier.row.", in: app), reveal(supplier, in: app) {
+            // the card itself has no gesture: his sheet opens from «حساب المورد وحركاته», and the
+            // row identifier only says which card to look at
+            if let open = namedRow("supplier.open.", in: app) {
+                hit(open, in: app)
+            } else {
+                let target = namedRow("supplier.row.", in: app) ?? supplier
+                target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            }
+            // the sheet is up only when its own «تم» is: run 50478859631 took a picture called
+            // supplier-sheet that was the list, because the tap opened nothing and nothing said so
+            if app.buttons["تم"].waitForExistence(timeout: 12) {
+                Thread.sleep(forTimeInterval: 1.4)
+                shot(app, "supplier-sheet")
+                if !closeSheet(app) {
+                    miss("supplier-sheet, the supplier's sheet did not close")
+                }
+            } else {
+                miss("supplier-sheet, tapping the supplier row opened no sheet [\(onScreen(app))]")
+            }
+        } else {
+            miss("supplier-sheet, no row on الموردين carries a supplier.row. identifier"
+                 + " [rows: \(namedRows("supplier.row.", in: app)) | \(onScreen(app))]")
+        }
+
+        XCTAssertTrue(missed.isEmpty,
+                      "the suppliers sheet could not be photographed: " + missed.joined(separator: " | "))
+    }
+
     /// Back out of a push without assuming which screen we came from.
     private func popBack(_ app: XCUIApplication) {
         let navBack = app.navigationBars.buttons.element(boundBy: 0)
         if navBack.exists && navBack.isHittable {
-            navBack.tap()
+            hit(navBack, in: app)
         } else {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5))
@@ -325,10 +451,15 @@ final class SufraShotsCoverageTests: XCTestCase {
            app.staticTexts["buy.total"].waitForExistence(timeout: 40) {
             let prices = app.buttons["buy.prices"]
             if prices.waitForExistence(timeout: 20) {
-                prices.tap()
+                hit(prices, in: app)
                 Thread.sleep(forTimeInterval: 1.6)
                 shot(app, "tab-price-history")
-                if !dismissSheet(app, titled: "تاريخ الأسعار", backTo: prices) {
+                // The sheet closes with «تم». The walk used to look for a bar titled
+                // «تاريخ الأسعار/المشتريات» while the sheet's bar says «تاريخ الأسعار», so the
+                // check found no bar, called the sheet closed, and every push after it was looked
+                // for through an open sheet - which is why the two rows below were declared gaps
+                // instead of screenshots. Close it by its own button, then check its own bar.
+                if !closeSheet(app) {
                     // no return: the assertion at the end is what fails the test, and an early exit
                     // would turn a miss into a green run - the thing item 254 exists to stop.
                     miss("tab-price-history, the price sheet did not close, so the tabs after it cannot be reached")
@@ -339,7 +470,27 @@ final class SufraShotsCoverageTests: XCTestCase {
         } else {
             miss("tab-price-history, المشتريات tab is not in the tab bar [\(onScreen(app))]")
         }
-        declare("tab-buy-detail, purchase rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
+
+        // المشتريات: a purchase row opens its own detail. The row is named `buy.row.<id>`, so the
+        // walk opens whichever row the demo has instead of needing a fixture.
+        if app.tapTab("المشتريات", timeout: 20),
+           app.staticTexts["buy.total"].waitForExistence(timeout: 40) {
+            if let row = namedRow("buy.row.", in: app), reveal(row, in: app) {
+                // looked up again after the scroll: the row that was found first may have moved off
+                let target = namedRow("buy.row.", in: app) ?? row
+                tapRow(target, in: app)
+                Thread.sleep(forTimeInterval: 1.8)
+                shot(app, "tab-buy-detail")
+                if !closeSheet(app) {
+                    miss("tab-buy-detail, the purchase detail sheet did not close, so the tabs after it cannot be reached")
+                }
+            } else {
+                miss("tab-buy-detail, no row on المشتريات carries a buy.row. identifier"
+                     + " [rows: \(namedRows("buy.row.", in: app)) | \(onScreen(app))]")
+            }
+        } else {
+            miss("tab-buy-detail, المشتريات tab is not in the tab bar [\(onScreen(app))]")
+        }
 
         // المخزون: the stocktake push. The stock detail rows have no identifier either.
         if app.tapTab("المخزون", timeout: 20),
@@ -347,7 +498,7 @@ final class SufraShotsCoverageTests: XCTestCase {
             let stocktake = app.buttons["inventory.stocktake"]
             _ = stocktake.waitForExistence(timeout: 40)
             if reveal(stocktake, in: app) {
-                stocktake.tap()
+                hit(stocktake, in: app)
                 Thread.sleep(forTimeInterval: 2.0)
                 shot(app, "tab-stocktake")
                 popBack(app)
@@ -358,7 +509,25 @@ final class SufraShotsCoverageTests: XCTestCase {
         } else {
             miss("tab-stocktake, either the المخزون tab is not in the tab bar or inventory.total is not on it [\(onScreen(app))]")
         }
-        declare("tab-stock-detail, stock rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
+
+        // المخزون: a stock row opens the rows that made the total. Named `inventory.row.<item>`.
+        if app.tapTab("المخزون", timeout: 20),
+           app.staticTexts["inventory.total"].waitForExistence(timeout: 40) {
+            if let row = namedRow("inventory.row.", in: app), reveal(row, in: app) {
+                let target = namedRow("inventory.row.", in: app) ?? row
+                tapRow(target, in: app)
+                Thread.sleep(forTimeInterval: 1.8)
+                shot(app, "tab-stock-detail")
+                if !closeSheet(app) {
+                    miss("tab-stock-detail, the stock detail sheet did not close")
+                }
+            } else {
+                miss("tab-stock-detail, no row on المخزون carries an inventory.row. identifier"
+                     + " [rows: \(namedRows("inventory.row.", in: app)) | \(onScreen(app))]")
+            }
+        } else {
+            miss("tab-stock-detail, المخزون tab is not in the tab bar [\(onScreen(app))]")
+        }
 
         // الوجبات: the meal plan push behind the المزيد menu, then the new-meal form.
         if app.tapTab("الوجبات", timeout: 20),
@@ -366,10 +535,10 @@ final class SufraShotsCoverageTests: XCTestCase {
 
             let more = control("meals.more", in: app)
             if more.waitForExistence(timeout: 20) {
-                more.tap()
+                hit(more, in: app)
                 let plan = app.buttons["الجدول"]
                 if plan.waitForExistence(timeout: 15) {
-                    plan.tap()
+                    hit(plan, in: app)
                     Thread.sleep(forTimeInterval: 2.0)
                     shot(app, "tab-meal-plan")
                     popBack(app)
@@ -383,7 +552,7 @@ final class SufraShotsCoverageTests: XCTestCase {
 
             let add = control("meal.add", in: app)
             if add.waitForExistence(timeout: 20) {
-                add.tap()
+                hit(add, in: app)
                 Thread.sleep(forTimeInterval: 1.8)
                 shot(app, "tab-meal-new")
                 dismissSheet(app)

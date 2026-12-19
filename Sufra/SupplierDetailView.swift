@@ -18,8 +18,10 @@ struct SupplierDetailView: View {
     private var entries: [SupplierDebt] {
         doc.supplierDebts.filter { $0.who == name && $0.amount > 0.005 }
     }
-    private var total: Double {
-        unpaid.reduce(0.0) { $0 + max(0, $1.total - $1.paid) }
+    /// The whole account, not just the purchases still open: `BalanceEngine` is where the list row
+    /// and the closing card get their figure, so the sheet cannot disagree with them.
+    private var standing: BalanceEngine.SupplierStanding {
+        BalanceEngine.supplierStanding(doc, supplier: name)
     }
 
     var body: some View {
@@ -27,12 +29,15 @@ struct SupplierDetailView: View {
             List {
                 KitSection {
                     HStack {
-                        Text("المستحق له").font(.system(size: 14, weight: .semibold))
+                        Text(standing.label)
+                            .font(.system(size: 14, weight: .semibold))
+                            .accessibilityIdentifier("supplier.standingLabel")
                         Spacer()
-                        Text(Theme.number(total))
+                        Text(Theme.number(standing.value))
                             .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(Theme.red)
+                            .foregroundColor(standing.overpaid ? Theme.gold : Theme.red)
                             .environment(\.layoutDirection, .leftToRight)
+                            .accessibilityIdentifier("supplier.standing")
                     }
                 }
 

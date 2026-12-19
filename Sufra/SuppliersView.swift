@@ -240,6 +240,9 @@ struct SuppliersView: View {
                         .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
+                    // «حساب المورد وحركاته» is what opens his sheet; the card around it has no
+                    // gesture, so a test (or a tap) aimed at the card's middle opens nothing
+                    .accessibilityIdentifier("supplier.open." + item.name)
                 }
             }
         }
@@ -261,6 +264,10 @@ struct SuppliersView: View {
                     ForEach(owed, id: \.name) { item in
                         supplierCard(item)
                             .listRowBackground(Color.clear)
+                            // named by the supplier, so a walk can open his sheet and photograph the
+                            // figure on it instead of guessing where his row fell
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("supplier.row." + item.name)
                     }
                 }
             }

@@ -479,6 +479,35 @@ enum BalanceEngine {
         return m
     }
 
+    /// What one supplier's account comes to, read the way his own sheet reads it: the opening debt
+    /// standing in his name, plus what is still unpaid on his purchases, less what the drawer has
+    /// paid him. It is the same figure the suppliers list prints on his row and the closing card
+    /// carries, because all three ask `debts()`.
+    ///
+    /// The sheet used to add up the unpaid purchases alone: a supplier carrying a 600 opening debt
+    /// and a purchase paid in full read «المستحق له ٠», and a supplier who had already been paid
+    /// read the whole price of his goods. Two numbers for one man on two screens.
+    static func supplierTotal(_ doc: BattalionData, supplier: String) -> Double {
+        rd(debts(doc)[supplier] ?? 0)
+    }
+
+    /// How a supplier's account reads on his own sheet. `net` is the money as it stands (negative
+    /// when the drawer has paid him more than he was owed), `value` is what the sheet prints, and
+    /// the label says which of the three it is.
+    struct SupplierStanding {
+        let net: Double
+        let label: String
+        let value: Double
+        var overpaid: Bool { net < -0.005 }
+    }
+
+    static func supplierStanding(_ doc: BattalionData, supplier: String) -> SupplierStanding {
+        let net = supplierTotal(doc, supplier: supplier)
+        if net > 0.005 { return SupplierStanding(net: net, label: "المستحق له", value: net) }
+        if net < -0.005 { return SupplierStanding(net: net, label: "دفعنا أكتر من المستحق", value: -net) }
+        return SupplierStanding(net: 0, label: "مفيش مستحق", value: 0)
+    }
+
     /// The day the money still standing on a supplier's account was first owed.
     ///
     /// A payment the drawer makes to a supplier is a spend against his name: it does not sit on any
