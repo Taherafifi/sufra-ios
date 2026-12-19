@@ -72,7 +72,7 @@ jobs:
           if ! command -v swift >/dev/null 2>&1; then
             echo "مفيش swift على المسار"; exit 1
           fi
-          tools/gate/gate.sh
+          Tools/gate/gate.sh
 
       - name: Build unsigned device app
         if: inputs.suite == 'full'
