@@ -39,7 +39,7 @@ struct ArchiveView: View {
                   audit: ((row["audit"] as? [[String: Any]]) ?? []).map { f in
                       (title: (f["title"] as? String) ?? "",
                        why: (f["why"] as? String) ?? "",
-                       severity: (f["severity"] as? String) ?? "warn")
+                       severity: Severity.normalized((f["severity"] as? String) ?? ""))
                   })
         }
     }

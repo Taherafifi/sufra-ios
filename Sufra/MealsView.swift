@@ -132,7 +132,9 @@ struct MealsView: View {
 
     @ViewBuilder
     private var mealsBody: some View {
-        if model.doc.meals.isEmpty {
+        if ListState.showsLoading(isLoading: model.loading, isEmpty: model.doc.meals.isEmpty) {
+            LoadingRow()
+        } else if model.doc.meals.isEmpty {
             EmptyState(line: "مفيش وجبات مسجلة. اضغط + وسجّل أول وجبة.")
         } else if shownRows.isEmpty {
             EmptyState(line: "مفيش وجبات من النوع ده في الفترة دي.")
@@ -579,6 +581,12 @@ struct IngredientPicker: View {
                         Button(item.label) {
                             line.n = item.name
                             line.s = "b"
+                            // ١٦١ — الصنف بيجيب سعره معاه بدل ما السعر يتساب للتخمين، وما
+                            // بيدوسش على سعر كتبه هو بنفسه
+                            if line.p.trimmingCharacters(in: .whitespaces).isEmpty {
+                                let cost = MealEngine.unitCost(doc, item: item.name)
+                                if cost > 0 { line.p = NumberText.plain(cost) }
+                            }
                         }
                     }
                 }
@@ -695,7 +703,8 @@ struct MealDraft {
     var total: Double {
         let used = lines.filter { !$0.n.isEmpty && num($0.q) > 0 }
         if used.isEmpty { return num(flatTotal) }
-        return used.reduce(0.0) { $0 + num($1.q) * num($1.p) }
+        // ١٦١-٤ — سطر الصرف بيدخل بصفر، مش بسعره
+        return used.reduce(0.0) { $0 + MealEngine.lineCost(source: $1.s, qty: num($1.q), price: num($1.p)) }
     }
 
     /// the meal's gas in piastres, the unit the document stores
@@ -859,11 +868,21 @@ struct MealFormView: View {
                                 .disabled(!line.n.isEmpty)
                             }
                             HStack {
-                                TextField("الكمية", text: $line.q)
+                                // ١٦١ — الكمية بتقول وحدتها: «الكمية كيلو» مش «الكمية» وتسيب
+                                // اللي بيدوس يخمّن الوحدة
+                                TextField(quantityLabel(for: line), text: $line.q)
                                     .keyboardType(.decimalPad)
-                                TextField("سعر الوحدة", text: $line.p)
+                                // ١٦١-٤ — الصرف من غير فلوس: الخانة ظاهرة ومقفولة ومكتوب ليه
+                                TextField(line.s == "i" ? "صرف — بدون سعر" : "سعر الوحدة", text: $line.p)
                                     .keyboardType(.decimalPad)
+                                    .disabled(line.s == "i")
+                                    .accessibilityIdentifier("meal.linePrice")
                             }
+                            // ١٦١ — علامة القطع: الحقل كان موجود في المسودة والكاتب بيقراه، ومفيش
+                            // أي عنصر في النموذج بيغيّره
+                            Toggle("بالقطعة", isOn: $line.pieces)
+                                .font(.system(size: 12))
+                                .accessibilityIdentifier("meal.pieces")
                         }
                     }
                     .onDelete { idx in draft.lines.remove(atOffsets: idx) }
@@ -873,9 +892,14 @@ struct MealFormView: View {
                         Label("ضيف صنف", systemImage: "plus.circle")
                     }
                     .accessibilityIdentifier("meal.addLine")
-                    if draft.lines.isEmpty {
-                        TextField("أو اكتب تكلفة الوجبة جاهزة", text: $draft.flatTotal)
-                            .keyboardType(.decimalPad)
+                    // ١٦١ — خانة التكلفة الجاهزة كانت بتختفي أول ما فيه سطر مكوّن، فاللي بيدوس
+                    // يفتكرها اتشالت. بقت ظاهرة دايمًا، وبسطر بيقول امتى بتُستخدم.
+                    TextField("أو اكتب تكلفة الوجبة جاهزة", text: $draft.flatTotal)
+                        .keyboardType(.decimalPad)
+                        .accessibilityIdentifier("meal.flatTotal")
+                    if !draft.lines.isEmpty {
+                        Text("التكلفة الجاهزة بتُستخدم بس لو مفيش أصناف مسجلة.")
+                            .font(.system(size: 11)).foregroundColor(Theme.muted)
                     }
                 }
 
@@ -932,18 +956,22 @@ struct MealFormView: View {
                 }
 
 
+                // ١٦١ — الخانة كانت بتختفي لو مفيش أنبوبة، واللي بيدوس ما كانش عارف هو نسيها
+                // ولا الشاشة مخبياها. بقت ظاهرة ومقفولة، والسبب مكتوب تحتها.
                 KitSection("غاز") {
-                    if let cylinder = GasSource.active(model.doc) {
-                        HStack {
-                            Text("غاز من الأنبوبة")
-                            Spacer()
-                            TextField("٠", text: $draft.gasAmount)
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(maxWidth: 100)
-                                .environment(\.layoutDirection, .leftToRight)
-                                .accessibilityIdentifier("meal.gas")
-                        }
+                    let cylinder = GasSource.active(model.doc)
+                    HStack {
+                        Text("غاز من الأنبوبة")
+                        Spacer()
+                        TextField("٠", text: $draft.gasAmount)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 100)
+                            .environment(\.layoutDirection, .leftToRight)
+                            .disabled(cylinder == nil)
+                            .accessibilityIdentifier("meal.gas")
+                    }
+                    if let cylinder {
                         Text("الباقي في الأنبوبة \(Theme.number(cylinder.remainingCents / 100)) جنيه. اللي تكتبه هنا بيتقسم على اللي أكلوا، وبيتخصم من الأنبوبة.")
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
                         if draft.gasCents > 0 && !draft.eaters.isEmpty {
@@ -951,8 +979,9 @@ struct MealFormView: View {
                                 .font(.system(size: 11)).foregroundColor(Theme.muted)
                         }
                     } else {
-                        Text("مفيش أنبوبة غاز مفتوحة، فمفيش غاز يتحسب على الوجبة دي. سجّل الأنبوبة من المشتريات لو الوجبة استخدمت غاز.")
+                        Text("مفيش أنبوبة غاز مفتوحة دلوقتي، فمفيش غاز يتحسب على الوجبة دي. سجّل الأنبوبة من المشتريات لو الوجبة استخدمت غاز.")
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
+                            .accessibilityIdentifier("meal.gasNoCylinder")
                     }
                 }
 
@@ -984,6 +1013,12 @@ struct MealFormView: View {
             // when the sheet goes, and a fresh sheet never opens on the last one's failure
             .onAppear { model.error = nil }
             .onDisappear { model.error = nil }
+    }
+
+    /// ١٦١ — عنوان خانة الكمية بوحدة الصنف، عشان ما يبقاش «الكمية» وتسيب الوحدة للتخمين.
+    private func quantityLabel(for line: MealDraft.Line) -> String {
+        let unit = MealEngine.unit(model.doc, item: line.n)
+        return unit.isEmpty ? "الكمية" : "الكمية (\(unit))"
     }
 
     private func save() async {

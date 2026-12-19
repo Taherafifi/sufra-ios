@@ -16,7 +16,8 @@ enum MealWriter {
                     "n": line.n.trimmingCharacters(in: .whitespaces),
                     "s": line.s,
                     "q": q,
-                    "p": draft.num(line.p),
+                    // ١٦١-٤ — الصرف بيتكتب بصفر في المستند كمان، مش بس في حساب الوجبة
+                    "p": line.s == "i" ? 0 : draft.num(line.p),
                     "use": q
                 ]
                 if line.pieces { row["b"] = "c" }

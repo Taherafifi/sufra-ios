@@ -150,6 +150,9 @@ enum InvitesEngine {
     /// is owed. Said on the row instead of offering a button that would refuse.
     static let linkedAccountNote = "الفصل مش من هنا: حسابه مربوط بضابط في الميس، وفصله قبل ما تتسوّى فلوسه بيضيّع اللي عليه واللي له."
 
+    /// ١٤٥ — القسم الفاضي في شاشة المسؤولين. القسم نفسه بقى مايختفيش، والسطر ده بيقول ليه فاضي.
+    static let noAdminsNote = "مفيش نواب مسؤولين لسه. تقدر تدعو واحد من هنا."
+
     /// A deputy is removed by the battalion owner, the way the screen has always gated it.
     static let ownerOnlyNote = "الفصل بيتعمل من صاحب الكتيبة."
 
@@ -160,10 +163,11 @@ enum InvitesEngine {
     /// Where a code stands, the admin panel's own three answers.
     static func adminState(usedAt: String?, expiresAt: String?, now: Date) -> String {
         if let usedAt, !usedAt.isEmpty { return "مستخدم" }
-        if let expiresAt, let at = PaymentsEngine.millis(expiresAt) {
-            return at >= now.timeIntervalSince1970 * 1000 ? "متاح" : "منتهي"
-        }
-        return "منتهي"
+        // A code with no expiry date written on it has not expired: the server keeps accepting it,
+        // so calling it «منتهي» told the manager a live code was dead. Only a date that is actually
+        // in the past makes it expired.
+        guard let expiresAt, let at = PaymentsEngine.millis(expiresAt) else { return "متاح" }
+        return at >= now.timeIntervalSince1970 * 1000 ? "متاح" : "منتهي"
     }
 
     static func roleLabel(_ role: String) -> String {

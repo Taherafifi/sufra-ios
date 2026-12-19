@@ -15,14 +15,14 @@ struct InventoryView: View {
     /// Items drawn down to nothing. The panel's own note asks for the zero row to leave the list
     /// and be named here instead, so the list below holds what is actually in the store.
     private var finished: [StockLine] {
-        model.stock.lines.filter { $0.qty <= 0.005 }
+        StockEngine.finished(model.stock.lines)
     }
 
     private var inStock: [StockLine] {
         model.stock.lines.filter { $0.qty > 0.005 }
     }
 
-    private var attention: StockLine? { finished.first }
+
 
     var body: some View {
         ZStack {
@@ -188,18 +188,21 @@ struct InventoryView: View {
 
     @ViewBuilder
     private var attentionSection: some View {
-        if let line = attention {
+        if !finished.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 QuietHead(title: "محتاج انتباه")
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 12))
-                            .foregroundColor(Theme.gold)
-                        Text(attentionTitle(line))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Theme.label)
-                        Spacer(minLength: 0)
+                    // ١٦٢ — سطر لكل صنف خلص، مش أول واحد بس
+                    ForEach(Array(finished.enumerated()), id: \.offset) { _, line in
+                        HStack(spacing: 6) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 12))
+                                .foregroundColor(Theme.gold)
+                            Text(attentionTitle(line))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Theme.label)
+                            Spacer(minLength: 0)
+                        }
                     }
                     Text("اللي اتصرف منها بيتخصم من الوجبات المسجلة. ضيفها للمشتريات عشان ترجع للمخزن.")
                         .font(.system(size: 11))

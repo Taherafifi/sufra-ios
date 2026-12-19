@@ -69,7 +69,10 @@ enum AuditEngine {
         // the same item bought in units that cannot be converted
         var unitsByItem: [String: [String]] = [:]
         var itemOrder: [String] = []
-        for b in doc.buys {
+        // only what actually becomes stock: a sundry line or a gas cylinder is not a stock item
+        // (`StockEngine` skips the same two), so its unit cannot "confuse the stock" and the check
+        // must not name it.
+        for b in doc.buys where b.k != "m" && b.k != "gas" {
             if unitsByItem[b.item] == nil { itemOrder.append(b.item) }
             if !(unitsByItem[b.item] ?? []).contains(b.unit) {
                 unitsByItem[b.item, default: []].append(b.unit)
@@ -310,5 +313,49 @@ extension AuditEngine {
             }
             return CheckState(check: check, findings: mine)
         }
+    }
+}
+
+// MARK: - ١٣١ و١٣٢: كلام اللوحة ووقت آخر فحص
+
+extension AuditEngine {
+
+    /// ١٣١ — سطر اللوحة التاني. كان جملة ثابتة («الفحص ما لقاش ملاحظات محتاجة انتباهك») مطبوعة
+    /// تحت عنوان بيقول العكس، فشاشة فيها اختلافات كانت بتطمّن. العنوان والسطر بقوا من مكان واحد.
+    static func heroLines(brokenChecks: Int, findings: Int) -> (title: String, subtitle: String) {
+        guard findings > 0 else {
+            return ("كل الأرقام متسقة", "الفحص ما لقاش ملاحظات محتاجة انتباهك")
+        }
+        let notes = findings == 1 ? "ملاحظة واحدة" : "\(findings) ملاحظة"
+        // ١٦٣ — الفحوص السبعة سليمة والملاحظات جاية من المراقبة: الشاشة ماينفعش تقول «كل الأرقام
+        // متسقة» والمراقبة عندها حاجة.
+        if brokenChecks == 0 {
+            return ("في " + notes + " من المراقبة",
+                    "الفحوص السبعة كلها سليمة، والملاحظات جاية من المراقبة — التفاصيل تحت")
+        }
+        let checks = brokenChecks == 1 ? "فحص واحد فيه اختلاف" : "\(brokenChecks) فحوص فيهم اختلاف"
+        return ("في " + checks, "الفحص لقى " + notes + " — التفاصيل تحت")
+    }
+
+    /// ١٣٢ — المفتاح اللي بيتحفظ فيه وقت آخر فحص على الجهاز ده.
+    static let lastRunKey = "sufra.audit.lastRun"
+
+    /// ١٣٢ — «آخر فحص» كان لابل من غير وقت خالص. الوقت بيتسجل أول ما الشاشة تفتح أو لما يدوس
+    /// «إعادة الفحص»، والسطر بيقول امتى كان، والنهاردة وأمس بأسمائهم.
+    static func lastRunText(_ epoch: Double?, now: Date, calendar: Calendar = .current) -> String {
+        guard let epoch, epoch > 0 else { return "لسه ما اتعملش فحص على الجهاز ده" }
+        let date = Date(timeIntervalSince1970: epoch)
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ar_EG")
+        f.calendar = calendar
+        f.dateFormat = "h:mm a"
+        let time = f.string(from: date)
+        if calendar.isDate(date, inSameDayAs: now) { return "النهاردة " + time }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+           calendar.isDate(date, inSameDayAs: yesterday) {
+            return "أمس " + time
+        }
+        f.dateFormat = "d MMMM · h:mm a"
+        return f.string(from: date)
     }
 }

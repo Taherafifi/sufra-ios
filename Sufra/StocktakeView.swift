@@ -43,13 +43,17 @@ struct StocktakeView: View {
                             }
                             HStack(spacing: 8) {
                                 Text("جرد فعلي").font(.system(size: 11)).foregroundColor(Theme.muted)
-                                TextField(Theme.number(line.qty),
+                                // ٢١٨ — الخانة كانت بتعرض الرصيد كـplaceholder، فخانة العدّ بتبان
+                                // مليانة بالرصيد ومحدش عارف يكتب فيها إيه. الرصيد فوقها في سطره،
+                                // والخانة بتقول «العدّ».
+                                TextField("العدّ",
                                           text: Binding(get: { counted[line.name] ?? "" },
                                                         set: { counted[line.name] = $0 }))
                                     .keyboardType(.decimalPad)
                                     .textFieldStyle(.roundedBorder)
                                     .frame(width: 90)
                                     .environment(\.layoutDirection, .leftToRight)
+                                    .accessibilityIdentifier("stocktake.count")
                                 Button("جرد") { Task { await commit(line) } }
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundColor(Theme.onAction)

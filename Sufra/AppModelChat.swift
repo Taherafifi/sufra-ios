@@ -20,10 +20,18 @@ extension AppModel {
     }
 
     /// The battalion chat, read from the same `messages` table the web app uses.
-    func chatMessages() async -> [ChatMessage] {
-        guard let s = session else { return [] }
+    /// ١٢٧ — هل السيرفر رد أصلاً؟ `chatMessages()` بترجع `[]` في الحالتين (شات فاضي أو طلب فشل)،
+    /// وفحص الجهاز كان بيقرا الفاضي على إنه «مفيش رد من السيرفر». النوع ده بيفرّق بينهم.
+    enum ChatFetch {
+        case answered([ChatMessage])
+        case failed
+    }
+
+    func chatFetch() async -> ChatFetch {
+        guard let s = session else { return .failed }
         if s.access == "demo" {
-            return (try? JSONDecoder().decode([ChatMessage].self, from: Data(Self.demoChat.utf8))) ?? []
+            let list = (try? JSONDecoder().decode([ChatMessage].self, from: Data(Self.demoChat.utf8))) ?? []
+            return .answered(list)
         }
         do {
             let data = try await sendChat(
@@ -32,10 +40,16 @@ extension AppModel {
                 body: nil,
                 token: s.access
             )
-            return (try? JSONDecoder().decode([ChatMessage].self, from: data)) ?? []
+            guard let list = try? JSONDecoder().decode([ChatMessage].self, from: data) else { return .failed }
+            return .answered(list)
         } catch {
-            return []
+            return .failed
         }
+    }
+
+    func chatMessages() async -> [ChatMessage] {
+        if case .answered(let list) = await chatFetch() { return list }
+        return []
     }
 
     /// Sending is the web app's own RPC, so a message from the phone is the same message the

@@ -25,6 +25,13 @@ enum MealEngine {
     /// Same labels as the web app's TN map.
     static let types = ["b", "l", "d"]
 
+    /// ١٤٤ — الوجبة الحالية بالـid. ورقة تفاصيل الوجبة بتشيل لقطة وقت الفتح، ودي بترجّع اللي في
+    /// المستند دلوقتي بعد أي تعديل. وجبة اتشالت بترجع اللقطة زي ما هي.
+    static func current(_ doc: BattalionData, _ meal: Meal) -> Meal {
+        guard !meal.id.isEmpty else { return meal }
+        return doc.meals.first { $0.id == meal.id } ?? meal
+    }
+
     static func typeLabel(_ t: String) -> String {
         switch t {
         case "b": return "فطار"
@@ -184,6 +191,23 @@ enum MealEngine {
     /// The unit an item is measured in, from the store's own lines: the quiet line on a meal row
     /// says «رز ٤ كيلو», not «رز ٤». A piece stays «قطعة», and an item the store does not carry
     /// prints its figure with no unit rather than a made-up one.
+    /// ١٦١-٤ — قرار طاهر: الصرف المجاني بيدخل التكلفة بصفر. الرز اللي اتشرى بفلوس قيمته محفوظة
+    /// لحد ما يتاكل أو يهلك، والنقل للمطبخ ما بيضيّعش القيمة؛ وطاهر بيختار مصدر الوجبة بنفسه.
+    /// فالسعر المكتوب على سطر صرف ما بيدخلش حساب الوجبة.
+    static func lineCost(source: String, qty: Double, price: Double) -> Double {
+        source == "i" ? 0 : qty * price
+    }
+
+    /// ١٦١ — سعر وحدة الصنف من المخزون (آخر سعر اتدفع فيه). صفر يعني مش معروف.
+    static func unitCost(_ doc: BattalionData, item: String) -> Double {
+        StockEngine.compute(doc).lines.first { $0.name == item }?.unitCost ?? 0
+    }
+
+    /// ١٦١ — وحدة الصنف زي ما هو في المخزون، عشان خانة الكمية تقول الكمية بأي.
+    static func unit(_ doc: BattalionData, item: String) -> String {
+        StockEngine.compute(doc).lines.first { $0.name == item }?.unit ?? unitsByItem(doc)[item] ?? ""
+    }
+
     static func unitsByItem(_ doc: BattalionData) -> [String: String] {
         var out: [String: String] = [:]
         for line in StockEngine.compute(doc).lines where out[line.name] == nil {
