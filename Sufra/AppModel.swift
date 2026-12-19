@@ -481,8 +481,10 @@ final class AppModel: ObservableObject {
     func probeAccount() async -> AccountProbe {
         guard let s = session, s.access != "demo" else { return .unsure }
         do {
+            // The probe answers its own question from the same status, so it does not also run the
+            // central verdict: one failure, one decision.
             _ = try await sendRaw(path: "/auth/v1/user", method: "GET", body: nil,
-                                  token: s.access, extraHeaders: [:])
+                                  token: s.access, extraHeaders: [:], judgeSession: false)
             return .stillThere
         } catch {
             let api = error as? ApiError
@@ -495,6 +497,20 @@ final class AppModel: ObservableObject {
     func endDeadSession(_ note: String = SessionNote.ended) {
         signOut()
         error = note
+    }
+
+    /// The one place that decides a failure ends the session. The rule itself is `SessionVerdict`,
+    /// where it is pure and tested; this only carries it out, and says whether it did.
+    ///
+    /// A wrong password answers 401 on the sign-in, and that is not a session ending. A 401 on the
+    /// refresh grant is: the refresh token is dead and the session cannot be brought back.
+    @discardableResult
+    func applySessionVerdict(_ status: Int?, _ serverText: String?, path: String) -> Bool {
+        guard SessionVerdict.endsSession(status: status, serverText: serverText, path: path) else {
+            return false
+        }
+        endDeadSession()
+        return true
     }
 
     func signOut() {
@@ -919,7 +935,8 @@ final class AppModel: ObservableObject {
         method: String,
         body: [String: Any]?,
         token: String?,
-        extraHeaders: [String: String]
+        extraHeaders: [String: String],
+        judgeSession: Bool = true
     ) async throws -> Data {
         if !WriteGate.allows(path: path, method: method,
                              mayWrite: Config.mayWrite(battalionID: battalionID)) {
@@ -952,7 +969,13 @@ final class AppModel: ObservableObject {
         if code >= 400 {
             // The status goes onto the error now. It was computed here and dropped, so a dead
             // session and a dead server reached the screens as the same sentence.
-            throw ApiFailure.make(status: code, body: data)
+            let failure = ApiFailure.make(status: code, body: data)
+            // Every request in the app comes through here, so this is the one place a dead session
+            // is caught: no screen can keep a session the server has ended.
+            if judgeSession {
+                applySessionVerdict(failure.status, failure.serverText, path: path)
+            }
+            throw failure
         }
         return data
     }

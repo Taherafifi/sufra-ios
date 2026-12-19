@@ -79,4 +79,44 @@ final class DeadSessionTests: XCTestCase {
         let answer = await m.probeAccount()
         XCTAssertEqual(answer, .unsure)
     }
+
+    /// النداء العادي: ٤٠١ على قراءة يعني الجلسة خلصت. الضابط بيطلع برّه، والمستند بيروح معاه.
+    func testA401OnAReadSignsTheOfficerOutAndDropsTheBattalion() {
+        let m = loaded()
+        XCTAssertTrue(m.applySessionVerdict(401, nil, path: "/rest/v1/members?select=role"))
+        XCTAssertNil(m.session)
+        XCTAssertNil(m.member)
+        XCTAssertTrue(m.doc.allBuys.isEmpty)
+        XCTAssertEqual(m.error, SessionNote.ended)
+        XCTAssertEqual(RootGate.screen(hasSession: m.session != nil, memberState: m.memberState,
+                                       role: "owner"), .signIn)
+    }
+
+    /// كلمة سر غلط على شاشة الدخول: ٤٠١ برضه، ومش جلسة ميتة. مفيش طرد، ومفيش رسالة بتتبدّل.
+    func testA401OnTheSignInFormEndsNothing() {
+        let m = loaded()
+        XCTAssertFalse(m.applySessionVerdict(401, "Invalid login credentials",
+                                             path: "/auth/v1/token?grant_type=password"))
+        XCTAssertNotNil(m.session)
+        XCTAssertFalse(m.doc.allBuys.isEmpty)
+        XCTAssertNotEqual(m.error, SessionNote.ended)
+    }
+
+    /// التوكن اللي بيجدّد نفسه مات: الجلسة ميتة، والطرد هو الصح.
+    func testA401OnTheRefreshEndsTheSession() {
+        let m = loaded()
+        XCTAssertTrue(m.applySessionVerdict(401, "Invalid Refresh Token",
+                                            path: "/auth/v1/token?grant_type=refresh_token"))
+        XCTAssertNil(m.session)
+        XCTAssertTrue(m.doc.allBuys.isEmpty)
+    }
+
+    /// السيرفر وقع: مفيش طرد، والضابط بيفضل على شغله.
+    func testAServerFailureEndsNothing() {
+        let m = loaded()
+        XCTAssertFalse(m.applySessionVerdict(500, "internal error", path: "/rest/v1/members"))
+        XCTAssertFalse(m.applySessionVerdict(401, "Invalid API key", path: "/rest/v1/members"))
+        XCTAssertNotNil(m.session)
+        XCTAssertFalse(m.doc.allBuys.isEmpty)
+    }
 }

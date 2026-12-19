@@ -47,6 +47,28 @@ enum SessionVerdict: Equatable {
     }
 }
 
+extension SessionVerdict {
+
+    /// Whether a request is an auth attempt where a 401 means «this try was refused» and not «the
+    /// session is over»: signing in with a wrong password, signing up, a recovery code, an OTP. There
+    /// is no session to end on those, and the screen has to keep its own sentence — a man typing a
+    /// wrong password must read «الإيميل أو كلمة السر غلط», not «الجلسة انتهت».
+    ///
+    /// The refresh grant is the exception and is **not** covered: a 401 there means the refresh token
+    /// itself is dead, which is a session that has to end.
+    static func isSignIn(_ path: String) -> Bool {
+        guard path.hasPrefix("/auth/v1/") else { return false }
+        return !path.contains("grant_type=refresh_token")
+    }
+
+    /// The whole rule in one place, so every request in the app ends a dead session the same way:
+    /// the answer has to say the session is over, and the request must not be the sign-in.
+    static func endsSession(status: Int?, serverText: String?, path: String) -> Bool {
+        guard of(status: status, serverText: serverText) == .dead else { return false }
+        return !isSignIn(path)
+    }
+}
+
 /// Whether the account behind a session is still there — the one question worth asking after a
 /// request whose reply never arrived.
 ///

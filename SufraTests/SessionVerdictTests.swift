@@ -145,3 +145,53 @@ final class ApiFailureTests: XCTestCase {
         XCTAssertEqual(AccountProbe.of(status: e.status, serverText: e.serverText), .unsure)
     }
 }
+
+/// المكان الواحد اللي بيقرر إن الفشل بيقفل الجلسة: كل نداء في التطبيق بيمرّ من `sendRaw`، فالقرار
+/// واحد ومكانه واحد. والحالتين اللي القرار لازم يفرّقهم: كلمة سر غلط (مش جلسة ميتة) وتجديد توكن
+/// ميت (جلسة ميتة).
+final class SessionEndsTests: XCTestCase {
+
+    private func ends(_ status: Int?, _ text: String?, _ path: String) -> Bool {
+        SessionVerdict.endsSession(status: status, serverText: text, path: path)
+    }
+
+    /// Wrong password answers 401 on the sign-in. There is no session to end, and the form has to
+    /// keep saying «الإيميل أو كلمة السر غلط».
+    func testASignInIsNeverASessionEnding() {
+        XCTAssertFalse(ends(401, "Invalid login credentials", "/auth/v1/token?grant_type=password"))
+        XCTAssertFalse(ends(401, nil, "/auth/v1/token"))
+        XCTAssertTrue(SessionVerdict.isSignIn("/auth/v1/token?grant_type=password"))
+    }
+
+    /// كل محاولات الدخول التانية زيها: التسجيل، كود الاسترجاع، الـOTP. ٤٠١ فيها معناه «المحاولة دي
+    /// اترفضت»، مش «جلستك خلصت»، ومفيش جلسة أصلًا عشان تتقفل.
+    func testTheOtherAuthAttemptsAreNotSessionEndingsEither() {
+        XCTAssertFalse(ends(401, "signup disabled", "/auth/v1/signup"))
+        XCTAssertFalse(ends(401, "otp expired", "/auth/v1/verify"))
+        XCTAssertFalse(ends(401, "invalid otp", "/auth/v1/otp"))
+        XCTAssertFalse(ends(401, nil, "/auth/v1/recover"))
+        XCTAssertFalse(ends(401, nil, "/auth/v1/user"))
+    }
+
+    /// A dead refresh token is a session that cannot be brought back. It ends.
+    func testADeadRefreshEndsTheSession() {
+        XCTAssertTrue(ends(401, "Invalid Refresh Token: Refresh Token Not Found",
+                           "/auth/v1/token?grant_type=refresh_token"))
+        XCTAssertFalse(SessionVerdict.isSignIn("/auth/v1/token?grant_type=refresh_token"))
+    }
+
+    func testEveryOtherRequestEndsTheSessionOnADeadAnswer() {
+        XCTAssertTrue(ends(401, nil, "/rest/v1/members?select=role&user_id=eq.u"))
+        XCTAssertTrue(ends(403, "user_not_found", "/rest/v1/battalion_data?select=data,version"))
+        XCTAssertTrue(ends(401, nil, "/rest/v1/rpc/send_message"))
+        XCTAssertTrue(ends(401, nil, "/storage/v1/object/receipts/demo-battalion/ph1.jpg"))
+    }
+
+    /// The answers that say nothing about the session end nothing, wherever they come from.
+    func testTheAnswersThatSayNothingAboutTheSessionEndNothing() {
+        XCTAssertFalse(ends(500, "internal error", "/rest/v1/members"))
+        XCTAssertFalse(ends(403, "row-level security", "/rest/v1/members"))
+        XCTAssertFalse(ends(401, "Invalid API key", "/rest/v1/members"))
+        XCTAssertFalse(ends(nil, nil, "/rest/v1/members"))
+    }
+}

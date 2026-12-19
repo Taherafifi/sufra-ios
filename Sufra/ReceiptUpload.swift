@@ -41,9 +41,14 @@ extension AppModel {
         req.setValue("false", forHTTPHeaderField: "x-upsert")
         req.httpBody = jpeg
         do {
-            let (_, response) = try await URLSession.shared.data(for: req)
+            let (data, response) = try await URLSession.shared.data(for: req)
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard (200..<300).contains(code) else {
+                // The same verdict every other request gets. When it ends the session, the sentence
+                // on the sign-in screen is that one, not a failed upload.
+                if applySessionVerdict(code, String(data: data, encoding: .utf8), path: path) {
+                    return nil
+                }
                 error = "مقدرتش أرفع الصورة (\(code))."
                 return nil
             }
