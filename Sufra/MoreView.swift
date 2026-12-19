@@ -18,7 +18,7 @@ import SwiftUI
 /// route inside the link itself, so the screen that opens is the row that was tapped.
 enum MoreRoute: Hashable {
     case officers, accounts, handovers, collection, misc, people, custody, cashbook,
-         movement, spend, requests, members, statements, issues, suppliers, tasks,
+         spend, requests, members, statements, issues, suppliers, tasks,
          archive, monthClose, closing, monitor, log, audit, references, guide, device,
          complaints, account, settings, privacy, opening, openBooks
 }
@@ -70,7 +70,6 @@ struct MoreView: View {
         case .people: PeopleView()
         case .custody: CustodyHandoverView()
         case .cashbook: CashBookView()
-        case .movement: NewMovementView()
         case .spend: SpendView()
         case .requests: PaymentRequestsView()
         case .members: MembersView()
@@ -166,8 +165,6 @@ Text("«سيستم» بيمشي على إعداد الموبايل، وبيتغ�
         KitSection {
             link(.cashbook, icon: "book.closed", title: "دفتر الخزنة",
                  subtitle: "الحركة والرصيد بعد كل سطر", id: "more.cashbook")
-            link(.movement, icon: "plus.square.on.square", title: "حركة جديدة",
-                 subtitle: "قيد بطرفين", id: "more.movement")
             link(.spend, icon: "banknote", title: "مصروف",
                  subtitle: "فلوس خارجة من الخزنة", id: "more.spend")
             link(.requests, icon: "checkmark.seal", title: "طلبات السداد",
