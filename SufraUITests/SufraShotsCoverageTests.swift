@@ -113,7 +113,7 @@ final class SufraShotsCoverageTests: XCTestCase {
     private func onScreen(_ app: XCUIApplication) -> String {
         let bars = app.navigationBars.allElementsBoundByIndex
             .map { $0.identifier.isEmpty ? "(بلا اسم)" : $0.identifier }
-            .joined(separator: "/")
+            .joined(separator: " + ")
         let buttons = app.buttons.allElementsBoundByIndex
             .map { $0.identifier }
             .filter { !$0.isEmpty }
@@ -153,10 +153,11 @@ final class SufraShotsCoverageTests: XCTestCase {
             app.swipeDown()
             Thread.sleep(forTimeInterval: 0.5)
         }
-        // السجل in run #184 never got into that band and was given up on while it was on screen:
-        // a row that is on the list and hittable is still worth a tap, taken at the part of the
-        // row that is clear of the bars (tapRow does that), so it is not a miss.
-        return element.exists && element.isHittable
+        // السجل came back «never became tappable» in runs #184 and #191 while its neighbours opened,
+        // and its row was on the list every time. A row with a real frame is worth a tap even when
+        // the system will not call it hittable - tapRow taps by coordinate, which does not ask. If
+        // the tap does nothing the miss then says «did not open», which is the truth.
+        return element.exists && element.frame.width > 1 && element.frame.height > 1
     }
 
     /// Taps a row where it is clear of the two bars: near its bottom when it sits under the
@@ -287,17 +288,22 @@ final class SufraShotsCoverageTests: XCTestCase {
     /// المشتريات did not move, and المخزون and الوجبات were then hunted on the wrong screen - all
     /// three tab misses were measured there. So a sheet with a known bar is dismissed until its
     /// bar is gone, and the walk stops if it never goes.
+    /// The bar's name is the sheet's own title, not the pair of bars the diagnostic prints: run #191
+    /// passed «تاريخ الأسعار/المشتريات» here, no bar has that name, and the loop returned before it
+    /// ever dragged - so the sheet stayed up and both tabs after it were hunted through it. The
+    /// check is the sheet's bar gone AND the screen behind it reachable again.
     @discardableResult
-    private func dismissSheet(_ app: XCUIApplication, titled title: String) -> Bool {
-        for _ in 0..<4 {
-            if !app.navigationBars[title].exists { return true }
+    private func dismissSheet(_ app: XCUIApplication, titled title: String,
+                              backTo marker: XCUIElement) -> Bool {
+        for _ in 0..<5 {
+            if !app.navigationBars[title].exists && marker.isHittable { return true }
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
             start.press(forDuration: 0.05, thenDragTo: end,
                         withVelocity: .fast, thenHoldForDuration: 0.1)
             Thread.sleep(forTimeInterval: 1.2)
         }
-        return !app.navigationBars[title].exists
+        return !app.navigationBars[title].exists && marker.isHittable
     }
 
     /// The pushes that live inside the tabs instead of in المزيد. Same rules as the walk above:
@@ -322,7 +328,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 prices.tap()
                 Thread.sleep(forTimeInterval: 1.6)
                 shot(app, "tab-price-history")
-                if !dismissSheet(app, titled: "تاريخ الأسعار/المشتريات") {
+                if !dismissSheet(app, titled: "تاريخ الأسعار", backTo: prices) {
                     // no return: the assertion at the end is what fails the test, and an early exit
                     // would turn a miss into a green run - the thing item 254 exists to stop.
                     miss("tab-price-history, the price sheet did not close, so the tabs after it cannot be reached")
