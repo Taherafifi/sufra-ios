@@ -32,11 +32,22 @@ final class Items44Batch3Tests: XCTestCase {
     @discardableResult
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 8) -> Bool {
         for _ in 0..<tries {
-            if element.exists && element.isHittable { return true }
+            if element.exists && element.isHittable { break }
             app.swipeUp()
             sleep(1)
         }
+        // reveal() ends on a swipe, and a tap that lands while the list is still coasting is read
+        // as «stop scrolling», not as a tap on the row: run #174 lost the تقفيل اليوم shortcut that
+        // way and the test reported «day.cash did not render» when the screen had never opened.
+        Thread.sleep(forTimeInterval: 0.9)
         return element.exists && element.isHittable
+    }
+
+    /// The day-close screen is up: it sets `day.root` on its own body, so waiting for that is what
+    /// says the shortcut opened something. A tap swallowed by the coasting list leaves it absent.
+    private func dayCloseOpened(_ app: XCUIApplication, seconds: TimeInterval = 20) -> Bool {
+        app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
+            .waitForExistence(timeout: seconds)
     }
 
     /// Types only once the keyboard is actually up. Run #39 died at
@@ -116,17 +127,32 @@ final class Items44Batch3Tests: XCTestCase {
             XCTFail("the تقفيل اليوم shortcut never became tappable"); return
         }
         shortcut.tap()
+        if !dayCloseOpened(app, seconds: 15), shortcut.exists, shortcut.isHittable {
+            // the first tap can be swallowed by the list still coasting: tap once more, re-resolved
+            print("ITEMS44-WHY: home.dayclose took the first tap without pushing, tapping again")
+            shortcut.tap()
+        }
+        guard dayCloseOpened(app) else {
+            XCTFail("home.dayclose was tapped but تقفيل اليوم never opened: day.root never rendered")
+            return
+        }
 
         guard let before = figure("day.cash", in: app) else {
-            XCTFail("day.cash did not render, so the drawer figure cannot be read"); return
+            // two different failures share this guard: no figure on the card at all, or a card whose
+            // label carries no number. Say which, instead of «did not render» for both.
+            let figureElement = app.descendants(matching: .any).matching(identifier: "day.cash").firstMatch
+            XCTFail(figureElement.exists
+                    ? "day.cash is on screen but its label carries no number: «\(figureElement.label)»"
+                    : "day.cash did not render on تقفيل اليوم")
+            return
         }
 
         let count = app.textFields["day.count"]
         guard reveal(count, in: app) else {
             XCTFail("day.count never became tappable"); return
         }
-        count.tap()
-        count.typeText(String(Int((before - 40).rounded())))
+        // the same field-focus race the helper was written for: tap, wait for the keyboard, write
+        type(String(Int((before - 40).rounded())), into: count, in: app)
         app.swipeUp()
         sleep(1)
 
