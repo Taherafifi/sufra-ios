@@ -29,13 +29,14 @@ final class P7ServicesTests: XCTestCase {
         var cancelled: [String] = []
         var added: [ReminderRequest] = []
         var failOn: String?
+        var failOnIDs: Set<String> = []
 
         func pendingIdentifiers() async -> [String] { pending }
 
         func cancel(_ identifiers: [String]) { cancelled += identifiers }
 
         func add(_ request: ReminderRequest) async throws {
-            if request.id == failOn { throw NSError(domain: "test", code: 1) }
+            if request.id == failOn || failOnIDs.contains(request.id) { throw NSError(domain: "test", code: 1) }
             added.append(request)
         }
     }
@@ -77,7 +78,15 @@ final class P7ServicesTests: XCTestCase {
         let centre = FakeCentre()
         centre.failOn = "sufra.reminder.x"
         let problem = await NotificationScheduler.sync([reminder("x")], centre: centre)
-        XCTAssertEqual(problem, "التنبيه «تنبيه x» مش اتسجل على الموبايل.")
+        XCTAssertEqual(problem, "التنبيه «تنبيه x» مش اتسجل على الموبايل. جرّب تاني.")
+    }
+
+    /// فشل تنبيهين بيقول صيغة الجمع ويسمّي الاتنين.
+    func test255TwoFailedSchedulesSayPlural() async {
+        let centre = FakeCentre()
+        centre.failOnIDs = ["sufra.reminder.x", "sufra.reminder.y"]
+        let problem = await NotificationScheduler.sync([reminder("x"), reminder("y")], centre: centre)
+        XCTAssertEqual(problem, "التنبيهات دي مش اتسجلت على الموبايل: تنبيه x، تنبيه y. جرّب تاني.")
     }
 }
 

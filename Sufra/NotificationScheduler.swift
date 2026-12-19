@@ -43,6 +43,9 @@ enum NotificationScheduler {
             }
         }
         guard failed.isEmpty else {
+            if failed.count == 1 {
+                return "التنبيه «" + failed[0] + "» مش اتسجل على الموبايل. جرّب تاني."
+            }
             return "التنبيهات دي مش اتسجلت على الموبايل: " + failed.joined(separator: "، ") + ". جرّب تاني."
         }
         return nil
