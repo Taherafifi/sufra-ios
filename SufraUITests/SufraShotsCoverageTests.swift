@@ -98,7 +98,20 @@ final class SufraShotsCoverageTests: XCTestCase {
     private func control(_ id: String, in app: XCUIApplication) -> XCUIElement {
         let inBar = app.navigationBars.buttons[id].firstMatch
         if inBar.exists { return inBar }
+        // a Menu is not always a button: in a toolbar it can carry its own element type
+        let anyInBar = app.navigationBars.descendants(matching: .any)[id].firstMatch
+        if anyInBar.exists { return anyInBar }
+        let any = app.descendants(matching: .any)[id].firstMatch
+        if any.exists { return any }
         return app.buttons[id].firstMatch
+    }
+
+    /// What is actually on the screen, by identifier, when a control the walk expects is not there.
+    private func why(_ what: String, in app: XCUIApplication) {
+        let ids = app.buttons.allElementsBoundByIndex
+            .map { $0.identifier }
+            .filter { !$0.isEmpty }
+        print("SHOT-WHY: \(what); buttons on screen: [\(ids.joined(separator: ", "))]")
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 12) -> Bool {
@@ -177,8 +190,17 @@ final class SufraShotsCoverageTests: XCTestCase {
                 miss("\(screen.id) never became tappable on المزيد")
                 continue
             }
+            // reveal() ends on a swipe, and a tap that lands while the list is still coasting is
+            // read as «stop scrolling», not as a tap on the row. Run #171 lost five rows that way
+            // and run #174 lost four others, only one of them the same - the set moves with the
+            // scroll, not with the row. So: let it settle, tap, and tap once more if nothing moved.
+            Thread.sleep(forTimeInterval: 0.9)
             element.tap()
-            if leftMoreRoot(app) {
+            if !leftMoreRoot(app, seconds: 15), element.exists, element.isHittable {
+                print("SHOT-WHY: \(screen.id) took the first tap without pushing, tapping again")
+                element.tap()
+            }
+            if leftMoreRoot(app, seconds: 30) {
                 Thread.sleep(forTimeInterval: 1.2)
                 shot(app, screen.name)
                 taken += 1
@@ -259,6 +281,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 shot(app, "tab-stocktake")
                 popBack(app)
             } else {
+                why("المخزون did not offer inventory.stocktake", in: app)
                 miss("tab-stocktake, inventory.stocktake never became tappable")
             }
         } else {
@@ -283,6 +306,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                     miss("tab-meal-plan, the الجدول row is not in the meals menu")
                 }
             } else {
+                why("الوجبات did not offer meals.more", in: app)
                 miss("tab-meal-plan, the meals.more menu is not on الوجبات")
             }
 
@@ -293,6 +317,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 shot(app, "tab-meal-new")
                 dismissSheet(app)
             } else {
+                why("الوجبات did not offer meal.add", in: app)
                 miss("tab-meal-new, the meal.add button is not on الوجبات")
             }
         } else {
