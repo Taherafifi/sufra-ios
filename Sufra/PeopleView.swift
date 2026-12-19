@@ -20,6 +20,14 @@ struct PeopleView: View {
 
     var body: some View {
         ScreenList("people.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: Person
+            if let err = model.error {
+            Text(err)
+            .font(.system(size: 13))
+            .foregroundColor(Theme.red)
+            .kitRow()
+            }
             HeroCard {
                 HeroPair(firstCaption: "إجمالي اللي على الناس",
                          firstValue: Theme.number(totalOwed),
@@ -60,6 +68,13 @@ struct PeopleView: View {
                                         .foregroundColor(Theme.onAction)
                                         .padding(.horizontal, 12).padding(.vertical, 7)
                                         .background(Theme.action).clipShape(Capsule())
+                                        .disabled(settleGate != nil)
+                                        .opacity(settleGate == nil ? 1 : 0.5)
+                                }
+                                // a press with no amount says what it is waiting for (١٦٦)
+                                if let reason = settleGate {
+                                    Text(reason)
+                                        .font(.system(size: 11)).foregroundColor(Theme.muted)
                                 }
                                 NumberHint(sentence: NumberField.read(amount).typedRefusal("المبلغ"))
                                 }
@@ -75,12 +90,6 @@ struct PeopleView: View {
             }
             .kitRow()
 
-            if let err = model.error {
-                Text(err)
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.red)
-                    .kitRow()
-            }
 
             Text("معاه = العهدة اللي استلمها − اللي رجّعه، والعجز الكاش داخل فيها لأنه مسجّل باسمه. بضاعة = نقص الجرد المسجل باسمه. حسابه = أكله ونثرياته ومرحّله − اللي دفعه.")
                 .font(.system(size: 11))
@@ -95,6 +104,8 @@ struct PeopleView: View {
     /// What the amount box gives the settle (item 44): a figure bigger than zero, or the sentence
     /// that stops it. A blank box used to return silently and the press did nothing.
     private var amountTaken: NumberField.Taken { NumberField.read(amount).takePositive("المبلغ") }
+    /// Why «سدّد» cannot act, or nil when it can (١٦٦) — the same sentence the write refuses with.
+    private var settleGate: String? { amountTaken.sentence }
 
     private func settle(_ person: PeopleEngine.Person) async {
         guard let value = amountTaken.figure else { model.error = amountTaken.sentence; return }

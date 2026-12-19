@@ -24,6 +24,15 @@ struct AccountsView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: AccountsView
+                if let err = model.error {
+                KitSection {
+                Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                .listRowBackground(Color.clear)
+                }
+                
+                }
                 summary
                 if accounts.rows.isEmpty {
                     KitSection {
@@ -33,18 +42,23 @@ struct AccountsView: View {
                     }
 
                 } else {
+                    // the table sat behind `showTable`, which nothing ever set: he only ever got the
+                    // cards and the table was dead code (١٠٨)
+                    KitSection {
+                        Picker("العرض", selection: $showTable) {
+                            Text("كروت").tag(false)
+                            Text("جدول").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("accounts.view")
+                        .listRowBackground(Theme.card)
+                    }
+
                     KitSection {
                         if showTable { table } else { cards }
                     }
 
                     payments
-                }
-                if let err = model.error {
-                    KitSection {
-                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                            .listRowBackground(Color.clear)
-                    }
-
                 }
             }
             .listStyle(.plain)
@@ -187,34 +201,50 @@ struct AccountsView: View {
         return text
     }
 
+    /// Six money columns that add up to الصافي: أكل + نثريات+غاز + مدعوم + مرحّل − مدفوع. «مرحّل»
+    /// و«مدعوم» كانوا ناقصين، فالصف ماكانش بيجمع، والقاعدة بقت في `AccountColumns` (١٠٨). العرض
+    /// بيتسحب أفقيًا عشان الستة يبانوا بأرقام مقروءة على موبايل ٣٩٣ نقطة.
     private var table: some View {
-        VStack(spacing: 4) {
-            HStack {
-                Text("الضابط").frame(maxWidth: .infinity, alignment: .leading)
-                Text("أكل").frame(width: 56, alignment: .trailing)
-                Text("نثريات+غاز").frame(width: 56, alignment: .trailing)
-                Text("مدفوع").frame(width: 56, alignment: .trailing)
-                Text("الصافي").frame(width: 60, alignment: .trailing)
-            }
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundColor(Theme.muted)
-            ForEach(accounts.rows, id: \.officerID) { row in
-                HStack {
-                    Text(row.name).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
-                    Text(Theme.number(row.own)).frame(width: 56, alignment: .trailing)
-                    Text(Theme.number(row.nc)).frame(width: 56, alignment: .trailing)
-                    Text(Theme.number(row.paid + row.feePaid - row.takenBack))
-                        .frame(width: 56, alignment: .trailing)
-                    // what is left after everything he paid, his fee included: the columns then add
-                    // up to the figure the card above the table shows for the same man
-                    Text(Theme.number(row.standing)).frame(width: 60, alignment: .trailing)
+        ScrollView(.horizontal, showsIndicators: false) {
+            VStack(spacing: 4) {
+                HStack(spacing: 8) {
+                    Text("الضابط").frame(width: 92, alignment: .leading)
+                    Text("أكل").frame(width: 56, alignment: .trailing)
+                    Text("نثريات+غاز").frame(width: 66, alignment: .trailing)
+                    Text("مدعوم").frame(width: 56, alignment: .trailing)
+                    Text("مرحّل").frame(width: 56, alignment: .trailing)
+                    Text("مدفوع").frame(width: 56, alignment: .trailing)
+                    Text("الصافي").frame(width: 62, alignment: .trailing)
                 }
-                .font(.system(size: 12))
-                .foregroundColor(Theme.label)
-                .environment(\.layoutDirection, .leftToRight)
-                .contentShape(Rectangle())
-                .onTapGesture { paying = row }
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(Theme.muted)
+                ForEach(accounts.rows, id: \.officerID) { row in
+                    HStack(spacing: 8) {
+                        Text(row.name).frame(width: 92, alignment: .leading)
+                        Text(Theme.number(row.own)).frame(width: 56, alignment: .trailing)
+                        Text(Theme.number(row.nc)).frame(width: 66, alignment: .trailing)
+                        Text(Theme.number(row.share - row.nc)).frame(width: 56, alignment: .trailing)
+                        Text(Theme.number(row.opening)).frame(width: 56, alignment: .trailing)
+                        Text(Theme.number(row.paid + row.feePaid - row.takenBack))
+                            .frame(width: 56, alignment: .trailing)
+                        // الصافي بيتحسب بالقاعدة المشتركة مش بجمع بإيد هنا، عشان الجدول والتست
+                        // يقراوا من مكان واحد (١٠٨)
+                        Text(Theme.number(AccountColumns.net(
+                            eaten: row.own,
+                            incidentals: row.nc,
+                            subsidised: row.share - row.nc,
+                            carried: row.opening,
+                            paid: row.paid + row.feePaid - row.takenBack)))
+                            .frame(width: 62, alignment: .trailing)
+                    }
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.label)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .contentShape(Rectangle())
+                    .onTapGesture { paying = row }
+                }
             }
+            .padding(.vertical, 2)
         }
         .listRowBackground(Theme.card)
     }
@@ -293,11 +323,7 @@ private struct PaySheet: View {
                             .accessibilityIdentifier("accounts.pay.amount")
                     }
                     NumberHint(sentence: NumberField.read(amount).typedRefusal("المبلغ"))
-                    HStack {
-                        Text("التاريخ").font(.system(size: 13)).foregroundColor(Theme.muted)
-                        TextField("", text: $date)
-                            .multilineTextAlignment(.trailing)
-                    }
+                                        DayField(label: "التاريخ", day: $date, id: "accounts.pay.date")
                 }
                 KitSection {
                     Text("الصافي عليه دلوقتي \(Theme.number(row.standing)) جنيه. الدفعة بتتخصم من حسابه في سطره. وتصفية حسابه مع أساسي الميس ليها شاشتها: «تصفية» جنب اسمه.")

@@ -161,6 +161,15 @@ struct RootView: View {
                 DesignedTabBar(selection: $router.tab, simple: simple)
             }
         }
+        // the simple layout drops المخزون: standing on a tab that is no longer there leaves the bar
+        // with nothing open and the screen behind it unreachable (١٤٧)
+        .onChange(of: simple) { isSimple in
+            if isSimple { router.tab = TabChoice.afterHiding(.stock, from: router.tab) }
+        }
+        // coming back to the app is a sync point for the phone's own reminders (٣٩)
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { Task { await model.syncReminders() } }
+        }
     }
 
     /// A save was refused because somebody else wrote the document first. The way out is a button,

@@ -24,6 +24,17 @@ final class AppModel: ObservableObject {
     /// this exists for.
     @Published var notice: String?
     @Published var lockoutUntil: Date?
+    /// what he has typed into الجدول but not saved yet. On the model so leaving the screen does
+    /// not throw it away (١٤٣).
+    @Published var planDraft = PlanDraft()
+    /// what he has typed into بداية الحساب but not written yet (١٠٣)
+    @Published var openingDraft = OpeningDraft()
+
+    /// What the demo battalion has already done. It has no server, so these are what makes the
+    /// screens' own lists change after a discharge or a decision — a demo where the row stays put
+    /// cannot tell a working button from a dead one (٢٦٠، ٢٦١).
+    @Published var demoDischarged: Set<String> = []
+    @Published var demoDecided: [Int: String] = [:]
 
     @Published var member: Member?
     /// where the member row stands. The gate reads this, not `member`, so a session that has not
@@ -96,6 +107,21 @@ final class AppModel: ObservableObject {
         }
         #endif
         booted = true
+        // the reminders are the phone's own, and they were only ever handed over from the reminders
+        // screen: a reminder he turned on was never scheduled until he went back there, and one the
+        // phone dropped stayed dropped (٣٩)
+        await syncReminders()
+    }
+
+    /// Hands the stored reminders to the phone again. Nothing is asked and nothing is said here: a
+    /// phone that has not granted notifications keeps its answer, and the reminders screen is where
+    /// he is told about it.
+    func syncReminders() async {
+        let list = Reminders.load(UserDefaults.standard.data(forKey: Reminders.storeKey))
+        guard list.contains(where: { $0.enabled }) else { return }
+        let status = await NotificationScheduler.status()
+        guard status == .authorized || status == .provisional else { return }
+        _ = await NotificationScheduler.sync(list)
     }
 
     #if DEBUG
@@ -113,6 +139,8 @@ final class AppModel: ObservableObject {
         rawDoc = DemoData.raw()
         stock = StockEngine.compute(doc)
         today = DemoData.today
+        demoDischarged = []
+        demoDecided = [:]
         version = 1
         error = nil
         lastLoaded = Date()

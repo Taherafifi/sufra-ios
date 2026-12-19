@@ -62,6 +62,14 @@ struct OpenBooksView: View {
 
     var body: some View {
         ScreenList("openbooks.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: OpenBooksView
+            if let err = model.error {
+            Text(err)
+            .font(.system(size: 13))
+            .foregroundColor(Theme.red)
+            .kitRow()
+            }
             HeroCard {
                 HStack(spacing: 6) {
                     Chip(openedText, tint: opened ? Theme.green : Theme.gold)
@@ -86,7 +94,17 @@ struct OpenBooksView: View {
                              hint: NumberField.read(stock).typedRefusal("بضاعة في المخزن"))
                 LabeledField(label: "غاز في الأنبوبة (قيمته)", text: $gas, keyboard: .decimalPad, id: "books.gas",
                              hint: NumberField.read(gas).typedRefusal("غاز في الأنبوبة"))
+                // بعد الفتح الزرار اللي بيحفظها («افتح الحساب») بيتقفل، فكانت الخانات بتفضل قابلة
+                // للكتابة وتوعد بحفظ مش هيحصل (٢٠٤)
+                if opened {
+                    Text("مقفولة بعد الفتح — الأرصدة الافتتاحية بتتعدل بتسوية، مش من هنا.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("books.lockedNote")
+                }
             }
+            .disabled(opened)
             .kitRow()
 
             WhiteCard("عهدة مع مين") {
@@ -99,6 +117,9 @@ struct OpenBooksView: View {
                              hint: NumberField.read(custodyAmount).typedRefusal("العهدة"))
                 SecondaryButton(title: "إضافة") {
                     Task { await add("custody", name: custodyName, amount: custodyAmount) }
+                }
+                if let reason = ActionReply.blocked([(custodyName, "اكتب اسم اللي معاه العهدة.")]) {
+                    Text(reason).font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
             }
             .kitRow()
@@ -114,6 +135,9 @@ struct OpenBooksView: View {
                 SecondaryButton(title: "إضافة عجز") {
                     Task { await add("shortage", name: shortageName, amount: shortageAmount) }
                 }
+                if let reason = ActionReply.blocked([(shortageName, "اكتب العجز على مين.")]) {
+                    Text(reason).font(.system(size: 11)).foregroundColor(Theme.muted)
+                }
             }
             .kitRow()
 
@@ -127,6 +151,9 @@ struct OpenBooksView: View {
                              hint: NumberField.read(supplierAmount).typedRefusal("المبلغ"))
                 SecondaryButton(title: "إضافة دين") {
                     Task { await add("supplier", name: supplierName, amount: supplierAmount) }
+                }
+                if let reason = ActionReply.blocked([(supplierName, "اكتب مدين لمين.")]) {
+                    Text(reason).font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
             }
             .kitRow()
@@ -194,12 +221,6 @@ struct OpenBooksView: View {
             }
             .kitRow()
 
-            if let err = model.error {
-                Text(err)
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.red)
-                    .kitRow()
-            }
 
             Text("حق الميس مش رقم بتحسبه — هو الفرق بين الطرفين. لو الفرق مش صفر بيظهر هنا، ويتسجل مش يتفسر.")
                 .font(.system(size: 11))

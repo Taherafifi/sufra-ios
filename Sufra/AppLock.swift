@@ -47,6 +47,16 @@ enum AppLock {
         return appearance == .coldLaunch && hasSession
     }
 
+    /// How long a verification may run before the lock stops waiting on it. A sheet that never
+    /// answers left the button disabled for ever, which is the lock holding him out of his own app
+    /// (٢٢٩). The lock screen uses this as its own deadline.
+    static let attemptDeadline: TimeInterval = 30
+
+    /// Whether a verification has been running long enough to stop waiting on it.
+    static func attemptStuck(secondsWaiting: TimeInterval) -> Bool {
+        secondsWaiting >= attemptDeadline
+    }
+
     /// The first two attempts ask for biometrics; from the second failure on, the passcode is
     /// offered as well, so a phone that will not recognise him still lets him in.
     static func policy(failedAttempts: Int) -> Policy {

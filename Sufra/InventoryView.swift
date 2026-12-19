@@ -26,7 +26,10 @@ struct InventoryView: View {
     /// The two screens the buttons open. A value rather than a `NavigationLink`, because a link
     /// inside a List row draws the row's own disclosure chevron outside the button.
     private enum StockRoute: Hashable { case stocktake, suggest }
-    @State private var picked: StockRoute?
+    /// the screen a button opens. A reference, not a `@State` optional: the destination closure
+    /// reads it when it is built, so it cannot push the route from before the tap (١٦٧).
+    @StateObject private var picked = RouteSlot<StockRoute>()
+    @State private var showBuyForm = false
 
     /// Items drawn down to nothing. The panel's own note asks for the zero row to leave the list
     /// and be named here instead, so the list below holds what is actually in the store.
@@ -44,24 +47,26 @@ struct InventoryView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: InventoryView
+                if let err = model.error {
+                KitSection {
+                VStack(alignment: .leading, spacing: 8) {
+                Text(err)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.red)
+                Button("جرّب تاني") {
+                Task { await model.loadInventory() }
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Theme.terra)
+                }
+                }
+                }
                 hero
                 actions
                 attentionSection
                 items
-                if let err = model.error {
-                    KitSection {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(err)
-                                .font(.system(size: 13))
-                                .foregroundColor(Theme.red)
-                            Button("جرّب تاني") {
-                                Task { await model.loadInventory() }
-                            }
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Theme.terra)
-                        }
-                    }
-                }
                 footnote
             }
             .listStyle(.plain)
@@ -79,10 +84,10 @@ struct InventoryView: View {
                 }
             }
             .navigationDestination(isPresented: Binding(
-                get: { picked != nil },
-                set: { if !$0 { picked = nil } }
+                get: { picked.isSet },
+                set: { if !$0 { picked.clear() } }
             )) {
-                if let picked { destination(picked) }
+                if let route = picked.route { destination(route) }
             }
             .accessibilityIdentifier("inventory.root")
 
@@ -170,7 +175,7 @@ struct InventoryView: View {
     private var actions: some View {
         HStack(spacing: 8) {
             Button {
-                picked = .stocktake
+                picked.put(.stocktake)
             } label: {
                 Text("جرد موجّه")
                     .font(.system(size: 13, weight: .semibold))
@@ -183,7 +188,7 @@ struct InventoryView: View {
             .accessibilityIdentifier("inventory.stocktake")
 
             Button {
-                picked = .suggest
+                picked.put(.suggest)
             } label: {
                 Text("اقترح وجبة من المخزون")
                     .font(.system(size: 13, weight: .semibold))

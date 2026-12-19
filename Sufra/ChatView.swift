@@ -30,6 +30,12 @@ struct ChatView: View {
     /// the meal a chip opens
     @State private var mealRef: String?
     @State private var filingComplaint = false
+    /// بيلحق آخر سطر؟ بينزل لما يطلع يقرا فوق، ويرجع لما يدوس «رسايل جديدة».
+    @State private var following = true
+    /// السطور اللي نزلت وهو بيقرا فوق، عشان متضيعش عليه مكانه
+    @State private var pendingNew = 0
+    /// نقرة على «رسايل جديدة» بتنزّل الشاشة على آخر سطر
+    @State private var scrollTick = 0
 
     /// What the demo says instead of sending: one line, and it names the way in.
     private var demoNote: some View {
@@ -101,8 +107,32 @@ struct ChatView: View {
                         }
                         .scrollIndicators(.hidden)
                         .onChange(of: shown.count) { _ in
+                            guard following else { return }
                             if let last = shown.last { proxy.scrollTo(last.id, anchor: .bottom) }
                         }
+                        .onChange(of: scrollTick) { _ in
+                            if let last = shown.last {
+                                withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                            }
+                        }
+                        // أي سحب منه معناها إنه بيقرا فوق، فبنبطّل نزقّه لآخر سطر
+                        .simultaneousGesture(DragGesture(minimumDistance: 10)
+                            .onChanged { _ in following = false })
+                    }
+                    if pendingNew > 0 {
+                        Button {
+                            pendingNew = 0
+                            following = true
+                            scrollTick += 1
+                        } label: {
+                            Text(pendingNew == 1 ? "رسالة جديدة" : "\(pendingNew) رسايل جديدة")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Theme.bg)
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                                .background(Theme.terra)
+                                .clipShape(Capsule())
+                        }
+                        .padding(.top, 6)
                     }
                     Divider()
                     if !ChatEngine.typingLine(typingNames).isEmpty {
@@ -144,7 +174,8 @@ struct ChatView: View {
                             if members.isEmpty {
                                 Text("مفيش أعضاء")
                             } else {
-                                ForEach(members) { member in
+                                // المنشن حركة كمان: المفصول مابيتنشنش، واسمه ورسايله لسه في الشات
+                                ForEach(members.filter { !$0.discharged }) { member in
                                     Button("@" + member.displayName) {
                                         draft += (draft.isEmpty || draft.hasSuffix(" ") ? "" : " ") + "@" + member.displayName + " "
                                         if !mentionTargets.contains(member.userID) {
@@ -212,7 +243,9 @@ struct ChatView: View {
                 if isManager && !members.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
-                            ForEach(members) { member in
+                            // المفصول مابيتكتمش: قايمة الحركة بس هي اللي بتستبعده، والقراءة
+                            // (اسمه ورسايله) بتفضل زي ما هي
+                            ForEach(members.filter { !$0.discharged }) { member in
                                 Button((member.muted ? "إلغاء كتم " : "اكتم ") + member.displayName) {
                                     Task {
                                         if await model.chatSetMuted(member.userID, !member.muted) {
@@ -238,6 +271,7 @@ struct ChatView: View {
                 while !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: 4_000_000_000)
                     await refreshLive()
+                    await pollRoom()
                 }
             }
         }
@@ -258,6 +292,15 @@ struct ChatView: View {
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(Theme.red.opacity(0.12))
                         .clipShape(Capsule())
+                }
+                if members.contains(where: { $0.discharged && $0.displayName == message.senderName }) {
+                    Text("مفصول")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(Theme.muted)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(Theme.muted.opacity(0.14))
+                        .clipShape(Capsule())
+                        .accessibilityIdentifier("chat.discharged")
                 }
                 if named {
                     Text("ذكرك")
@@ -347,6 +390,22 @@ struct ChatView: View {
         receipts = await model.chatReceipts()
     }
 
+    /// بيسأل عن السطور اللي بعد آخر رقم عنده، وبيلمّها على اللي على الشاشة.
+    ///
+    /// لو هو طالع يقرا فوق، مابنزقّوش لتحت: بنعدّ اللي وصل ونعرضله زرار يرجع بيه لآخر سطر.
+    private func pollRoom() async {
+        guard !isDemo else { return }
+        let base = ChatLive.newest(messages)
+        guard base > 0 else { return }
+        let incoming = await model.chatMessages(after: base)
+        let fresh = ChatLive.fresh(messages, incoming)
+        guard !fresh.isEmpty else { return }
+        messages = ChatLive.merge(messages, incoming)
+        UserDefaults.standard.set(ChatLive.newest(messages), forKey: ChatEngine.seenKey)
+        await model.chatMarkRead()
+        if !following { pendingNew += fresh.count }
+    }
+
     /// Tells the room he is writing, no more often than the server needs it.
     private func noteTyping() {
         guard !draft.trimmingCharacters(in: .whitespaces).isEmpty else { return }
@@ -366,6 +425,8 @@ struct ChatView: View {
         sending = false
         if ok {
             replyTarget = nil
+            following = true
+            pendingNew = 0
             await load()
         } else {
             draft = text
@@ -491,6 +552,15 @@ struct ComplaintsView: View {
 
     var body: some View {
         ScreenList("complaints.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: ComplaintsView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             // اللوحة: صف «الحالة» كارت واضح، و«الكل» زرار عنابي باين إنه بيتداس، وقبله قمع.
             HStack(spacing: 10) {
                 Text("الحالة")
@@ -571,13 +641,6 @@ struct ComplaintsView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("سجل الشكاوى")
         .navigationBarTitleDisplayMode(.inline)

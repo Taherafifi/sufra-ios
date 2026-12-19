@@ -271,6 +271,15 @@ struct SuppliersView: View {
 
     var body: some View {
         ScreenList("suppliers.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: SuppliersView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             // the hero is a panel card of its own; wrapping it in a KitSection put it inside a
             // white card as well, which is two cards for one figure
             suppliersHero
@@ -305,15 +314,32 @@ struct SuppliersView: View {
 
                 KitSection {
                     ForEach(noDebt, id: \.name) { item in
-                        HStack(spacing: 10) {
-                            Text(item.name)
-                                .font(.system(size: 13))
-                                .foregroundColor(Theme.label)
-                            Spacer(minLength: 0)
-                            Text("مفيش مستحقات")
-                                .font(.system(size: 11))
-                                .foregroundColor(Theme.muted)
+                        // a supplier whose account is settled still has movements, and the way into
+                        // them lives on his card. The row used to be plain text, so the man who had
+                        // just paid off his account could not open his own history (١٥٥).
+                        Button {
+                            openedSupplier = item.name
+                        } label: {
+                            HStack(spacing: 10) {
+                                Text(item.name)
+                                    .font(.system(size: 13))
+                                    .foregroundColor(Theme.label)
+                                Spacer(minLength: 0)
+                                Text("مفيش مستحقات")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(Theme.muted)
+                                HStack(spacing: 4) {
+                                    Text("حركاته")
+                                    Image(systemName: "chevron.left")
+                                        .font(.system(size: 9, weight: .bold))
+                                }
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(Theme.terra)
+                            }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("suppliers.settled")
                         .listRowBackground(Theme.card)
                     }
                 }
@@ -415,13 +441,6 @@ struct SuppliersView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
 
             KitSection {
                 Text("سداد المورد بيخرج من الخزنة وبينقص الدين. الدين = ديون افتتاحية + (إجمالي كل شراء − المدفوع) − السدادات.")
@@ -436,7 +455,14 @@ struct SuppliersView: View {
             get: { openedSupplier.map { SupplierTarget(id: $0) } },
             set: { openedSupplier = $0?.id }
         )) { target in
-            SupplierDetailView(name: target.id, doc: model.doc)
+            SupplierDetailView(name: target.id, doc: model.doc) {
+                // the account screen's «سداد» lands on the same flow the row's «سداد» starts (١٨٤)
+                openedSupplier = nil
+                paying = target.id
+                amount = Theme.number(BalanceEngine.debts(model.doc)[target.id] ?? 0)
+                date = ""
+                picking = false
+            }
         }
         .navigationTitle("الموردين والعهد")
         .navigationBarTitleDisplayMode(.inline)

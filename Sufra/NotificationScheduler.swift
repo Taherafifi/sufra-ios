@@ -29,8 +29,8 @@ enum NotificationScheduler {
         let ours = pending.filter { $0.hasPrefix(Reminders.idPrefix) }
         centre.cancel(ours)
 
-        for reminder in reminders where reminder.enabled {
-            if Reminders.problem(reminder) != nil { continue }
+        var failed: [String] = []
+        for reminder in reminders where Reminders.shouldSchedule(reminder) {
             let request = ReminderRequest(id: Reminders.identifier(reminder),
                                           title: reminder.title,
                                           body: reminder.body,
@@ -39,8 +39,11 @@ enum NotificationScheduler {
             do {
                 try await centre.add(request)
             } catch {
-                return "التنبيه «" + reminder.title + "» مش اتسجل على الموبايل."
+                failed.append(reminder.title)
             }
+        }
+        guard failed.isEmpty else {
+            return "التنبيهات دي مش اتسجلت على الموبايل: " + failed.joined(separator: "، ") + ". جرّب تاني."
         }
         return nil
     }

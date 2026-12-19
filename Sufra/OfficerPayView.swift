@@ -31,6 +31,11 @@ struct OfficerPayView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: OfficerPayView
+            if let err = model.error {
+            Text(err).font(.system(size: 12)).foregroundColor(Theme.red)
+            }
             Text("سداد بإيصال تحويل").font(.system(size: 14, weight: .semibold))
                 .foregroundColor(Theme.label)
 
@@ -66,6 +71,14 @@ struct OfficerPayView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.red)
                     .accessibilityIdentifier("officer.payfailure")
+                    .listRowBackground(Theme.card)
+                }
+            // a disabled button with no line beside it leaves him guessing which of the three things
+            // it is waiting for (٢٠٣)
+            if let reason = sendGate {
+                Text(reason)
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .accessibilityIdentifier("pay.sendGate")
             }
             Text("الطلب مش بيتحسب في حسابك غير لما المسؤول يأكده. تقدر تلغيه طول ما هو مستني.")
                 .font(.system(size: 11)).foregroundColor(Theme.muted)
@@ -94,9 +107,6 @@ struct OfficerPayView: View {
             }
             if !noteSent.isEmpty {
                 Text(noteSent).font(.system(size: 12)).foregroundColor(Theme.green)
-            }
-            if let err = model.error {
-                Text(err).font(.system(size: 12)).foregroundColor(Theme.red)
             }
         }
         .padding(14)
@@ -129,6 +139,11 @@ struct OfficerPayView: View {
         if !rest.isEmpty { rest.removeFirst() }
         UserDefaults.standard.set(rest, forKey: PayStatusSeen.noticeKey(officerID))
         notice = rest.first ?? ""
+    }
+
+    /// Why «ابعت طلب السداد» is disabled, in the order the form reads (٢٠٣).
+    private var sendGate: String? {
+        PaymentSendGate.blocked(sending: sending, amount: parseNumber(amount), hasProof: !proof.isEmpty)
     }
 
     private func loadProof(_ item: PhotosPickerItem?) async {

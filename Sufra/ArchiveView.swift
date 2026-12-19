@@ -8,7 +8,9 @@ struct ArchiveView: View {
 
     @State private var confirming: String?
     /// the closed month whose meals are open on top of the archive
-    @State private var opened: Month?
+    /// the month whose meals the archive is opening. A reference so the destination closure reads
+    /// the month that was tapped, not the one the body saw before it (١٦٧).
+    @StateObject private var opened = RouteSlot<Month>()
 
     struct Month: Identifiable {
         let id: String
@@ -70,7 +72,7 @@ struct ArchiveView: View {
         .navigationTitle("الأرشيف")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: openedAsk) {
-            if let month = opened {
+            if let month = opened.route {
                 ArchivedMealsView(per: month.per, label: month.label)
             }
         }
@@ -85,7 +87,7 @@ struct ArchiveView: View {
     private var monthsCard: some View {
         ClosedMonthsCard(months: months,
                          confirming: confirming,
-                         onOpen: { opened = $0 },
+                         onOpen: { opened.put($0) },
                          onToggle: { month in Task { await toggle(month) } })
             .kitRow()
     }
@@ -101,8 +103,8 @@ struct ArchiveView: View {
     }
 
     private var openedAsk: Binding<Bool> {
-        Binding(get: { opened != nil },
-                set: { if !$0 { opened = nil } })
+        Binding(get: { opened.isSet },
+                set: { if !$0 { opened.clear() } })
     }
 
     private func toggle(_ month: Month) async {

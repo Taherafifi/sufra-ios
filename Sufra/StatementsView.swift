@@ -78,6 +78,15 @@ struct StatementsView: View {
 
     var body: some View {
         ScreenList("statements.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: StatementsView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection {
                 statementsHero
                     .listRowBackground(Color.clear)
@@ -117,13 +126,6 @@ struct StatementsView: View {
 
             }
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("إرسال الكشوف")
         .navigationBarTitleDisplayMode(.inline)

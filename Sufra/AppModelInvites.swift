@@ -45,9 +45,12 @@ extension AppModel {
     /// nil when the read failed. An empty list means "the battalion has no members", which is a
     /// different answer, and the difference decides whether a removal may go ahead at all.
     func battalionMembers() async -> [BattalionMember]? {
-        guard let s = session, s.access != "demo" else { return [] }
+        guard let s = session else { return [] }
+        if s.access == "demo" {
+            return DemoData.members.filter { !demoDischarged.contains($0.userID) }
+        }
         guard let data = try? await sendTeam(
-            path: "/rest/v1/members?select=user_id,role,display_name,officer_ref",
+            path: "/rest/v1/members?select=user_id,role,display_name,officer_ref,status",
             method: "GET", body: nil, token: s.access) else { return nil }
         return try? JSONDecoder().decode([BattalionMember].self, from: data)
     }
@@ -136,7 +139,12 @@ extension AppModel {
             error = problem
             return false
         }
-        if s.access == "demo" { return true }
+        if s.access == "demo" {
+            // the demo's own list is what has to change, otherwise «فصل» leaves the row sitting
+            // there and the button looks dead (٢٦٠)
+            demoDischarged.insert(userID)
+            return true
+        }
         do {
             _ = try await sendTeam(
                 path: "/rest/v1/rpc/discharge_member", method: "POST",

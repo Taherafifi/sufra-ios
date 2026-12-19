@@ -41,6 +41,15 @@ struct OfficersView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: OfficersView
+                if let err = model.error {
+                KitSection {
+                Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                .listRowBackground(Color.clear)
+                }
+                
+                }
                 summary
                 if rows.isEmpty {
                     KitSection {
@@ -61,13 +70,6 @@ struct OfficersView: View {
                     leaves
                 }
                 departed
-                if let err = model.error {
-                    KitSection {
-                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                            .listRowBackground(Color.clear)
-                    }
-
-                }
                 KitSection {
                     Text("اللي على الضابط = صافي حسابه + اللي ناقص من أساسي الميس. أقل من 0.5 جنيه مسدّد.")
                         .font(.system(size: 11))

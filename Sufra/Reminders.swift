@@ -31,6 +31,9 @@ struct Reminder: Codable, Identifiable, Equatable {
     var minute: Int
     /// his own reminder can ring once instead of every day
     var once: Bool
+    /// when a «مرة واحدة» reminder was handed to the phone, in millis. It had no record of having
+    /// been scheduled, so every sync put it back and it rang again (٣٩ب).
+    var onceHandedAt: Double?
 
     init(id: String, kind: Kind, enabled: Bool = true, title: String, body: String,
          day: Int = 1, weekday: Int = 7, hour: Int = 20, minute: Int = 0, once: Bool = false) {
@@ -44,12 +47,13 @@ struct Reminder: Codable, Identifiable, Equatable {
         self.hour = hour
         self.minute = minute
         self.once = once
+        self.onceHandedAt = nil
     }
 
     /// Read the way the rest of the app reads the document: one bad field does not throw the whole
     /// list away, and a value of the wrong type falls back to the field's own default.
     private enum K: String, CodingKey {
-        case id, kind, enabled, title, body, day, weekday, hour, minute, once
+        case id, kind, enabled, title, body, day, weekday, hour, minute, once, onceHandedAt
     }
 
     init(from decoder: Decoder) throws {
@@ -65,6 +69,7 @@ struct Reminder: Codable, Identifiable, Equatable {
         hour = (try? c.decodeIfPresent(Int.self, forKey: .hour)) ?? 20
         minute = (try? c.decodeIfPresent(Int.self, forKey: .minute)) ?? 0
         once = (try? c.decodeIfPresent(Bool.self, forKey: .once)) ?? false
+        onceHandedAt = try? c.decodeIfPresent(Double.self, forKey: .onceHandedAt)
     }
 }
 
@@ -96,6 +101,38 @@ enum Reminders {
                   title: "تنبيه",
                   body: "",
                   hour: 9)]
+    }
+
+    /// The moments the list is handed to the phone. Editing is the obvious one; launch and coming
+    /// back to the app are the two that were missing, so a reminder he turned on was only ever
+    /// scheduled if he went back to that screen, and a phone that dropped one kept it dropped (٣٩).
+    enum SyncPoint { case launch, foreground, edit }
+
+    static let syncPoints: Set<SyncPoint> = [.launch, .foreground, .edit]
+
+    static func needsSync(_ point: SyncPoint) -> Bool { syncPoints.contains(point) }
+
+    /// Whether the phone should be given this reminder now.
+    ///
+    /// A reminder he turned off is not scheduled, and neither is one that cannot be scheduled as it
+    /// stands. A «مرة واحدة» that has already been handed over is not handed over again: it had no
+    /// record of having rung, so every sync put it back and it rang a second time (٣٩ب).
+    static func shouldSchedule(_ reminder: Reminder) -> Bool {
+        guard reminder.enabled else { return false }
+        guard problem(reminder) == nil else { return false }
+        if reminder.kind == .free && reminder.once { return reminder.onceHandedAt == nil }
+        return true
+    }
+
+    /// The list with every «مرة واحدة» that was just scheduled marked as handed over.
+    static func markedHanded(_ list: [Reminder], at millis: Double) -> [Reminder] {
+        list.map { reminder in
+            guard reminder.kind == .free, reminder.once, reminder.enabled,
+                  reminder.onceHandedAt == nil, problem(reminder) == nil else { return reminder }
+            var copy = reminder
+            copy.onceHandedAt = millis
+            return copy
+        }
     }
 
     static func data(_ list: [Reminder]) -> Data? {

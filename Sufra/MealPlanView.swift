@@ -5,7 +5,8 @@ import SwiftUI
 struct MealPlanView: View {
     @EnvironmentObject var model: AppModel
 
-    @State private var planDraft: [String: String] = [:]
+    /// the plan line a save would replace, asked about before anything is written (١٤٢)
+    @State private var overwriting: PlanOverwrite?
     @State private var weekOffset = 0
     @State private var details: Meal?
 
@@ -33,6 +34,15 @@ struct MealPlanView: View {
 
     var body: some View {
         ScreenList("mealplan.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: MealPlanView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection {
                 HStack {
                     Button("الأسبوع اللي فات") { weekOffset -= 1 }
@@ -73,15 +83,26 @@ struct MealPlanView: View {
                                     .foregroundColor(Theme.terra)
                             }
                             if existing == nil {
+                                // the draft lives on the model: a line typed here survives leaving the
+                                // screen instead of disappearing with the view (١٤٣)
                                 TextField("المخطط (اختياري)",
-                                          text: Binding(get: { planDraft[planKey(day, type.0)] ?? plan[planKey(day, type.0)] ?? "" },
-                                                        set: { planDraft[planKey(day, type.0)] = $0 }))
+                                          text: Binding(get: { model.planDraft.text(for: planKey(day, type.0),
+                                                                                  saved: plan[planKey(day, type.0)] ?? "") },
+                                                        set: { model.planDraft.set($0, for: planKey(day, type.0)) }))
                                     .font(.system(size: 12))
                                     .textFieldStyle(.roundedBorder)
+                                    .accessibilityIdentifier("plan.text.\(day).\(type.0)")
                                 HStack(spacing: 10) {
                                     Button("سجّل") { Task { await savePlan(day, type.0) } }
                                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
-                                    Text("يفتح الوجبات بنفس اليوم والنوع")
+                                        // إثبات الدوس: الزرار ده جوه قايمة الأيام، ومن غير اسم مفيش
+                                        // UI test يقدر يلمسه ويتأكد إن الضغطة بتوصل (١٦٦)
+                                        .accessibilityIdentifier("plan.save.\(day).\(type.0)")
+                                    // what the button does, said in the same slot: it writes the planned
+                                    // dish for this slot. It never opened الوجبات, and the promise said it
+                                    // did (١٧٩).
+                                    Text(planGate(day, type.0)
+                                         ?? "بيحفظ اسم الأكلة المخططة لليوم ده")
                                         .font(.system(size: 10)).foregroundColor(Theme.muted)
                                 }
                             }
@@ -92,31 +113,67 @@ struct MealPlanView: View {
 
             }
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("الجدول")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $details) { meal in
             MealDetailsSheet(opened: meal).environmentObject(model)
         }
+        .confirmationDialog("فيه خطة مكتوبة في اليوم ده",
+                            isPresented: Binding(get: { overwriting != nil },
+                                                 set: { if !$0 { overwriting = nil } }),
+                            titleVisibility: .visible) {
+            Button("استبدل الخطة", role: .destructive) {
+                // taken before the dialog closes, like every other decision on a row (٢٦٠/٢٦١)
+                if let target = overwriting {
+                    overwriting = nil
+                    Task { await writePlan(target.day, target.type, target.new) }
+                }
+            }
+            Button("سيبها زي ما هي", role: .cancel) { overwriting = nil }
+        } message: {
+            Text("المكتوب دلوقتي: " + (overwriting?.old ?? "") + ". لو كمّلت، ده هيحل محله.")
+        }
+    }
+
+    /// The slot a save would write over, held so the question can be asked with the old words in it.
+    private struct PlanOverwrite: Identifiable {
+        let key: String
+        let day: String
+        let type: String
+        let old: String
+        let new: String
+        var id: String { key }
+    }
+
+    /// Why «سجّل» in one slot cannot act, or nil when it can (١٦٦).
+    private func planGate(_ day: String, _ type: String) -> String? {
+        let key = planKey(day, type)
+        return ActionReply.blocked([(model.planDraft.text(for: key, saved: plan[key] ?? ""),
+                                     "اكتب الخطة الأول.")])
     }
 
     private func savePlan(_ day: String, _ type: String) async {
         let key = planKey(day, type)
-        let text = (planDraft[key] ?? "").trimmingCharacters(in: .whitespaces)
+        let text = model.planDraft.text(for: key, saved: plan[key] ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        // a plan already written by hand is not replaced quietly: ask first (١٤٢)
+        if let old = model.planDraft.replaced(key: key, saved: plan[key] ?? "", with: text) {
+            overwriting = PlanOverwrite(key: key, day: day, type: type, old: old, new: text)
+            return
+        }
+        await writePlan(day, type, text)
+    }
+
+    private func writePlan(_ day: String, _ type: String, _ text: String) async {
+        let key = planKey(day, type)
         _ = await model.writeDoc("خطة \(day) \(type == "b" ? "فطار" : type == "l" ? "غداء" : "عشاء"): \(text)") { doc in
             var plan = doc["plan"] as? [String: String] ?? [:]
             plan[key] = text
             doc["plan"] = plan
         }
-        planDraft[key] = nil
+        model.planDraft.clear(key)
     }
 }
 

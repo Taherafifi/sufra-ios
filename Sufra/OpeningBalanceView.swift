@@ -30,6 +30,59 @@ struct OpeningBalanceView: View {
     @State private var shortage = ""
     @State private var shortageWhy = ""
 
+    /// The fields, in the order the draft keeps them. One list so restoring and saving them cannot
+    /// drift apart from each other (١٠٣).
+    private var fieldKeys: [String] {
+        ["cash", "gas", "gasCount", "item", "itemUnit", "itemQty", "itemValue",
+         "person", "personAmount", "supplier", "supplierAmount",
+         "officer", "officerAmount", "shortage", "shortageWhy"]
+    }
+
+    /// What the fields hold right now, as the draft keeps it.
+    private func snapshot() -> [String: String] {
+        ["cash": cash, "gas": gas, "gasCount": gasCount,
+         "item": item, "itemUnit": itemUnit, "itemQty": itemQty, "itemValue": itemValue,
+         "person": person, "personAmount": personAmount,
+         "supplier": supplier, "supplierAmount": supplierAmount,
+         "officer": officer, "officerAmount": officerAmount,
+         "shortage": shortage, "shortageWhy": shortageWhy]
+    }
+
+    /// Puts back what he typed before he left the screen. A draft with nothing in it leaves the
+    /// screen reading the document, which is what an opening nobody has touched wants.
+    private func restore() {
+        let draft = model.openingDraft
+        guard !draft.isEmpty else { return }
+        for key in fieldKeys { apply(draft[key], to: key) }
+    }
+
+    private func keep() {
+        var draft = OpeningDraft()
+        for (key, value) in snapshot() { draft[key] = value }
+        model.openingDraft = draft
+    }
+
+    private func apply(_ value: String, to key: String) {
+        switch key {
+        case "cash": cash = value
+        case "gas": gas = value
+        case "gasCount": gasCount = value
+        case "item": item = value
+        case "itemUnit": itemUnit = value
+        case "itemQty": itemQty = value
+        case "itemValue": itemValue = value
+        case "person": person = value
+        case "personAmount": personAmount = value
+        case "supplier": supplier = value
+        case "supplierAmount": supplierAmount = value
+        case "officer": officer = value
+        case "officerAmount": officerAmount = value
+        case "shortage": shortage = value
+        case "shortageWhy": shortageWhy = value
+        default: break
+        }
+    }
+
     private var openingStock: [OpeningItem] { model.doc.opening }
     private var inHands: [Custody] { model.doc.custodies.filter { $0.kind == "oadv" } }
     private var supplierDebts: [SupplierDebt] { model.doc.supplierDebts }
@@ -50,6 +103,14 @@ struct OpeningBalanceView: View {
 
     var body: some View {
         ScreenList("opening.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: OpeningBalanceView
+            if let err = model.error {
+            Text(err)
+            .font(.system(size: 13))
+            .foregroundColor(Theme.red)
+            .kitRow()
+            }
             HeroCard {
                 // اللوحة: تلات سطور — آخر تحديث، وإجمالي الموجود في الخزنة، واللي في الصندوق
                 HStack {
@@ -150,6 +211,9 @@ struct OpeningBalanceView: View {
                 LabeledField(label: "قيمة الوحدة", text: $itemValue, keyboard: .decimalPad,
                              hint: NumberField.read(itemValue).typedRefusal("قيمة الوحدة"))
                 SecondaryButton(title: "إضافة بضاعة") { Task { await addStock() } }
+                if let reason = stockGate {
+                    Text(reason).font(.system(size: 11)).foregroundColor(Theme.muted)
+                }
             }
             .kitRow()
 
@@ -227,12 +291,6 @@ struct OpeningBalanceView: View {
             }
             .kitRow()
 
-            if let err = model.error {
-                Text(err)
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.red)
-                    .kitRow()
-            }
         }
         .navigationTitle("رصيد البداية")
         .navigationBarTitleDisplayMode(.inline)
@@ -265,6 +323,13 @@ struct OpeningBalanceView: View {
             Text(debtMessage)
         }
         .onAppear(perform: load)
+        // the document fills the fields first, then the draft he typed puts his own numbers back
+        .onAppear {
+            load()
+            restore()
+        }
+        // leaving the screen keeps what he typed instead of throwing it away (١٠٣)
+        .onDisappear(perform: keep)
     }
 
     @State private var shortageAmount = ""
@@ -323,6 +388,12 @@ struct OpeningBalanceView: View {
             let gasRows: [[String: Any]] = count > 0 ? [["q": count, "uv": unitValue]] : []
             doc["ogas"] = gasRows
         }
+    }
+
+    /// Why «إضافة بضاعة» cannot act, or nil when it can (١٦٦).
+    private var stockGate: String? {
+        if let reason = ActionReply.blocked([(item, "اكتب اسم الصنف.")]) { return reason }
+        return ActionReply.blocked(amount: parseNumber(itemQty), reason: "الكمية لازم تكون أكبر من صفر.")
     }
 
     private func addStock() async {

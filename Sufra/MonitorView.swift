@@ -37,8 +37,9 @@ struct MonitorView: View {
     /// Where the finding sends him. The sheet closes first and the push happens on dismiss, so the
     /// two do not fight over the same presentation.
     @State private var pendingPlace: String?
-    @State private var goTo = ""
-    @State private var showPlace = false
+    /// the screen the finding pushes, held in a reference for the same reason: the destination
+    /// closure used to read `goTo` as it was before the sheet closed (١٦٧).
+    @StateObject private var place = RouteSlot<String>()
 
     /// الكارت العنابي بتاع الملخص: العنوان والعدد في دايرة كهرمانية على الطرف، والجملة تحته.
     private var attentionCard: some View {
@@ -107,6 +108,17 @@ struct MonitorView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: MonitorView
+                if let err = model.error {
+                KitSection {
+                Text(err)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.red)
+                .listRowBackground(Theme.card)
+                }
+                
+                }
                 // اللوحة: اللي محتاج انتباه في كارت عنابي واحد، والعدد في دايرة كهرمانية، والجملة
                 // تحته. الحالة الهادية («كل حاجة مظبوطة») فضلت كارت أبيض، لأن الكارت العنابي
                 // معناه في اللوحة إن فيه حاجة محتاجة انتباه.
@@ -157,15 +169,6 @@ struct MonitorView: View {
                 }
 
 
-                if let err = model.error {
-                    KitSection {
-                        Text(err)
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.red)
-                            .listRowBackground(Theme.card)
-                    }
-
-                }
 
                 // اللوحة: كارت الفترة المفتوحة، ويقول منين بيتقفل الشهر
                 if let days = daysOpen {
@@ -202,7 +205,12 @@ struct MonitorView: View {
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
             .accessibilityIdentifier("monitor.root")
-            .navigationDestination(isPresented: $showPlace) { MonitorDestination(place: goTo) }
+            .navigationDestination(isPresented: Binding(
+                get: { place.isSet },
+                set: { if !$0 { place.clear() } }
+            )) {
+                if let target = place.route { MonitorDestination(place: target) }
+            }
         }
         .navigationTitle("المراقبة")
         .navigationBarTitleDisplayMode(.inline)
@@ -227,10 +235,9 @@ struct MonitorView: View {
             get: { detail.map { DetailBox(finding: $0) } },
             set: { if $0 == nil { detail = nil } }
         ), onDismiss: {
-            if let place = pendingPlace {
+            if let target = pendingPlace {
                 pendingPlace = nil
-                goTo = place
-                showPlace = true
+                place.put(target)
             }
         }) { box in
             NavigationStack {

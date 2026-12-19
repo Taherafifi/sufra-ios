@@ -39,18 +39,33 @@ struct LockScreen: View {
                     Task { await attempt() }
                 }
                 .frame(maxWidth: 260)
-                if step == .signIn {
-                    Button("تسجيل الدخول بكلمة السر") {
-                        model.signOut()
-                        model.unlock()
-                    }
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.terra)
+                // The lock is a gate, not a wall: signing in again is a way out at every step, not
+                // only on the step that already gave up. A phone whose Face ID stopped answering left
+                // him on this screen with nothing to press (٢٢٩). It reads as one quiet line, not a
+                // second button: the way out is there without the screen pointing at it.
+                Button("استخدم كلمة السر") {
+                    model.signOut()
+                    model.unlock()
                 }
+                .font(.system(size: 12))
+                .foregroundColor(Theme.muted)
+                .accessibilityIdentifier("lock.signin")
             }
             .padding(.vertical, 24)
         }
         .task { await attempt() }
+        // A verification that never answers (the sheet stays up, or the app comes back before it
+        // reports) used to leave `busy` on for ever, and the only button on the screen disabled.
+        // After the deadline the button comes back and the screen says what happened (٢٢٩).
+        .task(id: busy) {
+            guard busy else { return }
+            let started = Date()
+            try? await Task.sleep(nanoseconds: UInt64(AppLock.attemptDeadline * 1_000_000_000))
+            if busy, AppLock.attemptStuck(secondsWaiting: Date().timeIntervalSince(started)) {
+                busy = false
+                note = "التحقق واخد وقت. جرّب تاني، أو ادخل بكلمة السر."
+            }
+        }
     }
 
     private var buttonTitle: String {

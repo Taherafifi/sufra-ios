@@ -6,6 +6,8 @@ struct StocktakeView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var counted: [String: String] = [:]
+    /// آخر نتيجة اتسجلت لكل صنف: الجرد المطابق كان بيسكت، فضمناه يبان مكتوب (١١٠)
+    @State private var recorded: [String: String] = [:]
     @State private var search = ""
     /// the line waiting for a yes: a count that moves stock and money is not written on one tap
     @State private var confirming: StockLine?
@@ -29,6 +31,15 @@ struct StocktakeView: View {
 
     var body: some View {
         ScreenList("stocktake.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: StocktakeView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             KitSection {
                 FieldRow(label: "بحث", text: $search, placeholder: "اسم الصنف")
                     .listRowBackground(Theme.card)
@@ -62,13 +73,6 @@ struct StocktakeView: View {
             }
 
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
 
             KitSection {
                 Text("الجرد بيثبت الفعلي كرصيد: الفرق بيتسجل تسوية على الصنف. أي عجز في الجرد بيتسجّل بتمنه.")

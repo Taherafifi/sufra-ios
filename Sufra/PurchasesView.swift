@@ -608,12 +608,17 @@ private struct PurchaseCard: View {
         WhiteCard {
             HStack(alignment: .top, spacing: 10) {
                 if let thumbnail {
-                    Image(uiImage: thumbnail)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 40, height: 40)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .onTapGesture { onPhoto(buy) }
+                    // زرار مش onTapGesture: الكارت كله بيدوس على التفاصيل، فالدوسة على الصورة
+                    // كانت بتت swallowed وتفتح التفاصيل بدل الفاتورة (١٨٠)
+                    Button { onPhoto(buy) } label: {
+                        Image(uiImage: thumbnail)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 40, height: 40)
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("buy.photoThumb")
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(buy.item)
@@ -728,6 +733,9 @@ struct BuyFormView: View {
     @State private var picked: [PhotosPickerItem] = []
     @State private var saving = false
     @State private var uploading = false
+    /// كلام الرفع حال الفورم نفسه: `model.error` بيتفضّى في `.onAppear`، فالرسالة كانت بتختفي
+    /// لما الكاميرا تقفل أو الرفع يفشل (١٤٨)
+    @State private var uploadNote = ""
 
     /// the camera sheet, and what to say when it cannot open
     @State private var shooting = false
@@ -789,15 +797,24 @@ struct BuyFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: Choice
+                if let err = model.error {
+                KitSection {
+                Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                .accessibilityIdentifier("buy.error")
+                }
+                
+                }
                 // the reason a save was refused goes where the eye already is — «سجّل» sits in the
                 // toolbar above this form, and the same line at the bottom of a long form was a button
                 // that did nothing as far as the man pressing it could tell
-                if let err = model.error {
+                if !uploadNote.isEmpty {
                     KitSection {
-                        Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
-                            .accessibilityIdentifier("buy.error")
+                        Text(uploadNote).font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                            .accessibilityIdentifier("buy.uploadNote")
                     }
-
                 }
                 KitSection("الأصناف") {
                     HStack(spacing: 8) {
@@ -892,8 +909,7 @@ struct BuyFormView: View {
                     Picker("النوع", selection: $draft.kind) {
                         ForEach(kinds) { Text($0.label).tag($0.id) }
                     }
-                    TextField("التاريخ", text: $draft.d)
-                        .accessibilityIdentifier("buy.date")
+                    DayField(label: "التاريخ", day: $draft.d, id: "buy.date")
                     if draft.kind == "gas" {
                         NavigationLink { GasView() } label: {
                             Text("افتح شاشة الغاز").font(.system(size: 13, weight: .semibold))
@@ -1006,12 +1022,17 @@ struct BuyFormView: View {
             guard draft.photos.count < ReceiptStorage.maxPhotos else { break }
             guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
             // the photo goes to the battalion's folder so the deputies see it too
-            if let id = await model.uploadReceipt(data) {
+            let uploaded = await model.uploadReceipt(data)
+            if let id = uploaded {
                 draft.photos.append(id)
-            } else if let id = PhotoStore.save(data) {
-                // no connection: keep it on the phone and say so
-                draft.photos.append(id)
-                model.error = "الصورة اتحفظت على الموبايل بس — مفيش نت يرفعها للكتيبة."
+                uploadNote = ""
+            } else {
+                // no connection: keep it on the phone, and the line saying so stays on the form
+                let kept = PhotoStore.save(data)
+                if let id = kept { draft.photos.append(id) }
+                uploadNote = UploadNote.after(uploaded: false, keptOnPhone: kept != nil,
+                                              serverSaid: model.error)
+                model.error = nil
             }
         }
         picked = []
@@ -1058,9 +1079,13 @@ struct BuyFormView: View {
         defer { uploading = false }
         if let id = await model.uploadReceipt(data) {
             draft.photos.append(id)
-        } else if let id = PhotoStore.save(data) {
-            draft.photos.append(id)
-            model.error = "الصورة اتحفظت على الموبايل بس — مفيش نت يرفعها للكتيبة."
+            uploadNote = ""
+        } else {
+            let kept = PhotoStore.save(data)
+            if let id = kept { draft.photos.append(id) }
+            uploadNote = UploadNote.after(uploaded: false, keptOnPhone: kept != nil,
+                                          serverSaid: model.error)
+            model.error = nil
         }
     }
 

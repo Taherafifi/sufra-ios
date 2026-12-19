@@ -15,6 +15,10 @@ struct AuditView: View {
                 + MonitorEngine.findings(model.doc, today: model.today))
             .filter { seen.insert($0.id).inserted }
     }
+
+    /// the screen «مكانها» is opening, held in a reference so the destination reads the place that
+    /// was tapped (١٦٧، ١٣٣)
+    @StateObject private var door = RouteSlot<FindingDoor>()
     private var states: [AuditEngine.CheckState] { AuditEngine.checkStates(model.doc, today: model.today) }
     private var okCount: Int { states.filter { $0.ok }.count }
 
@@ -116,6 +120,12 @@ struct AuditView: View {
 
         }
         .navigationTitle("مراجعة الأرقام")
+        .navigationDestination(isPresented: Binding(
+            get: { door.isSet },
+            set: { if !$0 { door.clear() } }
+        )) {
+            if let target = door.route { destination(target) }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { lastRun = Date().timeIntervalSince1970 }
     }
@@ -174,6 +184,24 @@ struct AuditView: View {
         .accessibilityIdentifier("audit.check." + state.check.id)
     }
 
+    /// The screen behind a place. One switch, so a place cannot point at a screen the app does not
+    /// have.
+    @ViewBuilder
+    private func destination(_ target: FindingDoor) -> some View {
+        switch target {
+        case .settings: SettingsView()
+        case .collection: CollectionView()
+        case .officers: OfficersView()
+        case .stock: InventoryView()
+        case .purchases: PurchasesView()
+        case .suppliers: SuppliersView()
+        case .meals: MealsView()
+        case .dayClose: DailyCloseView()
+        case .cashbook: CashBookView()
+        case .gas: GasView()
+        }
+    }
+
     /// اللوحة: كل اختلاف كارت لوحده بحافة كهرمانية، و«مكانها» شارة صغيرة بتقول تروح فين.
     private func findingCard(_ finding: Finding) -> some View {
         HStack(alignment: .top, spacing: 10) {
@@ -185,7 +213,23 @@ struct AuditView: View {
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                Chip("مكانها: " + finding.place, tint: Theme.gold)
+                // a place with a screen behind it is a door; a place with none stays a plain chip (١٣٣)
+                if let target = FindingDoor.door(for: finding.place) {
+                    Button {
+                        door.put(target)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Chip("مكانها: " + finding.place, tint: Theme.terra)
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(Theme.terra)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("audit.place." + target.rawValue)
+                } else {
+                    Chip("مكانها: " + finding.place, tint: Theme.gold)
+                }
             }
             Spacer(minLength: 0)
         }

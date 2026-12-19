@@ -7,6 +7,3 @@ final class TabRouter: ObservableObject {
     @Published var tab: RootTab = .home
 }
 
-enum RootTab: Hashable {
-    case home, purchases, meals, stock, more
-}

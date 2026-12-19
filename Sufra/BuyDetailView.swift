@@ -5,6 +5,9 @@ import SwiftUI
 struct BuyDetailView: View {
     let buy: Buy
     @Environment(\.dismiss) private var dismiss
+    /// الفاتورة الأصلية بالحجم الكامل: السطر فوق كان بيقول «بتتفتح بالدوس على صورتها» والصورة
+    /// مالهاش دوسة (١٨٠)
+    @State private var showingReceipt = false
 
     var body: some View {
         NavigationStack {
@@ -26,6 +29,9 @@ struct BuyDetailView: View {
             .background(Theme.bg)
             .navigationTitle(buy.item)
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showingReceipt) {
+                ReceiptGallery(buy: buy)
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("تم") { dismiss() }
@@ -71,11 +77,17 @@ struct BuyDetailView: View {
         KitSection("الفاتورة") {
             ForEach(buy.ph, id: \.self) { id in
                 if let img = PhotoStore.image(id) {
-                    Image(uiImage: img)
-                        .resizable()
-                        .scaledToFit()
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .listRowBackground(Theme.card)
+                    Button {
+                        showingReceipt = true
+                    } label: {
+                        Image(uiImage: img)
+                            .resizable()
+                            .scaledToFit()
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("buy.receiptPhoto")
+                    .listRowBackground(Theme.card)
                 } else {
                     // ٢٢٥ — الصورة اللي اتمسحت كانت بتختفي من غير سطر، فالصف كان بيبان كأن
                     // الفاتورة أصلاً مفيهاش صورة

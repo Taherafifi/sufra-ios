@@ -15,6 +15,9 @@ struct HomeView: View {
     @State private var mealType = "l"
 
     @State private var showMealForm = false
+    /// the type the meal form opens on: set by the card that names the meal, empty when the form is
+    /// opened from the shortcuts grid and keeps its own default (١٥٦)
+    @State private var mealFormType = ""
     @State private var showBuyForm = false
     @State private var undoAsk = false
     @State private var showChat = false
@@ -117,7 +120,7 @@ struct HomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { mealType = HomeEngine.nextMealType(model.doc, today: model.today) }
         .sheet(isPresented: $showMealForm) {
-            MealFormView().environmentObject(model)
+            MealFormView(type: mealFormType).environmentObject(model)
         }
         .sheet(isPresented: $showBuyForm) {
             BuyFormView().environmentObject(model)
@@ -218,11 +221,14 @@ struct HomeView: View {
     /// writes it. It sits on the page like the panel's, not inside the white card.
     @ViewBuilder
     private var openMealCard: some View {
-        if let open = openType {
-            MealNudge(title: "\(MealEngine.typeLabel(open)) النهاردة لسه ما اتسجلش",
+        // the card's words and the form's type come from the same target, so the button cannot say
+        // «سجّل فطار» and open a form set to غداء (١٥٦)
+        if let target = MealNudgeTarget.target(open: openType) {
+            MealNudge(title: target.title,
                       note: "سجّله عشان يتخصم من المخزون، ويتحسب على اللي أكل",
-                      button: "سجّل \(MealEngine.typeLabel(open))",
+                      button: target.button,
                       buttonID: "home.registerMeal") {
+                mealFormType = target.type
                 showMealForm = true
             }
             .kitRow()
@@ -340,19 +346,36 @@ struct HomeView: View {
     private var shortcutsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             QuietHead(title: "اختصارات")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8),
-                                GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                actionTile("تسجيل مشتريات", icon: "cart") { showBuyForm = true }
-                actionTile("تسجيل وجبة", icon: "fork.knife") { showMealForm = true }
-                routeTile(.officers, "الضباط", icon: "person.2", id: "home.officers")
-                routeTile(.dayClose, "تقفيل اليوم", icon: "checkmark.seal", id: "home.dayclose")
-                routeTile(.collection, "تحصيل", icon: "tray.and.arrow.down", id: "home.collection")
-                routeTile(.accounts, "كشف الحساب", icon: "function", id: "home.accounts")
-                routeTile(.suppliers, "الموردين", icon: "shippingbox", id: "home.suppliers")
-                routeTile(.cashbook, "دفتر الخزنة", icon: "book.closed", id: "home.cashbook")
-                routeTile(.audit, "مراجعة الأرقام", icon: "checklist", id: "home.audit")
-                routeTile(.monthClose, "قفل الشهر", icon: "lock", id: "home.monthclose")
-                routeTile(.trash, "سلة المحذوفات", icon: "trash", id: "home.trash")
+            // Two tiles per row, as plain rows. A LazyVGrid inside one List row only hit-tests the
+            // part it laid out last, so a tile sitting below the fold swallowed the tap until the
+            // list was scrolled: «تقفيل اليوم» was at y=707.5 and did nothing, and after one swipe it
+            // moved to y=207.8 and opened (٢٦٢). Eleven tiles gain nothing from being lazy.
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    actionTile("تسجيل مشتريات", icon: "cart") { showBuyForm = true }
+                    actionTile("تسجيل وجبة", icon: "fork.knife") { showMealForm = true }
+                }
+                HStack(spacing: 8) {
+                    routeTile(.officers, "الضباط", icon: "person.2", id: "home.officers")
+                    routeTile(.dayClose, "تقفيل اليوم", icon: "checkmark.seal", id: "home.dayclose")
+                }
+                HStack(spacing: 8) {
+                    routeTile(.collection, "تحصيل", icon: "tray.and.arrow.down", id: "home.collection")
+                    routeTile(.accounts, "كشف الحساب", icon: "function", id: "home.accounts")
+                }
+                HStack(spacing: 8) {
+                    routeTile(.suppliers, "الموردين", icon: "shippingbox", id: "home.suppliers")
+                    routeTile(.cashbook, "دفتر الخزنة", icon: "book.closed", id: "home.cashbook")
+                }
+                HStack(spacing: 8) {
+                    routeTile(.audit, "مراجعة الأرقام", icon: "checklist", id: "home.audit")
+                    routeTile(.monthClose, "قفل الشهر", icon: "lock", id: "home.monthclose")
+                }
+                HStack(spacing: 8) {
+                    routeTile(.trash, "سلة المحذوفات", icon: "trash", id: "home.trash")
+                    // keeps the last tile at half width, where the grid put it
+                    Color.clear.frame(maxWidth: .infinity)
+                }
             }
         }
         .kitRow()

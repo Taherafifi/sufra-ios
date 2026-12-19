@@ -10,8 +10,11 @@ struct PaymentRequestsView: View {
 
     @State private var requests: [PaymentRequest] = []
     @State private var loading = false
-    @State private var confirming: PaymentRequest?
-    @State private var rejecting: PaymentRequest?
+    /// the request a decision is about. Held across the moment the alert closes: it used to be a
+    /// plain optional the alert cleared on dismissal, so «رفض الطلب» ran against nil and nothing
+    /// happened at all (٢٦١)، و«تأكيد» كان بيقرا نفس الحالة الفاضية.
+    @State private var confirming = PendingDecision<PaymentRequest>()
+    @State private var rejecting = PendingDecision<PaymentRequest>()
     @State private var amountText = ""
     @State private var rejectNote = ""
     @State private var proof: String?
@@ -24,6 +27,15 @@ struct PaymentRequestsView: View {
 
     var body: some View {
         ScreenList("payreq.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: PaymentRequestsView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             if !pending.isEmpty {
                 KitSection("مستني قرارك: \(pending.count) طلب بإجمالي \(Theme.number(pendingTotal)) جنيه") {
                     ForEach(pending) { request in
@@ -45,13 +57,13 @@ struct PaymentRequestsView: View {
                                     .foregroundColor(Theme.terra)
                                 Button("تأكيد") {
                                     amountText = Theme.number(request.amount)
-                                    confirming = request
+                                    confirming.ask(request)
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.green)
                                 Button("رفض") {
                                     rejectNote = ""
-                                    rejecting = request
+                                    rejecting.ask(request)
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.red)
@@ -94,13 +106,6 @@ struct PaymentRequestsView: View {
 
             }
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
 
             KitSection {
                 Text("القرار هنا هو اللي بيسجّل السداد في حسابات الميس. الطلب لوحده مش بيحرّك أي رقم، والطلب اللي اتقرر ما بيتقررش تاني.")
@@ -114,32 +119,28 @@ struct PaymentRequestsView: View {
         .navigationTitle("طلبات السداد")
         .navigationBarTitleDisplayMode(.inline)
         .alert("المبلغ المؤكد (جنيه)", isPresented: Binding(
-            get: { confirming != nil },
-            set: { if !$0 { confirming = nil } }
+            get: { confirming.isAsking },
+            set: { if !$0 { confirming.cancel() } }
         )) {
             TextField("المبلغ", text: $amountText).keyboardType(.decimalPad)
-            // the request is carried by the button: the alert clears `confirming` as it closes, and a
-            // method that read it afterwards found nothing and the confirmation never ran
-            if let row = confirming {
-                Button("تأكيد") { Task { await confirm(row) } }
+            Button("تأكيد") {
+                if let request = confirming.take() { Task { await confirm(request) } }
             }
-            Button("إلغاء", role: .cancel) { confirming = nil }
+            Button("إلغاء", role: .cancel) { confirming.cancel() }
         } message: {
             Text(confirmLine)
         }
         .alert("سبب الرفض (اختياري)", isPresented: Binding(
-            get: { rejecting != nil },
-            set: { if !$0 { rejecting = nil } }
+            get: { rejecting.isAsking },
+            set: { if !$0 { rejecting.cancel() } }
         )) {
             TextField("السبب", text: $rejectNote)
-            // taken before the alert dismisses: the dismissal nils `rejecting`, and a handler
-            // that read it afterwards rejected nothing
+            // the request is taken before the alert closes, otherwise the decision ran against nil
+            // and «رفض الطلب» did nothing (٢٦١)
             Button("رفض الطلب", role: .destructive) {
-                let request = rejecting
-                rejecting = nil
-                if let request { Task { await reject(request) } }
+                if let request = rejecting.take() { Task { await reject(request) } }
             }
-            Button("إلغاء", role: .cancel) { rejecting = nil }
+            Button("إلغاء", role: .cancel) { rejecting.cancel() }
         } message: {
             Text("الرفض مش بيسجّل أي مبلغ، وبيوصل للضابط على حالته.")
         }
@@ -175,7 +176,7 @@ struct PaymentRequestsView: View {
 
     /// The confirmation alert's line, worked out before the body so the body carries no lookups.
     private var confirmLine: String {
-        guard let request = confirming else { return "" }
+        guard let request = confirming.row else { return "" }
         return "الطلب من " + name(request) + " بـ " + Theme.number(request.amount)
             + " جنيه. اكتب المبلغ اللي اتأكد فعلًا."
     }
@@ -215,13 +216,12 @@ struct PaymentRequestsView: View {
         let taken = NumberField.read(amountText).take("المبلغ المؤكد", .figure)
         guard let amount = taken.figure else {
             model.error = taken.sentence
-            confirming = nil
+            confirming.cancel()
             return
         }
         busy = true
         defer { busy = false }
         let ok = await model.decidePayment(request, approving: true, amount: amount, note: "")
-        confirming = nil
         if ok { await load() }
     }
 
@@ -229,7 +229,6 @@ struct PaymentRequestsView: View {
         busy = true
         defer { busy = false }
         let ok = await model.decidePayment(request, approving: false, amount: 0, note: rejectNote)
-        rejecting = nil
         if ok { await load() }
     }
 }

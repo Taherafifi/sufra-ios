@@ -11,7 +11,10 @@ struct MembersView: View {
     @State private var loading = false
     @State private var busy = false
     @State private var deputyName = ""
-    @State private var removing: BattalionMember?
+    /// the manager row a discharge is about. It is the row that was on screen, not a fresh
+    /// lookup in `members`: a list that reloaded between the drawing and the tap used to turn
+    /// the tap into nothing (١٨٦), and the alert used to clear this before the work read it (٢٦٠).
+    @State private var removing = PendingDecision<AdminMemberRow>()
     /// الكود اللي مستني تأكيد إلغاء، والدعوة كمان: الإلغاء ما بيرجعش
     @State private var revokingInvite: String?
     @State private var revokingAdminCode: String?
@@ -74,6 +77,15 @@ struct MembersView: View {
 
     var body: some View {
         ScreenList("members.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: MembersView
+            if let err = model.error {
+            KitSection {
+            Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+            .listRowBackground(Color.clear)
+            }
+            
+            }
             if isDemo {
                 KitSection {
                     Text("دي شاشة الدعوات زي ما بتظهر مع كتيبة حقيقية — الدعوات بتبعت لما تسجل دخول بكتيبتك.")
@@ -210,18 +222,16 @@ struct MembersView: View {
         .task { await load() }
         .navigationTitle("الدعوات والأعضاء")
         .navigationBarTitleDisplayMode(.inline)
-        .alert(InvitesEngine.dischargeQuestion(removing?.displayName ?? ""), isPresented: Binding(
-            get: { removing != nil },
-            set: { if !$0 { removing = nil } }
+        .alert(InvitesEngine.dischargeQuestion(removing.row?.name ?? ""), isPresented: Binding(
+            get: { removing.isAsking },
+            set: { if !$0 { removing.cancel() } }
         )) {
-            // taken before the alert dismisses: the dismissal nils `removing`, and a handler that
-            // read it afterwards discharged nobody and said nothing
+            // the row is taken before the alert closes: reading it afterwards read nil, so «فصل» did
+            // nothing at all (٢٦٠)
             Button("فصل", role: .destructive) {
-                let member = removing
-                removing = nil
-                if let member { Task { await discharge(member) } }
+                if let target = removing.take() { Task { await discharge(target) } }
             }
-            Button("إلغاء", role: .cancel) { removing = nil }
+            Button("إلغاء", role: .cancel) { removing.cancel() }
         }
         .alert(InvitesEngine.revokeQuestion("الدعوة"),
                isPresented: Binding(get: { revokingInvite != nil },
@@ -335,7 +345,7 @@ struct MembersView: View {
 
     /// The member row behind a list row: the discharge call needs the account, not just the name.
     private func askRemove(_ row: AdminMemberRow) {
-        removing = members.first { $0.userID == row.id }
+        removing.ask(row)
     }
 
     private func inviteDeputy() async {
@@ -370,17 +380,15 @@ struct MembersView: View {
         await load()
     }
 
-    private func discharge(_ member: BattalionMember) async {
+    private func discharge(_ target: AdminMemberRow) async {
         busy = true
         defer { busy = false }
         note = ""
-        if await model.dischargeMember(userID: member.userID, name: member.displayName) {
-            note = "تم فصل " + member.displayName + "."
+        if await model.dischargeMember(userID: target.id, name: target.name) {
+            note = "تم فصل " + target.name + "."
         } else if model.error == nil {
-            // the model sets its own sentence; this is only the floor under it
             note = InvitesEngine.rosterMissing
         }
-        removing = nil
         await load()
     }
 

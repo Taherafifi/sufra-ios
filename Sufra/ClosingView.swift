@@ -45,6 +45,14 @@ struct ClosingView: View {
 
     var body: some View {
         ScreenList("closing.root") {
+            // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+            // الشاشة: ClosingView
+            if let err = model.error {
+            Text(err)
+            .font(.system(size: 13))
+            .foregroundColor(Theme.red)
+            .kitRow()
+            }
             WhiteCard("عدّ الخزنة") {
                 LabeledField(label: "الفلوس الفعلية في الخزنة (بعد العدّ)", text: $counted,
                              keyboard: .decimalPad,
@@ -143,17 +151,16 @@ struct ClosingView: View {
                 .kitRow()
             }
 
-            PrimaryButton(title: "سجّل عجز الجرد لو في فرق", enabled: countValue != nil) {
+            // a press that cannot record anything says why instead of doing nothing (١٦٦)
+            PrimaryButton(title: "سجّل عجز الجرد لو في فرق", enabled: shortageGate == nil) {
                 Task { await recordShortage() }
             }
             .kitRow()
-
-            if let err = model.error {
-                Text(err)
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.red)
+            if let reason = shortageGate {
+                Text(reason).font(.system(size: 11)).foregroundColor(Theme.muted)
                     .kitRow()
             }
+
 
             Text("لو العدّ مختلف، الفرق بيتسجل قيد باسمه (عجز جرد) — يتسجل مش يتفسر.")
                 .font(.system(size: 11))
@@ -191,6 +198,14 @@ struct ClosingView: View {
     /// One shortage, one row, whichever screen he uses: the figure written is what the drawer is
     /// still off by, so a second press finds nothing left to record and writes nothing. Under half a
     /// pound is taken as agreed, the same slack the close uses.
+    /// Why «سجّل عجز الجرد» cannot act, or nil when it can (١٦٦).
+    private var shortageGate: String? {
+        guard let countValue else { return "اكتب العدّ الأول." }
+        return ActionReply.blocked(amount: countValue - expectedCash,
+                                   below: BalanceEngine.countSlack,
+                                   reason: "مفيش فرق يتسجل — الفرق أقل من نص جنيه.")
+    }
+
     private func recordShortage() async {
         guard let countValue = countTaken.figure else { model.error = countTaken.sentence; return }
         let diff = countValue - expectedCash

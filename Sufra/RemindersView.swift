@@ -225,6 +225,13 @@ struct RemindersView: View {
             notice = problem
             return
         }
+        // a «مرة واحدة» that was just handed to the phone is not handed over again on the next sync,
+        // which is what made it ring a second time (٣٩ب)
+        let marked = Reminders.markedHanded(list, at: Date().timeIntervalSince1970 * 1000)
+        if let data = Reminders.data(marked) {
+            UserDefaults.standard.set(data, forKey: Reminders.storeKey)
+            list = marked
+        }
         notice = list.contains(where: { $0.enabled })
             ? "التنبيهات اتسجلت على الموبايل."
             : "مفيش تنبيه شغال، وكل اللي كان متسجل اتشال من الموبايل."

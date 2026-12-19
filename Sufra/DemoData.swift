@@ -106,6 +106,35 @@ enum DemoData {
         return try? JSONDecoder().decode(Member.self, from: data)
     }
 
+    /// The accounts الدعوات والأعضاء shows in the demo: the owner and one deputy. The deputy is the
+    /// row «فصل» acts on, so the demo has something real to remove — a list that never changes makes
+    /// a working button and a dead one look exactly alike (٢٦٠).
+    static let membersJSON = """
+    [{"user_id":"demo-user","role":"owner","display_name":"طاهر","officer_ref":""},
+     {"user_id":"demo-deputy","role":"deputy","display_name":"نائب مسؤول الميس","officer_ref":""}]
+    """
+
+    static var members: [BattalionMember] {
+        (try? JSONDecoder().decode([BattalionMember].self, from: Data(membersJSON.utf8))) ?? []
+    }
+
+    /// One request waiting on the manager's decision, so «رفض الطلب» has a row to act on and the
+    /// screen can show it leaving «مستني قرارك» (٢٦١).
+    static let paymentRequestsJSON = """
+    [{"id":9001,"user_id":"demo-officer","officer_ref":"o2","officer_name":"سيد","amount":250,
+      "note":"تحويل من البنك","status":"pending","created_at":"2026-12-15T09:00:00Z"}]
+    """
+
+    static var paymentRequests: [PaymentRequest] {
+        (try? JSONDecoder().decode([PaymentRequest].self,
+                                   from: Data(paymentRequestsJSON.utf8))) ?? []
+    }
+
+    static func member(role: String) -> Member? {
+        let json = role == "officer" ? officerMember : ownerMember
+        return try? JSONDecoder().decode(Member.self, from: Data(json.utf8))
+    }
+
     /// A small receipt picture, drawn at runtime so the screenshots show a real
     /// photo instead of an empty box. Stored where the app keeps its receipts.
     static func seedReceipt(id: String) {

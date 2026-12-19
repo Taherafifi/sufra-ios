@@ -11,6 +11,8 @@ struct MealsView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var showForm = false
+    /// the type the form opens on when the card named the meal; empty means the form's own default
+    @State private var formType = ""
     @State private var pendingDelete: Meal?
     /// the template being opened as a new meal
     @State private var opened: MealTemplate?
@@ -18,6 +20,9 @@ struct MealsView: View {
     @State private var editing: Meal?
     /// the chip the meals list is filtered by: -1 is «الكل»
     @State private var filter = -1
+    /// the meal waiting to be kept as a template, when a template of that name is already saved (٢٠٩)
+    @State private var replacingTemplate = PendingDecision<Meal>()
+    @State private var replacedTemplateName = ""
 
     private var templates: [MealTemplate] { TemplateEngine.all(model.rawDoc) }
 
@@ -35,7 +40,7 @@ struct MealsView: View {
             ToolbarItem(placement: .navigationBarTrailing) { addButton }
         }
         .sheet(isPresented: $showForm) {
-            MealFormView()
+            MealFormView(type: formType)
                 .environmentObject(model)
         }
         .sheet(item: $opened) { template in
@@ -48,6 +53,18 @@ struct MealsView: View {
         }
         .confirmationDialog("تحذف الوجبة دي؟", isPresented: deleteAsk, titleVisibility: .visible) {
             deleteButtons
+        }
+        .confirmationDialog("فيه قالب بنفس الاسم",
+                            isPresented: Binding(get: { replacingTemplate.isAsking },
+                                                 set: { if !$0 { replacingTemplate.cancel() } }),
+                            titleVisibility: .visible) {
+            Button("استبدل القالب", role: .destructive) {
+                // taken before the dialog closes, like every other decision on a row
+                if let meal = replacingTemplate.take() { Task { await saveTemplate(meal) } }
+            }
+            Button("سيب القديم", role: .cancel) { replacingTemplate.cancel() }
+        } message: {
+            Text("القالب «" + replacedTemplateName + "» هيتستبدل بالنسخة الجديدة.")
         }
     }
 
@@ -84,11 +101,13 @@ struct MealsView: View {
     /// اللوحة: كارت تنبيه بالوجبة اللي لسه ما اتسجلتش النهاردة، وزرار بيفتح الفورم عليها.
     @ViewBuilder
     private var mealNudgeCard: some View {
-        if let open = openMealType {
-            MealNudge(title: "\(MealEngine.typeLabel(open)) النهاردة لسه ما اتسجلش",
+        if let target = MealNudgeTarget.target(open: openMealType) {
+            // same rule as الرئيسية: the card's words and the form's type come from one target (١٥٦)
+            MealNudge(title: target.title,
                       note: "سجّله عشان تكلفته ما تفوتش على الميس",
-                      button: "سجّل \(MealEngine.typeLabel(open)) ",
+                      button: target.button,
                       buttonID: "meal.nudge") {
+                formType = target.type
                 showForm = true
             }
             .kitRow()
@@ -334,6 +353,13 @@ struct MealsView: View {
     }
 
     private func keepAsTemplate(_ meal: Meal) {
+        // a template of the same name is replaced by the web app's rule; the app says so first,
+        // because the old version is gone once it is written (٢٠٩)
+        if let existing = TemplateEngine.existing(model.rawDoc, name: meal.name) {
+            replacedTemplateName = existing.name
+            replacingTemplate.ask(meal)
+            return
+        }
         Task { await saveTemplate(meal) }
     }
 
@@ -653,10 +679,16 @@ struct MealFormView: View {
 
     /// written out because the draft is private: the generated memberwise initializer would be
     /// private too, and MealsView could not open the form with a dish.
-    init(template: MealTemplate? = nil, editing: Meal? = nil) {
+    /// - Parameter type: the meal the form opens on, when the screen that opened it names one
+    ///   («سجّل فطار»). Empty keeps the form's own default.
+    init(template: MealTemplate? = nil, editing: Meal? = nil, type: String = "") {
         self.template = template
         self.editing = editing
+        self.startType = type
     }
+
+    /// the type the screen that opened the form named, if any (١٥٦)
+    private let startType: String
 
     @State private var draft = MealDraft()
     @State private var saving = false
@@ -680,6 +712,8 @@ struct MealFormView: View {
             return
         }
         fillFromTemplate()
+        // a saved dish names its own type; otherwise the screen that opened the form does
+        if draft.type.isEmpty, !startType.isEmpty { draft.type = startType }
     }
 
     /// A saved dish fills the form once: its name, its type, who ate it, and its ingredient
@@ -741,24 +775,25 @@ struct MealFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: Choice
+                if let err = model.error {
+                KitSection {
+                Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
+                .accessibilityIdentifier("meal.error")
+                }
+                
+                }
                 // the reason a save was refused goes where the eye already is: «سجّل» sits in the
                 // toolbar above this form, and the same line at the bottom of a long form was a button
                 // that did nothing as far as the man pressing it could tell
-                if let err = model.error {
-                    KitSection {
-                        Text(err).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
-                            .accessibilityIdentifier("meal.error")
-                    }
-
-                }
                 KitSection("الوجبة") {
                     TextField("اسم الوجبة", text: $draft.name)
                         .accessibilityIdentifier("meal.name")
                     Picker("النوع", selection: $draft.type) {
                         ForEach(types) { Text($0.label).tag($0.id) }
                     }
-                    TextField("التاريخ", text: $draft.date)
-                        .accessibilityIdentifier("meal.date")
+                    DayField(label: "التاريخ", day: $draft.date, id: "meal.date")
                     Toggle("وجبة مدعومة", isOn: $draft.sub)
                     if draft.sub {
                         Text("مجانية للي أكلها، وتكلفتها بتتقسم بالتساوي على كل الضباط — فاللي ماكلش بيدفع نصيب اللي أكل.")

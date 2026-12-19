@@ -40,16 +40,18 @@ struct IssuesView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
+                // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
+                // الشاشة: IssuesView
+                if let err = model.error {
+                KitSection {
+                Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
+                .listRowBackground(Color.clear)
+                }
+                
+                }
                 form
                 balance
                 log
-                if let err = model.error {
-                    KitSection {
-                        Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                            .listRowBackground(Color.clear)
-                    }
-
-                }
                 KitSection {
                     Text("الصرف مبيتحسبش عليه فلوس ومبيدخلش في تكلفة الوجبة. الرصيد = اللي اتصرف − اللي استُخدم في وجبات مصدرها صرف.")
                         .font(.system(size: 11))
