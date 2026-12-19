@@ -240,6 +240,9 @@ struct SuppliersView: View {
                         .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
+                    // «حساب المورد وحركاته» is what opens his sheet; the card around it has no
+                    // gesture, so a test (or a tap) aimed at the card's middle opens nothing
+                    .accessibilityIdentifier("supplier.open." + item.name)
                 }
             }
         }

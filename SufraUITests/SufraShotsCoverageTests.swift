@@ -358,9 +358,14 @@ final class SufraShotsCoverageTests: XCTestCase {
         shot(app, "more-suppliers")
 
         if let supplier = namedRow("supplier.row.", in: app), reveal(supplier, in: app) {
-            let target = namedRow("supplier.row.", in: app) ?? supplier
-            // the name, not the middle of the card: the card carries the pay field in its lower half
-            target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            // the card itself has no gesture: his sheet opens from «حساب المورد وحركاته», and the
+            // row identifier only says which card to look at
+            if let open = namedRow("supplier.open.", in: app) {
+                hit(open, in: app)
+            } else {
+                let target = namedRow("supplier.row.", in: app) ?? supplier
+                target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            }
             // the sheet is up only when its own «تم» is: run 50478859631 took a picture called
             // supplier-sheet that was the list, because the tap opened nothing and nothing said so
             if app.buttons["تم"].waitForExistence(timeout: 12) {

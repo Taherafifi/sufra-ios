@@ -47,7 +47,10 @@ struct DailyCloseView: View {
             .listStyle(.plain)
             .scrollIndicators(.hidden)
             .tabBarClearance()
-            .scrollDismissesKeyboard(.interactively)
+            // .interactively keeps the keyboard until the drag is long enough, and the count field
+            // sits right above «اقفل اليوم»: the button stayed under the number pad and the close
+            // could not be tapped at all (run 50481642843, testItem03). Any scroll now puts it away.
+            .scrollDismissesKeyboard(.immediately)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
