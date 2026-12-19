@@ -44,5 +44,5 @@ final class HandoverUITests: XCTestCase {
 
 /// نفس جملة `Handover.doneNotice`، مكتوبة هنا لأن ملفات التطبيق مش متاحة للتست بتاع الشاشة.
 enum HandoverDoneText {
-    static let notice = "الميس اتسلّم، والمسؤولية بقت على اللي استلم. انت دلوقتي نائب."
+    static let notice = "الميس اتسلّم، والمسؤولية بقت على اللي استلم. انت دلوقتي ضابط عادي، والنواب زي ما هما."
 }
