@@ -97,9 +97,30 @@ comment on function public.officer_account_state(uuid, uuid) is
   'حالة حساب عضو قبل فصله: not_member / not_on_roll / no_document / closed / open / no_movement. '
   'بتقرا من مستند الكتيبة الحي، مش من officer_snapshots.';
 
+-- ⚠ الدالة دي **مفيهاش فحص هوية**: بتاخد `p_user` وبترد. الحماية كلها في المنح، فلازم تتقفل تمامًا.
+--
+-- `revoke ... from public` لوحدها **مش كفاية**: Supabase بيحط منح صريح لـ`anon` و`authenticated` على
+-- أي دالة جديدة في `public`، والمنح الصريح بيفضل بعد شيل الـPUBLIC. من غير السطرين دول، أي حد بلا
+-- تسجيل دخول يقدر يسأل عن أي عضو لو معاه الـuuid.
+--
+-- النداء الداخلي من `remove_member` (وهي `security definer` لمالكها) مش محتاج منح: المالك بيملك
+-- الدالة وبيندهها بحقّه.
 revoke all on function public.officer_account_state(uuid, uuid) from public;
-grant execute on function public.officer_account_state(uuid, uuid) to authenticated;
+revoke all on function public.officer_account_state(uuid, uuid) from anon;
+revoke all on function public.officer_account_state(uuid, uuid) from authenticated;
 
+-- ═══ التحقق على التجريبي بعد التنفيذ ═══
+--
+-- قراءة بس، وبتثبت إن المنح اتقفلت:
+--
+--   select p.proname,
+--          has_function_privilege('anon', p.oid, 'execute') as anon_can,
+--          has_function_privilege('authenticated', p.oid, 'execute') as auth_can
+--     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+--    where n.nspname = 'public' and p.proname = 'officer_account_state';
+--
+--   **المتوقع: `anon_can = false` و`auth_can = false`.**
+--
 -- ═══ الاستخدام في الحارس (بعد الموافقة) ═══
 --
 -- في `remove_member`، قبل أي كتابة:
