@@ -10,6 +10,10 @@ import SwiftUI
 struct OpeningBalanceView: View {
     @EnvironmentObject var model: AppModel
 
+    /// حذف سطر من أول المدة بيشيل فلوس من الدفاتر، فبيسأل الأول ويقول الرقم
+    @State private var askStock: Int?
+    @State private var askDebt: Int?
+
     @State private var cash = ""
     @State private var gas = ""
     @State private var gasCount = ""
@@ -126,7 +130,7 @@ struct OpeningBalanceView: View {
                             .foregroundColor(Theme.label)
                             .environment(\.layoutDirection, .leftToRight)
                         Button {
-                            Task { await removeStock(index) }
+                            askStock = index
                         } label: {
                             Image(systemName: "trash")
                                 .font(.system(size: 12))
@@ -180,7 +184,7 @@ struct OpeningBalanceView: View {
                             .foregroundColor(Theme.label)
                             .environment(\.layoutDirection, .leftToRight)
                         Button {
-                            Task { await removeDebt(index) }
+                            askDebt = index
                         } label: {
                             Image(systemName: "trash")
                                 .font(.system(size: 12))
@@ -223,6 +227,34 @@ struct OpeningBalanceView: View {
         }
         .navigationTitle("رصيد البداية")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("تشيل السطر ده؟", isPresented: Binding(
+            get: { askStock != nil },
+            set: { if !$0 { askStock = nil } }
+        )) {
+            // the row is carried by the button itself: the alert clears the state as it closes, so a
+            // button that read it afterwards would find nothing and do nothing
+            if let index = askStock {
+                Button("امسح", role: .destructive) {
+                    Task { await removeStock(index) }
+                }
+            }
+            Button("إلغاء", role: .cancel) { askStock = nil }
+        } message: {
+            Text(stockMessage)
+        }
+        .alert("تشيل الدين ده؟", isPresented: Binding(
+            get: { askDebt != nil },
+            set: { if !$0 { askDebt = nil } }
+        )) {
+            if let index = askDebt {
+                Button("امسح", role: .destructive) {
+                    Task { await removeDebt(index) }
+                }
+            }
+            Button("إلغاء", role: .cancel) { askDebt = nil }
+        } message: {
+            Text(debtMessage)
+        }
         .onAppear(perform: load)
     }
 
@@ -294,6 +326,25 @@ struct OpeningBalanceView: View {
             itemQty = ""
             itemValue = ""
         }
+    }
+
+    private var stockMessage: String {
+        guard let index = askStock else { return "" }
+        let rows = model.rawDoc["ost"] as? [[String: Any]] ?? []
+        guard rows.indices.contains(index) else { return "" }
+        let row = rows[index]
+        return OpeningEngine.removeStockConfirmation(name: (row["n"] as? String) ?? "",
+                                                     qty: (row["q"] as? Double) ?? 0,
+                                                     value: (row["uv"] as? Double) ?? 0)
+    }
+
+    private var debtMessage: String {
+        guard let index = askDebt else { return "" }
+        let rows = model.rawDoc["odebt"] as? [[String: Any]] ?? []
+        guard rows.indices.contains(index) else { return "" }
+        let row = rows[index]
+        return OpeningEngine.removeDebtConfirmation(who: (row["who"] as? String) ?? "",
+                                                    amount: (row["a"] as? Double) ?? 0)
     }
 
     private func removeStock(_ index: Int) async {

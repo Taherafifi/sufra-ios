@@ -108,3 +108,51 @@ final class ReceiptLimitTests: XCTestCase {
                        "the steps go down, so the loop stops at the first one that fits")
     }
 }
+
+/// بند ٧٨ — التأكيد قبل إجراءات الفلوس الخطيرة بس: كل تأكيد بيقول الرقم اللي بيتحرك، عشان
+/// الضغط يبقى على حاجة معروفة مش على أيقونة سلة.
+final class DangerousMoneyConfirmationTests: XCTestCase {
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    /// أنبوبة فيها ٤٠٠ جنيه على وجبتين: التأكيد بيقول الـ٤٠٠ والوجبتين.
+    func testClosingACylinderNamesTheMoneyAndTheMeals() throws {
+        let d = try doc("""
+        {"per":3,"cash0":0,"fee":0,
+         "gasCylinders":[{"id":"g1","costCents":40000,"remainingCents":40000,"closed":false,
+                          "waiting":false,"source":"b","settledPeriod":3}],
+         "officers":[{"id":"o1","name":"محمود","dep":0,"req":0}],
+         "meals":[{"id":"m1","date":"2026-12-02","t":"l","name":"غدا","total":100,
+                   "eaters":["o1"],"gasCylinder":"g1"},
+                  {"id":"m2","date":"2026-12-03","t":"l","name":"عشا","total":100,
+                   "eaters":["o1"],"gasCylinder":"g1"}]}
+        """)
+        let text = GasEngine.emptyConfirmation(d, cylinderID: "g1")
+        XCTAssertTrue(text.contains("400"), text)
+        XCTAssertTrue(text.contains("2"), text)
+    }
+
+    /// وحذف سطر أول المدة بيقول الصنف والقيمة.
+    func testRemovingAnOpeningStockLineNamesItAndItsValue() {
+        let text = OpeningEngine.removeStockConfirmation(name: "أرز", qty: 10, value: 320)
+        XCTAssertTrue(text.contains("أرز"), text)
+        XCTAssertTrue(text.contains("320"), text)
+    }
+
+    func testRemovingAnOpeningDebtNamesTheManAndTheFigure() {
+        let text = OpeningEngine.removeDebtConfirmation(who: "مورد الأرز", amount: 250)
+        XCTAssertTrue(text.contains("مورد الأرز"), text)
+        XCTAssertTrue(text.contains("250"), text)
+    }
+
+    /// وإلغاء التوزيع بيقول اللي هيرجع واللي هيتشال منه.
+    func testReversingADistributionNamesWhatComesBack() {
+        let r = GasEngine.Reverse(cylinderID: "g1", mealIds: ["m1", "m2"], cents: 40000,
+                                  remainingCents: 0, percent: 100)
+        let text = GasEngine.reverseConfirmation(r)
+        XCTAssertTrue(text.contains("400"), text)
+        XCTAssertTrue(text.contains("2"), text)
+    }
+}

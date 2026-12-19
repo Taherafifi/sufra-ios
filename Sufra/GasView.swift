@@ -8,6 +8,9 @@ struct GasView: View {
 
     @State private var leftText = ""
     @State private var busy = false
+    /// the two presses that move the cylinder's money ask first, and the alert says the figure
+    @State private var askEmpty = false
+    @State private var askReverse = false
 
     private var cylinder: GasCylinder? { GasSource.active(model.doc) }
     private var parked: [GasCylinder] { GasSource.waiting(model.doc) }
@@ -28,6 +31,11 @@ struct GasView: View {
         guard let cylinder else { return [] }
         return model.doc.meals.filter { $0.gasCylinder == cylinder.id && $0.gasCents != nil }
     }
+    private var emptyMessage: String {
+        guard let cylinder else { return "" }
+        return GasEngine.emptyConfirmation(model.doc, cylinderID: cylinder.id)
+    }
+
     private var leftValue: Double? {
         let text = leftText.trimmingCharacters(in: .whitespaces)
         return text.isEmpty ? nil : parseNumber(text)
@@ -116,7 +124,7 @@ struct GasView: View {
                                   enabled: !busy && (plan?.ok ?? false)) {
                         Task { await commit() }
                     }
-                    Button("الأنبوبة خلصت — وزّع الباقي كله") { Task { await emptyCylinder() } }
+                    Button("الأنبوبة خلصت — وزّع الباقي كله") { askEmpty = true }
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                         .disabled(busy)
                         .listRowBackground(Theme.card)
@@ -136,9 +144,7 @@ struct GasView: View {
                         Spacer()
                     }
                     .listRowBackground(Theme.card)
-                    Button("إلغاء التوزيع") {
-                        Task { _ = await model.reverseGasDistribution(cylinderID: reversible.cylinderID) }
-                    }
+                    Button("إلغاء التوزيع") { askReverse = true }
                     .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
                     .listRowBackground(Theme.card)
                 }
@@ -262,6 +268,21 @@ struct GasView: View {
         .task { await model.startGasReminder() }
         .navigationTitle("غاز الأنبوبة")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("تقفل الأنبوبة وتوزّع الباقي؟", isPresented: $askEmpty) {
+            Button("وزّع", role: .destructive) { Task { await emptyCylinder() } }
+            Button("إلغاء", role: .cancel) { }
+        } message: {
+            Text(emptyMessage)
+        }
+        .alert("تلغي التوزيع؟", isPresented: $askReverse) {
+            Button("الغي", role: .destructive) {
+                guard let reversible else { return }
+                Task { _ = await model.reverseGasDistribution(cylinderID: reversible.cylinderID) }
+            }
+            Button("إلغاء", role: .cancel) { }
+        } message: {
+            Text(reversible.map(GasEngine.reverseConfirmation) ?? "")
+        }
     }
 
     private func mealLabel(_ id: String) -> String {

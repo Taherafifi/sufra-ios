@@ -273,3 +273,28 @@ enum GasEngine {
         }
     }
 }
+
+extension GasEngine {
+
+    /// The sentence the confirmation says before «الأنبوبة خلصت» writes: what is about to be charged
+    /// to the meals, and to how many. It moves the whole remaining value in one tap, so the tap asks
+    /// first and names the figure.
+    static func emptyConfirmation(_ doc: BattalionData, cylinderID: String) -> String {
+        let plan = plan(doc, cylinderID: cylinderID, leftInCylinder: 0)
+        guard plan.ok else {
+            // the plan cannot run as it stands: still name what the cylinder is holding, so the
+            // press is on a figure and not on a sentence
+            let held = doc.gasCylinders.first { $0.id == cylinderID }?.remainingCents ?? 0
+            return "الأنبوبة هتتقفل، واللي فيها (" + NumberText.plain(held / 100)
+                + " جنيه) هيتوزّع على الوجبات. متأكد؟"
+        }
+        return "الأنبوبة هتتقفل، وهيتوزّع " + NumberText.plain(Double(plan.costCents) / 100)
+            + " جنيه على " + String(plan.meals.count) + " وجبة. مش هينفع يتراجع من هنا."
+    }
+
+    /// And before «إلغاء التوزيع» takes it back off them.
+    static func reverseConfirmation(_ r: Reverse) -> String {
+        "هيترجّع " + NumberText.plain(r.cents / 100) + " جنيه للأنبوبة، وهيتشالوا من "
+            + String(r.mealIds.count) + " وجبة. متأكد؟"
+    }
+}

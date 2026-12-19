@@ -120,3 +120,17 @@ enum OpeningEngine {
         return out
     }
 }
+
+extension OpeningEngine {
+
+    /// What the confirmation says before a row of أول المدة is deleted: the row's own figures, so a
+    /// press that removes money from the books is not a bare trash icon.
+    static func removeStockConfirmation(name: String, qty: Double, value: Double) -> String {
+        "هيتشال من أول المدة: " + name + " — " + NumberText.plain(qty) + " بقيمة "
+            + NumberText.plain(value) + " جنيه. متأكد؟"
+    }
+
+    static func removeDebtConfirmation(who: String, amount: Double) -> String {
+        "هيتشال الدين الافتتاحي: " + who + " — " + NumberText.plain(amount) + " جنيه. متأكد؟"
+    }
+}
