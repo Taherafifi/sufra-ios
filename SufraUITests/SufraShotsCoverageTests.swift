@@ -106,6 +106,22 @@ final class SufraShotsCoverageTests: XCTestCase {
         return app.buttons[id].firstMatch
     }
 
+    /// The job log only carries the step's own `grep` of test.log, so a `print` never reaches it -
+    /// the assertion message is the one channel a miss is read through. Everything a miss needs to
+    /// explain itself goes in there: which bars are up, whether the row is still on the list, and
+    /// which buttons the screen is showing.
+    private func onScreen(_ app: XCUIApplication) -> String {
+        let bars = app.navigationBars.allElementsBoundByIndex
+            .map { $0.identifier.isEmpty ? "(بلا اسم)" : $0.identifier }
+            .joined(separator: "/")
+        let buttons = app.buttons.allElementsBoundByIndex
+            .map { $0.identifier }
+            .filter { !$0.isEmpty }
+            .prefix(14)
+            .joined(separator: ",")
+        return "bars: [\(bars)] | buttons: [\(buttons)]"
+    }
+
     /// What is actually on the screen, by identifier, when a control the walk expects is not there.
     private func why(_ what: String, in app: XCUIApplication) {
         let ids = app.buttons.allElementsBoundByIndex
@@ -205,7 +221,10 @@ final class SufraShotsCoverageTests: XCTestCase {
                 shot(app, screen.name)
                 taken += 1
             } else {
-                miss("\(screen.id) did not open")
+                let rowState = element.exists
+                    ? (element.isHittable ? "على القايمة وقابل للضغط" : "على القايمة ومش قابل للضغط")
+                    : "اتشال من القايمة"
+                miss("\(screen.id) did not open [row: \(rowState) | \(onScreen(app))]")
             }
             back(app)
         }
@@ -282,7 +301,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 popBack(app)
             } else {
                 why("المخزون did not offer inventory.stocktake", in: app)
-                miss("tab-stocktake, inventory.stocktake never became tappable")
+                miss("tab-stocktake, inventory.stocktake never became tappable [\(onScreen(app))]")
             }
         } else {
             miss("tab-stocktake, the المخزون tab is not in the tab bar, the simple layout drops it")
@@ -307,7 +326,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 }
             } else {
                 why("الوجبات did not offer meals.more", in: app)
-                miss("tab-meal-plan, the meals.more menu is not on الوجبات")
+                miss("tab-meal-plan, the meals.more menu is not on الوجبات [\(onScreen(app))]")
             }
 
             let add = control("meal.add", in: app)
@@ -318,7 +337,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 dismissSheet(app)
             } else {
                 why("الوجبات did not offer meal.add", in: app)
-                miss("tab-meal-new, the meal.add button is not on الوجبات")
+                miss("tab-meal-new, the meal.add button is not on الوجبات [\(onScreen(app))]")
             }
         } else {
             miss("tab-meal-plan, the الوجبات tab is not in the tab bar")
