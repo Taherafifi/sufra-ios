@@ -82,7 +82,13 @@ final class Items44Batch3Tests: XCTestCase {
         guard app.tapTab("المزيد") else {
             XCTFail("المزيد tab never appeared, so «\(title)» cannot be opened"); return
         }
-        try app.openMoreRow(route, title: title)
+        do {
+            try app.openMoreRow(route, title: title, file: file, line: line)
+        } catch {
+            // the failure is already on the record with this test's own file and line; the throw is
+            // only here to stop the test where the old skip stopped it
+            return
+        }
     }
 
     /// «الكاش في الخزنة دلوقتي، 1,234 جنيه» → 1234. A figure the screen prints under its own

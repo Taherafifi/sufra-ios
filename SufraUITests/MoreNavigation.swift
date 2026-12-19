@@ -24,18 +24,30 @@ extension XCUIApplication {
     }
 
     /// Taps the row and returns once the destination's navigation bar is on screen.
-    func openMoreRow(_ id: String, title: String, timeout: TimeInterval = 30) throws {
+    ///
+    /// A row that does not open is a failure, not a skip. All three misses below used to be thrown
+    /// as `XCTSkip`, and a skip does not fail the run: `testItem30` sat for 112 seconds on run #191
+    /// and was reported as skipped while the row it needed never opened. Nothing here is
+    /// «unsupported» - the row is on المزيد and the screen exists - so each one is recorded with
+    /// `XCTFail` and then thrown as `MoreRowMiss`, which stops the test at the same point the skip
+    /// did. A screen that really is not built yet gets its own named `XCTSkip` in the test that
+    /// needs it, with the item number in it.
+    func openMoreRow(_ id: String, title: String, timeout: TimeInterval = 30,
+                     file: StaticString = #filePath, line: UInt = #line) throws {
         guard let row = moreRow(id) else {
-            throw XCTSkip("المزيد has no \(id) row, so «\(title)» cannot be opened")
+            XCTFail("المزيد has no \(id) row, so «\(title)» cannot be opened", file: file, line: line)
+            throw MoreRowMiss.missingRow(id, title)
         }
         // one more look right before the tap: the frame a scroll produced is not the frame the tap
         // uses, and a row that moved between the two lands somewhere else
         guard row.exists && row.isHittable else {
-            throw XCTSkip("the \(id) row never became hittable")
+            XCTFail("the \(id) row never became hittable", file: file, line: line)
+            throw MoreRowMiss.notHittable(id)
         }
         row.tap()
         guard navigationBars[title].waitForExistence(timeout: timeout) else {
-            throw XCTSkip("\(id) was tapped but «\(title)» did not open")
+            XCTFail("\(id) was tapped but «\(title)» did not open", file: file, line: line)
+            throw MoreRowMiss.didNotOpen(id, title)
         }
     }
 
@@ -51,5 +63,24 @@ extension XCUIApplication {
             if element.exists && element.isHittable { return true }
         }
         return false
+    }
+}
+
+/// Why a row of المزيد did not open. Thrown after `XCTFail` so the test stops where the old
+/// `XCTSkip` stopped it, with a failure on the record instead of a skip.
+enum MoreRowMiss: Error, CustomStringConvertible {
+    case missingRow(String, String)
+    case notHittable(String)
+    case didNotOpen(String, String)
+
+    var description: String {
+        switch self {
+        case let .missingRow(id, title):
+            return "المزيد has no \(id) row, so «\(title)» cannot be opened"
+        case let .notHittable(id):
+            return "the \(id) row never became hittable"
+        case let .didNotOpen(id, title):
+            return "\(id) was tapped but «\(title)» did not open"
+        }
     }
 }
