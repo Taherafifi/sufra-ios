@@ -27,9 +27,11 @@ extension AppModel {
             let text = String(data: data, encoding: .utf8) ?? ""
             // The status rides along with the sentence: a 401 here means the session the officer is
             // holding belongs to an account that is gone, and the gate has to hear that as such.
-            let failure = ApiFailure.make(status: http.statusCode, body: data)
+            // (`http` is not in scope in this branch: the guard binds it for what comes after.)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let failure = ApiFailure.make(status: code, body: data)
             throw ApiError(message: InvitesEngine.teamMessage(text), code: failure.code,
-                           reason: failure.reason, status: http.statusCode,
+                           reason: failure.reason, status: code,
                            serverText: failure.serverText)
         }
         return data
