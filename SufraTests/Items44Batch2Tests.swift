@@ -284,12 +284,12 @@ final class Items44Batch2Tests: XCTestCase {
 
     // MARK: - 9
 
-    /// 9 | بداية الحساب opens the books so حركة جديدة accepts an entry: the one key the journal reads.
+    /// 9 | بداية الحساب opens the books with the one key the journal reads.
     func testItem09OpeningTheBooksIsTheOneKeyTheJournalReads() throws {
         XCTAssertFalse(BooksEngine.isOpen([:]), "no books at all is a book that never opened")
         XCTAssertFalse(BooksEngine.isOpen(["books": ["open": false]]))
         XCTAssertTrue(BooksEngine.isOpen(["books": ["open": true]]),
-                      "what «افتح الحساب» writes is what حركة جديدة reads")
+                      "what «افتح الحساب» writes is what the journal reads")
         XCTAssertTrue(BooksEngine.isOpen(["books": ["opened": true]]),
                       "and a book an older build opened still counts as open")
     }
