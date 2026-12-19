@@ -280,18 +280,29 @@ extension PaymentsEngine {
     static func collected(_ raw: [String: Any], batch: String, rows: [(officer: String, name: String, amount: Double)],
                           day: String, receiver: String) -> (doc: [String: Any], written: Int) {
         var out = raw
-        var pays = out["pays"] as? [[String: Any]] ?? []
-        let taken = Set(pays.compactMap { $0["id"] as? String })
+        let result = collectedRows(out["pays"] as? [[String: Any]] ?? [], batch: batch, rows: rows,
+                                   day: day, receiver: receiver)
+        out["pays"] = result.rows
+        return (out, result.written)
+    }
+
+    /// The same, on the payments list itself — for a screen that reads that list through its own
+    /// guarded reader before it writes (a list with an entry nobody can read is not written over).
+    /// One place decides what a collection writes, whichever way the list reached it.
+    static func collectedRows(_ pays: [[String: Any]], batch: String,
+                              rows: [(officer: String, name: String, amount: Double)],
+                              day: String, receiver: String) -> (rows: [[String: Any]], written: Int) {
+        var out = pays
+        let taken = Set(out.compactMap { $0["id"] as? String })
         var written = 0
         for row in rows {
             let id = "collect:" + batch + ":" + row.officer
             guard !taken.contains(id) else { continue }
-            pays.append(SettleEngine.paymentRow(officerID: row.officer, name: row.name,
-                                                amount: row.amount, date: day,
-                                                receivedBy: receiver, id: id))
+            out.append(SettleEngine.paymentRow(officerID: row.officer, name: row.name,
+                                               amount: row.amount, date: day,
+                                               receivedBy: receiver, id: id))
             written += 1
         }
-        out["pays"] = pays
         return (out, written)
     }
 }

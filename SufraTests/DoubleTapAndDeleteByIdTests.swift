@@ -81,3 +81,19 @@ final class DoubleTapAndDeleteByIdTests: XCTestCase {
                        "and the deleted row is in the trash, not gone")
     }
 }
+
+/// الدفعة نفسها على قايمة مدفوعات مقروءة من مكان تاني (شاشة بتقرا `pays` بقارئ محروس قبل ما
+/// تكتب): نفس القرار، نفس المنع.
+final class CollectedRowsTests: XCTestCase {
+
+    func testTheSameBatchOnAReadListWritesOnce() {
+        let rows = [(officer: "o1", name: "محمود", amount: 300.0)]
+        let first = PaymentsEngine.collectedRows([], batch: "b1", rows: rows,
+                                                 day: "2026-12-10", receiver: "الخزنة")
+        XCTAssertEqual(first.written, 1)
+        let second = PaymentsEngine.collectedRows(first.rows, batch: "b1", rows: rows,
+                                                  day: "2026-12-10", receiver: "الخزنة")
+        XCTAssertEqual(second.written, 0)
+        XCTAssertEqual(second.rows.count, 1)
+    }
+}
