@@ -80,10 +80,23 @@ struct SuppliersView: View {
                     .font(.system(size: 11))
                     .foregroundColor(Theme.onPanel.opacity(0.85))
                 Spacer()
-                Text(Theme.number(custodyTotal))
+                Text(Theme.number(custodySides.held))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.onPanel)
                     .environment(\.layoutDirection, .leftToRight)
+            }
+            // وعليهم: الرقمين منفصلين، لأن واحد بيشيل ٢٠٠ وواحد عليه ٥٠ مش «١٥٠»
+            if custodySides.owed > 0.005 {
+                HStack {
+                    Text("عليهم")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.onPanel.opacity(0.85))
+                    Spacer()
+                    Text(Theme.number(custodySides.owed))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.gold)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -91,7 +104,7 @@ struct SuppliersView: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
     }
 
-    private var custodyTotal: Double { custody.reduce(0.0) { $0 + $1.value } }
+    private var custodySides: (held: Double, owed: Double) { BalanceEngine.custodySides(model.doc) }
 
     private var owedWord: String {
         switch owed.count {

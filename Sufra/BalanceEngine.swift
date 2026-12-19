@@ -292,6 +292,20 @@ enum BalanceEngine {
         custodyNames(doc).reduce(0.0) { $0 + custodyBalance(doc, $1) }
     }
 
+    /// The custody figure cut the way a man reads it: what is in their hands, and what they owe.
+    /// Adding the two into one number showed a mess holding 200 and owed 50 as «150» — a figure
+    /// that is neither, and that hides the man who owes behind the one who holds. The suppliers'
+    /// card already reads both sides apart; this is the same reading for العهد.
+    static func custodySides(_ doc: BattalionData) -> (held: Double, owed: Double) {
+        var held = 0.0
+        var owed = 0.0
+        for name in custodyNames(doc) {
+            let balance = custodyBalance(doc, name)
+            if balance > 0.005 { held += balance } else if balance < -0.005 { owed += -balance }
+        }
+        return (rd(held), rd(owed))
+    }
+
     static func shortageRemaining(_ s: Shortage) -> Double {
         let paid = s.pays.reduce(0.0) { $0 + $1.amount }
         let got = s.got.reduce(0.0) { $0 + $1.v }
