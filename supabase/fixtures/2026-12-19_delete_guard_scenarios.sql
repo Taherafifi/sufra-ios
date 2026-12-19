@@ -23,8 +23,6 @@ declare
   doc jsonb;
   got text;
   fails int := 0;
-
-  procedure_note text;
 begin
   select data into base from public.battalion_data where battalion_id = b;
   if base is null then
@@ -98,7 +96,8 @@ begin
 
   -- ── س٧: حساب مش عضو في الكتيبة ──
   -- المتوقع: not_member
-  got := public.officer_account_state(b, gen_random_uuid());
+  -- `gen_random_uuid()` في schema `extensions` على الإنتاج، فالـliteral أوثق في سكربت اختبار
+  got := public.officer_account_state(b, '00000000-0000-0000-0000-000000000000'::uuid);
   raise notice 'س٧ حساب مش عضو | المتوقع not_member | طلع %', got;
   if got <> 'not_member' then fails := fails + 1; end if;
 
