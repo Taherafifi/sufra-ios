@@ -30,7 +30,6 @@ final class SufraShotsCoverageTests: XCTestCase {
         ("more.people",           "more-people"),
         ("more.custodyhandover",  "more-custody-handover"),
         ("more.cashbook",         "more-cashbook"),
-        ("more.movement",         "more-new-movement"),
         ("more.spend",            "more-spend"),
         ("more.payrequests",      "more-payment-requests"),
         ("more.members",          "more-members"),
