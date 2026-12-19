@@ -159,6 +159,14 @@ final class SufraShotsCoverageTests: XCTestCase {
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap()
     }
 
+    /// How many rows the screen gives a name to under `prefix`. A miss that says 0 is a screen
+    /// problem; a miss that says 3 is a walk problem.
+    private func namedRows(_ prefix: String, in app: XCUIApplication) -> Int {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+            .count
+    }
+
     /// The first row on the screen that carries `prefix` followed by the row's own name, found by
     /// identifier and not by position: the walk has to open the same kind of row every run even
     /// when the order or the count changes.
@@ -225,10 +233,21 @@ final class SufraShotsCoverageTests: XCTestCase {
 
         var taken = 0
         for screen in screens {
-            let element = row(screen.id, in: app)
-            guard reveal(element, in: app) else {
-                miss("\(screen.id) never became tappable on المزيد")
-                continue
+            var element = row(screen.id, in: app)
+            if !reveal(element, in: app) {
+                // «never became tappable» is not the same as «not on the screen»: run #58 lost
+                // more.log after المراقبة pushed and popped, because the list came back scrolled
+                // past it. Come back to the top of المزيد and walk down once more before calling
+                // it a miss.
+                for _ in 0..<12 {
+                    app.swipeDown()
+                    Thread.sleep(forTimeInterval: 0.3)
+                }
+                element = row(screen.id, in: app)
+                if !reveal(element, in: app) {
+                    miss("\(screen.id) never became tappable on المزيد [\(onScreen(app))]")
+                    continue
+                }
             }
             // reveal() ends on a swipe, and a tap that lands while the list is still coasting is
             // read as «stop scrolling», not as a tap on the row. Run #171 lost five rows that way
@@ -321,7 +340,19 @@ final class SufraShotsCoverageTests: XCTestCase {
                 prices.tap()
                 Thread.sleep(forTimeInterval: 1.6)
                 shot(app, "tab-price-history")
-                if !dismissSheet(app, titled: "تاريخ الأسعار/المشتريات") {
+                // The sheet closes with «تم». The walk used to look for a bar titled
+                // «تاريخ الأسعار/المشتريات» while the sheet's bar says «تاريخ الأسعار», so the
+                // check found no bar, called the sheet closed, and every push after it was looked
+                // for through an open sheet - which is why the two rows below were declared gaps
+                // instead of screenshots. Close it by its own button, then check its own bar.
+                let done = app.navigationBars["تاريخ الأسعار"].buttons["تم"]
+                if done.waitForExistence(timeout: 10) {
+                    done.tap()
+                } else {
+                    dismissSheet(app)
+                }
+                Thread.sleep(forTimeInterval: 1.4)
+                if app.navigationBars["تاريخ الأسعار"].exists {
                     // no return: the assertion at the end is what fails the test, and an early exit
                     // would turn a miss into a green run - the thing item 254 exists to stop.
                     miss("tab-price-history, the price sheet did not close, so the tabs after it cannot be reached")
@@ -343,7 +374,8 @@ final class SufraShotsCoverageTests: XCTestCase {
                 shot(app, "tab-buy-detail")
                 dismissSheet(app)
             } else {
-                miss("tab-buy-detail, no row on المشتريات carries a buy.row. identifier [\(onScreen(app))]")
+                miss("tab-buy-detail, no row on المشتريات carries a buy.row. identifier"
+                     + " [rows: \(namedRows("buy.row.", in: app)) | \(onScreen(app))]")
             }
         } else {
             miss("tab-buy-detail, المشتريات tab is not in the tab bar [\(onScreen(app))]")
@@ -376,7 +408,8 @@ final class SufraShotsCoverageTests: XCTestCase {
                 shot(app, "tab-stock-detail")
                 dismissSheet(app)
             } else {
-                miss("tab-stock-detail, no row on المخزون carries an inventory.row. identifier [\(onScreen(app))]")
+                miss("tab-stock-detail, no row on المخزون carries an inventory.row. identifier"
+                     + " [rows: \(namedRows("inventory.row.", in: app)) | \(onScreen(app))]")
             }
         } else {
             miss("tab-stock-detail, المخزون tab is not in the tab bar [\(onScreen(app))]")
