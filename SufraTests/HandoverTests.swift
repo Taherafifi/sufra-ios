@@ -151,14 +151,27 @@ final class HandoverTransferTests: XCTestCase {
                        .documentOnly(HandoverTransfer.noAccountReason))
     }
 
-    /// التأكيد بيسمّي المستلم وبيمسّم اللي هيحصل: «انت تبقى نائب». مفيش تأكيد مبهم.
+    /// التأكيد بيسمّي المستلم وبيمسّم اللي هيحصل: «انت تبقى ضابط عادي». مفيش تأكيد مبهم،
+    /// ومفيش «تبقى نائب» — القاعدة اتصلّحت ٩:٠٦ م.
     func testTheConfirmationNamesTheRecipientAndTheConsequence() {
         let text = HandoverTransfer.confirmText(for: .responsibility, to: "محمود")
         XCTAssertTrue(text.contains("محمود"))
-        XCTAssertTrue(text.contains("نائب"))
+        XCTAssertTrue(text.contains("ضابط عادي"))
+        XCTAssertFalse(text.contains("تبقى نائب"), "اللي سلّم مابيبقاش نائب: " + text)
         let cash = HandoverTransfer.confirmText(for: .cash, to: "محمود")
         XCTAssertTrue(cash.contains("محمود"))
-        XCTAssertFalse(cash.contains("نائب"), "الكاش ما بيغيّرش الدور، والجملة ما تقولش إنه بيغيّره")
+        XCTAssertFalse(cash.contains("ضابط عادي"), "الكاش ما بيغيّرش الدور، والجملة ما تقولش إنه بيغيّره")
+    }
+
+    /// القاعدة اللي صحّحها طاهر ٩:٠٦ م، تلات أدوار بأسمائها بعد التسليم:
+    /// اللي سلّم = ضابط عادي · المستلم = مسؤول الكتيبة · نائب كان موجود قبل التسليم = لسه نائب.
+    func testTheThreeRolesAfterTheHandoverByName() {
+        let before = ["سالم": Authority.owner, "محمود": Authority.officer, "هدى": Authority.deputy]
+        let after = HandoverTransfer.rolesAfter(before, caller: "سالم", recipient: "محمود")
+        XCTAssertEqual(after["سالم"], Authority.officer, "اللي سلّم يبقى ضابط عادي مش نائب")
+        XCTAssertEqual(after["محمود"], Authority.owner, "المستلم يبقى مسؤول الكتيبة")
+        XCTAssertEqual(after["هدى"], Authority.deputy, "النواب اللي كانوا قبل التسليم ما بيتلمسوش")
+        XCTAssertEqual(after.count, before.count, "مفيش حد اتضاف ولا اتشال")
     }
 
     /// الاعتراض الأول: الجملة كانت بتسمّي المستلم والدور وبس، والمبلغ اللي بيتسلّم ما كانش فيها
@@ -182,12 +195,11 @@ final class HandoverTransferTests: XCTestCase {
         }
     }
 
-    /// الاعتراض التاني: الجملة بتقول «انت تبقى نائب، والمستلم يبقى مسؤول الكتيبة». ده مش رأي —
-    /// ده اللي السيرفر بيعمله في نفس النداء، والكومنت في الميجريشن بيقوله بنفس الترتيب.
-    /// التست بيقفل التلاتة: النوعين، والمبلغ، والدورين.
+    /// الجملة بتقول اللي هيحصل لكل واحد بالترتيب اللي السيرفر بيكتبه: اللي سلّم ينزل ضابط عادي،
+    /// والمستلم ياخد بعده، والنواب ما بيتلمسوش. التست بيقفل التلاتة: النوعين، والمبلغ، والتلات أدوار.
     func testTheConfirmationNamesBothRolesInTheOrderTheServerWritesThem() {
         let full = HandoverTransfer.confirmText(for: .responsibility, to: "محمود", amount: "0")
-        let callerFirst = full.range(of: "انت تبقى نائب")
+        let callerFirst = full.range(of: "انت تبقى ضابط عادي")
         let recipientAfter = full.range(of: "محمود يبقى مسؤول الكتيبة")
         XCTAssertNotNil(callerFirst, full)
         XCTAssertNotNil(recipientAfter, full)

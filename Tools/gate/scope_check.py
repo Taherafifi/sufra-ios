@@ -6,7 +6,8 @@ Swift's `private` is scoped to the file, not the type. A method declared `privat
 does not compile those files) nor `swiftc -parse` (which does not resolve names) catches it. That is
 exactly how `cannot find 'http' in scope` and, before it, a private `sendRaw` reach the run.
 
-Three static checks, each one a build error the gate and `swiftc -parse` both miss:
+Four static checks: three are build errors the gate and `swiftc -parse` both miss, and one keeps the
+migration saying what the app says:
 
 1. **A private function called from another file.** `private`/`fileprivate` is scoped to the file, not
    the type, so a `private func` in `AppModel.swift` called from `AppModelDoc.swift` compiles nowhere.
@@ -14,6 +15,11 @@ Three static checks, each one a build error the gate and `swiftc -parse` both mi
    made every use ambiguous and the whole target failed to build (run #190).
 3. **A bare `error = …` inside a `catch`.** Swift binds the thrown error to `error` there, so the
    assignment hits the constant, not `self.error` — `cannot assign to value: 'error' is immutable`.
+
+4. **The handover migration and `HandoverTransfer.rolesAfter` disagree.** The role change lives in
+   SQL and the sentence on the screen is built in Swift, so nothing fails when one is edited alone.
+   The check pins the migration to the rule: the caller becomes `officer`, the recipient `owner`,
+   and nothing else in the file updates `members.role`.
 
 **Scope, honestly:** only the `AppModel` split is checked. Scanning every file produced eleven hits
 and every one was a false positive — `row(`, `content(`, `meal(` are common method names called on
@@ -94,12 +100,24 @@ def main():
             if in_catch and re.match(r"\s*error\s*=[^=]", line):
                 problems.append(("error", os.path.basename(path), f"سطر {i}: `error =` جوّه catch — لازم self.error"))
 
+    # ٤) الميجريشن والدالة بيتقالوا نفس الحاجة: اللي سلّم officer، والمستلم owner، ومفيش صف تالت
+    migration = "supabase/migrations/2026-12-19_hand_over.sql"
+    if os.path.exists(migration):
+        sql = open(migration, encoding="utf-8").read()
+        role_updates = re.findall(r"update\s+public\.members\s+set\s+role\s*=\s*'(\w+)'\s*where\s+([^;]+);", sql, re.I)
+        expected = [("officer", "user_id = auth.uid()"), ("owner", "user_id = p_to")]
+        got = [(r, re.sub(r"\s+", " ", w).strip()) for r, w in role_updates]
+        if got != expected:
+            problems.append(("hand_over", migration,
+                             "الدور لازم يكون " + str(expected) + " ولقيت " + str(got)))
+
     if problems:
         print("فحص النطاق لقى حاجات مش هتجمّع:")
         for name, owners, user in problems:
             print(f"  {name}  |  {owners}  |  {user}")
         return 1
-    print(f"الفحص سليم: {len(private_in)} دالة private، {len(decls)} نوع، ومفيش `error =` جوّه catch")
+    print(f"الفحص سليم: {len(private_in)} دالة private، {len(decls)} نوع، ومفيش `error =` جوّه catch، "
+          "والميجريشن بيقول نفس اللي الكود بيقوله")
     return 0
 
 

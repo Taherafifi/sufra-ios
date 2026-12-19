@@ -26,7 +26,7 @@ enum HandoverTransfer {
 
     static let selfTargetMessage = "مش ممكن تسلّم الميس لنفسك. اختار حد تاني."
     static let recipientMissingMessage = "الحساب اللي اخترته مش في الكتيبة. التسليم بيكون لحساب موجود فيها."
-    static let doneNotice = "الميس اتسلّم، والمسؤولية بقت على اللي استلم. انت دلوقتي نائب."
+    static let doneNotice = "الميس اتسلّم، والمسؤولية بقت على اللي استلم. انت دلوقتي ضابط عادي، والنواب زي ما هما."
 
     static let staleMessage = "حد تاني عدّل المستند قبل التسليم، فمفيش حاجة اتغيّرت. "
         + "حمّل الجديد وبصّ عليه، وبعدين سلّم."
@@ -99,6 +99,17 @@ extension HandoverTransfer {
         }
     }
 
+    /// الأدوار بعد التسليم، في مكان واحد: اللي سلّم يبقى **ضابط عادي**، والمستلم يبقى مسؤول
+    /// الكتيبة، وأي حد تاني — النواب اللي كانوا قبل التسليم — زي ما هو. الدالة دي هي التعبير
+    /// الوحيد عن القاعدة في التطبيق، والميجريشن بيعمل نفس الحاجة بالظبط، و`scope_check.py`
+    /// بيقارن الاتنين. الجملة اللي على الشاشة بتتبني من نفس القاعدة.
+    static func rolesAfter(_ roles: [String: String], caller: String, recipient: String) -> [String: String] {
+        var after = roles
+        after[caller] = Authority.officer
+        after[recipient] = Authority.owner
+        return after
+    }
+
     /// The sentence that has to be read before the responsibility moves: the kind, who takes it, the
     /// money that moves with it, and what the man pressing the button becomes. `amount` arrives
     /// already written the way the screen writes money; `nil` means nobody typed it yet, and the
@@ -111,7 +122,8 @@ extension HandoverTransfer {
                 + "، والمسؤولية تفضل معاك."
         case .responsibility:
             return Kind.responsibility.title + ": هتسلّم الميس والمسؤولية لـ " + name + "، " + money
-                + ". بعد التسليم انت تبقى نائب، و" + name + " يبقى مسؤول الكتيبة. ده ما بيترجعش من الشاشة دي."
+                + ". بعد التسليم انت تبقى ضابط عادي، و" + name + " يبقى مسؤول الكتيبة، والنواب زي ما هما."
+                + " ده ما بيترجعش من الشاشة دي."
         }
     }
 
