@@ -131,18 +131,29 @@ final class SufraShotsCoverageTests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 12) -> Bool {
+        // «hittable» is not enough: a row parked under the navigation bar or the tab bar reports
+        // itself hittable and swallows the tap on the bar, so the bar keeps its name, the row stays
+        // on the list, and the walk reads it as «did not open». That is exactly what run #180
+        // reported for الصرف، مراجعة الأرقام، المراجع and الدليل - row on the list, hittable, bar
+        // unchanged. A row is only reachable when it sits clear of both bars.
+        func reachable() -> Bool {
+            guard element.exists, element.isHittable else { return false }
+            let row = element.frame
+            let window = app.frame
+            return row.minY > window.minY + 70 && row.maxY < window.maxY - 140
+        }
         for _ in 0..<tries {
-            if element.exists && element.isHittable { return true }
+            if reachable() { return true }
             app.swipeUp()
             Thread.sleep(forTimeInterval: 0.5)
         }
         // a short list can be overshot: come back up before giving up on the row
         for _ in 0..<tries {
-            if element.exists && element.isHittable { return true }
+            if reachable() { return true }
             app.swipeDown()
             Thread.sleep(forTimeInterval: 0.5)
         }
-        return element.exists && element.isHittable
+        return reachable()
     }
 
     /// True once المزيد's own bar is gone, which means the row pushed a screen.
@@ -258,6 +269,23 @@ final class SufraShotsCoverageTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.4)
     }
 
+    /// A sheet that stays up is worse than a miss: run #180 dragged once, the price sheet on
+    /// المشتريات did not move, and المخزون and الوجبات were then hunted on the wrong screen - all
+    /// three tab misses were measured there. So a sheet with a known bar is dismissed until its
+    /// bar is gone, and the walk stops if it never goes.
+    @discardableResult
+    private func dismissSheet(_ app: XCUIApplication, titled title: String) -> Bool {
+        for _ in 0..<4 {
+            if !app.navigationBars[title].exists { return true }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
+            start.press(forDuration: 0.05, thenDragTo: end,
+                        withVelocity: .fast, thenHoldForDuration: 0.1)
+            Thread.sleep(forTimeInterval: 1.2)
+        }
+        return !app.navigationBars[title].exists
+    }
+
     /// The pushes that live inside the tabs instead of in المزيد. Same rules as the walk above:
     /// fixed order, identifiers rather than Arabic labels, and a push that cannot be reached is
     /// named in SHOT-MISS with the reason instead of being left silent.
@@ -273,25 +301,29 @@ final class SufraShotsCoverageTests: XCTestCase {
                       "الرئيسية did not render")
 
         // المشتريات: the price history sheet behind the chart button.
-        if app.tapTab("المشتريات", timeout: 20) {
-            _ = app.staticTexts["buy.total"].waitForExistence(timeout: 40)
+        if app.tapTab("المشتريات", timeout: 20),
+           app.staticTexts["buy.total"].waitForExistence(timeout: 40) {
             let prices = app.buttons["buy.prices"]
             if prices.waitForExistence(timeout: 20) {
                 prices.tap()
                 Thread.sleep(forTimeInterval: 1.6)
                 shot(app, "tab-price-history")
-                dismissSheet(app)
+                if !dismissSheet(app, titled: "تاريخ الأسعار/المشتريات") {
+                    // no return: the assertion at the end is what fails the test, and an early exit
+                    // would turn a miss into a green run - the thing item 254 exists to stop.
+                    miss("tab-price-history, the price sheet did not close, so the tabs after it cannot be reached")
+                }
             } else {
                 miss("tab-price-history, the buy.prices button is not on المشتريات")
             }
         } else {
-            miss("tab-price-history, the المشتريات tab is not in the tab bar")
+            miss("tab-price-history, المشتريات did not open")
         }
         declare("tab-buy-detail, purchase rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
 
         // المخزون: the stocktake push. The stock detail rows have no identifier either.
-        if app.tapTab("المخزون", timeout: 20) {
-            _ = app.staticTexts["inventory.total"].waitForExistence(timeout: 40)
+        if app.tapTab("المخزون", timeout: 20),
+           app.staticTexts["inventory.total"].waitForExistence(timeout: 40) {
             let stocktake = app.buttons["inventory.stocktake"]
             _ = stocktake.waitForExistence(timeout: 40)
             if reveal(stocktake, in: app) {
@@ -304,13 +336,13 @@ final class SufraShotsCoverageTests: XCTestCase {
                 miss("tab-stocktake, inventory.stocktake never became tappable [\(onScreen(app))]")
             }
         } else {
-            miss("tab-stocktake, the المخزون tab is not in the tab bar, the simple layout drops it")
+            miss("tab-stocktake, المخزون did not open")
         }
         declare("tab-stock-detail, stock rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
 
         // الوجبات: the meal plan push behind the المزيد menu, then the new-meal form.
-        if app.tapTab("الوجبات", timeout: 20) {
-            _ = app.staticTexts["meal.cost"].waitForExistence(timeout: 40)
+        if app.tapTab("الوجبات", timeout: 20),
+           app.staticTexts["meal.cost"].waitForExistence(timeout: 40) {
 
             let more = control("meals.more", in: app)
             if more.waitForExistence(timeout: 20) {
@@ -340,7 +372,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 miss("tab-meal-new, the meal.add button is not on الوجبات [\(onScreen(app))]")
             }
         } else {
-            miss("tab-meal-plan, the الوجبات tab is not in the tab bar")
+            miss("tab-meal-plan, الوجبات did not open")
         }
 
         // The officer page, its statement and its payment sheet are photographed by
