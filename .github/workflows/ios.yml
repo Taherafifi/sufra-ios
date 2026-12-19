@@ -204,12 +204,16 @@ jobs:
           fi
 
       # بند ٢٥٧ — تشخيص: ليه نفس الكوميت بيطلع بايناريين مختلفين. بيشتغل في build (رخيص)
-      # ومابيوقفش الران: بيسجّل ويمشي. الكاتب: وكيل الدفع، لأن م٤ مالوش صلاحية workflow.
+      # ومابيوقفش الران. الكاتب: وكيل الدفع، لأن م٤ مالوش صلاحية workflow.
+      #
+      # التجربة بتميّز بين سببين: اسم مجلد البناء، أو حاجة عشوائية في المترجم نفسه.
+      #   dd1 (أول مرة) · dd1 (تاني مرة، نفس المسار) · dd2 (مسار مختلف بحرف واحد)
       - name: Diagnose why two builds differ (item 257)
         if: inputs.suite == 'build'
         continue-on-error: true
         run: |
           set -o pipefail
+          BIN=Build/Products/Release-iphoneos/Sufra.app/Sufra
           build_once() {
             rm -rf "$1"
             xcodebuild \
@@ -221,37 +225,32 @@ jobs:
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
               build > "$1.log" 2>&1 || { echo "BUILD $1 FAILED"; tail -n 20 "$1.log"; return 1; }
           }
+          sha() { shasum -a 256 "$1/$BIN" > "$2.sha" 2>&1 || true; awk '{print $1}' "$2.sha"; }
+
           build_once dd1 || exit 0
+          cp "dd1/$BIN" keep1.bin 2>/dev/null || true
+          H1=$(sha dd1 h1)
+          echo "dd1 first  = $H1"
+
+          build_once dd1 || exit 0
+          H2=$(sha dd1 h2)
+          echo "dd1 again  = $H2"
+
           build_once dd2 || exit 0
-          A=dd1/Build/Products/Release-iphoneos/Sufra.app/Sufra
-          B=dd2/Build/Products/Release-iphoneos/Sufra.app/Sufra
-          echo "size first  = $(stat -f%z "$A")"
-          echo "size second = $(stat -f%z "$B")"
-          shasum -a 256 "$A" > shaA.txt 2>&1 || true
-          shasum -a 256 "$B" > shaB.txt 2>&1 || true
-          cat shaA.txt
-          cat shaB.txt
+          H3=$(sha dd2 h3)
+          echo "dd2        = $H3"
+
+          echo "same path twice identical?  $([ "$H1" = "$H2" ] && echo YES || echo NO)"
+          echo "different path identical?   $([ "$H1" = "$H3" ] && echo YES || echo NO)"
+
+          A=keep1.bin
+          B="dd2/$BIN"
+          echo "size dd1 = $(stat -f%z "$A")"
+          echo "size dd2 = $(stat -f%z "$B")"
           cmp -l "$A" "$B" > cmp.txt 2>&1 || true
-          echo "differing bytes: $(wc -l < cmp.txt)"
-          echo "--- first 20 differing (offset, octal a, octal b)"
-          head -20 cmp.txt > cmp20.txt 2>&1 || true
-          cat cmp20.txt
-          otool -l "$A" > lcA.txt 2>&1 || true
-          otool -l "$B" > lcB.txt 2>&1 || true
-          echo "--- LC_UUID first"
-          grep -A2 LC_UUID lcA.txt > uuidA.txt 2>&1 || true
-          head -6 uuidA.txt
-          echo "--- LC_UUID second"
-          grep -A2 LC_UUID lcB.txt > uuidB.txt 2>&1 || true
-          head -6 uuidB.txt
-          echo "--- load commands diff"
-          diff lcA.txt lcB.txt > lcdiff.txt 2>&1 || true
-          head -40 lcdiff.txt
-          strings -a "$A" > stA.txt 2>&1 || true
-          strings -a "$B" > stB.txt 2>&1 || true
-          echo "--- strings diff"
-          diff stA.txt stB.txt > stdiff.txt 2>&1 || true
-          head -40 stdiff.txt
+          echo "differing bytes dd1 vs dd2: $(wc -l < cmp.txt)"
+          head -10 cmp.txt > cmp10.txt 2>&1 || true
+          cat cmp10.txt
 
       - name: Unit tests
         if: inputs.suite != 'build'
