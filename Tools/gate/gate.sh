@@ -21,12 +21,13 @@ root="$(cd "$here/../.." && pwd)"
 build="$root/.gate-build"
 skipfile="$here/files.skip.txt"
 swift_bin="${SWIFT:-swift}"
-strict=0
+strict=1
 extra=()
 
 for arg in "$@"; do
   case "$arg" in
     --strict) strict=1;;
+    --partial) strict=0;;
     *) extra+=("$arg");;
   esac
 done
@@ -36,7 +37,8 @@ if ! command -v "$swift_bin" >/dev/null 2>&1; then
   exit 127
 fi
 
-rm -rf "$build"
+# بنمسح الشجرة المربوطة بس، وبنسيب .build: البناء التاني بيبقى تزايدي بدل ما يعيد كل حاجة.
+rm -rf "$build/Sources" "$build/Tests" "$build/Package.swift"
 mkdir -p "$build/Sources/Sufra" "$build/Tests/SufraTests"
 
 declare -A skip_reason=()
@@ -99,6 +101,10 @@ let package = Package(
 )
 PKG
 
+# الفحوصات الساكنة: نطاق private بين الملفات، ونوع معرّف مرتين، و`error =` جوّه catch.
+# بتشتغل قبل أي بناء، وبتوقف كل حاجة لو لقيت واحدة.
+python3 "$here/scope_check.py" || exit 1
+
 cd "$build"
 if ! "$swift_bin" build > build.log 2>&1; then
   echo "بناء الموديول وقع — دي أخطاء في ملفات المصدر نفسها:" >&2
@@ -126,10 +132,14 @@ probe_out="$build/probe.txt"
 : > "$probe_out"
 probe_one() {
   local f="$1" bin="$2" mod="$3" out="$4"
-  if "$bin"c -typecheck -I "$mod" "$f" > "$f.err" 2>&1; then
+  # سقف للفحص: SettleTests بيلفّ في التype-checker أكتر من ٢٠ ثانية على الموديول الناقص، وده كان
+  # بيعلّق البوابة كلها. اللي بيعدّي السقف بيتحسب «مابيكومبايلش» بسبب مكتوب.
+  if timeout 20 "$bin"c -typecheck -I "$mod" "$f" > "$f.err" 2>&1; then
     echo "OK $(basename "$f")" >> "$out"
   else
-    echo "BAD $(basename "$f")|$(grep -m1 'error:' "$f.err" | sed 's|.*error: ||')" >> "$out"
+    reason="$(grep -m1 'error:' "$f.err" | sed 's|.*error: ||')"
+    [ -n "$reason" ] || reason="الفحص طال أكتر من ٢٠ ثانية"
+    echo "BAD $(basename "$f")|$reason" >> "$out"
   fi
   rm -f "$f.err"
 }
