@@ -253,3 +253,28 @@ grant execute on function public.my_export_battalions() to authenticated;
 -- ٥) في الاتنين: مفيش اسم ضابط تاني، ولا رقم خزنة، ولا مخزون، ولا إجمالي كتيبة.
 -- ٦) حساب تاني بيفتح نفس الدالتين ← مفيش أي صف من الاتنين (الحماية بـ`auth.uid()`).
 -- ٧) من غير تسجيل دخول (anon) ← `not_authenticated`، ومفيش تنفيذ أصلًا.
+
+-- ═══ إثبات إن النص الخام مش موجود في الرد ═══
+--
+-- قراءة بس. الاتنين لازم يطلعوا زي المتوقع، وده اللي بيتقال في تقرير القبول بالأرقام.
+--
+-- ١) كل نص عملية في المستند: هل بيظهر في الرد؟
+--
+--   with r as (select public.my_export('<BATTALION_ID>') as j),
+--        raw as (select g->>'a' as a
+--                  from public.battalion_data d,
+--                       jsonb_array_elements(coalesce(d.data->'log', '[]'::jsonb)) g
+--                 where d.battalion_id = '<BATTALION_ID>')
+--   select raw.a as raw_action,
+--          (r.j::text like '%' || raw.a || '%') as appears_in_response
+--     from r, raw
+--    where coalesce(raw.a, '') <> '';
+--
+--   **المتوقع: `appears_in_response = false` في كل صف.** أي صف بـ`true` معناه النص الخام سافر.
+--
+-- ٢) مفاتيح `log_lines`:
+--
+--   select distinct jsonb_object_keys(e)
+--     from jsonb_array_elements(public.my_export('<BATTALION_ID>')->'log_lines') e;
+--
+--   **المتوقع: `at` و`label` بس.** لو ظهر `action` أو `officer` أو أي مفتاح تاني، النقل ما كملش.
