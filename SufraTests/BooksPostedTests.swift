@@ -1,0 +1,54 @@
+import XCTest
+@testable import Sufra
+
+/// بند ١٢٤ — الشريحة الأولى: الدفتر بيتولّد من المستند، والدرج في الدفتر هو الدرج اللي التطبيق كله
+/// بيقراه.
+///
+/// الدفاتر كانت دفتر يدوي: المشتريات والوجبات والهالك والغاز ماكانوش بيوصلوا ليه، فالفرق كان مجموع
+/// اللي المستند عمله بره الدفتر.
+final class BooksPostedTests: XCTestCase {
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    /// كاش افتتاحي ٥٠٠٠، شراء ٤٠٠ (دفع ٣٠٠)، عهدة ٢٠٠ لمحمود، رجوع ٥٠، دفعة ١٠٠، مصروف ٧٠،
+    /// وأساسي ٧٥٠ في الدرج.
+    private let busy = """
+    {"per":3,"cash0":5000,
+     "buys":[{"id":"b1","item":"أرز","unit":"كيلو","qty":10,"total":400,"paid":300,
+              "who":"مورد","p":3,"d":"2026-12-02"}],
+     "cl":[{"id":"c1","k":"adv","who":"محمود","a":200,"d":"2026-12-03","p":3},
+           {"id":"c2","k":"ret","who":"محمود","a":50,"d":"2026-12-04","p":3}],
+     "pays":[{"id":"p1","o":"o1","n":"سيد","a":100,"d":"2026-12-05","r":"الخزنة"}],
+     "sp":[{"id":"s1","who":"مورد","a":70,"d":"2026-12-06","p":3}],
+     "deps":[{"o":"o1","a":750,"cash":true,"folded":false,"d":"2026-12-02"}]}
+    """
+
+    /// الدرج في الدفتر = الدرج في التطبيق، بالقروش.
+    func testTheJournalsDrawerIsTheAppsDrawer() throws {
+        let d = try doc(busy)
+        XCTAssertEqual(BooksEngine.postedCash(d), FinanceEngine.cash(d), accuracy: 0.011,
+                       "the journal's cash must be the same drawer, or it is a second opinion")
+        XCTAssertEqual(FinanceEngine.cash(d), 5330, accuracy: 0.011,
+                       "5,000 − 300 paid + 750 fee − 200 out + 50 back + 100 in − 70 spent")
+    }
+
+    /// وكل قيد في الدفتر متوازن: اللي عليه = اللي له.
+    func testEveryPostedEntryBalances() throws {
+        let d = try doc(busy)
+        let entries = BooksEngine.posted(d)
+        XCTAssertFalse(entries.isEmpty)
+        XCTAssertTrue(BooksEngine.unbalanced(entries).isEmpty,
+                      BooksEngine.unbalanced(entries).map { $0.t }.joined(separator: " · "))
+    }
+
+    /// مستند فاضي مابيعملش قيود: صفر مش قيد.
+    func testAnEmptyDocumentPostsNothing() throws {
+        let d = try doc("""
+        {"per":3,"cash0":0}
+        """)
+        XCTAssertTrue(BooksEngine.posted(d).isEmpty)
+        XCTAssertEqual(BooksEngine.postedCash(d), 0, accuracy: 0.001)
+    }
+}

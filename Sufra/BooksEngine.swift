@@ -477,3 +477,106 @@ enum BooksEngine {
         }
     }
 }
+
+extension BooksEngine {
+
+    /// The journal the document itself makes — derived, not hand-written.
+    ///
+    /// The books were a separate journal somebody kept by hand: a purchase, a meal, a waste and a
+    /// cylinder never reached them, so `snapshot.difference` was the sum of everything the document
+    /// did outside the books. This reads the document and posts what it did, in the same accounts
+    /// `BalanceEngine.recon` counts, so the two sides can be made to agree instead of drifting.
+    ///
+    /// The first slice is the drawer: every pound that enters or leaves it, against the account it
+    /// came from or went to. `postedCash` is asserted against `FinanceEngine.cash` — the journal's
+    /// cash must be the drawer the rest of the app reads, or the journal is a second opinion.
+    static func posted(_ doc: BattalionData) -> [Entry] {
+        var out: [Entry] = []
+        func post(_ d: String, _ t: String, _ tag: String, dr: [(String, Double)], cr: [(String, Double)]) {
+            let debit = dr.filter { abs($0.1) > 0.004 }
+            let credit = cr.filter { abs($0.1) > 0.004 }
+            guard !debit.isEmpty || !credit.isEmpty else { return }
+            out.append(Entry(id: "p" + String(out.count),
+                             d: d, t: t, tag: tag,
+                             dr: debit.map { Line(account: $0.0, amount: rd($0.1)) },
+                             cr: credit.map { Line(account: $0.0, amount: rd($0.1)) }))
+        }
+
+        // what the mess started with, and what the last close carried in
+        if doc.cash0 != 0 {
+            post("", "رصيد افتتاحي", "open", dr: [(cash, doc.cash0)], cr: [(equity, doc.cash0)])
+        }
+        if doc.carried != 0 {
+            post("", "المرحّل من الشهر اللي فات", "carry",
+                 dr: [(cash, doc.carried)], cr: [(equity, doc.carried)])
+        }
+
+        // a purchase: the goods came in, and the drawer paid what was paid
+        for b in doc.buys where !b.item.isEmpty && b.k != "gas" {
+            let paid = max(0, b.paid)
+            let owed = max(0, b.total - paid)
+            post(b.d, "مشتريات " + b.item, "buy",
+                 dr: [(stock, rd(paid + owed))],
+                 cr: [(cash, rd(paid))] + (owed > 0.004 ? [(supplierPrefix + b.who, rd(owed))] : []))
+        }
+
+        // money out to a man's hand, and what comes back
+        for c in doc.custodies where !c.who.isEmpty {
+            switch c.kind {
+            case "adv", "oadv":
+                post(c.d, "عهدة " + c.who, "cuout",
+                     dr: [(custodyPrefix + c.who, c.amount)], cr: [(cash, c.amount)])
+            case "ret":
+                post(c.d, "رجوع عهدة " + c.who, "cuin",
+                     dr: [(cash, c.amount)], cr: [(custodyPrefix + c.who, c.amount)])
+            default:
+                break
+            }
+        }
+
+        // a payment in, a spend out
+        for p in doc.pays {
+            post(p.d, p.why.isEmpty ? "دفعة من " + p.officer : p.why, "pay",
+                 dr: [(cash, p.amount)], cr: [(officerPrefix + p.officer, p.amount)])
+        }
+        for s in doc.spends {
+            let to = s.k == "settle" ? officerPrefix + s.who : supplierPrefix + s.who
+            post(s.d, s.why.isEmpty ? "مصروف " + s.who : s.why, "spend",
+                 dr: [(to, s.amount)], cr: [(cash, s.amount)])
+        }
+
+        // an opening shortage: money that was never in the box, owed by the man it stands against
+        for s in doc.shortages {
+            let amount = s.total
+            guard amount > 0.004 else { continue }
+            post("", "عجز " + s.from, "short",
+                 dr: [("زيادة:" + s.from, amount)], cr: [(cash, amount)])
+        }
+
+        // the fee money the drawer is holding for the men
+        for d in doc.deposits where d.cash {
+            post(d.d, "أساسي " + d.officer, "dep",
+                 dr: [(cash, d.amount)], cr: [(officerPrefix + d.officer, d.amount)])
+        }
+        return out
+    }
+
+    /// What the derived journal says is in the drawer.
+    static func postedCash(_ doc: BattalionData) -> Double {
+        var total = 0.0
+        for e in posted(doc) {
+            for line in e.dr where line.account == cash { total += line.amount }
+            for line in e.cr where line.account == cash { total -= line.amount }
+        }
+        return rd(total)
+    }
+
+    /// Every entry the journal makes balances: what is debited is what is credited.
+    static func unbalanced(_ entries: [Entry]) -> [Entry] {
+        entries.filter { e in
+            let dr = rd(e.dr.reduce(0.0) { $0 + $1.amount })
+            let cr = rd(e.cr.reduce(0.0) { $0 + $1.amount })
+            return abs(dr - cr) > 0.011
+        }
+    }
+}
