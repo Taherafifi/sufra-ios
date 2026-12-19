@@ -316,7 +316,7 @@ struct ChatView: View {
                         Label("رد", systemImage: "arrowshape.turn.up.left")
                     }
                     Button {
-                        UIPasteboard.general.string = message.body
+                        Clipboard.copy(message.body)
                     } label: {
                         Label("نسخ النص", systemImage: "doc.on.doc")
                     }
@@ -776,8 +776,11 @@ struct MealRefSheet: View {
                                 .foregroundColor(Theme.terra)
                         }
                         .listRowBackground(Theme.card)
-Text("لو الوجبة في كتيبة تانية، مش هتظهر هنا: الشاشة دي بتقرا بيانات كتيبتك.")
-}
+                    Text("لو الوجبة في كتيبة تانية، مش هتظهر هنا: الشاشة دي بتقرا بيانات كتيبتك.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
 
                 }
                 .navigationTitle("مرجع وجبة")
@@ -806,8 +809,11 @@ struct ComplaintFormView: View {
 
     private struct Choice: Identifiable { let id: String; let label: String }
 
+    /// آخر كام وجبة بتظهر في القايمة. الباقي بيتقال في سطر تحت الاختيار.
+    static let recentCount = 12
+
     private var choices: [Choice] {
-        let recent = model.doc.meals.sorted { $0.date > $1.date }.prefix(12)
+        let recent = model.doc.meals.sorted { $0.date > $1.date }.prefix(ComplaintFormView.recentCount)
         var out = recent.map { meal in
             Choice(id: meal.id, label: "وجبة " + meal.name + " · " + HomeEngine.dayLabel(meal.date))
         }
@@ -828,8 +834,19 @@ struct ComplaintFormView: View {
                     }
                     .pickerStyle(.menu)
                     .listRowBackground(Theme.card)
-Text("اختار السطر الغلط، واكتب السبب، وبعدها ابعته للمسؤول.")
-}
+                    if let cut = ListCut.line(shown: ComplaintFormView.recentCount,
+                                              total: model.doc.meals.count,
+                                              side: .last, unit: "وجبة") {
+                        Text(cut)
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                            .listRowBackground(Theme.card)
+                    }
+                    Text("اختار السطر الغلط، واكتب السبب، وبعدها ابعته للمسؤول.")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Theme.card)
+                }
 
 
                 KitSection("السبب") {

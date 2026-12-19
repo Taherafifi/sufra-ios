@@ -156,8 +156,8 @@ enum MonitorEngine {
                                severity: "warn",
                                title: "الفترة مفتوحة من \(open) يوم",
                                why: "من غير قفل، أرصدة الضباط والمخزون والنثريات بتتنقل غلط للشهر الجاي.",
-                               fix: "اقفل الشهر من الإعدادات لما تخلّص.",
-                               place: "الإعدادات"))
+                               fix: "اقفل الشهر من المزيد ← قفل الشهر لما تخلّص.",
+                               place: "قفل الشهر"))
         }
 
         // 6. officers with no phone number
@@ -299,13 +299,22 @@ enum MonitorEngine {
     }
 
     /// How many days the current period has been open.
-    static func openDays(_ doc: BattalionData, today: String) -> Int {
+    ///
+    /// الأيام بتتحسب تقويمية: من أول يوم لآخر يوم، مش بضرب ساعات في ٨٦٤٠٠. القسمة على ٨٦٤٠٠
+    /// كانت بتعدّ اليوم اللي فيه تغيير توقيت ٢٣ ساعة فيطلع صفر، والفترة اللي فتحت امبارح
+    /// كانت بتفضل «من ٠ يوم» لحد ما تعدّي ٢٤ ساعة كاملة، فتنبيه الفترة المفتوحة يتأخر يوم.
+    /// `MonitorView` بيحسبها بنفس الطريقة، فالاتنين بقوا بيقولوا نفس الرقم.
+    static func openDays(_ doc: BattalionData, today: String, calendar: Calendar = .current) -> Int {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = calendar.timeZone
         f.dateFormat = "yyyy-MM-dd"
         let start = doc.perStart.isEmpty ? today : doc.perStart
         guard let a = f.date(from: start), let b = f.date(from: today) else { return 0 }
-        return max(0, Int(b.timeIntervalSince(a) / 86400))
+        let days = calendar.dateComponents([.day],
+                                           from: calendar.startOfDay(for: a),
+                                           to: calendar.startOfDay(for: b)).day ?? 0
+        return max(0, days)
     }
 
     /// The line under the header on the manager's home card.

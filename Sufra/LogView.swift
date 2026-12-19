@@ -11,8 +11,11 @@ struct LogView: View {
     /// والليست مابتوصلوش، فالسطر كان بيتكلم عن «الشخص» والفلتر مش عليه.
     @State private var author: String?
 
+    /// التجميع والفرز بيتحسبوا مرة واحدة لكل تغيير في السجل أو الفلتر، مش في كل رسمة.
+    @State private var cache = LogEngine.DaysCache()
+
     private var days: [LogDay] {
-        LogEngine.days(model.doc, author: author, kind: kind, today: Date())
+        cache.days(model.doc, author: author, kind: kind, today: Date())
     }
 
     private var kindLabel: String {

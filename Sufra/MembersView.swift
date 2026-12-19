@@ -20,10 +20,14 @@ struct MembersView: View {
     @State private var recoveryCode: String?
     @State private var recoveryNote = ""
     @State private var note = ""
+    /// `note` بتحمل رفض أو خطأ دايمًا؛ الحالة دي بتخلي لونه أحمر بدل لون المعلومة
+    @State private var noteTone: NoteTone = .error
     @State private var admin = false
     @State private var codes: [AdminCode] = []
     @State private var battalions: [AdminBattalion] = []
     @State private var newCodeNote = ""
+    /// «اتنسخ» اللي بيظهر بعد النسخ، وبيفضل `Clipboard.feedbackSeconds` وبعدها بيختفي
+    @State private var copiedNote = ""
 
     private var isOwner: Bool { model.member?.role == "owner" }
     /// Invitations are a server feature: the demo shows the screen and the rows it would carry, and
@@ -87,14 +91,11 @@ struct MembersView: View {
                                          onRevoke: { revoke(row.code) })
                     .listRowBackground(Theme.card)
                 }
-Text(InvitesEngine.expiryNote)
-}
-.alert(InvitesEngine.revokeQuestion("الدعوة"),
-       isPresented: Binding(get: { revokingInvite != nil },
-                            set: { if !$0 { revokingInvite = nil } })) {
-    Button("إلغاء الدعوة", role: .destructive) { Task { await revokeInviteNow() } }
-    Button("رجوع", role: .cancel) { revokingInvite = nil }
-}
+                Text(InvitesEngine.expiryNote)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            }
 
 
             // ١٤٥ — القسم كان بيتشال بالكامل لما مفيش مسؤولين، فزرار «+ دعوة نائب مسؤول ميس»
@@ -120,7 +121,7 @@ Text(InvitesEngine.expiryNote)
                                 Text(InvitesEngine.display(invite.code))
                                     .font(.system(size: 12)).foregroundColor(Theme.muted)
                                     .environment(\.layoutDirection, .leftToRight)
-                                Button("انسخ") { UIPasteboard.general.string = InvitesEngine.normalise(invite.code) }
+                                Button("انسخ") { copy(InvitesEngine.normalise(invite.code)) }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
                                 Button("إلغاء") { revoke(invite.code) }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
@@ -173,10 +174,21 @@ Text(InvitesEngine.expiryNote)
 
             if !note.isEmpty {
                 KitSection {
-                    Text(note).font(.system(size: 12)).foregroundColor(Theme.terra)
+                    Text(note).font(.system(size: 12))
+                        .foregroundColor(noteTone.color(info: Theme.terra))
                         .listRowBackground(Theme.card)
                 }
 
+            }
+
+            if !copiedNote.isEmpty {
+                KitSection {
+                    Text(copiedNote)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.green)
+                        .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("members.copied")
+                }
             }
 
             if let err = model.error {
@@ -211,6 +223,12 @@ Text(InvitesEngine.expiryNote)
             }
             Button("إلغاء", role: .cancel) { removing = nil }
         }
+        .alert(InvitesEngine.revokeQuestion("الدعوة"),
+               isPresented: Binding(get: { revokingInvite != nil },
+                                    set: { if !$0 { revokingInvite = nil } })) {
+            Button("إلغاء الدعوة", role: .destructive) { Task { await revokeInviteNow() } }
+            Button("رجوع", role: .cancel) { revokingInvite = nil }
+        }
     }
 
     @ViewBuilder
@@ -232,7 +250,7 @@ Text(InvitesEngine.expiryNote)
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
                     }
                     HStack(spacing: 12) {
-                        Button("انسخ") { UIPasteboard.general.string = InvitesEngine.normalise(code.code) }
+                        Button("انسخ") { copy(InvitesEngine.normalise(code.code)) }
                             .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
                         Button("إلغاء") { revokeAdmin(code.code) }
                             .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
@@ -264,8 +282,11 @@ Text(InvitesEngine.expiryNote)
                 }
                 .listRowBackground(Theme.card)
             }
-Text("بتشوف الأسماء والأعداد بس، مش بيانات الميس.")
-}
+            Text("بتشوف الأسماء والأعداد بس، مش بيانات الميس.")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+                .listRowBackground(Theme.card)
+        }
 
     }
 
@@ -290,6 +311,7 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         busy = true
         defer { busy = false }
         note = ""
+        noteTone = .error
         if let problem = await model.createInvite(kind: "officer", officerRef: row.id,
                                                   name: row.name) {
             note = problem
@@ -298,7 +320,17 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
     }
 
     private func copyCode(_ row: OfficerInviteRow) {
-        UIPasteboard.general.string = InvitesEngine.normalise(row.code)
+        copy(InvitesEngine.normalise(row.code))
+    }
+
+    /// بينسخ ويقول «اتنسخ» ثانية ونص، وبعدها بيمسح الرد. لو اتداس تاني في النص، الرد بيرجع يبدأ.
+    private func copy(_ text: String) {
+        guard Clipboard.copy(text) else { return }
+        copiedNote = Clipboard.copied
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(Clipboard.feedbackSeconds * 1_000_000_000))
+            copiedNote = ""
+        }
     }
 
     /// The member row behind a list row: the discharge call needs the account, not just the name.
@@ -310,6 +342,7 @@ Text("بتشوف الأسماء والأعداد بس، مش بيانات الم
         busy = true
         defer { busy = false }
         note = ""
+        noteTone = .error
         let name = deputyName.trimmingCharacters(in: .whitespaces)
         let taken = admins.map { $0.displayName } + deputyInvites.map { $0.displayName }
         if let problem = InvitesEngine.deputyNameProblem(name, taken: taken) {

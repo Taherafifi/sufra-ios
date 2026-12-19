@@ -32,12 +32,6 @@ struct IssuesView: View {
     /// The stored day, or today when nothing was picked yet.
     private var dayString: String { date.isEmpty ? model.today : date }
 
-    /// The picker's own binding: a date in, the document's own string out.
-    private var dayPick: Binding<Date> {
-        Binding(get: { DayText.date(dayString) ?? Date() },
-                set: { date = DayText.day($0) })
-    }
-
     private var issues: [Issue] {
         Array(model.doc.issues.filter { $0.per == model.doc.per }.reversed())
     }
@@ -98,9 +92,13 @@ struct IssuesView: View {
                 .accessibilityIdentifier("issues.date")
             }
             if pickingDate {
-                DatePicker("التاريخ", selection: dayPick, displayedComponents: .date)
-                    .datePickerStyle(.graphical)
-                    .environment(\.locale, Locale(identifier: "ar_EG"))
+                InlineDayPicker(label: "التاريخ", day: dayString) { picked in
+                    var chosen = dayString
+                    var open = pickingDate
+                    DayPick.apply(picked, day: &chosen, open: &open)
+                    date = chosen
+                    pickingDate = open
+                }
             }
             BoxedField(label: "الصنف") {
                 // chosen from the store, not typed: a صرف of a name nobody bought drives the shelf

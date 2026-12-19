@@ -18,12 +18,34 @@ struct CollectionView: View {
     @State private var batch = UUID().uuidString
     /// the day picker is open
     @State private var picking = false
+    /// اللي اتساب من «املا الكل بالمتبقي»، مكتوب تحت الزرار
+    @State private var fillNote = ""
 
     private var accounts: Accounts { BalanceEngine.accounts(model.doc) }
     /// what is still standing between him and the mess: his balance less the fee he already paid.
     /// Collecting on the gross balance filled the box of a man in credit and turned his 400 credit
     /// into a 50 debt when it was saved.
     private var totalDue: Double { accounts.rows.reduce(0.0) { $0 + max(0, $1.standing) } }
+
+    /// السطر اللي بيقول مين اتساب: اللي مفيش عليه متبقي. الزرار كان بيعدّي عليهم ويسكت،
+    /// فاللي بيدوس بيفتكر إن الكل اتعبّى.
+    static func fillAllNote(skipped: [String]) -> String? {
+        guard !skipped.isEmpty else { return nil }
+        return "اتساب \(skipped.count) مالهمش متبقي: " + skipped.joined(separator: "، ")
+    }
+
+    /// بيملا اللي عليه متبقي، ويقول مين اتساب.
+    private func fillAll() {
+        var skipped: [String] = []
+        for row in accounts.rows {
+            if row.standing > 0.005 {
+                amounts[row.officerID] = Theme.number(row.standing)
+            } else {
+                skipped.append(row.name)
+            }
+        }
+        fillNote = CollectionView.fillAllNote(skipped: skipped) ?? ""
+    }
     private var typed: Double { amounts.values.reduce(0.0) { $0 + parseNumber($1) } }
 
     var body: some View {
@@ -35,9 +57,7 @@ struct CollectionView: View {
 
             KitSection {
                 Button("املا الكل بالمتبقي") {
-                    for row in accounts.rows where row.standing > 0.005 {
-                        amounts[row.officerID] = Theme.number(row.standing)
-                    }
+                    fillAll()
                 }
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(Theme.terra)
@@ -45,6 +65,13 @@ struct CollectionView: View {
                 .padding(.vertical, 9)
                 .background(Capsule().stroke(Theme.hairline, lineWidth: 1))
                 .listRowBackground(Color.clear)
+                if !fillNote.isEmpty {
+                    Text(fillNote)
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .listRowBackground(Color.clear)
+                        .accessibilityIdentifier("collection.fillNote")
+                }
             }
 
 
@@ -174,10 +201,14 @@ struct CollectionView: View {
                 .accessibilityIdentifier("collect.date")
                 .listRowBackground(Theme.card)
                 if picking {
-                    DatePicker("تاريخ التحصيل", selection: dayPick, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                        .environment(\.locale, Locale(identifier: "ar_EG"))
-                        .listRowBackground(Theme.card)
+                    InlineDayPicker(label: "تاريخ التحصيل", day: dayString) { picked in
+                        var chosen = dayString
+                        var open = picking
+                        DayPick.apply(picked, day: &chosen, open: &open)
+                        date = chosen
+                        picking = open
+                    }
+                    .listRowBackground(Theme.card)
                 }
 
                 PrimaryButton(title: "تسجيل التحصيل", enabled: typed > 0.005 && !busy) {
@@ -220,12 +251,6 @@ struct CollectionView: View {
 
     /// The stored day, or today when nothing was picked yet.
     private var dayString: String { date.isEmpty ? model.today : date }
-
-    /// The picker's own binding: a date in, the document's own string out.
-    private var dayPick: Binding<Date> {
-        Binding(get: { DayText.date(dayString) ?? Date() },
-                set: { date = DayText.day($0) })
-    }
 
     /// اللوحة: الإجمالي في كارت عنابي، وتحته الرقمين اللي بيتحركوا مع الكتابة.
     private var collectionHero: some View {

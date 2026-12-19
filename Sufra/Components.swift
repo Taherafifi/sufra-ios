@@ -222,10 +222,14 @@ struct HeroPair: View {
 /// A grid of small figures on one maroon card, two to a line.
 struct HeroGrid: View {
     struct Cell: Identifiable {
-        let id = UUID()
         let caption: String
         let value: String
         var tint: Color = Theme.onPanel
+
+        /// الهوية من المحتوى: `UUID()` كانت بتتعمل كل رسمة، فالشبكة بتشوف كل خلية كأنها جديدة
+        /// وبتعيد بناءها كل مرة (ومعاها الأنيميشن والتمرير). العنوان والقيمة هما اللي بيميزوا
+        /// الخلية، ونفس الخلية بتحافظ على هويتها طول ما محتواها زي ما هو.
+        var id: String { caption + "\u{1}" + value }
     }
 
     let cells: [Cell]
@@ -453,13 +457,15 @@ struct SecondaryButton: View {
 struct DangerButton: View {
     let title: String
     var filled: Bool = false
+    /// زرار الخطر كان مالوش حالة تعطيل، فشاشات الحذف ما كانتش تقدر تقفله أثناء الشغل
+    var enabled: Bool = true
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(Theme.red)
+                .foregroundColor(enabled ? Theme.red : Theme.red.opacity(0.45))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .background(
@@ -468,10 +474,11 @@ struct DangerButton: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
-                        .stroke(Theme.red.opacity(filled ? 0.35 : 0.45), lineWidth: 1)
+                        .stroke(Theme.red.opacity(enabled ? (filled ? 0.35 : 0.45) : 0.2), lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
+        .disabled(!enabled)
     }
 }
 

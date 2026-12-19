@@ -22,12 +22,6 @@ struct HandoversView: View {
     /// The stored day, or today when nothing was picked yet.
     private var dayString: String { date.isEmpty ? model.today : date }
 
-    /// The picker's own binding: a date in, the document's own string out.
-    private var dayPick: Binding<Date> {
-        Binding(get: { DayText.date(dayString) ?? Date() },
-                set: { date = DayText.day($0) })
-    }
-
     var body: some View {
         ScreenList("handovers.root") {
             KitSection {
@@ -93,10 +87,14 @@ struct HandoversView: View {
                 .accessibilityIdentifier("handovers.date")
                 .listRowBackground(Theme.card)
                 if picking {
-                    DatePicker("التاريخ", selection: dayPick, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                        .environment(\.locale, Locale(identifier: "ar_EG"))
-                        .listRowBackground(Theme.card)
+                    InlineDayPicker(label: "التاريخ", day: dayString) { picked in
+                        var chosen = dayString
+                        var open = picking
+                        DayPick.apply(picked, day: &chosen, open: &open)
+                        date = chosen
+                        picking = open
+                    }
+                    .listRowBackground(Theme.card)
                 }
                 LabeledField(label: "ملاحظات التسليم", text: $note)
                     .listRowBackground(Theme.card)
@@ -290,7 +288,7 @@ struct CustodyHandoverView: View {
                     .listRowBackground(Theme.card)
                 FieldRow(label: "التاريخ", text: $date, latin: true, placeholder: model.today)
                     .listRowBackground(Theme.card)
-                FieldRow(label: "اللي اتسلّم فعلاً", text: $given, keyboard: .decimalPad, latin: true,
+                FieldRow(label: "اللي اتسلّم فعلاً", text: $given, keyboard: .decimalPad, latin: true, digitsOnly: true,
                          hint: NumberField.read(given).typedRefusal("اللي اتسلّم فعلاً"))
                     .listRowBackground(Theme.card)
                 if abs(diff) > 0.005 {

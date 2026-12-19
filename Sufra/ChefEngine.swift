@@ -313,6 +313,9 @@ enum ChefEngine {
     /// best, with a dish not repeated inside three days while anything else will do.
     static func plan(people: Int, days: Int, types: [String], start: String,
                      store: Store) -> (slots: [Slot], left: Store) {
+        // مفيش ناس، مفيش خطة. صفر كان بيعدّي: `servings >= people` صح دايمًا، والقسمة على
+        // `amount * people` بتطلع inf، فبتطلع خطة كاملة لواحد مش موجود.
+        guard people > 0 else { return ([], store) }
         var working = store
         var slots: [Slot] = []
         var lastDay: [String: Int] = [:]

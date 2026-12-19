@@ -39,7 +39,7 @@ struct CashBookView: View {
 
 
             KitSection("مقارنة بالعدّ") {
-                FieldRow(label: "العدّ الفعلي (اختياري)", text: $countText, keyboard: .decimalPad, latin: true,
+                FieldRow(label: "العدّ الفعلي (اختياري)", text: $countText, keyboard: .decimalPad, latin: true, digitsOnly: true,
                          hint: NumberField.read(countText).typedRefusal("العدّ الفعلي", need: .countOptional))
                     .listRowBackground(Theme.card)
                 Button("سجّل العدّ") { Task { await saveCount() } }

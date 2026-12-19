@@ -750,11 +750,9 @@ final class AppModel: ObservableObject {
         FinanceEngine.dayLines(doc, today: today, day: today)
     }
 
+    /// يوم الدفتر: بيتحسب بتوقيت الكتيبة (`BooksTime`)، مش بتوقيت الجهاز.
     private static func dayString(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: date)
+        BooksTime.day(date)
     }
 
     // MARK: closing the day

@@ -75,7 +75,10 @@ struct MonitorView: View {
         return Calendar.current.dateComponents([.day], from: start, to: today).day
     }
 
-    /// اللوحة: «الفترة مفتوحة من N يوم» وسطر «أغلق الشهر من الإعدادات لما تخلص».
+    /// السطر اللي تحت كارت الفترة. ثابت عشان تست يقراه: كان بيقول «من الإعدادات» والقفل في المزيد.
+    static let periodHint = "اقفل الشهر من المزيد ← قفل الشهر لما تخلص."
+
+    /// اللوحة: «الفترة مفتوحة من N يوم» وسطر `periodHint`.
     private func periodCard(_ days: Int) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -85,7 +88,7 @@ struct MonitorView: View {
                 Text(days == 1 ? "الفترة مفتوحة من يوم" : "الفترة مفتوحة من \(days) يوم")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(Theme.label)
-                Text("أغلق الشهر من الإعدادات لما تخلص.")
+                Text(MonitorView.periodHint)
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
             }

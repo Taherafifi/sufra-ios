@@ -79,6 +79,9 @@ extension AppModel {
         var docJSON = rawDoc
         mutate(&docJSON)
         if !log.isEmpty { appendLog(&docJSON, log) }
+        // كل كتابة بتنضّف المستند من الصفوف اللي نافذتها خلصت: الشاشات بتحجبها عن العرض،
+        // لكن المستند كان بيفضل شايلها للأبد.
+        docJSON = DocPrune.applied(docJSON, now: Date().timeIntervalSince1970 * 1000)
         await push(docJSON, expectedVersion: version)
         return error == nil
     }

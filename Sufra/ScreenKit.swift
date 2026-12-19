@@ -70,16 +70,21 @@ struct TextLine: View {
 }
 
 /// A labelled text field for the many small forms.
+///
+/// `latin` كان معامل ميت: ١٩ موضع بتبعت `latin: true` ومفيش حاجة بتقراها، فأرقام زي المبلغ
+/// والعدّ كانت بتتكتب في حقل بياخد اتجاه الصفحة. بقى بيقلب اتجاه الحقل نفسه (والنص محاذي
+/// لليمين زي ما هو)، والحقل اللي بيتحط عليه `digitsOnly` بيفلتر أي حاجة مش رقم أول ما تتكتب
+/// أو تتلصق. الاتنين opt-in: أي حقل مش طالبهم بيتصرف زي ما كان.
 struct FieldRow: View {
     let label: String
     @Binding var text: String
     var keyboard: UIKeyboardType = .default
     var latin: Bool = false
     var placeholder: String = ""
-    /// The sentence that stops the write, shown under the box while what is typed is not a figure
-    /// (item 44). Nil while the box holds a figure or is empty, so a screen never opens scolding:
-    /// the officer reads why while he types, instead of finding a dead button with no reason.
+    /// The sentence that stops the write, shown under the box (item 44).
     var hint: String? = nil
+    /// حقل رقمي: أي حاجة مش رقم أو فاصل بتتشال أول ما تتكتب
+    var digitsOnly: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -87,16 +92,45 @@ struct FieldRow: View {
                 Text(label)
                     .font(.system(size: 13))
                     .foregroundColor(Theme.muted)
-                TextField(placeholder, text: $text)
-                    .keyboardType(keyboard)
-                    .multilineTextAlignment(.trailing)
+                field
             }
             if let hint, !hint.isEmpty {
                 NumberHint(sentence: hint, alignment: .leading)
             }
         }
     }
+
+    @ViewBuilder
+    private var field: some View {
+        if digitsOnly {
+            base
+                .onChange(of: text) { value in
+                    let clean = NumberInput.filtered(value)
+                    if clean != value { text = clean }
+                }
+        } else {
+            base
+        }
+    }
+
+    private var base: some View {
+        TextField(placeholder, text: $text)
+            .keyboardType(keyboard)
+            .multilineTextAlignment(.trailing)
+            .modifier(LatinDirection(latin: latin))
+    }
 }
+
+/// بيقلب اتجاه الحقل نفسه للاتيني لما الحقل يطلبه، وبيسيبه على اتجاه الصفحة غير كده —
+/// فمفيش حقل اتغيّر سلوكه من غير ما يطلبه.
+private struct LatinDirection: ViewModifier {
+    let latin: Bool
+
+    func body(content: Content) -> some View {
+        if latin {
+            content.environment(\.layoutDirection, .leftToRight)
+        } else {
+            content
 
 /// The sentence under a figure box, the same one the write refuses with (item 44): it names the
 /// box, shows the shape, and says why. It is one view so the two places a box appears — a `FieldRow`
@@ -188,26 +222,32 @@ func parseNumber(_ text: String) -> Double {
 }
 
 /// Arabic-first date helper: today as yyyy-MM-dd in the device's own calendar.
+///
+/// المنسّق كان ثابت ومكتوب مرة واحدة، ومنطقته الزمنية بتتقرا أول مرة بس. جهاز سافر أو غيّر
+/// منطقته كان بيفضل يكتب «النهاردة» بمنطقة تانية حوالين نص الليل. بقى المنسّق بيتعمل وقت
+/// النداء بمنطقة النداء نفسها، وبيتقبل منطقة صريحة عشان يتختبر.
 enum DayText {
-    static func today() -> String { day(Date()) }
+    /// «النهاردة» في دفتر الكتيبة (القاهرة)، مش بتوقيت الجهاز: `BooksTime`.
+    static func today(zone: TimeZone = BooksTime.zone) -> String { day(Date(), zone: zone) }
 
-    /// A date as the document stores it: yyyy-MM-dd in the device's own calendar.
-    static func day(_ date: Date) -> String {
-        formatter.string(from: date)
+    /// A date as the document stores it: yyyy-MM-dd in the zone in force at the call.
+    static func day(_ date: Date, zone: TimeZone = .current) -> String {
+        formatter(zone).string(from: date)
     }
 
     /// A stored day as a date, so a picker opens on what is in the document.
-    static func date(_ day: String) -> Date? {
-        formatter.date(from: day)
+    static func date(_ day: String, zone: TimeZone = .current) -> Date? {
+        formatter(zone).date(from: day)
     }
 
-    private static let formatter: DateFormatter = {
+    /// منسّق جديد كل نداء، بمنطقة اللي بيتنادي وقتها.
+    private static func formatter(_ zone: TimeZone) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
+        formatter.timeZone = zone
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter
-    }()
+    }
 }
 
 enum ScreenKit {

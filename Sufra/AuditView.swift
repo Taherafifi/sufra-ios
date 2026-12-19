@@ -29,7 +29,8 @@ struct AuditView: View {
 
     var body: some View {
         ScreenList("audit.root") {
-            // اللوحة: علامة صح خضرا، والعنوان، وشريط سبع شرائط، و«N من 7 فحوص»
+            // اللوحة: علامة صح خضرا، والعنوان (فيه العدد)، وشريط سبع شرائط. العدّاد
+            // المنفصل اللي كان تحت الشرايط اتشال: العدد كان مكتوب مرتين على نفس الشاشة.
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     ZStack {
@@ -58,9 +59,6 @@ struct AuditView: View {
                             .frame(height: 6)
                     }
                 }
-                Text("\(okCount) من \(states.count) فحوص")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(Theme.onPanel.opacity(0.9))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -123,6 +121,12 @@ struct AuditView: View {
     }
 
     private var allOK: Bool { states.allSatisfy { $0.ok } }
+
+    /// عنوان الكارت: العدد بيتقال مرة واحدة. كان فيه عدّاد تاني تحت الشرايط («٤ من ٧ فحوص»)
+    /// وتحته قسم «الفحوص السبعة»، فالرقم نفسه كان مكتوب مرتين على نفس الشاشة.
+    static func heroTitle(ok: Int, total: Int) -> String {
+        ok >= total ? "كل الأرقام متسقة" : "في \(total - ok) فحص فيهم اختلاف"
+    }
 
     /// اللوحة: كارت لكل فحص — علامة صح أو عدد اللي لقاه، والاسم، والسطر اللي يقول معناها.
     private func checkCard(_ state: AuditEngine.CheckState) -> some View {
@@ -271,9 +275,11 @@ struct ReferencesView: View {
                 }
             }
 
-            SectionHead(title: "الملاحظات (\(shown.count))")
-                .padding(.horizontal, 4)
-                .listRowBackground(Color.clear)
+            if let header = ReferencesView.notesHeader(count: shown.count) {
+                SectionHead(title: header)
+                    .padding(.horizontal, 4)
+                    .listRowBackground(Color.clear)
+            }
 
             if shown.isEmpty {
                 KitSection {
@@ -291,6 +297,12 @@ struct ReferencesView: View {
         }
         .navigationTitle("المراجع")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// عنوان قايمة الملاحظات. القايمة الفاضية مالهاش عنوان: الرأس كان بيطبع «الملاحظات (0)»
+    /// فوق سطر «كل حاجة متطابقة»، فالشاشة كانت بتقول العدم مرتين.
+    static func notesHeader(count: Int) -> String? {
+        count > 0 ? "الملاحظات (\(count))" : nil
     }
 
     /// اللوحة: تراك كريمي والمختار كبسولة عنابي مليانة، بدل السجمنت الرمادي بكبسولة بيضا.

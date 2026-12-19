@@ -259,7 +259,7 @@ struct OfficersView: View {
                     .listRowBackground(Theme.card)
             } else {
                 ForEach(Array(model.doc.leaves.enumerated()), id: \.offset) { _, leave in
-                    let name = model.doc.officers.first { $0.id == leave.officer }?.name ?? leave.officer
+                    let name = RosterEngine.leaveName(leave, officers: model.doc.officers)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(name).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.label)

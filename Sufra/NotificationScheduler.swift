@@ -22,27 +22,22 @@ enum NotificationScheduler {
     /// Everything this app scheduled is cancelled, then the reminders he has on are put back. A
     /// reminder he turned off is simply not scheduled again, so it stops ringing.
     /// Returns why a reminder could not be scheduled, or nil when all of them were.
-    static func sync(_ reminders: [Reminder]) async -> String? {
-        let center = UNUserNotificationCenter.current()
-        let pending = await center.pendingNotificationRequests()
-        let ours = pending.map(\.identifier).filter { $0.hasPrefix(Reminders.idPrefix) }
-        if !ours.isEmpty {
-            center.removePendingNotificationRequests(withIdentifiers: ours)
-        }
+    static func sync(_ reminders: [Reminder],
+                     centre: NotificationCentre = SystemNotificationCentre()) async -> String? {
+        // بيتشال اللي التطبيق جدوله هو بس: أي إشعار تاني على الموبايل مابيتلمسش.
+        let pending = await centre.pendingIdentifiers()
+        let ours = pending.filter { $0.hasPrefix(Reminders.idPrefix) }
+        centre.cancel(ours)
 
         for reminder in reminders where reminder.enabled {
             if Reminders.problem(reminder) != nil { continue }
-            let content = UNMutableNotificationContent()
-            content.title = reminder.title
-            content.body = reminder.body
-            content.sound = .default
-            let trigger = UNCalendarNotificationTrigger(dateMatching: Reminders.components(reminder),
-                                                       repeats: Reminders.repeats(reminder))
-            let request = UNNotificationRequest(identifier: Reminders.identifier(reminder),
-                                                content: content,
-                                                trigger: trigger)
+            let request = ReminderRequest(id: Reminders.identifier(reminder),
+                                          title: reminder.title,
+                                          body: reminder.body,
+                                          components: Reminders.components(reminder),
+                                          repeats: Reminders.repeats(reminder))
             do {
-                try await center.add(request)
+                try await centre.add(request)
             } catch {
                 return "التنبيه «" + reminder.title + "» مش اتسجل على الموبايل."
             }

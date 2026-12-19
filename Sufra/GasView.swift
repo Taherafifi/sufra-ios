@@ -105,7 +105,7 @@ struct GasView: View {
             } else if cylinder != nil {
                 KitSection("توزيع الغاز") {
                     FieldRow(label: "فاضل كام جنيه في الأنبوبة؟", text: $leftText,
-                             keyboard: .decimalPad, latin: true,
+                             keyboard: .decimalPad, latin: true, digitsOnly: true,
                              hint: NumberField.read(leftText).typedRefusal("فاضل كام جنيه في الأنبوبة", need: .optional))
                         .listRowBackground(Theme.card)
                     if let plan {

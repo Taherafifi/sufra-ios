@@ -162,12 +162,6 @@ struct SuppliersView: View {
     /// اليوم اللي السداد بيتسجل عليه: اللي اتختار، أو يوم المستند لما مفيش اختيار.
     private var dayString: String { date.isEmpty ? model.today : date }
 
-    /// منتقي التاريخ: بيدخل تاريخ وبيطلع اليوم بالشكل اللي المستند بيحفظه.
-    private var dayPick: Binding<Date> {
-        Binding(get: { DayText.date(dayString) ?? Date() },
-                set: { date = DayText.day($0) })
-    }
-
     /// اللوحة: كل مورد في كارت، وفيه سطر آخر حركة، وزرار «حساب المورد وحركاته» جنب «سداد».
     private func supplierCard(_ item: (name: String, value: Double)) -> some View {
         WhiteCard {
@@ -227,9 +221,13 @@ struct SuppliersView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("suppliers.date")
                     if picking {
-                        DatePicker("تاريخ السداد", selection: dayPick, displayedComponents: .date)
-                            .datePickerStyle(.graphical)
-                            .environment(\.locale, Locale(identifier: "ar_EG"))
+                        InlineDayPicker(label: "تاريخ السداد", day: dayString) { picked in
+                            var chosen = dayString
+                            var open = picking
+                            DayPick.apply(picked, day: &chosen, open: &open)
+                            date = chosen
+                            picking = open
+                        }
                     }
                 }
             } else {

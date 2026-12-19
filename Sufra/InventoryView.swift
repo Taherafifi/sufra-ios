@@ -2,15 +2,31 @@ import SwiftUI
 
 /// المخزون: the maroon card with the value in the stock, the two buttons that act on it, what
 /// needs attention, and the items. The panel's page, not a list with a summary card on top.
+/// الشيت الوحيد اللي على ليستة المخزون.
+///
+/// كان فيه اتنين: `.sheet(item: $opened)` لتفاصيل الصنف و`.sheet(isPresented: $showBuyForm)`
+/// لفورم الشراء، والاتنين على نفس الليستة. سويفت-يوآي بتحتفظ بواحد لكل حاوية، فالتاني بيضيع
+/// لما الأول يتفتح. بقى شيت واحد بمسار واحد (`.line` أو `.buy`) وهوية واحدة لكل مسار.
+enum InventorySheet: Identifiable {
+    case line(StockLine)
+    case buy
+
+    var id: String {
+        switch self {
+        case .line(let line): return "line:" + line.name
+        case .buy: return "buy"
+        }
+    }
+}
+
 struct InventoryView: View {
     @EnvironmentObject var model: AppModel
-    @State private var opened: StockLine?
+    @State private var sheet: InventorySheet?
 
     /// The two screens the buttons open. A value rather than a `NavigationLink`, because a link
     /// inside a List row draws the row's own disclosure chevron outside the button.
     private enum StockRoute: Hashable { case stocktake, suggest }
     @State private var picked: StockRoute?
-    @State private var showBuyForm = false
 
     /// Items drawn down to nothing. The panel's own note asks for the zero row to leave the list
     /// and be named here instead, so the list below holds what is actually in the store.
@@ -54,11 +70,13 @@ struct InventoryView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
-            .sheet(item: $opened) { line in
-                StockDetailView(line: line, moves: StockEngine.movements(for: line.name, in: model.doc))
-            }
-            .sheet(isPresented: $showBuyForm) {
-                BuyFormView().environmentObject(model)
+            .sheet(item: $sheet) { route in
+                switch route {
+                case .line(let line):
+                    StockDetailView(line: line, moves: StockEngine.movements(for: line.name, in: model.doc))
+                case .buy:
+                    BuyFormView().environmentObject(model)
+                }
             }
             .navigationDestination(isPresented: Binding(
                 get: { picked != nil },
@@ -209,7 +227,7 @@ struct InventoryView: View {
                         .foregroundColor(Theme.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button {
-                        showBuyForm = true
+                        sheet = .buy
                     } label: {
                         Text("ضيفها للمشتريات")
                             .font(.system(size: 13, weight: .semibold))
@@ -255,7 +273,7 @@ struct InventoryView: View {
                         row(line)
                             // the line is a total; opening it shows the rows that made it
                             .contentShape(Rectangle())
-                            .onTapGesture { opened = line }
+                            .onTapGesture { sheet = .line(line) }
                             // named by the item, not by position: `StockLine.id` is a fresh UUID on
                             // every build and would name a different row each run
                             .accessibilityElement(children: .contain)

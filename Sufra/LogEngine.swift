@@ -144,6 +144,27 @@ enum LogEngine {
         case (false, true): return "مفيش تعديلات " + who + "."
         case (true, false): return "مفيش تعديلات " + what + "."
         default: return "مفيش تعديلات " + who + " " + what + "."
+    /// ذاكرة السجل: التجميع والفرز بيتحسبوا على السجل كله، والشاشة كانت بتعيدهم في كل رسمة —
+    /// والسجل بيوصل ٦٠٠ سطر، فكل تمرير أو تغيير حالة كان بيعيد الشغل كله.
+    ///
+    /// `DaysCache` بترجّع آخر نتيجة طول ما المستند والفلتر واليوم ما اتغيّروش. المفتاح بيشيل
+    /// عدد السطور وآخر وقت، لأن السجل بيزيد من الآخر وبس، واليوم داخل المفتاح عشان «اليوم»
+    /// و«أمس» ما يفضلوش على حالهم بعد نص الليل.
+    final class DaysCache {
+        private var key: String = ""
+        private var stored: [LogDay] = []
+        /// عدد المرات اللي التجميع اتحسب فيها فعلاً.
+        private(set) var builds = 0
+
+        func days(_ doc: BattalionData, author: String? = nil, kind: String? = nil,
+                  today: Date = Date(), calendar: Calendar = .current) -> [LogDay] {
+            let day = Int(calendar.startOfDay(for: today).timeIntervalSince1970)
+            let k = "\(doc.log.count)|\(doc.log.last?.t ?? 0)|\(kind ?? "*")|\(author ?? "*")|\(day)"
+            if k == key { return stored }
+            key = k
+            builds += 1
+            stored = LogEngine.days(doc, author: author, kind: kind, today: today, calendar: calendar)
+            return stored
         }
     }
 }

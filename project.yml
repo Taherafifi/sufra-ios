@@ -106,7 +106,9 @@ schemes:
       config: Debug
     test:
       config: Debug
-      gatherCoverageData: false
+      # التغطية مطلوبة: تقرير ملفات الكتابة بالاسم (`Tools/write_coverage.py`) بيقراها من
+      # Unit.xcresult. من غيرها مفيش رقم بيبان لمسارات الكتابة، والعدد كله بيكبر في السهل.
+      gatherCoverageData: true
       targets:
         - SufraTests
         - SufraUITests

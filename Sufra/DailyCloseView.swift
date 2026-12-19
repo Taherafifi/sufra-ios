@@ -242,6 +242,10 @@ struct DailyCloseView: View {
         return "الصافي " + sign + Theme.number(abs(lines.net))
     }
 
+    /// الجملة اللي تحت خانة العدّ. محفوظة هنا كنص واحد عشان تست يقدر يقراها: «هينب بان»
+    /// كانت مطبوعة على شاشة تقفيل اليوم ومحدش شافها، لأن النص كان جوه الـbody.
+    static let countHint = "لو مش متأكد: الفرق بين العدّ والدفتر هيبان هنا قبل التقفيل. سيبها فاضية لو مش عايز تعدّ."
+
     // MARK: closing
 
     /// التقفيل: the card holds the count field and its note, and the button that closes the day
@@ -260,7 +264,7 @@ struct DailyCloseView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 countField
                 if needsAllocation { allocationBlock }
-                InsetNote(text: "لو مش متأكد: الفرق بين العدّ والدفتر هينب بان هنا قبل التقفيل. سيبها فاضية لو مش عايز تعدّ.")
+                InsetNote(text: DailyCloseView.countHint)
                 if let rec = model.todayRecord {
                     Text(closedSummary(rec))
                         .font(.system(size: 11))
@@ -314,6 +318,9 @@ struct DailyCloseView: View {
 
     // MARK: closed days
 
+    /// أول كام يوم بتظهر في «أيام مقفولة». الباقي بيتقال في سطر تحتها.
+    static let closedDaysShown = 10
+
     private var closedSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             QuietHead(title: "أيام مقفولة")
@@ -324,9 +331,19 @@ struct DailyCloseView: View {
                         .foregroundColor(Theme.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
-                    ForEach(Array(model.doc.days.prefix(10).enumerated()), id: \.offset) { index, d in
+                    ForEach(Array(model.doc.days.prefix(DailyCloseView.closedDaysShown).enumerated()), id: \.offset) { index, d in
                         if index > 0 { Hairline() }
                         closedRow(d)
+                    }
+                    if let cut = ListCut.line(shown: DailyCloseView.closedDaysShown,
+                                              total: model.doc.days.count,
+                                              side: .first, unit: "يوم") {
+                        Hairline()
+                        Text(cut)
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 2)
                     }
                 }
             }
