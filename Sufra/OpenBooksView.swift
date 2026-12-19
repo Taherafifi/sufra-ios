@@ -240,12 +240,16 @@ struct OpenBooksView: View {
 
     private func add(_ key: String, name: String, amount: String) async {
         guard !name.isEmpty else { return }
+        let value = parseNumber(amount)
+        guard value > 0.005 else { return }
+        // into the place the engines read, not into `books.*`: a custody, a shortage and a supplier
+        // debt each have their own rows, and writing them beside the books left them on the screen
+        // and in no total
         _ = await model.writeDoc("بداية الحساب: \(name)") { doc in
-            var books = doc["books"] as? [String: Any] ?? [:]
-            var rows = books[key] as? [[String: Any]] ?? []
-            rows.append(["name": name, "amount": parseNumber(amount)])
-            books[key] = rows
-            doc["books"] = books
+            if let next = OpeningEngine.added(doc, kind: key, name: name, amount: value,
+                                              today: DayText.today(), period: doc["per"] as? Double ?? 0) {
+                doc = next
+            }
         }
         if key == "custody" { custodyName = ""; custodyAmount = "" }
         if key == "shortage" { shortageName = ""; shortageAmount = "" }

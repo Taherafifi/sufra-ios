@@ -82,4 +82,41 @@ enum OpeningEngine {
     }
 
     private static func rd(_ v: Double) -> Double { (v * 100).rounded() / 100 }
+
+    /// The three lines «بداية الحساب» can write before the books open, each into the place the
+    /// engines already read: money in a man's hands is a custody row, an opening shortage is a
+    /// shortage row, and an opening debt is a supplier debt.
+    ///
+    /// They used to be written into `books.custody` / `books.shortage` / `books.supplier`, which no
+    /// engine reads: the figure sat on the screen and in no total, and every account read the mess as
+    /// if he had never written it.
+    ///
+    /// Nil when the line cannot be written: no name, or nothing to write.
+    static func added(_ doc: [String: Any], kind: String, name: String, amount: Double,
+                      today: String, period: Double,
+                      id: String = UUID().uuidString) -> [String: Any]? {
+        let who = name.trimmingCharacters(in: .whitespaces)
+        guard !who.isEmpty, amount > 0.005 else { return nil }
+        var out = doc
+        switch kind {
+        case "custody":
+            var rows = out["cl"] as? [[String: Any]] ?? []
+            rows.append(["id": "c" + String(id.prefix(8)), "k": "oadv", "who": who,
+                         "a": rd(amount), "d": today, "p": period, "by": "",
+                         "note": "من بداية الحساب"])
+            out["cl"] = rows
+        case "shortage":
+            var rows = out["short"] as? [[String: Any]] ?? []
+            rows.append(["from": who, "kind": "cash", "total": rd(amount), "pays": [], "got": [],
+                         "reason": "", "op": true, "d": today])
+            out["short"] = rows
+        case "supplier":
+            var rows = out["odebt"] as? [[String: Any]] ?? []
+            rows.append(["who": who, "a": rd(amount), "d": today])
+            out["odebt"] = rows
+        default:
+            return nil
+        }
+        return out
+    }
 }
