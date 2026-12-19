@@ -55,7 +55,13 @@ def scan(path):
         # how many sibling children come before it at the same indentation
         before = 0
         for k in range(owner[0] + 1, i):
-            if lines[k].strip() and len(lines[k]) - len(lines[k].lstrip()) == ind:
+            stripped = lines[k].strip()
+            # a comment above the block is not a child of the form: counting the two lines that
+            # explain why the block moved to the top reported the moved block as child #3, at the
+            # bottom, and failed the build on the fix itself (exam #200)
+            if not stripped or stripped.startswith('//'):
+                continue
+            if len(lines[k]) - len(lines[k].lstrip()) == ind:
                 before += 1
         out.append((i, end, 'child #%d of %s' % (before + 1, owner[1])))
     return lines, out
@@ -102,7 +108,9 @@ def main():
             state = 'bottom' if note.startswith('child #') and not note.startswith('child #1 ') else 'top'
             print('%-34s line %4d  %-24s %s' % (path, i + 1, note, state))
             seen.append((path, note))
-            if baseline and (path, note) not in known:
+            # only a block at the bottom can be a new finding: a block that moved to the top has
+            # a note the baseline never carried, and that is the fix, not a regression
+            if baseline and state == 'bottom' and (path, note) not in known:
                 fresh.append((path, i + 1, note))
             if move and state == 'bottom':
                 block = lines[i:end + 1]

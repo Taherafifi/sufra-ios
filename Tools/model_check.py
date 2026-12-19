@@ -265,10 +265,14 @@ def main():
                 continue
             ps = params_of(text, open_paren)
             owner = set()
-            for (_, bstart, ob2, cb2, _) in bs:
+            for (tname, bstart, ob2, cb2, _) in bs:
                 if bstart < body and cb2 > body:
                     own_text = strip_nested(text, ob2, cb2, bs)
                     owner |= set(re.findall(r'\b(?:let|var)\s+([A-Za-z_]\w*)', own_text))
+                    # every member of the enclosing type, functions and extensions included:
+                    # bare total(rows) inside FractionDecision and bare gas inside an extension
+                    # of BooksEngine are the type's own members, not a field without a receiver
+                    owner |= types.get(tname, set())
             scopes.append((body, end, dict(ps), len(ps) == 1, owner))
         for (name, start, ob, cb, declared) in bs:
             own = strip_nested(text, ob, cb, bs)

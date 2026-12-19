@@ -44,11 +44,9 @@ struct PeopleView: View {
                     ForEach(people) { person in
                         VStack(alignment: .leading, spacing: 8) {
                             KitRow(name: person.name,
-                                   note: person.refusal.isEmpty
-                                       ? "معاه \(Theme.number(person.custody)) · بضاعة \(Theme.number(person.goods)) · حسابه \(Theme.number(person.account))"
-                                       : person.refusal,
-                                   figure: person.settled ? "مخالص" : Theme.number(person.total),
-                                   figureTint: person.settled ? Theme.muted : Theme.red,
+                                   note: personNote(person),
+                                   figure: personFigure(person),
+                                   figureTint: personTint(person),
                                    divider: false)
                             if settling == person.id {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -106,6 +104,22 @@ struct PeopleView: View {
     private var amountTaken: NumberField.Taken { NumberField.read(amount).takePositive("المبلغ") }
     /// Why «سدّد» cannot act, or nil when it can (١٦٦) — the same sentence the write refuses with.
     private var settleGate: String? { amountTaken.sentence }
+
+    /// One person's row, worked out before the body so its expression carries no ternaries
+    /// (row_check). The words are the same ones the row printed inline.
+    private func personNote(_ person: PeopleEngine.Person) -> String {
+        person.refusal.isEmpty
+            ? "معاه \(Theme.number(person.custody)) · بضاعة \(Theme.number(person.goods)) · حسابه \(Theme.number(person.account))"
+            : person.refusal
+    }
+
+    private func personFigure(_ person: PeopleEngine.Person) -> String {
+        person.settled ? "مخالص" : Theme.number(person.total)
+    }
+
+    private func personTint(_ person: PeopleEngine.Person) -> Color {
+        person.settled ? Theme.muted : Theme.red
+    }
 
     private func settle(_ person: PeopleEngine.Person) async {
         guard let value = amountTaken.figure else { model.error = amountTaken.sentence; return }

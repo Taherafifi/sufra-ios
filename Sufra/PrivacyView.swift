@@ -95,14 +95,6 @@ struct PrivacyView: View {
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
             }
-
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
         }
         .navigationTitle("الخصوصية")
         .navigationBarTitleDisplayMode(.inline)

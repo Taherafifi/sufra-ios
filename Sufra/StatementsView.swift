@@ -21,6 +21,11 @@ struct StatementsView: View {
     /// not a statement he has seen, so the row reads unsent and the close's step stays open.
     private var sent: [String: String] { StatementsEngine.current(model.rawDoc, rows: accounts.rows) }
     private var left: [Officer] { StatementsEngine.left(officers: officers, sent: sent) }
+    /// One officer's sent stamp, read before the row so its expression keeps a single lookup
+    /// (row_check).
+    private func stamp(for officer: Officer) -> String? {
+        sent[officer.id].map(StatementsEngine.display)
+    }
     private var markedCount: Int { max(0, officers.count - left.count) }
     private var doneFraction: Double {
         officers.isEmpty ? 0 : min(1, max(0, Double(markedCount) / Double(officers.count)))
@@ -106,7 +111,7 @@ struct StatementsView: View {
                     StatementOfficerRow(name: officer.name,
                                         phone: officer.ph,
                                         hasFile: files[officer.id] != nil,
-                                        stamp: sent[officer.id].map(StatementsEngine.display),
+                                        stamp: stamp(for: officer),
                                         canMark: shared.contains(officer.id),
                                         busy: busy,
                                         onPrepare: { makeFile(officer) },

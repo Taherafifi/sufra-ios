@@ -461,20 +461,28 @@ struct DangerButton: View {
     var enabled: Bool = true
     let action: () -> Void
 
+    /// The three colours worked out before the body, so the button's expression carries no
+    /// ternaries at all (row_check).
+    private var titleColour: Color { enabled ? Theme.red : Theme.red.opacity(0.45) }
+    private var fillColour: Color { filled ? Theme.red.opacity(0.12) : Theme.card }
+    private var strokeColour: Color {
+        Theme.red.opacity(enabled ? (filled ? 0.35 : 0.45) : 0.2)
+    }
+
     var body: some View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(enabled ? Theme.red : Theme.red.opacity(0.45))
+                .foregroundColor(titleColour)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .background(
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(filled ? Theme.red.opacity(0.12) : Theme.card)
+                        .fill(fillColour)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
-                        .stroke(Theme.red.opacity(enabled ? (filled ? 0.35 : 0.45) : 0.2), lineWidth: 1)
+                        .stroke(strokeColour, lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)

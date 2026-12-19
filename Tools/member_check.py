@@ -217,7 +217,8 @@ for path in sorted(glob.glob(os.path.join(TESTS, '*.swift'))):
         for name, t in vt.items():
             if t not in members:
                 continue
-            for m in re.finditer(r'\b' + re.escape(name) + r'\.(\w+)', scope):
+            # (?<![\w.]) so d.waste.first is not read as a use of the local waste
+            for m in re.finditer(r'(?<![\w.])' + re.escape(name) + r'\.(\w+)', scope):
                 field = m.group(1)
                 if field not in members[t]:
                     line = text[:m.start()].count('\n') + 1

@@ -203,14 +203,6 @@ struct MembersView: View {
                 }
             }
 
-            if let err = model.error {
-                KitSection {
-                    Text(err).font(.system(size: 13)).foregroundColor(Theme.red)
-                        .listRowBackground(Color.clear)
-                }
-
-            }
-
             if admin {
                 adminSection
             }
