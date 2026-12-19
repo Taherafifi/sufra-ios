@@ -66,3 +66,4 @@ Sufra/SettleRecord.swift
 Sufra/StockEngine.swift
 Sufra/DayText.swift
 Sufra/PaymentsEngine.swift
+SufraTests/RestoreSettleTests.swift

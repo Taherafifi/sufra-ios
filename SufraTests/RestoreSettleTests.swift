@@ -36,7 +36,7 @@ final class RestoreSettleTests: XCTestCase {
         XCTAssertEqual(line.net, -100, accuracy: 0.001, "he takes 100 back")
 
         let record = SettleEngine.record(line, date: "2026-12-31", why: "تصفية", id: "s1", at: 1000)
-        let recordedRaw = SettleEngine.recorded(try raw(fixture), row: record)
+        let recordedRaw = try XCTUnwrap(SettleEngine.recorded(try raw(fixture), row: record))
         let paidRaw = try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: "s1"))
         let cashBefore = FinanceEngine.cash(try doc(paidRaw))
 
@@ -79,7 +79,7 @@ final class RestoreSettleTests: XCTestCase {
         XCTAssertEqual(line.net, -1150, accuracy: 0.001, "his 750 fee and the 400 he was owed")
 
         let record = SettleEngine.record(line, date: "2026-12-31", why: "تصفية", id: "s1", at: 1000)
-        let recordedRaw = SettleEngine.recorded(try raw(fixture), row: record)
+        let recordedRaw = try XCTUnwrap(SettleEngine.recorded(try raw(fixture), row: record))
         let paidRaw = try XCTUnwrap(SettleEngine.markedPaid(recordedRaw, settleID: "s1"))
         let cashBefore = FinanceEngine.cash(try doc(paidRaw))
 
