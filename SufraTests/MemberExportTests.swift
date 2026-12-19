@@ -120,7 +120,71 @@ final class MemberExportTests: XCTestCase {
         XCTAssertNotNil(object["excluded"])
     }
 
-    /// سطر السجل بيتحوّل لوسم من عندنا، مش لنص السيرفر. الوسم فيه نوع العملية والتاريخ، ومفيهوش
+    /// عدد المطابقات هو اللي بيقرر: واحد = بتاعه، أكتر = مش مؤكد، صفر = مش معروف.
+    func testTheServerMatchCountDecidesTheAttribution() {
+        XCTAssertEqual(MemberExport.attribution(matchCount: 1), .his)
+        XCTAssertEqual(MemberExport.attribution(matchCount: 2),
+                       .unconfirmed(MemberExport.duplicateNameReason))
+        XCTAssertEqual(MemberExport.attribution(matchCount: 0),
+                       .unconfirmed(MemberExport.unknownNameReason))
+    }
+
+    private func response(matchCount: Int) -> MemberExport.Response {
+        MemberExport.Response(
+            account: .init(name: "سيد", role: "officer", battalion: "الكتيبة الأولى",
+                           joined_at: "2026-01-01", discharged_at: "2026-12-19"),
+            name_match_count: matchCount,
+            document_lines: [.init(date: "2026-12-01", kind: "دفعة", amount: 500, note: "",
+                                   officer: "سيد")],
+            log_lines: [.init(at: "2026-12-02", action: "سجل مشترى بقيمة 900", officer: "سيد")],
+            payments: [.init(date: "2026-12-03", kind: "طلب سداد", amount: 300, note: "",
+                             officer: "سيد")],
+            settlements: [.init(date: "2026-12-19", kind: "تسوية", amount: 120, note: "",
+                                officer: "سيد")],
+            meals: .init(count: 12, share: 340.5))
+    }
+
+    /// الاسم فريد: كل حاجة بتتنسب له، واللي بالهوية على طول.
+    func testAUniqueNameGetsEverything() {
+        let package = MemberExport.assemble(response(matchCount: 1))
+        XCTAssertEqual(package.account.name, "سيد")
+        XCTAssertEqual(package.statement.count, 4, "دفعة + سطر سجل + طلب سداد + تسوية")
+        XCTAssertTrue(package.unconfirmed.isEmpty)
+        XCTAssertEqual(package.meals.count, 12)
+    }
+
+    /// الاسم مكرر: سطور المستند والسجل بتروح «مش مؤكد»، واللي بالهوية بيفضل له.
+    func testADuplicateNameKeepsOnlyTheIdentityRows() {
+        let package = MemberExport.assemble(response(matchCount: 2))
+        XCTAssertEqual(package.statement.count, 2, "طلب السداد والتسوية بس")
+        XCTAssertEqual(package.unconfirmed.count, 2, "سطر المستند وسطر السجل")
+        for row in package.unconfirmed {
+            XCTAssertEqual(row.reason, MemberExport.duplicateNameReason)
+        }
+    }
+
+    /// مفيش مطابقة خالص: نفس الحكاية بسبب تاني.
+    func testNoMatchingNameKeepsOnlyTheIdentityRows() {
+        let package = MemberExport.assemble(response(matchCount: 0))
+        XCTAssertEqual(package.statement.count, 2)
+        XCTAssertEqual(package.unconfirmed.count, 2)
+        for row in package.unconfirmed {
+            XCTAssertEqual(row.reason, MemberExport.unknownNameReason)
+        }
+    }
+
+    /// رد فاضي (أو السيرفر رجّع شكل ناقص) لسه بيطلع ملف سليم، مش crash.
+    func testAnEmptyResponseStillProducesAPackage() {
+        let package = MemberExport.assemble(MemberExport.Response(
+            account: nil, name_match_count: nil, document_lines: nil, log_lines: nil,
+            payments: nil, settlements: nil, meals: nil))
+        XCTAssertTrue(package.statement.isEmpty)
+        XCTAssertTrue(package.unconfirmed.isEmpty)
+        XCTAssertEqual(package.meals.count, 0)
+        XCTAssertFalse(MemberExport.summary(package).isEmpty)
+    }
+
+    /// سطر السجل بيتحوّل لوسم من عندنا    /// سطر السجل بيتحوّل لوسم من عندنا، مش لنص السيرفر. الوسم فيه نوع العملية والتاريخ، ومفيهوش
     /// رقم ولا اسم حد تاني ولا حالة الكتيبة.
     func testALogLineBecomesOurOwnLabelNotTheServersText() {
         let entry = MemberExport.LogEntry(at: "2026-12-01", action: "عدّل وجبة بقيمة 1200 ج لسيد",

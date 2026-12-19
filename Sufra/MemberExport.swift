@@ -112,6 +112,110 @@ enum MemberExport {
         return (confirmed, unsure)
     }
 
+    /// عدد الضباط اللي بالاسم ده. السيرفر بيرجّع العدد مش الأسماء: التطبيق محتاج يعرف الاسم فريد
+    /// ولا مكرر، ومش محتاج يعرف أسماء باقي الضباط.
+    static func attribution(matchCount: Int) -> Attribution {
+        if matchCount <= 0 { return .unconfirmed(unknownNameReason) }
+        if matchCount > 1 { return .unconfirmed(duplicateNameReason) }
+        return .his
+    }
+
+    // MARK: رد الـRPC
+
+    /// الشكل اللي `my_export()` بترجّعه. السيرفر بيبعت السطور اللي مكتوب عليها اسمه هو بس، وعدد
+    /// الضباط اللي بالاسم ده. مفيش أسماء ناس تانية ولا بيانات كتيبة.
+    struct Response: Decodable {
+        struct AccountRow: Decodable {
+            let name: String?
+            let role: String?
+            let battalion: String?
+            let joined_at: String?
+            let discharged_at: String?
+        }
+        struct LineRow: Decodable {
+            let date: String?
+            let kind: String?
+            let amount: Double?
+            let note: String?
+            let officer: String?
+        }
+        struct LogRow: Decodable {
+            let at: String?
+            let action: String?
+            let officer: String?
+        }
+        struct MealsRow: Decodable {
+            let count: Int?
+            let share: Double?
+        }
+        let account: AccountRow?
+        let name_match_count: Int?
+        let document_lines: [LineRow]?
+        let log_lines: [LogRow]?
+        let payments: [LineRow]?
+        let settlements: [LineRow]?
+        let meals: MealsRow?
+    }
+
+    /// تجميع الرد في الملف. النسبة هنا بتتحسب بعدد المطابقات، والسطور اللي بالهوية بتتحط على طول.
+    static func assemble(_ response: Response) -> Package {
+        let matchCount = response.name_match_count ?? 0
+        let account = Account(name: response.account?.name ?? "",
+                              role: response.account?.role ?? "",
+                              battalionName: response.account?.battalion ?? "",
+                              joinedAt: response.account?.joined_at,
+                              dischargedAt: response.account?.discharged_at)
+
+        var statement: [Line] = []
+        var unconfirmed: [Line] = []
+
+        // بالهوية: مفيش سؤال نسبة أصلًا.
+        for row in response.payments ?? [] {
+            statement.append(Line(date: row.date ?? "", kind: row.kind ?? "",
+                                  amount: row.amount, note: row.note ?? "", reason: nil))
+        }
+        for row in response.settlements ?? [] {
+            statement.append(Line(date: row.date ?? "", kind: row.kind ?? "",
+                                  amount: row.amount, note: row.note ?? "", reason: nil))
+        }
+
+        // بالاسم: النسبة بعدد المطابقات.
+        let byName = attribution(matchCount: matchCount)
+        for row in response.document_lines ?? [] {
+            let line = Line(date: row.date ?? "", kind: row.kind ?? "", amount: row.amount,
+                            note: row.note ?? "", reason: nil)
+            switch byName {
+            case .his:
+                statement.append(line)
+            case .unconfirmed(let why):
+                unconfirmed.append(Line(date: line.date, kind: line.kind, amount: line.amount,
+                                        note: line.note, reason: why))
+            }
+        }
+
+        for row in response.log_lines ?? [] {
+            let at = row.at ?? ""
+            switch byName {
+            case .unconfirmed(let why):
+                unconfirmed.append(Line(date: at, kind: "", amount: nil, note: "", reason: why))
+            case .his:
+                if let label = logLabel(row.action ?? "") {
+                    statement.append(Line(date: at, kind: label, amount: nil, note: "", reason: nil))
+                } else {
+                    unconfirmed.append(Line(date: at, kind: "", amount: nil, note: "",
+                                            reason: battalionOnlyReason))
+                }
+            }
+        }
+
+        return Package(account: account,
+                       statement: statement,
+                       unconfirmed: unconfirmed,
+                       meals: Meals(count: response.meals?.count ?? 0,
+                                    share: response.meals?.share ?? 0),
+                       excluded: excludedNote)
+    }
+
     // MARK: سجل العمليات
 
     /// سطر في سجل الكتيبة: مين عمل إيه وامتى. النص اللي جاي من السيرفر **مش بيتطبع**، لأنه بيحمل
