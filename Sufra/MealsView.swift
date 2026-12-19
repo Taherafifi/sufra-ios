@@ -683,7 +683,8 @@ struct MealDraft {
     var total: Double {
         let used = lines.filter { !$0.n.isEmpty && num($0.q) > 0 }
         if used.isEmpty { return num(flatTotal) }
-        return used.reduce(0.0) { $0 + num($1.q) * num($1.p) }
+        // ١٦١-٤ — سطر الصرف بيدخل بصفر، مش بسعره
+        return used.reduce(0.0) { $0 + MealEngine.lineCost(source: $1.s, qty: num($1.q), price: num($1.p)) }
     }
 
     /// the meal's gas in piastres, the unit the document stores
@@ -851,8 +852,11 @@ struct MealFormView: View {
                                 // اللي بيدوس يخمّن الوحدة
                                 TextField(quantityLabel(for: line), text: $line.q)
                                     .keyboardType(.decimalPad)
-                                TextField("سعر الوحدة", text: $line.p)
+                                // ١٦١-٤ — الصرف من غير فلوس: الخانة ظاهرة ومقفولة ومكتوب ليه
+                                TextField(line.s == "i" ? "صرف — بدون سعر" : "سعر الوحدة", text: $line.p)
                                     .keyboardType(.decimalPad)
+                                    .disabled(line.s == "i")
+                                    .accessibilityIdentifier("meal.linePrice")
                             }
                             // ١٦١ — علامة القطع: الحقل كان موجود في المسودة والكاتب بيقراه، ومفيش
                             // أي عنصر في النموذج بيغيّره

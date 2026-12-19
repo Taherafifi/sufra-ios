@@ -191,6 +191,13 @@ enum MealEngine {
     /// The unit an item is measured in, from the store's own lines: the quiet line on a meal row
     /// says «رز ٤ كيلو», not «رز ٤». A piece stays «قطعة», and an item the store does not carry
     /// prints its figure with no unit rather than a made-up one.
+    /// ١٦١-٤ — قرار طاهر: الصرف المجاني بيدخل التكلفة بصفر. الرز اللي اتشرى بفلوس قيمته محفوظة
+    /// لحد ما يتاكل أو يهلك، والنقل للمطبخ ما بيضيّعش القيمة؛ وطاهر بيختار مصدر الوجبة بنفسه.
+    /// فالسعر المكتوب على سطر صرف ما بيدخلش حساب الوجبة.
+    static func lineCost(source: String, qty: Double, price: Double) -> Double {
+        source == "i" ? 0 : qty * price
+    }
+
     /// ١٦١ — سعر وحدة الصنف من المخزون (آخر سعر اتدفع فيه). صفر يعني مش معروف.
     static func unitCost(_ doc: BattalionData, item: String) -> Double {
         StockEngine.compute(doc).lines.first { $0.name == item }?.unitCost ?? 0
