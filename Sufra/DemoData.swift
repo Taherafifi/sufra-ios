@@ -84,6 +84,45 @@ enum DemoData {
     }
     """
 
+    /// The screens that read the server — the members list and the payment requests — have nothing
+    /// to show in demo mode, so their screenshot is a picture of an empty state that passes for a
+    /// tested screen: the walk taps «فصل» and «رفض» on nothing and calls it green. These rows are
+    /// the demo's own, decoded from the same shapes the server sends. Nothing is sent, nothing is
+    /// saved, and no battalion anywhere is touched — a demo session never leaves the device.
+    ///
+    /// Every name says «ديمو» on purpose. A row that looked like a real man would be read as one on
+    /// a screenshot, and the officers list already carries the demo's own officers.
+    static let members = """
+    [{"user_id":"demo-owner","role":"owner","display_name":"مدير ديمو","officer_ref":""},
+     {"user_id":"demo-deputy","role":"deputy","display_name":"نائب ديمو","officer_ref":""},
+     {"user_id":"demo-officer","role":"officer","display_name":"ضابط ديمو","officer_ref":"o1"}]
+    """
+
+    /// One request waiting for a decision, so «رفض» and «تأكيد» have something to press, and one
+    /// already decided, so the decided section is not a picture of nothing either.
+    static let paymentRequests = """
+    [{"id":9001,"user_id":"demo-officer","officer_ref":"o1","officer_name":"ضابط ديمو",
+      "amount":100,"note":"طلب ديمو مستني قرارك","status":"pending",
+      "created_at":"2026-12-14T09:00:00Z","decided_at":null,"decided_by":null,
+      "confirmed_amount":null,"decision_note":""},
+     {"id":9002,"user_id":"demo-officer","officer_ref":"o1","officer_name":"ضابط ديمو",
+      "amount":60,"note":"طلب ديمو اتأكد","status":"confirmed",
+      "created_at":"2026-12-10T09:00:00Z","decided_at":"2026-12-10T10:00:00Z",
+      "decided_by":"مدير ديمو","confirmed_amount":60,"decision_note":""}]
+    """
+
+    static let invites = """
+    [{"code":"DEMO-DEPUTY-1","kind":"deputy","officer_ref":"","display_name":"نائب ديمو"}]
+    """
+
+    static var memberRows: [BattalionMember] { decoded(members) }
+    static var paymentRequestRows: [PaymentRequest] { decoded(paymentRequests) }
+    static var inviteRows: [Invite] { decoded(invites) }
+
+    private static func decoded<T: Decodable>(_ json: String) -> [T] {
+        (try? JSONDecoder().decode([T].self, from: Data(json.utf8))) ?? []
+    }
+
     static func doc() -> BattalionData {
         (try? JSONDecoder().decode(BattalionData.self, from: Data(document.utf8))) ?? BattalionData()
     }
