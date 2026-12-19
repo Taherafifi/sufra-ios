@@ -22,12 +22,13 @@ scope` — وهو ملف **مش** في البوابة، فالبوابة كان�
 **٤ من ٦ ملفات مصدر مش مغطّاة محليًا.** كلها extensions على `AppModel` أو `AppModel` نفسه، والباقي
 بيجرّ معاه `Models.swift` والـ`UIKit`/`SwiftUI`، فالـ`swiftc` على لينكس ما بيقدرش يجمّعها.
 
-## ملفات البوابة (٢٩ مصدر + ١٥ تست)
+## ملفات البوابة (٢٨ مصدر + ١٥ تست + بديل واحد)
 
-المصادر: `AccountDeletion AppLock AppMode AppVersion Authority BooksEngine CameraAccess CodeAttempts
+المصادر (٢٨) + البديل `GateStubs`: `AccountDeletion AppLock AppMode AppVersion Authority BooksEngine CameraAccess CodeAttempts
 Config DeficitSplit EmailChange GasGuard GateStubs InvitesEngine MemberExport NumberText ReceiptStorage
 RecoveryClosed RecoveryCode RecoveryLock Reminders RootGate SaveRefusal SessionVerdict SignInRules
-SignUpIntent Tour UndoStack WriteGate`.
+SignUpIntent Tour UndoStack WriteGate` — دول ٢٨، و`GateStubs` هو البديل اللي بيكمّل الـ٢٩ اللي
+بيتجمّعوا.
 
 التستات: `AccountDeletion Authority CodeAttempts Config EmailChange InvitesEngine MemberExport
 RecoveryClosed RecoveryCode RecoveryLock RootGate SessionVerdict SignInRules SignUpIntent WriteGate`.
