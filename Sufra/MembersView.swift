@@ -501,6 +501,7 @@ struct AdminMemberRowView: View {
                     Button("فصل", action: onRemove)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Theme.red)
+                        .accessibilityIdentifier("member.remove.\(row.id)")
                 }
             }
             if let why = row.why {
