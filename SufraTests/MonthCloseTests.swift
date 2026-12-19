@@ -167,13 +167,19 @@ final class MonthCloseTests: XCTestCase {
         XCTAssertTrue(line.label.contains("المرحّل"), "and the label says it holds the carried balances")
     }
 
-    /// A second close on a book nothing has moved in changes no figure: the carried balance is
-    /// already the mess's own money, so it does not grow or shrink by closing again.
+    /// A second close changes no figure: the carried balance is already the mess's own money, so it
+    /// does not grow or shrink by closing again. The new month opens with one movement, because a
+    /// close with nothing in it is refused (٦٤ب) — the money moving from a man's account into the
+    /// drawer is exactly what must not double the carried figure.
     func testClosingTwiceLeavesTheSameNumbers() throws {
         let rawOnce = try XCTUnwrap(MonthCloseEngine.fold(try raw(fixture), doc: try doc(fixture),
                                                           today: today, label: "شهر 3"))
-        let once = try decode(rawOnce)
-        let rawTwice = try XCTUnwrap(MonthCloseEngine.fold(rawOnce, doc: once, today: today, label: "شهر 4"))
+        var moved = rawOnce
+        var pays = moved["pays"] as? [[String: Any]] ?? []
+        pays.append(["id": "p9", "o": "o1", "a": 50, "d": today, "name": "محمود"])
+        moved["pays"] = pays
+        let once = try decode(moved)
+        let rawTwice = try XCTUnwrap(MonthCloseEngine.fold(moved, doc: once, today: today, label: "شهر 4"))
         let twice = try decode(rawTwice)
         XCTAssertEqual(card(twice).carried, card(once).carried, accuracy: 0.001)
         XCTAssertEqual(card(twice).mess, card(once).mess, accuracy: 0.001)
@@ -388,4 +394,106 @@ final class MonthCloseTests: XCTestCase {
                      "and the European order is refused here too")
     }
 
+    /// A confirmed payment is written once. The close clears the month's `pays` while the server
+    /// still holds the request, so the request id has to survive the close: otherwise the next
+    /// reconcile writes the same money a second time, in the new month, against nothing.
+    func testAConfirmedPaymentIsNotWrittenTwiceAfterTheClose() throws {
+        let json = """
+        {"per":3, "perStart":"2026-12-01", "cash0":1000,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "pays":[{"id":"p1","o":"o1","a":250,"d":"2026-12-10","req":77,"name":"محمود"}]}
+        """
+        let (folded, _) = try closedRaw(json)
+        XCTAssertTrue(((folded["pays"] as? [[String: Any]]) ?? []).isEmpty,
+                      "the month's payments are cleared")
+        XCTAssertTrue(PaymentsEngine.writtenRequestIDs(folded).contains(77),
+                      "and the request it paid stays paid")
+
+        let requestJSON = """
+        [{"id":77,"user_id":"u1","officer_ref":"o1","officer_name":"محمود","amount":250,
+          "note":"","status":"confirmed","created_at":"2026-12-09T10:00:00Z",
+          "decided_at":"2026-12-10T10:00:00Z","decided_by":"me","confirmed_amount":250,
+          "decision_note":""}]
+        """
+        let list = try JSONDecoder().decode([PaymentRequest].self, from: Data(requestJSON.utf8))
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-12T10:00:00Z"))
+        let pending = PaymentsEngine.toReconcile(list, decidedBy: "me",
+                                                 alreadyWritten: PaymentsEngine.writtenRequestIDs(folded),
+                                                 officers: ["o1"], now: now)
+        XCTAssertTrue(pending.isEmpty, "the money the close moved is not written again")
+    }
+
+    /// The close's backup step reads a stamp the app now writes. Before this, nothing in the app
+    /// wrote it, so the step was red for good and could only be forced past.
+    func testABackupCountsForSixHours() throws {
+        let now = Date(timeIntervalSince1970: 1_766_000_000)
+        XCTAssertFalse(MonthCloseEngine.backupFresh([:], now: now), "no backup at all")
+        let hour = MonthCloseEngine.withBackupStamp([:], at: now.timeIntervalSince1970 * 1000 - 3600_000)
+        XCTAssertTrue(MonthCloseEngine.backupFresh(hour, now: now), "an hour ago is inside the six")
+        let old = MonthCloseEngine.withBackupStamp([:], at: now.timeIntervalSince1970 * 1000 - 7 * 3600_000)
+        XCTAssertFalse(MonthCloseEngine.backupFresh(old, now: now), "seven hours is not the last six")
+        XCTAssertEqual(try XCTUnwrap(MonthCloseEngine.backupAt(old)),
+                       now.timeIntervalSince1970 * 1000 - 7 * 3600_000, accuracy: 0.5)
+    }
+
+    /// The closed-month flag is read in the shapes it is written in: a Bool from this app, a 1 from
+    /// the web, and nothing at all on a month that was never closed.
+    func testTheClosedMonthFlagIsReadInEveryShapeItIsWritten() {
+        XCTAssertTrue(MonthCloseEngine.isLocked(["locked": true]))
+        XCTAssertTrue(MonthCloseEngine.isLocked(["locked": 1]))
+        XCTAssertFalse(MonthCloseEngine.isLocked(["locked": false]))
+        XCTAssertFalse(MonthCloseEngine.isLocked(["locked": 0]))
+        XCTAssertFalse(MonthCloseEngine.isLocked([:]))
+    }
+
+    // MARK: - what the close refuses, and the drawer it carries
+
+    private let plainMonth = """
+    {"per":3, "perStart":"2026-12-01", "cash0":1000,
+     "officers":[{"id":"o1","name":"محمود","req":100}],
+     "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}]}
+    """
+
+    /// A second close with nothing in the new month is refused: it would archive an empty month and
+    /// write over the copy that takes him back to the month that really closed.
+    func testASecondCloseWithNothingInTheNewMonthIsRefused() throws {
+        let (folded, after) = try closedRaw(plainMonth)
+        XCTAssertTrue(MonthCloseEngine.isLocked(folded), "the close marks the document closed")
+        XCTAssertEqual(MonthCloseEngine.periodActivity(after), 0, "and the new month has nothing in it")
+        let copy = (folded["closeUndo"] as? [String: Any])?["st"] as? String
+        XCTAssertNil(MonthCloseEngine.fold(folded, doc: after, today: today, label: "شهر 4"),
+                     "the second close is refused")
+        XCTAssertEqual((folded["closeUndo"] as? [String: Any])?["st"] as? String, copy,
+                       "and the way back to the first month is still there")
+    }
+
+    /// A drawer count that disagrees with the book has to be booked before the month folds: the
+    /// close would carry a figure the books never explained, and it used to carry the book's own
+    /// figure instead and drop the count entirely.
+    func testAFreshCountThatDisagreesWithTheBookIsRefused() throws {
+        let raw = try self.raw(plainMonth)
+        let book = FinanceEngine.cash(try doc(plainMonth))
+        let short = CashCount.recorded(raw, value: book - 100, day: "2026-12-16", at: 0, period: 3)
+        let problem = try XCTUnwrap(MonthCloseEngine.rawCloseProblem(short, doc: try doc(plainMonth),
+                                                                     today: today))
+        XCTAssertTrue(problem.contains("الفرق"), problem)
+        let matching = CashCount.recorded(raw, value: book, day: "2026-12-16", at: 0, period: 3)
+        XCTAssertNil(MonthCloseEngine.rawCloseProblem(matching, doc: try doc(plainMonth), today: today))
+    }
+
+    /// A month whose drawer is empty closes: a count of zero is a count, and the new period opens
+    /// with nothing in the drawer and no figure waiting on it.
+    func testAMonthWithAnEmptyDrawerCloses() throws {
+        let empty = """
+        {"per":3, "perStart":"2026-12-01", "cash0":0,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}]}
+        """
+        let raw = CashCount.recorded(try self.raw(empty), value: 0, day: "2026-12-16", at: 0, period: 3)
+        let folded = try XCTUnwrap(MonthCloseEngine.fold(raw, doc: try doc(empty), today: today,
+                                                         label: "شهر 3"))
+        XCTAssertEqual((folded["cash0"] as? Double) ?? -1, 0, accuracy: 0.001, "the drawer is empty")
+        XCTAssertEqual((folded["count"] as? String) ?? "?", "", "the new period starts with no count")
+        XCTAssertNil(CashCount.value(folded), "and no figure left on it")
+    }
 }

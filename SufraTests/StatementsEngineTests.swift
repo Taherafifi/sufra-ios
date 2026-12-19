@@ -64,4 +64,70 @@ final class StatementsEngineTests: XCTestCase {
         XCTAssertTrue(StatementsEngine.sent([:]).isEmpty)
         XCTAssertTrue(StatementsEngine.sent(["sent": ["o1": 5]]).isEmpty)
     }
+
+    /// Two officers with the same name get two files. One file for both meant the second write
+    /// replaced the first, and both rows went on pointing at it.
+    func testTwoOfficersWithTheSameNameGetTwoFiles() {
+        let first = StatementsEngine.fileName(name: "محمود", officerID: "o1")
+        let second = StatementsEngine.fileName(name: "محمود", officerID: "o2")
+        XCTAssertNotEqual(first, second)
+        XCTAssertTrue(first.hasPrefix("كشف-محمود"), first)
+        XCTAssertTrue(first.hasSuffix(".pdf"), first)
+        XCTAssertEqual(StatementsEngine.fileName(name: "محمود", officerID: "o1"), first,
+                       "the same officer always lands on the same file")
+        XCTAssertFalse(StatementsEngine.fileName(name: "أ/ب", officerID: "o1").contains("/"),
+                       "a slash in a name is not a folder")
+    }
+
+    // MARK: - a mark only stands for the statement it was built on
+
+    private func doc(_ json: String) throws -> BattalionData {
+        try JSONDecoder().decode(BattalionData.self, from: Data(json.utf8))
+    }
+
+    private let month = """
+    {"per":3,"fee":100,"cash0":1000,
+     "officers":[{"id":"o1","name":"محمود","req":100}],
+     "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}]}
+    """
+
+    private let monthWithAPayment = """
+    {"per":3,"fee":100,"cash0":1000,
+     "officers":[{"id":"o1","name":"محمود","req":100}],
+     "pays":[{"id":"p1","o":"o1","a":100,"d":"2026-12-16"}],
+     "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"]}]}
+    """
+
+    /// A mark stops counting when the figures it was built on move: the close's step would
+    /// otherwise say a statement went out for numbers nobody has seen.
+    func testAMarkGoesStaleWhenTheFiguresChange() throws {
+        let before = try doc(month)
+        let row = try XCTUnwrap(BalanceEngine.accounts(before).rows.first { $0.officerID == "o1" })
+        let mark = StatementsEngine.mark(stamp: "2026-12-16 10:00",
+                                         fingerprint: StatementsEngine.fingerprint(row))
+        let raw = StatementsEngine.marked([:], officerID: "o1", stamp: mark)
+        XCTAssertTrue(StatementsEngine.isCurrent(StatementsEngine.sent(raw)["o1"],
+                                                 fingerprint: StatementsEngine.fingerprint(row)))
+        XCTAssertEqual(StatementsEngine.current(raw, rows: [row]).count, 1)
+        XCTAssertEqual(StatementsEngine.display(mark), "2026-12-16 10:00", "the row still shows a date")
+
+        let after = try doc(monthWithAPayment)
+        let moved = try XCTUnwrap(BalanceEngine.accounts(after).rows.first { $0.officerID == "o1" })
+        XCTAssertNotEqual(StatementsEngine.fingerprint(moved), StatementsEngine.fingerprint(row),
+                          "a payment moved his account")
+        XCTAssertFalse(StatementsEngine.isCurrent(StatementsEngine.sent(raw)["o1"],
+                                                  fingerprint: StatementsEngine.fingerprint(moved)))
+        XCTAssertTrue(StatementsEngine.current(raw, rows: [moved]).isEmpty,
+                      "the mark is not this statement's")
+    }
+
+    /// A mark written before fingerprints existed carries none, and reads stale rather than green.
+    func testAMarkWithNoFingerprintReadsStale() throws {
+        let row = try XCTUnwrap(BalanceEngine.accounts(try doc(month)).rows.first { $0.officerID == "o1" })
+        XCTAssertFalse(StatementsEngine.isCurrent("2026-12-16 10:00",
+                                                  fingerprint: StatementsEngine.fingerprint(row)))
+        XCTAssertFalse(StatementsEngine.isCurrent(nil, fingerprint: StatementsEngine.fingerprint(row)))
+        XCTAssertTrue(StatementsEngine.current(["sent": ["o1": "2026-12-16 10:00"]],
+                                               rows: [row]).isEmpty)
+    }
 }

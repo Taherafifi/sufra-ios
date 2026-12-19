@@ -144,11 +144,22 @@ struct BackupView: View {
 
     @State private var pasted = ""
     @State private var confirmRestore = false
+    @State private var sharing = false
 
     private var json: String {
         guard let data = try? JSONSerialization.data(withJSONObject: model.rawDoc,
                                                      options: [.prettyPrinted, .sortedKeys]) else { return "" }
         return String(data: data, encoding: .utf8) ?? ""
+    }
+
+    /// The line under the button: the close's step reads the same stamp, so the screen says when
+    /// the last copy was taken instead of leaving him to guess why the step is red.
+    private var backupLine: String {
+        guard let at = MonthCloseEngine.backupAt(model.rawDoc) else {
+            return "لسه مفيش نسخة اتاخدت من التطبيق. قفل الشهر بيستنى نسخة في آخر ٦ ساعات."
+        }
+        return "آخر نسخة اتاخدت من التطبيق: "
+            + StatementDocument.stamp(Date(timeIntervalSince1970: at / 1000))
     }
 
     var body: some View {
@@ -157,10 +168,15 @@ struct BackupView: View {
                 Text(json.isEmpty ? "مفيش نسخة." : "\(json.count) حرف")
                     .font(.system(size: 12)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
-                ShareLink(item: json) {
+                Button {
+                    sharing = true
+                } label: {
                     Text("مشاركة النسخة").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.terra)
                 }
                 .listRowBackground(Theme.card)
+                Text(backupLine)
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
             }
 
 
@@ -194,6 +210,19 @@ struct BackupView: View {
         }
         .navigationTitle("النسخة الاحتياطية")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $sharing) {
+            ShareSheet(items: [json]) { completed in
+                sharing = false
+                // the step counts a copy that left the phone, not a button that was pressed
+                if completed { Task { await stampBackup() } }
+            }
+        }
+    }
+
+    private func stampBackup() async {
+        _ = await model.writeDoc("نسخة احتياطية") { doc in
+            doc = MonthCloseEngine.withBackupStamp(doc, at: Date().timeIntervalSince1970 * 1000)
+        }
     }
 
     private func restore() async {
