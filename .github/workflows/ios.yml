@@ -203,6 +203,56 @@ jobs:
             exit 1
           fi
 
+      # بند ٢٥٧ — تشخيص: ليه نفس الكوميت بيطلع بايناريين مختلفين. بيشتغل في build (رخيص)
+      # ومابيوقفش الران: بيسجّل ويمشي. الكاتب: وكيل الدفع، لأن م٤ مالوش صلاحية workflow.
+      - name: Diagnose why two builds differ (item 257)
+        if: inputs.suite == 'build'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          build_once() {
+            rm -rf "$1"
+            xcodebuild \
+              -project Sufra.xcodeproj \
+              -scheme Sufra \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath "$1" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              build > "$1.log" 2>&1 || { echo "BUILD $1 FAILED"; tail -n 20 "$1.log"; return 1; }
+          }
+          build_once dd1 || exit 0
+          build_once dd2 || exit 0
+          A=dd1/Build/Products/Release-iphoneos/Sufra.app/Sufra
+          B=dd2/Build/Products/Release-iphoneos/Sufra.app/Sufra
+          echo "size first  = $(stat -f%z "$A")"
+          echo "size second = $(stat -f%z "$B")"
+          shasum -a 256 "$A" > shaA.txt 2>&1 || true
+          shasum -a 256 "$B" > shaB.txt 2>&1 || true
+          cat shaA.txt
+          cat shaB.txt
+          cmp -l "$A" "$B" > cmp.txt 2>&1 || true
+          echo "differing bytes: $(wc -l < cmp.txt)"
+          echo "--- first 20 differing (offset, octal a, octal b)"
+          head -20 cmp.txt > cmp20.txt 2>&1 || true
+          cat cmp20.txt
+          otool -l "$A" > lcA.txt 2>&1 || true
+          otool -l "$B" > lcB.txt 2>&1 || true
+          echo "--- LC_UUID first"
+          grep -A2 LC_UUID lcA.txt > uuidA.txt 2>&1 || true
+          head -6 uuidA.txt
+          echo "--- LC_UUID second"
+          grep -A2 LC_UUID lcB.txt > uuidB.txt 2>&1 || true
+          head -6 uuidB.txt
+          echo "--- load commands diff"
+          diff lcA.txt lcB.txt > lcdiff.txt 2>&1 || true
+          head -40 lcdiff.txt
+          strings -a "$A" > stA.txt 2>&1 || true
+          strings -a "$B" > stB.txt 2>&1 || true
+          echo "--- strings diff"
+          diff stA.txt stB.txt > stdiff.txt 2>&1 || true
+          head -40 stdiff.txt
+
       - name: Unit tests
         if: inputs.suite != 'build'
         run: |
