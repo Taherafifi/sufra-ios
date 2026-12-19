@@ -153,7 +153,21 @@ final class SufraShotsCoverageTests: XCTestCase {
             app.swipeDown()
             Thread.sleep(forTimeInterval: 0.5)
         }
-        return reachable()
+        // السجل in run #184 never got into that band and was given up on while it was on screen:
+        // a row that is on the list and hittable is still worth a tap, taken at the part of the
+        // row that is clear of the bars (tapRow does that), so it is not a miss.
+        return element.exists && element.isHittable
+    }
+
+    /// Taps a row where it is clear of the two bars: near its bottom when it sits under the
+    /// navigation bar, near its top when it sits under the tab bar, its centre otherwise.
+    private func tapRow(_ element: XCUIElement, in app: XCUIApplication) {
+        let row = element.frame
+        let window = app.frame
+        var dy = 0.5
+        if row.minY < window.minY + 70 { dy = 0.8 }
+        if row.maxY > window.maxY - 140 { dy = 0.2 }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap()
     }
 
     /// True once المزيد's own bar is gone, which means the row pushed a screen.
@@ -222,10 +236,10 @@ final class SufraShotsCoverageTests: XCTestCase {
             // and run #174 lost four others, only one of them the same - the set moves with the
             // scroll, not with the row. So: let it settle, tap, and tap once more if nothing moved.
             Thread.sleep(forTimeInterval: 0.9)
-            element.tap()
+            tapRow(element, in: app)
             if !leftMoreRoot(app, seconds: 15), element.exists, element.isHittable {
                 print("SHOT-WHY: \(screen.id) took the first tap without pushing, tapping again")
-                element.tap()
+                tapRow(element, in: app)
             }
             if leftMoreRoot(app, seconds: 30) {
                 Thread.sleep(forTimeInterval: 1.2)
@@ -317,7 +331,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 miss("tab-price-history, the buy.prices button is not on المشتريات")
             }
         } else {
-            miss("tab-price-history, المشتريات did not open")
+            miss("tab-price-history, المشتريات tab is not in the tab bar [\(onScreen(app))]")
         }
         declare("tab-buy-detail, purchase rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
 
@@ -336,7 +350,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 miss("tab-stocktake, inventory.stocktake never became tappable [\(onScreen(app))]")
             }
         } else {
-            miss("tab-stocktake, المخزون did not open")
+            miss("tab-stocktake, either the المخزون tab is not in the tab bar or inventory.total is not on it [\(onScreen(app))]")
         }
         declare("tab-stock-detail, stock rows carry no accessibility identifier, so a row cannot be opened by name without fixtures")
 
@@ -372,7 +386,7 @@ final class SufraShotsCoverageTests: XCTestCase {
                 miss("tab-meal-new, the meal.add button is not on الوجبات [\(onScreen(app))]")
             }
         } else {
-            miss("tab-meal-plan, الوجبات did not open")
+            miss("tab-meal-plan, either the الوجبات tab is not in the tab bar or meal.cost is not on it [\(onScreen(app))]")
         }
 
         // The officer page, its statement and its payment sheet are photographed by
