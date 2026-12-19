@@ -131,28 +131,30 @@ begin
      where btrim(coalesce(l->>'o', '')) = btrim(my_name)
   ) s;
 
-  -- سجل العمليات: **النص الخام ما بيسافرش.** الدالة بتحوّله لوسم من جدول ثابت هنا، واللي بيطلع
-  -- هو الوسم بس. العملية اللي مش في الجدول بتطلع بـ`label` فاضي، والتطبيق بيعلّمها «مش مؤكد» —
-  -- التاريخ بيروح، والنص لأ.
+  -- سجل العمليات: **النص الخام ما بيسافرش، والسطر اللي مش معروف ما بيتبعتش أصلًا.**
+  -- الدالة بتحوّل العملية لوسم من جدول ثابت هنا، واللي مش في الجدول بيتشال من الرد — مش بيوصل
+  -- للتطبيق. اللي بيخرج: تاريخ وسطر وصفه من عندنا، ومفيش حاجة من نص السيرفر.
   -- `log[].t` epoch بالميلي ثانية زي `meals[].at`، مش بالثواني — القسمة على ١٠٠٠ قبل `to_timestamp`.
-  select coalesce(jsonb_agg(jsonb_build_object(
-           'at', to_char(to_timestamp(nullif(g->>'t', '')::double precision / 1000), 'YYYY-MM-DD'),
-           'label', case
-                      when coalesce(g->>'a', '') like '%وجب%' then 'سجّلت أو عدّلت وجبة'
-                      when coalesce(g->>'a', '') like '%مشتر%' then 'سجّلت مشترى'
-                      when coalesce(g->>'a', '') like '%صرف%' then 'سجّلت صرف'
-                      when coalesce(g->>'a', '') like '%عهد%' then 'حرّكت عهدة'
-                      when coalesce(g->>'a', '') like '%خزن%' then 'حرّكت الخزنة'
-                      when coalesce(g->>'a', '') like '%دفع%' then 'سجّلت دفعة'
-                      when coalesce(g->>'a', '') like '%مسح%' then 'مسحت سطر'
-                      when coalesce(g->>'a', '') like '%حذف%' then 'مسحت سطر'
-                      when coalesce(g->>'a', '') like '%تعديل%' then 'عدّلت سطر'
-                      when coalesce(g->>'a', '') like '%تسليم%' then 'عملت تسليم'
-                      else null
-                    end)), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('at', l.at, 'label', l.label)), '[]'::jsonb)
     into logs
-    from jsonb_array_elements(coalesce(doc->'log', '[]'::jsonb)) g
-   where btrim(coalesce(g->>'u', '')) = btrim(my_name);
+    from (
+      select to_char(to_timestamp(nullif(g->>'t', '')::double precision / 1000), 'YYYY-MM-DD') as at,
+             case
+               when coalesce(g->>'a', '') like '%وجب%' then 'سجّلت أو عدّلت وجبة'
+               when coalesce(g->>'a', '') like '%مشتر%' then 'سجّلت مشترى'
+               when coalesce(g->>'a', '') like '%صرف%' then 'سجّلت صرف'
+               when coalesce(g->>'a', '') like '%عهد%' then 'حرّكت عهدة'
+               when coalesce(g->>'a', '') like '%خزن%' then 'حرّكت الخزنة'
+               when coalesce(g->>'a', '') like '%دفع%' then 'سجّلت دفعة'
+               when coalesce(g->>'a', '') like '%مسح%' then 'مسحت سطر'
+               when coalesce(g->>'a', '') like '%حذف%' then 'مسحت سطر'
+               when coalesce(g->>'a', '') like '%تعديل%' then 'عدّلت سطر'
+               when coalesce(g->>'a', '') like '%تسليم%' then 'عملت تسليم'
+             end as label
+        from jsonb_array_elements(coalesce(doc->'log', '[]'::jsonb)) g
+       where btrim(coalesce(g->>'u', '')) = btrim(my_name)
+    ) l
+   where l.label is not null;
 
   -- بالهوية: طلبات السداد والتسويات. **ومقفولة على الكتيبة كمان**: `user_id` لوحده بيرجّع سطور
   -- من كتيبة تانية لنفس العضو — ده اللي طلع في التجريبي.
@@ -278,3 +280,11 @@ grant execute on function public.my_export_battalions() to authenticated;
 --     from jsonb_array_elements(public.my_export('<BATTALION_ID>')->'log_lines') e;
 --
 --   **المتوقع: `at` و`label` بس.** لو ظهر `action` أو `officer` أو أي مفتاح تاني، النقل ما كملش.
+--
+-- ٣) السطور المجهولة اتشالت من الرد:
+--
+--   select jsonb_array_length(public.my_export('<BATTALION_ID>')->'log_lines') as n,
+--          public.my_export('<BATTALION_ID>')->'log_lines' as rows;
+--
+--   **المتوقع: `n` = عدد عملياته المعروفة بس.** السطر اللي نصه مش في الجدول مش موجود في `rows`،
+--   ومفيش `label` فاضي في أي صف.
