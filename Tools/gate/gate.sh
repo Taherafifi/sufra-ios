@@ -61,7 +61,10 @@ link_source() {
 }
 
 # ── ١) ملفات القايمة: المصادر دايمًا، والتستات اللي فيها ──
-while IFS= read -r path; do
+while IFS= read -r raw; do
+  # الشكلين: سطر مسار لوحده، أو مسار وبعده `# تعليق` (زي قايمة م٢)
+  path="${raw%%#*}"
+  path="$(echo "$path" | xargs)"
   case "$path" in ''|'#'*) continue;; esac
   expected=$((expected+1))
   if [ ! -f "$root/$path" ]; then absent+=("$path"); continue; fi

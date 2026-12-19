@@ -1,0 +1,55 @@
+# ملفات تست بتتجمّع في الريبو ومابتتجمّعش في البوابة — والسبب جنب كل واحد.
+#
+# القاعدة: أي ملف هنا لازم **يفشل فعلًا** في التجميع. البوابة بتجرّب كل واحد منهم كل ران، ولو
+# واحد بقى يكومبايل، الران بيحمر: يعني اتصلّح أو اتضافله الملف اللي كان ناقص، ولازم يتشال من هنا.
+#
+# ولو تست جديد كتبته وطلع هنا بالغلط، الحل مش إنك تسيبه: يا إما تضيف الملف المصدر اللي بيناديه
+# للقايمة، يا إما تصلّح التست. الملف ده للاستثناء اللي مفيش منه مفر، مش للراحة.
+SufraTests/AccountsTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/ArchivedMealsTests.swift | بينادي نوع برّه البوابة — cannot find 'MonthCloseEngine' in scope
+SufraTests/AuditEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/BalanceEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/ChatFeatureTests.swift | محتاج Models.swift (الشات) — مش في البوابة
+SufraTests/ChatReplyTests.swift | محتاج Models.swift (الشات) — مش في البوابة
+SufraTests/ChatTests.swift | محتاج Models.swift (الشات) — مش في البوابة
+SufraTests/ChefEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/DeadSessionTests.swift | بينادي نوع برّه البوابة — cannot find type 'AppModel' in scope
+SufraTests/DebtAgeTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/DemoDataTests.swift | بينادي نوع برّه البوابة — cannot find type 'ClosingCard' in scope
+SufraTests/FinanceEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/GasEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/GasGuardTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/GasReminderTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/GasSourceTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/HomeEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/IssueEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/ItemNamesTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/Items44Batch1Tests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/Items44Batch2Tests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/JoinDateTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/JoinShareTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/LogEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/MealEditTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/MealEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/MealRuleTests.swift | محتاج Models.swift (الوجبات) — مش في البوابة
+SufraTests/MoneyParityTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/MonitorEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/MonitorPlanTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/MonthCloseTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/OfficerEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/PaymentsEngineTests.swift | محتاج Models.swift (طلبات السداد) — مش في البوابة
+SufraTests/PurchasesEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/ReaderTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/RosterEngineTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/SecurityKeyTests.swift | بينادي نوع برّه البوابة — cannot find 'SecurityKeyCrypto' in scope
+SufraTests/SessionTests.swift | محتاج AppModel.swift (الجلسة) — مش في البوابة
+SufraTests/SettleClosedTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/SettleRecordTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/SettleTests.swift | محتاج Models.swift — مش في البوابة
+SufraTests/SpendDeleteTests.swift | بينادي نوع برّه البوابة — cannot find 'SpendEngine' in scope
+SufraTests/StatementPaperTests.swift | بيستورد UIKit — واجهة iOS
+SufraTests/StatementsEngineTests.swift | بينادي نوع برّه البوابة — cannot find type 'Officer' in scope
+SufraTests/StockEngineTests.swift | محتاج Models.swift (المخزون) — مش في البوابة
+SufraTests/TemplateEngineTests.swift | محتاج Models.swift (الوجبات) — مش في البوابة
+SufraTests/ThemeChoiceTests.swift | بيستورد SwiftUI — واجهة iOS
+SufraTests/UnitsListTests.swift | بينادي نوع برّه البوابة — cannot find 'Units' in scope
