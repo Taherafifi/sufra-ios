@@ -210,7 +210,11 @@ end $function$;
 comment on function public.my_export(uuid) is
   'بيانات العضو المفصول: هو بس، من غير قراءة كتيبة. المصدر member_settlements + battalion_data.';
 
+-- `anon` بيتشال صريح: `revoke ... from public` مابيشيلش المنح الصريح اللي Supabase بيحطه لأي دالة
+-- جديدة، و`my_export` بتفحص `auth.uid()` فبترجع `not_authenticated` — بس التحصين الناقص مش حماية.
+-- `authenticated` بيفضل: المفصول بيدخل بحسابه عشان يصدّر.
 revoke all on function public.my_export(uuid) from public;
+revoke execute on function public.my_export(uuid) from anon;
 grant execute on function public.my_export(uuid) to authenticated;
 
 -- ═══ قائمة الكتائب اللي كان فيها ═══
@@ -244,6 +248,7 @@ comment on function public.my_export_battalions() is
   'الكتائب اللي العضو كان فيها: الاسم والمعرّف بس، عشان يختار يصدّر أنهي واحدة.';
 
 revoke all on function public.my_export_battalions() from public;
+revoke execute on function public.my_export_battalions() from anon;
 grant execute on function public.my_export_battalions() to authenticated;
 
 -- ═══ سيناريو قبول على التجريبي: ضابط عنده تسويتين في كتيبتين ═══
@@ -288,3 +293,13 @@ grant execute on function public.my_export_battalions() to authenticated;
 --
 --   **المتوقع: `n` = عدد عملياته المعروفة بس.** السطر اللي نصه مش في الجدول مش موجود في `rows`،
 --   ومفيش `label` فاضي في أي صف.
+
+-- ═══ التحقق من المنح بعد التنفيذ (قراءة بس) ═══
+--
+--   select p.proname,
+--          has_function_privilege('anon', p.oid, 'execute') as anon_can,
+--          has_function_privilege('authenticated', p.oid, 'execute') as auth_can
+--     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+--    where n.nspname = 'public' and p.proname in ('my_export', 'my_export_battalions');
+--
+--   **المتوقع: `anon_can = false` للاتنين، و`auth_can = true` للاتنين.**
