@@ -83,4 +83,39 @@ final class HandoverTests: XCTestCase {
         XCTAssertNil(Handover.recipientProblem(userID: them, me: me, inBattalion: true),
                      "التسليم لحساب نشط لازم يعدّي، وإلا الحارس بتاع التخفيض بيمنع البند كله")
     }
+
+    // MARK: مين بينقل المسؤولية فعلاً
+
+    /// صاحب الكتيبة بيسلّم لحساب موجود: النداء الواحد، والدور بيتنقل.
+    func testTheOwnerHandingToAnAccountTransfersTheResponsibility() {
+        XCTAssertEqual(Handover.route(callerRole: Authority.owner, recipientUserID: "u-deputy"),
+                       .transfer(recipient: "u-deputy"))
+    }
+
+    /// النائب بيسلّم كاش: حركة بتتسجل، ومفيش نقل مسؤولية. السيرفر كان هيرفض النداء أصلاً.
+    func testADeputyHandoverIsCashOnlyAndSaysSo() {
+        XCTAssertEqual(Handover.route(callerRole: Authority.deputy, recipientUserID: "u-x"),
+                       .documentOnly(Handover.notOwnerReason))
+        XCTAssertEqual(Handover.route(callerRole: "officer", recipientUserID: nil),
+                       .documentOnly(Handover.notOwnerReason))
+    }
+
+    /// المستلم اسم على الجدول من غير حساب: الكاش بيتسلم، والمسؤولية ما بتتنقلش — والجملة بتقول كده
+    /// بدل ما تسيب صاحب الكتيبة فاكر إنه سلّم.
+    func testAHandoverToANameWithNoAccountDoesNotMoveTheResponsibility() {
+        XCTAssertEqual(Handover.route(callerRole: Authority.owner, recipientUserID: nil),
+                       .documentOnly(Handover.noAccountReason))
+        XCTAssertEqual(Handover.route(callerRole: Authority.owner, recipientUserID: ""),
+                       .documentOnly(Handover.noAccountReason))
+    }
+
+    /// السببين اللي بيتقالوا للشخص لازم يفرّقوا: «مش صاحب الكتيبة» مش زي «المستلم مش حسابه».
+    func testTheTwoReasonsAreDifferentSentences() {
+        XCTAssertNotEqual(Handover.notOwnerReason, Handover.noAccountReason)
+        if case .documentOnly(let why) = Handover.route(callerRole: Authority.deputy, recipientUserID: "u") {
+            XCTAssertEqual(why, Handover.notOwnerReason)
+        } else {
+            XCTFail("النائب لازم يبقى حركة كاش بس")
+        }
+    }
 }

@@ -18,6 +18,9 @@ if ! command -v "$swift_bin" >/dev/null 2>&1; then
   exit 127
 fi
 
+# فحص النطاق قبل أي بناء: دالة private بتتنادى من ملف تاني مش هتجمّع، والبوابة نفسها مابتشوفهاش.
+python3 "$here/scope_check.py" || exit 1
+
 rm -rf "$build"
 mkdir -p "$build/Sources/Sufra" "$build/Tests/SufraTests"
 

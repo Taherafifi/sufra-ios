@@ -5,6 +5,73 @@ extension AppModel {
     /// One way to change the battalion document: mutate the raw JSON, leave a line in the
     /// log, push it with the version we hold. Every screen that writes goes through here so
     /// no write can quietly skip the log or the version check.
+    /// §7 التسليم: the Mays changes hands — and when the owner hands it over, the responsibility
+    /// moves with it.
+    ///
+    /// The screen offers names from the battalion's roll, and a name is not an account. The
+    /// responsibility moves only when the recipient is an account that can hold it and the caller is
+    /// the owner; anything else is the cash handover it always was, and the app says so instead of
+    /// pretending. When it does move, it moves in **one call** (`hand_over`): the document and the
+    /// role together on the server, or neither.
+    func handOverDoc(to name: String, _ log: String,
+                     _ mutate: (inout [String: Any]) -> Void) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        var docJSON = rawDoc
+        mutate(&docJSON)
+        if !log.isEmpty { appendLog(&docJSON, log) }
+
+        let ref = doc.officers.first(where: { $0.name == name })?.id ?? ""
+        let members = await battalionMembers() ?? []
+        let recipient = members.first(where: { !ref.isEmpty && $0.officerRef == ref })
+            ?? members.first(where: { $0.displayName == name })
+
+        switch Handover.route(callerRole: member?.role, recipientUserID: recipient?.userID) {
+        case .documentOnly(let why):
+            await push(docJSON, expectedVersion: version)
+            if error == nil { notice = why }
+            return error == nil
+        case .transfer(let userID):
+            return await handOver(docJSON, to: userID)
+        }
+    }
+
+    /// The one call. On success the member row is read again, so the new role reaches the gate
+    /// without a relaunch: the owner who handed over lands on the officer's screens, and the man who
+    /// took it on the manager's.
+    func handOver(_ docJSON: [String: Any], to userID: String) async -> Bool {
+        guard let s = session else { return false }
+        if s.access == "demo" {
+            // demo: there is no server to answer with the new row, so the row changes here through
+            // the same path the answer would take.
+            applyDemo(docJSON)
+            if let me = member { member = me.withRole(Authority.deputy) }
+            memberState = .loaded
+            notice = Handover.doneNotice
+            return error == nil
+        }
+        do {
+            let data = try await sendRaw(path: "/rest/v1/rpc/hand_over", method: "POST",
+                                         body: Handover.payload(to: userID, base: version, data: docJSON),
+                                         token: s.access, extraHeaders: [:])
+            guard let newVersion = Self.versionFromRPC(data) else {
+                error = "السيرفر رد على التسليم بشكل مش متوقع، فمش متأكد إنه اتسجل. "
+                    + "اسحب لتحديث الشاشة وشوف، ولو الدور مش اتنقل كلّم مسؤول الميس."
+                return false
+            }
+            version = newVersion
+            notice = Handover.doneNotice
+            await reloadMember()
+            return error == nil
+        } catch {
+            let api = error as? ApiError
+            let text = [api?.reason, api?.serverText, api?.message]
+                .compactMap { $0 }.joined(separator: " ")
+            error = Handover.refusalMessage(text) ?? (api?.message ?? error.localizedDescription)
+            return false
+        }
+    }
+
     func writeDoc(_ log: String, _ mutate: (inout [String: Any]) -> Void) async -> Bool {
         guard session != nil, !battalionID.isEmpty else { return false }
         error = nil

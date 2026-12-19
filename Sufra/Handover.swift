@@ -26,6 +26,8 @@ enum Handover {
 
     static let selfTargetMessage = "مش ممكن تسلّم الميس لنفسك. اختار حد تاني."
     static let recipientMissingMessage = "الحساب اللي اخترته مش في الكتيبة. التسليم بيكون لحساب موجود فيها."
+    static let doneNotice = "الميس اتسلّم، والمسؤولية بقت على اللي استلم. انت دلوقتي نائب."
+
     static let staleMessage = "حد تاني عدّل المستند قبل التسليم، فمفيش حاجة اتغيّرت. "
         + "حمّل الجديد وبصّ عليه، وبعدين سلّم."
 
@@ -63,5 +65,30 @@ enum Handover {
             return staleMessage
         }
         return nil
+    }
+}
+
+extension Handover {
+
+    /// What a handover on the screen actually does.
+    enum Route: Equatable {
+        /// the responsibility moves with the money, in one call
+        case transfer(recipient: String)
+        /// the money moves and is recorded, and nothing else: the caller is not the owner, or the
+        /// recipient has no account in the battalion to take it
+        case documentOnly(String)
+    }
+
+    static let notOwnerReason = "التسليم ده بيسجّل حركة الكاش بس. نقل المسؤولية بيتعمل من صاحب الكتيبة."
+    static let noAccountReason = "المستلم مش حسابه في الكتيبة، فالمسؤولية ما بتتنقلش. التسليم ده حركة كاش بس."
+
+    /// The screen offers names from the battalion's roll, and a name is not an account. The
+    /// responsibility moves only when the recipient is an account that can hold it, and the caller
+    /// is the owner; anything else is the cash handover it always was, and it says so instead of
+    /// pretending.
+    static func route(callerRole: String?, recipientUserID: String?) -> Route {
+        if !Authority.isOwner(callerRole) { return .documentOnly(notOwnerReason) }
+        guard let recipientUserID, !recipientUserID.isEmpty else { return .documentOnly(noAccountReason) }
+        return .transfer(recipient: recipientUserID)
     }
 }

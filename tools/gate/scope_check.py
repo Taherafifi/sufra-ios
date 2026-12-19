@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Cross-file private calls: the build error the gate could not see.
+
+Swift's `private` is scoped to the file, not the type. A method declared `private func f()` in
+`AppModel.swift` and called from `AppModelDoc.swift` compiles nowhere — and neither the gate (which
+does not compile those files) nor `swiftc -parse` (which does not resolve names) catches it. That is
+exactly how `cannot find 'http' in scope` and, before it, a private `sendRaw` reach the run.
+
+This checks the one thing it can check statically: a `private`/`fileprivate` **function** declared in
+`AppModel*.swift`, called as a bare `name(` from another file that declares no function of that name.
+
+**Scope, honestly:** only the `AppModel` split is checked. Scanning every file produced eleven hits
+and every one was a false positive — `row(`, `content(`, `meal(` are common method names called on
+other types. `AppModel` is where the app is split across nine files and where the build errors came
+from, so that is where the check earns its keep; widening it needs a real parser, not a regex.
+
+Exit 1 and print the list when it finds one. Run from the repo root.
+"""
+import glob
+import os
+import re
+import sys
+
+
+def functions(path):
+    """(declared names, private names) for one file."""
+    src = open(path, encoding="utf-8").read()
+    declared = set(re.findall(r"\bfunc\s+(\w+)", src))
+    private = set(re.findall(r"\b(?:private|fileprivate)\s+func\s+(\w+)", src))
+    return declared, private
+
+
+def main():
+    files = sorted(glob.glob("Sufra/*.swift"))
+    owners_of_interest = [f for f in files if os.path.basename(f).startswith("AppModel")]
+    if not files:
+        print("مفيش ملفات Sufra/*.swift — شغّل من جذر الريبو", file=sys.stderr)
+        return 2
+
+    declared = {}
+    private_in = {}
+    for path in files:
+        names, priv = functions(path)
+        declared[os.path.basename(path)] = names
+        if path not in owners_of_interest:
+            continue
+        for name in priv:
+            private_in.setdefault(name, set()).add(os.path.basename(path))
+
+    problems = []
+    for name, owners in sorted(private_in.items()):
+        pattern = re.compile(r"(?<![\w.])" + re.escape(name) + r"\s*\(")
+        for path in files:
+            base = os.path.basename(path)
+            if base in owners:
+                continue
+            if name in declared[base]:
+                continue  # the file has its own function with the same name
+            src = open(path, encoding="utf-8").read()
+            if pattern.search(src):
+                problems.append((name, ", ".join(sorted(owners)), base))
+
+    if problems:
+        print("نداء لدالة private من ملف تاني — مش هتجمّع:")
+        for name, owners, user in problems:
+            print(f"  {name}()  private في {owners}  ومنادى من {user}")
+        return 1
+    print(f"النطاق سليم: مفيش دالة private بتتنادى من ملف تاني ({len(private_in)} دالة private اتفحصت)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

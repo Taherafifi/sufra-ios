@@ -62,6 +62,12 @@ final class AppModel: ObservableObject {
             // a deleted account lands in. It goes through the same `memberGone()` the real path
             // calls, so a UI test can prove the join screen carries none of the old figures.
             if demoEnv["SUFRA_DEMO_ABSENT"] == "1" { memberGone() }
+            // The owner has just handed the Mays over: the row comes back as deputy, the way the
+            // server's own answer leaves it. It goes through the same `handOver` the screen calls,
+            // so a UI test can prove the gate moves him off the manager's screens with no relaunch.
+            if demoEnv["SUFRA_DEMO_HANDOVER"] == "1" {
+                _ = await handOver(rawDoc, to: session?.uid ?? "demo-user")
+            }
             booted = true
             return
         }
@@ -875,7 +881,8 @@ final class AppModel: ObservableObject {
     /// The demo's own write: the document is replaced by what was just written and the version
     /// moves, the same two things a server round trip does for a real battalion. A document the app
     /// cannot read back is refused out loud rather than dropped on the floor.
-    private func applyDemo(_ docJSON: [String: Any]) {
+    /// داخلي مش خاص لنفس السبب: `AppModelDoc` بيطبّقه في التسليم التجريبي.
+    func applyDemo(_ docJSON: [String: Any]) {
         do {
             let data = try JSONSerialization.data(withJSONObject: docJSON)
             let next = try JSONDecoder().decode(BattalionData.self, from: data)
@@ -930,7 +937,8 @@ final class AppModel: ObservableObject {
         try await sendRaw(path: path, method: method, body: body, token: token, extraHeaders: [:])
     }
 
-    private func sendRaw(
+    /// داخلي مش خاص: `AppModelDoc` بينده عليه للتسليم، و`private` في Swift على مستوى الملف مش النوع.
+    func sendRaw(
         path: String,
         method: String,
         body: [String: Any]?,
