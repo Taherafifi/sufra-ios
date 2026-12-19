@@ -22,7 +22,10 @@ enum WriteGate {
     /// نداءات POST بتقرا بس. إغلاقها في بناء القراءة بيقفل شاشات من غير سبب.
     static let readOnly: Set<String> = [
         "recover_key", "code_kind", "is_admin", "get_payment_proof",
-        "admin_codes", "admin_battalions", "mentions_count"
+        "admin_codes", "admin_battalions", "mentions_count",
+        // التصدير قراءة: بيرجّع بيانات صاحب الحساب، ومابيكتبش حاجة. من غيرهم، عضو مفصول في بناء
+        // للقراءة بس ما يقدرش ينزّل بياناته.
+        "my_export", "my_export_battalions"
     ]
 
     static func rpcName(_ path: String) -> String? {

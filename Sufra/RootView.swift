@@ -256,13 +256,15 @@ struct RootView: View {
         .sheet(item: $dischargedSheet) { sheet in
             switch sheet {
             case .join:
-                NavigationStack {
+                VStack(spacing: 0) {
+                    HStack {
+                        Spacer()
+                        Button("إلغاء") { dischargedSheet = nil }
+                            .font(.system(size: 13)).foregroundColor(Theme.muted)
+                            .padding(.horizontal, 16).padding(.top, 12)
+                            .accessibilityIdentifier("root.joinCancel")
+                    }
                     JoinBattalionView()
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("إلغاء") { dischargedSheet = nil }
-                            }
-                        }
                 }
             case .pick(let battalions):
                 battalionPicker(battalions)
@@ -279,7 +281,16 @@ struct RootView: View {
 
     /// كتيبة كتيبة: مفيش ملف بيجمع الكل، فالسؤال قبل التصدير. الاسم والمعرّف بس، مفيش بيانات.
     private func battalionPicker(_ battalions: [MemberExport.Battalion]) -> some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            HStack {
+                Button("إلغاء") { dischargedSheet = nil }
+                    .font(.system(size: 13)).foregroundColor(Theme.muted)
+                Spacer()
+                Text("اختار الكتيبة")
+                    .font(.system(size: 15, weight: .semibold)).foregroundColor(Theme.label)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+
             List(battalions) { battalion in
                 Button {
                     Task { await download(battalion.id) }
@@ -292,13 +303,6 @@ struct RootView: View {
                     }
                 }
                 .accessibilityIdentifier("export.battalion." + battalion.id)
-            }
-            .navigationTitle("اختار الكتيبة")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("إلغاء") { dischargedSheet = nil }
-                }
             }
         }
     }

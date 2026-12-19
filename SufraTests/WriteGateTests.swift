@@ -38,6 +38,15 @@ final class WriteGateTests: XCTestCase {
     }
 
     /// واللي بيغيّر الكتيبة أو فلوسها أو عضويتها: مرفوض.
+    /// التصدير قراءة وإن كان POST: بيطلّع بيانات صاحب الحساب ومابيكتبش. في بناء للقراءة بس لازم
+    /// يشتغل، وإلا عضو مفصول ما يقدرش ينزّل حاجة.
+    func testTheExportCallsAreReadsNotWrites() {
+        XCTAssertTrue(WriteGate.allows(path: "/rest/v1/rpc/my_export", method: "POST",
+                                       mayWrite: false))
+        XCTAssertTrue(WriteGate.allows(path: "/rest/v1/rpc/my_export_battalions", method: "POST",
+                                       mayWrite: false))
+    }
+
     func testBattalionWritesAreRefused() {
         for name in ["save_data_v2", "submit_payment", "decide_payment", "cancel_payment",
                      "send_message", "mark_read", "create_invite", "revoke_invite",
