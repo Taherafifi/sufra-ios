@@ -302,6 +302,56 @@ final class SufraShotsCoverageTests: XCTestCase {
                       + missed.joined(separator: " | "))
     }
 
+    /// The suppliers sheet: the list prints what a supplier is owed on his row, and his own sheet
+    /// has to print the same money. Two pictures, so the two figures can be read side by side —
+    /// before this, the row said 600 for a supplier and his sheet said 0.
+    func test03_SupplierSheet() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
+        app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
+        app.launchEnvironment["SUFRA_DEMO"] = "1"
+        app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60),
+                      "الرئيسية did not render")
+
+        guard app.tapTab("المزيد"), app.navigationBars["المزيد"].waitForExistence(timeout: 30) else {
+            miss("المزيد did not open, so the suppliers sheet cannot be reached")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.0)
+
+        let suppliersRow = row("more.suppliers", in: app)
+        guard reveal(suppliersRow, in: app) else {
+            miss("more.suppliers never became tappable on المزيد [\(onScreen(app))]")
+            return
+        }
+        Thread.sleep(forTimeInterval: 0.9)
+        tapRow(suppliersRow, in: app)
+        guard leftMoreRoot(app, seconds: 30) else {
+            miss("الموردين did not open [\(onScreen(app))]")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.6)
+        shot(app, "more-suppliers")
+
+        if let supplier = firstRow("supplier.row.", in: app), reveal(supplier, in: app) {
+            tapRow(supplier, in: app)
+            Thread.sleep(forTimeInterval: 1.8)
+            shot(app, "supplier-sheet")
+            if !closeSheet(app) {
+                miss("supplier-sheet, the supplier's sheet did not close")
+            }
+        } else {
+            miss("supplier-sheet, no row on الموردين carries a supplier.row. identifier"
+                 + " [rows: \(namedRows("supplier.row.", in: app)) | \(onScreen(app))]")
+        }
+
+        XCTAssertTrue(missed.isEmpty,
+                      "the suppliers sheet could not be photographed: " + missed.joined(separator: " | "))
+    }
+
     /// Back out of a push without assuming which screen we came from.
     private func popBack(_ app: XCUIApplication) {
         let navBack = app.navigationBars.buttons.element(boundBy: 0)

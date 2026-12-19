@@ -261,6 +261,10 @@ struct SuppliersView: View {
                     ForEach(owed, id: \.name) { item in
                         supplierCard(item)
                             .listRowBackground(Color.clear)
+                            // named by the supplier, so a walk can open his sheet and photograph the
+                            // figure on it instead of guessing where his row fell
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("supplier.row." + item.name)
                     }
                 }
             }
