@@ -3,8 +3,8 @@
 كل الملفات اللي بتتجمّع وتتاختبر على أي جهاز فيه Swift — من غير Xcode ومن غير iOS SDK.
 
 ```bash
-tools/gate/gate.sh                      # swift على المسار
-SWIFT=/path/to/swift tools/gate/gate.sh # أو حدّد المسار
+Tools/gate/gate.sh                      # swift على المسار
+SWIFT=/path/to/swift Tools/gate/gate.sh # أو حدّد المسار
 ```
 
 بتحتاج **Swift 5.9** أو أحدث. بتشتغل على لينكس وعلى ماك.
@@ -40,6 +40,6 @@ SWIFT=/path/to/swift tools/gate/gate.sh # أو حدّد المسار
 ## إضافة ملف للبوابة
 
 1. ضيف مساره في `files.txt`.
-2. شغّل `tools/gate/gate.sh`.
+2. شغّل `Tools/gate/gate.sh`.
 3. لو وقع على نوع ناقص، يا إما تضيف الملف اللي بيعرّفه للقايمة، يا إما تضيف بديل في `GateStubs.swift`
    مع تعليق بيقول ليه.

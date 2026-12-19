@@ -14,7 +14,7 @@ build="$root/.gate-build"
 swift_bin="${SWIFT:-swift}"
 
 if ! command -v "$swift_bin" >/dev/null 2>&1; then
-  echo "مفيش swift على المسار. حدّد المسار: SWIFT=/path/to/swift tools/gate/gate.sh" >&2
+  echo "مفيش swift على المسار. حدّد المسار: SWIFT=/path/to/swift Tools/gate/gate.sh" >&2
   exit 127
 fi
 
