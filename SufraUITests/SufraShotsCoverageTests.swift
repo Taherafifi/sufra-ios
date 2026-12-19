@@ -151,6 +151,7 @@ final class SufraShotsCoverageTests: XCTestCase {
     /// Taps a row where it is clear of the two bars: near its bottom when it sits under the
     /// navigation bar, near its top when it sits under the tab bar, its centre otherwise.
     private func tapRow(_ element: XCUIElement, in app: XCUIApplication) {
+        guard element.exists else { return }
         let row = element.frame
         let window = app.frame
         var dy = 0.5
@@ -168,7 +169,9 @@ final class SufraShotsCoverageTests: XCTestCase {
             if sheetIsGone(app) { return true }
             let done = app.buttons["تم"]
             if done.exists && done.isHittable {
-                done.tap()
+                // a coordinate tap: `tap()` asks the accessibility layer to scroll the button into
+                // view first, and on a SwiftUI sheet that call comes back kAXErrorCannotComplete
+                done.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             } else {
                 dismissSheet(app)
             }
@@ -191,13 +194,22 @@ final class SufraShotsCoverageTests: XCTestCase {
             .count
     }
 
-    /// The first row on the screen that carries `prefix` followed by the row's own name, found by
-    /// identifier and not by position: the walk has to open the same kind of row every run even
-    /// when the order or the count changes.
-    private func firstRow(_ prefix: String, in app: XCUIApplication) -> XCUIElement? {
-        let row = app.descendants(matching: .any)
+    /// The name of the first row on the screen that carries `prefix`, taken as a string. The row is
+    /// then looked up by that exact name and not by its position: a query bound by position resolves
+    /// to whatever sits at that position when the tap is synthesised, and run 50476324299 tapped the
+    /// nav bar's «المزيد» instead of a purchase row for exactly that reason.
+    private func firstName(_ prefix: String, in app: XCUIApplication) -> String? {
+        app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
-            .element(boundBy: 0)
+            .allElementsBoundByIndex
+            .map { $0.identifier }
+            .first { !$0.isEmpty }
+    }
+
+    /// The row itself, by its own name.
+    private func namedRow(_ prefix: String, in app: XCUIApplication) -> XCUIElement? {
+        guard let id = firstName(prefix, in: app) else { return nil }
+        let row = app.descendants(matching: .any)[id].firstMatch
         return row.exists ? row : nil
     }
 
@@ -336,8 +348,9 @@ final class SufraShotsCoverageTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.6)
         shot(app, "more-suppliers")
 
-        if let supplier = firstRow("supplier.row.", in: app), reveal(supplier, in: app) {
-            tapRow(supplier, in: app)
+        if let supplier = namedRow("supplier.row.", in: app), reveal(supplier, in: app) {
+            let target = namedRow("supplier.row.", in: app) ?? supplier
+            tapRow(target, in: app)
             Thread.sleep(forTimeInterval: 1.8)
             shot(app, "supplier-sheet")
             if !closeSheet(app) {
@@ -435,8 +448,10 @@ final class SufraShotsCoverageTests: XCTestCase {
         // walk opens whichever row the demo has instead of needing a fixture.
         if app.tapTab("المشتريات", timeout: 20),
            app.staticTexts["buy.total"].waitForExistence(timeout: 40) {
-            if let row = firstRow("buy.row.", in: app), reveal(row, in: app) {
-                tapRow(row, in: app)
+            if let row = namedRow("buy.row.", in: app), reveal(row, in: app) {
+                // looked up again after the scroll: the row that was found first may have moved off
+                let target = namedRow("buy.row.", in: app) ?? row
+                tapRow(target, in: app)
                 Thread.sleep(forTimeInterval: 1.8)
                 shot(app, "tab-buy-detail")
                 if !closeSheet(app) {
@@ -471,8 +486,9 @@ final class SufraShotsCoverageTests: XCTestCase {
         // المخزون: a stock row opens the rows that made the total. Named `inventory.row.<item>`.
         if app.tapTab("المخزون", timeout: 20),
            app.staticTexts["inventory.total"].waitForExistence(timeout: 40) {
-            if let row = firstRow("inventory.row.", in: app), reveal(row, in: app) {
-                tapRow(row, in: app)
+            if let row = namedRow("inventory.row.", in: app), reveal(row, in: app) {
+                let target = namedRow("inventory.row.", in: app) ?? row
+                tapRow(target, in: app)
                 Thread.sleep(forTimeInterval: 1.8)
                 shot(app, "tab-stock-detail")
                 if !closeSheet(app) {
