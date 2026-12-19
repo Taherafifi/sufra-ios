@@ -142,6 +142,14 @@ extension IssueEngine {
         guard let converted = Units.convert(qty, from: unit, to: line.unit) else {
             return (nil, "الوحدة «" + unit + "» مش بتتحول لـ«" + line.unit + "».")
         }
+        // A shelf cannot give what it does not hold: 80 out of 70 is not a transfer, it is a quantity
+        // invented on the way. The meals path refuses the same over-draw with the same words, and a
+        // sheet that accepted it left the store short by goods nobody ever bought.
+        guard converted <= line.qty + 0.0001 else {
+            return (nil, "«" + line.name + "»: الصرف " + NumberText.plain(converted)
+                + " والمتاح " + NumberText.plain(max(0, line.qty))
+                + " في المخزون — سجّل مشتريات أو سجّلها كمخزون الأول.")
+        }
         return ((line.name, converted), nil)
     }
 }

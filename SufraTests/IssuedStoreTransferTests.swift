@@ -52,4 +52,33 @@ final class IssuedStoreTransferTests: XCTestCase {
         XCTAssertNil(movement.used)
         XCTAssertNotNil(movement.problem)
     }
+
+    /// قرار طاهر (`#vu5b79`): صرف أكبر من المتاح بيترفض قبل الكتابة — واللي في حدود المتاح بيعدي.
+    /// المخزن ١٠، اتصرف منهم ٣ (سجّلهم `used`)، فالباقي ٧.
+    func testIssuingMoreThanTheShelfHoldsIsRefusedAndWhatFitsIsNot() throws {
+        let d = try doc("""
+        {"per":3,"ost":[{"n":"أرز","u":"كيلو","q":10,"uv":32,"d":"2026-12-01"}],
+         "used":{"أرز":3},
+         "iss":[{"k":"s","item":"أرز","unit":"كيلو","qty":3,"d":"2026-12-02","p":3}]}
+        """)
+        let over = IssueEngine.stockOut(d, item: "أرز", unit: "كيلو", qty: 8, kind: "s")
+        XCTAssertNil(over.used, "nothing moves: the shelf does not hold 8")
+        let problem = try XCTUnwrap(over.problem)
+        XCTAssertTrue(problem.contains("أرز"), problem)
+        XCTAssertTrue(problem.contains(NumberText.plain(8)), problem)
+        XCTAssertTrue(problem.contains(NumberText.plain(7)), problem)
+
+        // والمتاح بالظبط بيعدي: ٧ من ٧
+        let fits = IssueEngine.stockOut(d, item: "أرز", unit: "كيلو", qty: 7, kind: "s")
+        XCTAssertNil(fits.problem)
+        XCTAssertEqual(fits.used?.qty ?? -1, 7, accuracy: 1e-9)
+    }
+
+    /// الصرف المجاني لصندوق النثريات مالوش مخزون بيتخصم، فمايتحسبش على حد.
+    func testTheQuantityCheckDoesNotApplyToTheIncidentalStore() throws {
+        let d = try doc(store)
+        let movement = IssueEngine.stockOut(d, item: "أرز", unit: "كيلو", qty: 99, kind: "m")
+        XCTAssertNil(movement.problem, "the incidental store has its own inventory")
+        XCTAssertNil(movement.used)
+    }
 }
