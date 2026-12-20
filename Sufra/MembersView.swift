@@ -40,6 +40,9 @@ struct MembersView: View {
 
     private var officers: [Officer] { model.doc.officers }
     private var admins: [BattalionMember] { members.filter { $0.role != "officer" } }
+    /// النواب لوحدهم. `admins` فيها المالك كمان، فبيفضل عندها صف على طول والفراغ اللي بيتكلم عنه
+    /// البند (كتيبة لسه مفيهاش نائب) ماكانش بيظهر خالص (١٤٥)
+    private var deputies: [BattalionMember] { members.filter { $0.role == "deputy" } }
     private var deputyInvites: [Invite] { invites.filter { $0.kind == "deputy" } }
 
     /// One row per officer on the roll, with the two lookups done once here so the row body stays
@@ -115,7 +118,7 @@ struct MembersView: View {
             // ١٤٥ — القسم كان بيتشال بالكامل لما مفيش مسؤولين، فزرار «+ دعوة نائب مسؤول ميس»
             // كان بيختفي في كتيبة جديدة. القسم بقى دايمًا موجود، والفاضي بيقول إنه فاضي.
             KitSection("المسؤولون") {
-                if admins.isEmpty && deputyInvites.isEmpty {
+                if deputies.isEmpty && deputyInvites.isEmpty {
                     Text(InvitesEngine.noAdminsNote)
                         .font(.system(size: 12))
                         .foregroundColor(Theme.muted)

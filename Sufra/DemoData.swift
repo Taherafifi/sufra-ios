@@ -95,7 +95,13 @@ enum DemoData {
 
     static var memberRows: [BattalionMember] { members }
     static var paymentRequestRows: [PaymentRequest] { paymentRequests }
-    static var inviteRows: [Invite] { decoded(invites) }
+    static var inviteRows: [Invite] { hidesDeputies ? [] : decoded(invites) }
+
+    /// كتيبة مفيهاش نائب: الحالة دي بند (١٤٥)، وبتتطلب من بره في بناء الاختبار بدل ما تتفلتر
+    /// من غير ما حد يشوفها. في بناء حقيقي المتغيّر مش موجود، فالديمو زي ما هو.
+    static var hidesDeputies: Bool {
+        ProcessInfo.processInfo.environment["SUFRA_DEMO_NO_DEPUTIES"] == "1"
+    }
 
     private static func decoded<T: Decodable>(_ json: String) -> [T] {
         (try? JSONDecoder().decode([T].self, from: Data(json.utf8))) ?? []
@@ -135,7 +141,9 @@ enum DemoData {
     """
 
     static var members: [BattalionMember] {
-        (try? JSONDecoder().decode([BattalionMember].self, from: Data(membersJSON.utf8))) ?? []
+        let all = (try? JSONDecoder().decode([BattalionMember].self,
+                                              from: Data(membersJSON.utf8))) ?? []
+        return hidesDeputies ? all.filter { $0.role != "deputy" } : all
     }
 
     /// One request waiting on the manager's decision, so «رفض الطلب» has a row to act on and the

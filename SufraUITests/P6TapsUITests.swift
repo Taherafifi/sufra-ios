@@ -62,6 +62,29 @@ final class P6TapsUITests: XCTestCase {
         XCTAssertFalse(discharge.exists, "«فصل» ran but the deputy stayed on the list")
     }
 
+    /// ١٤٥ — كتيبة مفيهاش نائب: الحالة بتتطلب من بره (`SUFRA_DEMO_NO_DEPUTIES`)، والقسم بيفضل
+    /// موجود بيقول إنه فاضي، وزرار دعوة النائب بيفضل في مكانه.
+    func test145ABattalionWithNoDeputySaysSoInsteadOfHidingTheSection() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
+        app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
+        app.launchEnvironment["SUFRA_DEMO"] = "1"
+        app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        app.launchEnvironment["SUFRA_DEMO_NO_DEPUTIES"] = "1"
+        app.launch()
+        guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
+            XCTFail("الرئيسية did not render in demo mode"); return
+        }
+        try open("more.members", title: "الدعوات والأعضاء", in: app)
+
+        XCTAssertTrue(app.staticTexts["members.noAdmins"].waitForExistence(timeout: 20),
+                      "كتيبة مفيهاش نائب ماقالتش إنها مفيهاش نائب")
+        XCTAssertFalse(app.buttons["member.remove.demo-deputy"].exists,
+                       "صف النائب لسه موجود مع إن الكتيبة مفيهاش نواب")
+        XCTAssertTrue(app.buttons["+ دعوة نائب مسؤول ميس"].exists,
+                      "زرار دعوة النائب اختفى مع إنه الطريق الوحيد لتعيين واحد")
+    }
+
     /// ٢٦١ — «رفض الطلب» مابيرفضش خالص.
     ///
     /// One request waits in the demo battalion; after the rejection it has to leave «مستني قرارك»
