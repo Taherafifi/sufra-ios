@@ -126,6 +126,11 @@ final class AppModel: ObservableObject {
                           email: "demo@sufra.app",
                           exp: Date().addingTimeInterval(86_400))
         member = DemoData.member(role: role, discharged: discharged)
+        // حساب ضابط مش مربوط بصف في الكتيبة: الحالة اللي ليها فرع تاني في صفحته (١١٧)
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_UNLINKED"] == "1", let m = member {
+            member = Member(role: m.role, displayName: m.displayName, battalionID: m.battalionID,
+                            battalionName: m.battalionName, officerRef: nil, status: m.status)
+        }
         memberState = .loaded
         battalionID = DemoData.battalionID
         doc = DemoData.doc()
