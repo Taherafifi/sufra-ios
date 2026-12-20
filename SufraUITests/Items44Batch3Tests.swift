@@ -231,7 +231,12 @@ final class Items44Batch3Tests: XCTestCase {
             if summary.exists && now != beforeSummary { break }
             usleep(300_000)
         }
-        let state = "typed=\(typedBeforeClose) button=«\(closeLabel)» before=«\(beforeSummary)» now=«\(now)»"
+        // رسالة الخطأ في الشاشة نفسها بتقول ليه التقفيل ماحصلش (زي «السجل فيه سطر مش مقروء»)،
+        // فبنحطها في الرسالة — من غيرها بنعرف إن الدوسة ماعملتش حاجة ومش بنعرف ليه.
+        let screen = app.staticTexts.allElementsBoundByIndex.prefix(14)
+            .map { $0.label }.joined(separator: " | ")
+        let state = "typed=\(typedBeforeClose) button=«\(closeLabel)» enabled=\(close.isEnabled) "
+            + "before=«\(beforeSummary)» now=«\(now)» screen=\(screen)"
         XCTAssertTrue(summary.exists, "the close left no summary on the screen — " + state)
         XCTAssertTrue(now.contains("عجز 40"),
                       "the close must record the 40 it counted short — " + state)
