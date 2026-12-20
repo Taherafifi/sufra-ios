@@ -11,6 +11,27 @@ final class P6PlanSaveTapUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// عنصر في شريط التنقل: `app.buttons` مابيوصلوش دايمًا، و`meals.more` قايمة في التولبار مش
+    /// زرار عادي — فالتست كان بيدوس مركز حاجة مش هي الزرار اللي بيفتح المنيو
+    private func toolbarControl(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        let inBar = app.navigationBars.buttons[id].firstMatch
+        if inBar.exists { return inBar }
+        let anyInBar = app.navigationBars.descendants(matching: .any)[id].firstMatch
+        if anyInBar.exists { return anyInBar }
+        return app.buttons[id].firstMatch
+    }
+
+    /// بيسحب لحد ما العنصر يبقى قابل للدوس (٣ محاولات)، من غير ما يخفّف أي تأكيد
+    private func scrollIntoReach(_ element: XCUIElement, in app: XCUIApplication,
+                                 tries: Int = 3) -> Bool {
+        for _ in 0..<tries {
+            if element.exists && element.isHittable { return true }
+            app.swipeUp()
+            sleep(1)
+        }
+        return element.exists && element.isHittable
+    }
+
     func test166SavingAPlanSlotSticks() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
@@ -25,10 +46,11 @@ final class P6PlanSaveTapUITests: XCTestCase {
         guard app.tapTab("الوجبات") else {
             XCTFail("الوجبات tab never appeared"); return
         }
-        let more = app.buttons["meals.more"]
+        let more = toolbarControl("meals.more", in: app)
         guard more.waitForExistence(timeout: 30) else {
             XCTFail("قايمة الوجبات did not open"); return
         }
+        XCTAssertTrue(more.isHittable, "قايمة «المزيد» في شريط الوجبات ظاهرة ومش بتتلمس")
         more.tap()
         let plan = app.buttons["الجدول"]
         guard plan.waitForExistence(timeout: 20) else {
@@ -47,7 +69,7 @@ final class P6PlanSaveTapUITests: XCTestCase {
 
         let save = app.buttons["plan.save." + slot]
         XCTAssertTrue(save.waitForExistence(timeout: 10), "«سجّل» مش موجود في الخانة")
-        XCTAssertTrue(save.isHittable, "«سجّل» موجود بس مش بيتلمس")
+        XCTAssertTrue(scrollIntoReach(save, in: app), "«سجّل» موجود بس مش بيتلمس بعد ٣ سحبات")
         save.tap()
 
         XCTAssertEqual(field.value as? String, "كبسة", "الضغطة ماسجلتش الخطة")
