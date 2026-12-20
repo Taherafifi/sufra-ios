@@ -320,24 +320,22 @@ extension P7TextTests {
 
 extension P7TextTests {
 
-    /// الأرقام والفواصل بتفضل، وأي حاجة تانية بتتشال — لصق «١٢٣ جنيه» في خانة مبلغ.
-    func test227NumberFieldsKeepOnlyDigits() {
-        XCTAssertEqual(NumberInput.filtered("123"), "123")
-        XCTAssertEqual(NumberInput.filtered("12.5"), "12.5")
-        XCTAssertEqual(NumberInput.filtered("1,250"), "1,250")
-        XCTAssertEqual(NumberInput.filtered("١٢٣"), "١٢٣", "الأرقام العربية أرقام")
-        XCTAssertEqual(NumberInput.filtered("١٢٫٥"), "١٢٫٥")
-        XCTAssertEqual(NumberInput.filtered("123 جنيه"), "123")
-        XCTAssertEqual(NumberInput.filtered("abc"), "")
-        XCTAssertEqual(NumberInput.filtered("12a3"), "123")
-        XCTAssertEqual(NumberInput.filtered(""), "")
+    /// الخانة ما بتشيلش حروف: «12 جنيه» و«abc» بيفضلوا زي ما هم عشان القارئ يرفضهم بالاسم.
+    func test227NumberFieldsKeepWhatWasPasted() {
+        XCTAssertEqual(NumberInput.trimmed("123"), "123")
+        XCTAssertEqual(NumberInput.trimmed("١٢٣"), "١٢٣", "الأرقام العربية أرقام")
+        XCTAssertEqual(NumberInput.trimmed("123 جنيه"), "123 جنيه", "اللصق ما بيتنضّفش بسكوت")
+        XCTAssertEqual(NumberInput.trimmed("abc"), "abc", "«abc» بتوصل للقارئ وتترفض بالاسم")
+        XCTAssertEqual(NumberInput.trimmed("12a3"), "12a3")
+        XCTAssertEqual(NumberInput.trimmed("  12  "), "12", "المسافات على الطرفين تتقص")
+        XCTAssertEqual(NumberInput.trimmed(""), "")
     }
 
-    /// الشاشة بتعرف إن النص محتاج تصفية قبل ما تعيد كتابته.
-    func test227TheScreenOnlyRewritesWhenItHasTo() {
-        XCTAssertTrue(NumberInput.needsFilter("12 جنيه"))
-        XCTAssertFalse(NumberInput.needsFilter("12"))
-        XCTAssertFalse(NumberInput.needsFilter("١٢٫٥"))
+    /// الشاشة بتعيد الكتابة لما المسافات على الطرفين بس تكون محتاجة قص.
+    func test227TheScreenOnlyRewritesForEdgeSpaces() {
+        XCTAssertTrue(NumberInput.needsTrim(" 12"))
+        XCTAssertFalse(NumberInput.needsTrim("12 جنيه"), "النص اللي في النص ما بيتغيّرش")
+        XCTAssertFalse(NumberInput.needsTrim("١٢٫٥"))
     }
 }
 

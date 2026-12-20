@@ -105,7 +105,9 @@ struct FieldRow: View {
         if digitsOnly {
             base
                 .onChange(of: text) { value in
-                    let clean = NumberInput.filtered(value)
+                    // المسافات اللي على الطرفين بس. أي حرف تاني بيفضل في الخانة عشان
+                    // `NumberField` يرفضه بالاسم، بدل ما الخانة تنضّفه بسكوت (قرار 5).
+                    let clean = NumberInput.trimmed(value)
                     if clean != value { text = clean }
                 }
         } else {
