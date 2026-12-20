@@ -338,9 +338,15 @@ jobs:
           # صفر لقطة مش نجاح: اللقطات هي الدليل اللي بنبني عليه «عدّى».
           n=$(find shots -name '*.png' 2>/dev/null | wc -l | tr -d ' ')
           echo "screenshots: $n"
-          if [ "${{ inputs.suite }}" = "full" ] && [ "$n" = "0" ]; then
+          # الران المستهدف (only غير فاضي) بيلف على تستات محددة، وفيها تستات مابتاخدش صور
+          # خالص — زي P6TapsUITests. صفر لقطات هناك مش غياب دليل، هو كل الدليل اللي التستات دي
+          # بتنتجه. الران الكامل لسه بيتحكم عليه بالقاعدة الأصلية: صفر لقطة = فشل.
+          if [ "${{ inputs.suite }}" = "full" ] && [ -z "${{ inputs.only }}" ] && [ "$n" = "0" ]; then
             echo "the run produced no screenshot at all, and the screenshots are the evidence"
             exit 1
+          fi
+          if [ -n "${{ inputs.only }}" ] && [ "$n" = "0" ]; then
+            echo "targeted run (only=${{ inputs.only }}): its tests take no screenshots, so zero is the expected number"
           fi
 
       - name: Fail if any test failed
