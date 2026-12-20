@@ -61,13 +61,29 @@ final class OfficerRootUITests: XCTestCase {
         let app = launch(unlinked: false)
         app.launch()
         // الترحيب الأول: لو الصفحة نفسها مطلعتش، الرسالة تقول كده بدل ما تقول «الحاوية مش موجودة»
-        // مطابقة جزئية: النص ممكن يتجمع مع الشيب اللي جنبه في عنصر واحد، فالمطابقة الحرفية
-        // بتفشل مع إن الاسم على الشاشة (OfficerRoot:64 في ران #237/#234).
-        let greeting = app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "أهلاً محمود")).firstMatch
-        if !greeting.waitForExistence(timeout: 120) {
+        //
+        // ران ٢٥٣: الشاشة كانت بتقول `أهلاً ⁨محمود⁩` — حوالين الاسم حرفين اتجاه مخفيين
+        // (U+2068 FSI و U+2069 PDI) بيلفّهم التطبيق حوالين الاسم عشان الاتجاه في العربية. أي
+        // مطابقة على «أهلاً محمود» بتفشل بسببهم مع إن النص على الشاشة صح. بنشيل حروف العزل
+        // (U+2066…U+2069) من اللابل وبنطابق بعده.
+        func withoutIsolates(_ text: String) -> String {
+            text.unicodeScalars
+                .filter { !(0x2066...0x2069).contains($0.value) }
+                .map(String.init).joined()
+        }
+        var greeting: XCUIElement?
+        let deadline = Date().addingTimeInterval(120)
+        while Date() < deadline {
+            let hit = app.staticTexts.allElementsBoundByIndex.first {
+                let clean = withoutIsolates($0.label)
+                return clean.contains("أهلاً") && clean.contains("محمود")
+            }
+            if let hit { greeting = hit; break }
+            usleep(500_000)
+        }
+        if greeting == nil {
             let seen = app.staticTexts.allElementsBoundByIndex.prefix(12)
-                .map { $0.label }.joined(separator: " | ")
+                .map { withoutIsolates($0.label) }.joined(separator: " | ")
             XCTFail("الترحيب مابيقولش اسم الضابط اللي الحساب مربوط بيه — اللي على الشاشة: " + seen)
             return
         }
