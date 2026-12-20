@@ -179,9 +179,18 @@ final class Items44Batch3Tests: XCTestCase {
         sleep(1)
 
         // 40 is over the half-pound slack, so the close asks where the 40 goes before it will save
+        //
+        // ران ٢٥٧: `enabled=false` على «اقفل اليوم» — يعني التوزيع ماحصلش. الكود كان بيدوس
+        // «وزّع بالتساوي» **بس لو** `reveal` نجح، ولو ماحصلش كان بيكمّل ويسيب الزر مقفول
+        // والتست يقرا الصف القديم. دلوقتي: بنفشل لو الزر مش موجود، وبنحاول الدوس بنُقطة العنصر
+        // لو `reveal` ماقدرش يطلّعه فوق الشريط، وبعدها بنتأكد إن «اقفل اليوم» بقى مفتوح.
         let split = app.buttons["day.splitEven"]
-        if split.waitForExistence(timeout: 10) {
-            if reveal(split, in: app) { split.tap() }
+        XCTAssertTrue(split.waitForExistence(timeout: 10),
+                      "بلوك توزيع العجز ماظهرش — العدّ 40 ناقص، فالشاشة لازم تسأل الفرق يروح فين")
+        if reveal(split, in: app) {
+            split.tap()
+        } else {
+            split.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
 
         // ران ٢٥٣: `keyboards=1` بعد ٨ سحبات — الكيبورد فضل مفتوح، والزر تحتيه (إطاره ٧٤٧ وده
@@ -194,6 +203,13 @@ final class Items44Batch3Tests: XCTestCase {
             sleep(1)
         }
         let close = app.buttons["day.close"]
+        let allocationLine = app.staticTexts["day.allocRemaining"].exists
+            ? app.staticTexts["day.allocRemaining"].label : "-"
+        if !close.isEnabled {
+            XCTFail("«اقفل اليوم» مقفول بعد التوزيع — سطر الباقي: «\(allocationLine)» "
+                    + "splitHittable=\(split.isHittable) splitFrame=\(split.frame)")
+            return
+        }
         // ران ٢٥٠: الزر كان `enabled=true` و`exists=true` وإطاره آخر الشاشة عند ٧٩٤ من ٨٥٢،
         // وثماني سحبات على الشاشة ماحركتهوش. سحبة على `app` بتبدأ من نص الشاشة، والكيبورد
         // بيقعد تحت النص: لو الكيبورد لسه مفتوح السحبة بتقع عليه ومابتوصلش للقايمة. بنسحب على
