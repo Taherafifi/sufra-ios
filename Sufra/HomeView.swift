@@ -443,7 +443,10 @@ struct HomeView: View {
         case .trash: TrashView()
         case .tour: TourView()
         case .monitor: MonitorView()
-        case .priceHistory: PriceHistoryView()
+        // The list itself, not the sheet's wrapper: `PriceHistoryView` brings its own
+        // `NavigationStack` for the sheet, and a push that carries a second stack loses the back
+        // button. `PriceHistoryList` is the screen; the wrapper is only for showing it in a sheet.
+        case .priceHistory: PriceHistoryList()
         }
     }
 
