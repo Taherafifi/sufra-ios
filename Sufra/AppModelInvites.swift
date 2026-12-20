@@ -57,7 +57,9 @@ extension AppModel {
 
     /// The invites that are still open: unused and not expired, which is what the web app shows.
     func openInvites() async -> [Invite] {
-        guard let s = session, s.access != "demo" else { return [] }
+        guard let s = session else { return [] }
+        // The demo's own invite: an empty section is not a section he can look at.
+        if s.access == "demo" { return DemoData.inviteRows }
         let now = ISO8601DateFormatter().string(from: Date())
         let path = "/rest/v1/invites?select=code,kind,officer_ref,display_name"
             + "&used_at=is.null&expires_at=gt." + now

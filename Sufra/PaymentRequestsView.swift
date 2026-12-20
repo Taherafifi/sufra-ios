@@ -61,17 +61,20 @@ struct PaymentRequestsView: View {
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.green)
+                                .accessibilityIdentifier("preq.confirm.\(request.id)")
                                 Button("رفض") {
                                     rejectNote = ""
                                     rejecting.ask(request)
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.red)
+                                .accessibilityIdentifier("preq.reject.\(request.id)")
                                 Spacer()
                             }
                             .disabled(busy)
                         }
                         .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("preq.row.\(request.id)")
                     }
                 }
 
