@@ -192,6 +192,16 @@ enum InvitesEngine {
         return nil
     }
 
+    /// سطر العضو: هو مربوط بأنهي ضابط. الرقم مابيتعرضش، الاسم بس. ولو الرقم مش في القايمة،
+    /// السطر بيقول كده — الربط المكسور باين أحسن من سطر فاضي.
+    static func linkedOfficerLabel(_ officerName: String?, hasRef: Bool) -> String? {
+        if !hasRef { return nil }
+        guard let name = officerName, !name.isEmpty else {
+            return "مربوط برقم مش في قايمة الضباط"
+        }
+        return "مربوط بضابط: " + name
+    }
+
     /// سطر دعوة النائب: مين الضابط اللي هيتربط بيه. الدعوة القديمة اللي بلا رقم بتقول كده
     /// بصراحة بدل ما تسيب سطر فاضي.
     static func deputyLinkLabel(_ officerName: String?) -> String {

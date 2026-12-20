@@ -170,6 +170,15 @@ final class InvitesEngineTests: XCTestCase {
                        "كتيبة مفيهاش ضباط: مفيش رقم يتربط بيه النائب")
     }
 
+    /// سطر العضو: مربوط بأنهي ضابط، والرقم المكسور بيبان، واللي بلا رقم مالوش سطر.
+    func testTheMemberRowNamesItsOfficerOrSaysTheLinkIsBroken() {
+        XCTAssertEqual(InvitesEngine.linkedOfficerLabel("محمود", hasRef: true), "مربوط بضابط: محمود")
+        XCTAssertEqual(InvitesEngine.linkedOfficerLabel(nil, hasRef: true),
+                       "مربوط برقم مش في قايمة الضباط")
+        XCTAssertNil(InvitesEngine.linkedOfficerLabel(nil, hasRef: false),
+                     "عضو بلا رقم مالوش سطر — مش سطر فاضي")
+    }
+
     /// سطر الدعوة بيقول الضابط، والدعوة القديمة اللي بلا رقم بتقول إنها بلا رقم.
     func testTheDeputyRowNamesItsOfficer() {
         XCTAssertEqual(InvitesEngine.deputyLinkLabel("محمود"), "مربوطة بضابط: محمود")

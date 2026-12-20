@@ -72,10 +72,15 @@ struct MembersView: View {
             let why = InvitesEngine.dischargeProblem(actor: myRole, role: member.role,
                                                      linkedOfficer: !member.officerRef.isEmpty,
                                                      found: true)
+            // الرقم اللي العضو مربوط بيه، بالاسم مش بالرقم. ده اللي بيخلي المسؤول شايف الربط
+            // بدل ما يخمّن، وبيبان لو الرقم مش في القايمة
+            let linkedName = officers.first { $0.id == member.officerRef }?.name
             return AdminMemberRow(id: member.userID,
                                   name: member.displayName,
                                   title: member.displayName + " ("
                                       + InvitesEngine.roleLabel(member.role) + ")",
+                                  linkedTo: InvitesEngine.linkedOfficerLabel(linkedName,
+                                                                             hasRef: !member.officerRef.isEmpty),
                                   removable: why == nil,
                                   why: why)
         }
@@ -515,6 +520,8 @@ struct AdminMemberRow: Identifiable {
     let id: String
     let name: String
     let title: String
+    /// الضابط اللي العضو مربوط بيه، بالاسم. `nil` معناه مفيش رقم أصلًا
+    let linkedTo: String?
     let removable: Bool
     let why: String?
 }
@@ -525,6 +532,12 @@ struct AdminMemberRowView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
+            if let linked = row.linkedTo {
+                Text(linked)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .accessibilityIdentifier("members.linkedOfficer")
+            }
             HStack {
                 Text(row.title).font(.system(size: 13)).foregroundColor(Theme.label)
                 Spacer()
