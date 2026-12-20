@@ -182,7 +182,14 @@ final class Items44Batch3Tests: XCTestCase {
 
         let close = app.buttons["day.close"]
         guard reveal(close, in: app) else {
-            XCTFail("day.close never became tappable"); return
+            // التشخيص في الرسالة نفسها: اللوج مابيسجلش print من process التست
+            let splits = app.buttons.matching(identifier: "day.splitEven").count
+            let typedNow = (count.value as? String) ?? "-"
+            let state = "splits=\(splits) typed=\(typedNow) exists=\(close.exists)"
+                + " enabled=\(close.isEnabled) frame=\(close.frame)"
+                + " window=\(app.windows.firstMatch.frame)"
+            XCTFail("day.close never became tappable — " + state)
+            return
         }
         close.tap()
 
