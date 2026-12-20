@@ -130,6 +130,8 @@ final class SufraShotsCoverageTests: XCTestCase {
 
     /// اسم الصف في اللوج: الـidentifier بتاعه، أو «row» لو مالوش.
     private func name(of element: XCUIElement) -> String {
+        // `identifier` على عنصر مش موجود بيرمي snapshot مش بيرجّع نص فاضي (ران #263، `more.log`)
+        guard element.exists else { return "row" }
         let id = element.identifier
         return id.isEmpty ? "row" : id
     }

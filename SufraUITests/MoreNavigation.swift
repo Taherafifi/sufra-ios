@@ -136,7 +136,9 @@ extension XCUIApplication {
     func moreRowTarget(_ row: XCUIElement, id: String, tries: Int = 20,
                        deadline: Date? = nil) -> MoreRowTarget? {
         let budget = deadline ?? Date().addingTimeInterval(30)
-        guard row.exists else { return nil }
+        // **مفيش خروج بدري لو الصف مش في الشجرة**: صف تحت آخر الشاشة في `List` كسول مش موجود
+        // أصلًا، والكود اللي كان بيقف هنا كان بيمنع السحب كله — وده اللي خلّى ٥ تستات تقول
+        // «المزيد has no X row» في #263 والصف على القايمة.
         var swipes = 0
         _ = settledFrame(row, deadline: budget, cap: 0.8)
         if let made = makeTarget(row, id: id, swipes: swipes, usedFallback: false) { return made }
@@ -161,6 +163,11 @@ extension XCUIApplication {
         guard row.exists else { return nil }
         let frame = row.frame
         guard frame.width > 1, frame.height > 1 else { return nil }
+        // صف طالع فوق الشاشة أو نازل تحت آخرها مالوش نُقطة تتداس: لازم يكون فيه جزء ظاهر
+        // (ران #263: `more.monitor` دخل بالبديل وهو على y = −٦٨، والدوسة راحت في الفراغ).
+        let visible = frame.maxY > windows.firstMatch.frame.minY + XCUIApplication.moreRowTopMargin
+            && frame.minY < windows.firstMatch.frame.maxY - 2
+        guard visible else { return nil }
         return makeTarget(row, id: id, swipes: swipes, usedFallback: true)
     }
 
