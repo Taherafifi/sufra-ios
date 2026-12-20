@@ -6,6 +6,9 @@
 // Web Push payload encryption (RFC 8291, aes128gcm) + VAPID (RFC 8292)
 // on WebCrypto only, so the same file runs in a Supabase Edge Function (Deno)
 // and in Node for tests.
+//
+// التحصين: المفتاح الجديد من الهيدر `x-push-key`، والقديم من `?k=` (auth.ts)، و`token` بيحصر الإرسال في اشتراك واحد.
+import { keyOk, modeOf, pickByTokenAcross, verdictOf, TEST_PAYLOAD } from './auth.ts';
 
 const enc = new TextEncoder();
 
@@ -319,12 +322,12 @@ const VAPID = {
   publicRaw: envGet('VAPID_PUBLIC_RAW'),
   subject: envGet('VAPID_SUBJECT', 'https://sufra-mis.pages.dev/')
 };
-const TRIGGER_KEY = envGet('PUSH_TRIGGER_KEY');
+// المفتاح مابقاش هنا: `keyOk` في auth.ts — الجديد من PUSH_TRIGGER_KEY، والقديم من PUSH_TRIGGER_KEY_OLD
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, x-supabase-api-version',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, x-supabase-api-version, x-push-key, x-push-token',
   'Access-Control-Max-Age': '86400'
 };
 const reply = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
@@ -490,12 +493,18 @@ Deno.serve(async (req) => {
   if (!base || !key) return reply({ error: 'missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY' }, 500);
 
   // the cron's path, with the key that never leaves the server
-  /* من غير المفتاح في الأسرار، مسار الكرون مقفول خالص (مش بيتقبل مفتاح فاضي) */
-  if (!TRIGGER_KEY || u.searchParams.get('k') !== TRIGGER_KEY) return await eventMode(req, base, key);
+  /* المفتاح: الهيدر `x-push-key` بالمفتاح الجديد، و`?k=` بالقديم بس (الكرون الحالي).
+     مفيش مفتاح = مسار الكرون مقفول، والطلب بيروح لمسار الأحداث اللي بيتحقق من توكن المستخدم. */
+  if (!keyOk(req, u)) return await eventMode(req, base, key);
 
   const force = u.searchParams.get('force') === '1';
+  // التوكن في الهيدر مش في العنوان: العنوان بيتسجل في اللوجات وفي تاريخ المتصفح، والتوكن
+  // بيخص جهاز واحد. والتوكن مش الـendpoint نفسه — أول ١٢ حرف من SHA-256 بتاعه (auth.ts).
+  const token = (req.headers.get('x-push-token') || '').trim();
   const hour = cairoHour();
-  if (!force && hour !== 9) return reply({ ok: true, skipped: 'outside 09:00 Cairo', hour });
+  const mode = modeOf(force, token, hour);
+  if (mode.mode === 'bad') return reply({ error: mode.error }, 400);
+  if (mode.mode === 'skip') return reply({ ok: true, skipped: 'outside 09:00 Cairo', hour });
 
   let rows = [];
   try {
@@ -506,17 +515,38 @@ Deno.serve(async (req) => {
     return reply({ error: 'read failed', message: String(e) }, 500);
   }
 
+  // مسار التوكن: حمولة ثابتة، وهدف واحد بالظبط، ومن غير أي بيانات من المستند.
+  if (mode.mode === 'test') {
+    // كل المطابقات على كل الكتائب، وبعدها الحكم: واحدة بالظبط = إرسال، غير كده 400.
+    const matches = await pickByTokenAcross(rows, token);
+    if (!matches.length) return reply({ error: 'token matches no subscription' }, 400);
+    if (matches.length > 1) return reply({ error: 'token matches more than one subscription' }, 400);
+    const out = await sendToSubs(matches, TEST_PAYLOAD, '');
+    // العناوين مش بتطلع في أي رد: `goneEndpoints` بيتشال قبل الرد
+    delete out.goneEndpoints;
+    // الـgone في الاختبار معناه الجهاز ده مابقاش موجود — الرد بيقوله بدل ما يعديه نجاح صامت
+    const v = verdictOf(1, out.sent, out.gone, out.failed);
+    return reply({ ok: v.ok, test: true, subs: 1, ...out, verdict: v.ok ? 'ok' : 'failed',
+                   why: v.why, body: TEST_PAYLOAD.body }, v.ok ? 200 : 502);
+  }
+
   const today = cairoToday();
   const report = [];
   for (const row of rows) {
     const S = (row && row.data) || {};
     const subs = Array.isArray(S.pushSubs) ? S.pushSubs : [];
     const msg = digest(S, today);
-    if (!subs.length) { report.push({ subs: 0, sent: 0, why: 'no subscriptions' }); continue; }
-    if (!msg && !force) { report.push({ subs: subs.length, sent: 0, why: 'no alerts' }); continue; }
-    const payload = msg || { title: 'سُفرة', body: 'التنبيهات شغالة ✓', badge: 0, tag: 'sofra-test', urgency: 'high' };
-    const out = await sendToSubs(subs, payload, '');
-    report.push({ subs: subs.length, ...out, body: payload.body });
+    if (!subs.length) { report.push({ subs: 0, sent: 0, gone: 0, failed: 0, verdict: 'ok', why: 'no subscriptions' }); continue; }
+    if (!msg) { report.push({ subs: subs.length, sent: 0, gone: 0, failed: 0, verdict: 'ok', why: 'no alerts' }); continue; }
+
+    const out = await sendToSubs(subs, msg, '');
+    // **gone مش فشل**: جهاز شال التطبيق اشتراكه ميت. الحكم: كل اشتراك اترد عليه ومفيش فشل.
+    // العناوين مش بتطلع في التقرير — `goneEndpoints` بيتشال قبل الرد.
+    delete out.goneEndpoints;
+    const v = verdictOf(subs.length, out.sent, out.gone, out.failed);
+    report.push({ subs: subs.length, ...out, verdict: v.ok ? 'ok' : 'failed', why: v.why, body: msg.body });
   }
-  return reply({ ok: true, today, hour, report });
+  // حكم الران كله من حكم صفوفه: أي صف فشل = الرد فشل، عشان الكرون ما يسجلش «نجح» وهو مش ناجح
+  const allOk = report.every(r => r.verdict === 'ok');
+  return reply({ ok: allOk, today, hour, report }, allOk ? 200 : 502);
 });
