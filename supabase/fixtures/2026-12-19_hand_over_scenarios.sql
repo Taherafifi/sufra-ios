@@ -132,7 +132,9 @@ begin
 
   -- ═══ س١٠: اللي بيسلّم حسابه مش نشط — الدور owner لوحده مش كفاية ═══
   -- المتوقع: رفض hand_over_caller_inactive، والدور والمستند ما بيتغيّرش
-  update public.members set status = 'inactive'
+  -- `discharged` هي القيمة الوحيدة غير `active` اللي القيد بيسمح بيها (`members_status_chk`)؛
+  -- `inactive` كانت هتفشل على القيد قبل ما أي تحقّق يشتغل.
+  update public.members set status = 'discharged'
    where user_id = owner_user and battalion_id = b;
   perform set_config('request.jwt.claims', json_build_object('sub', owner_user)::text, true);
   begin
