@@ -57,7 +57,9 @@ begin
 
   -- ونشاط اللي بيسلّم نفسه: الحساب الموقوف/المفصول بيحتفظ بدوره القديم، فدور `owner` لوحده مش
   -- دليل إنه لسه ماسك الكتيبة. نفس منطق فحص المستلم تحت — الفحص على `status` صريح.
-  if coalesce(my_status, 'active') <> 'active' then
+  -- `is distinct from 'active'` مش `coalesce(..., 'active')`: الفحص صريح على القيمة، فلو العمود
+  -- وصل nil بأي طريق (صف قديم، عمود اتضاف قبل الـdefault) الحساب يبقى **مش** نشط ومش يعدّي.
+  if my_status is distinct from 'active' then
     raise exception 'hand_over_caller_inactive';
   end if;
 
@@ -72,8 +74,8 @@ begin
   end if;
 
   -- صريح على `status`، مش مستنتج من الدور: الحساب المفصول بيحتفظ بدوره القديم، فلو الفحص كان على
-  -- الدور كان هيعدّي.
-  if coalesce(to_status, 'active') <> 'active' then
+  -- الدور كان هيعدّي. و`is distinct from 'active'` زي فحص اللي بيسلّم بالحرف.
+  if to_status is distinct from 'active' then
     raise exception 'hand_over_recipient_inactive';
   end if;
 
