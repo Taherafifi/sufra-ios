@@ -7,7 +7,8 @@ extension AppModel {
     /// داخلي مش خاص: `AppModelExport` بينده عليها من ملف تاني، وده النداء الوحيد اللي بيرجّع
     /// جسم الرد بدل ما يفكّه.
     func sendTeam(path: String, method: String, body: [String: Any]?,
-                          token: String) async throws -> Data {
+                          token: String,
+                          context: InvitesEngine.TeamContext = .other) async throws -> Data {
         if !WriteGate.allows(path: path, method: method,
                              mayWrite: Config.mayWrite(battalionID: battalionID)) {
             throw ApiError(message: Config.readOnlyNote)
@@ -30,7 +31,8 @@ extension AppModel {
             // (`http` is not in scope in this branch: the guard binds it for what comes after.)
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
             let failure = ApiFailure.make(status: code, body: data)
-            throw ApiError(message: InvitesEngine.teamMessage(text), code: failure.code,
+            throw ApiError(message: InvitesEngine.teamMessage(text, context: context),
+                           code: failure.code,
                            reason: failure.reason, status: code,
                            serverText: failure.serverText)
         }
@@ -79,7 +81,8 @@ extension AppModel {
         body["p_officer_ref"] = officerRef ?? NSNull()
         do {
             _ = try await sendTeam(path: "/rest/v1/rpc/create_invite", method: "POST",
-                                   body: body, token: s.access)
+                                   body: body, token: s.access,
+                                   context: .issue(kind: kind))
             return nil
         } catch {
             self.error = (error as? ApiError)?.message ?? "الدعوة ما اتعملتش. جرّب تاني."
@@ -116,7 +119,8 @@ extension AppModel {
         if s.access == "demo" { return true }
         do {
             _ = try await sendTeam(path: "/rest/v1/rpc/join_with_code", method: "POST",
-                                   body: ["p_code": InvitesEngine.normalise(raw)], token: s.access)
+                                   body: ["p_code": InvitesEngine.normalise(raw)], token: s.access,
+                                   context: .join)
         } catch {
             self.error = (error as? ApiError)?.message ?? "الكود ما اتقبلش. جرّب تاني."
             // A refused join still has to settle the gate: the account may already be a member,

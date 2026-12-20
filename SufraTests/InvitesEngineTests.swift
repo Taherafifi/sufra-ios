@@ -154,6 +154,37 @@ final class InvitesEngineTests: XCTestCase {
         }
     }
 
+    /// `officer_taken` بنفس المفتاح في سياقين: اللي بيصدر دعوة مش شغلته ينضم، واللي بينضم مش
+    /// شغلته يفصل. والجملة بتفرّق بين دعوة نائب ودعوة ضابط، والحالة اللي من غير اسم مابتطبعش
+    /// المفتاح خام.
+    func testTheTakenNumberIsSaidDifferentlyToWhoIssuesAndWhoJoins() {
+        let body = "{\"message\":\"officer_taken:محمود\"}"
+
+        let joined = InvitesEngine.teamMessage(body, context: .join)
+        XCTAssertTrue(joined.contains("انضم بالكود"), "سياق الانضمام: " + joined)
+        XCTAssertTrue(joined.contains("محمود"), "الاسم بيتقال: " + joined)
+
+        let deputy = InvitesEngine.teamMessage(body, context: .issue(kind: "deputy"))
+        XCTAssertTrue(deputy.contains("دعوة نائب"), "سياق إصدار دعوة نائب: " + deputy)
+        XCTAssertFalse(deputy.contains("انضم بالكود"),
+                       "اللي بيصدر دعوة مايتقالهوش ينضم: " + deputy)
+        XCTAssertTrue(deputy.contains("يتفصل"), "بتقول يعمل إيه: " + deputy)
+
+        let officer = InvitesEngine.teamMessage(body, context: .issue(kind: "officer"))
+        XCTAssertTrue(officer.contains("دعوة ضابط"), "سياق إصدار دعوة ضابط: " + officer)
+        XCTAssertFalse(officer.contains("دعوة نائب"), "السياقين مابيتلخبطوش: " + officer)
+
+        // من غير اسم ومن غير نقطتين: الجملة مفهومة والمفتاح مابيتطبعش
+        for raw in ["{\"message\":\"officer_taken\"}", "{\"message\":\"officer_taken:\"}"] {
+            for context: InvitesEngine.TeamContext in [.join, .issue(kind: "deputy"), .other] {
+                let line = InvitesEngine.teamMessage(raw, context: context)
+                XCTAssertFalse(line.contains("officer_taken"),
+                               "المفتاح اتنشر على الشاشة: " + line)
+                XCTAssertTrue(line.contains("يتفصل"), "الجملة مابتقولش يعمل إيه: " + line)
+            }
+        }
+    }
+
     /// دعوة النائب مربوطة برقم ضابط من القايمة: مفيش إرسال بلا رقم، والرقم لازم يكون موجود.
     /// الداتابيز بترفض دعوة نائب بلا رقم، فالرفض هنا بيقول السبب قبل ما الطلب يروح.
     func testADeputyInviteNeedsAnOfficerFromTheRoll() {

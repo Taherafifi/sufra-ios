@@ -247,15 +247,27 @@ enum InvitesEngine {
 
     // MARK: رسايل الرفض
 
+    /// السياق اللي الرفض جه منه. نفس المفتاح بيتقال بجملتين مختلفتين: اللي بيحاول **ينضم** برقم
+    /// متاخد مش شغلته إنه يفصل حد، واللي **بيصدر** دعوة لازم يعرف إن الحساب القديم يتفصل الأول
+    /// وإن الدعوة تتكرر بعدها. ومن غير السياق الاتنين كانوا بياخدوا جملة واحدة مكتوبة من ناحية
+    /// اللي بينضم.
+    enum TeamContext: Equatable {
+        case other
+        /// إصدار دعوة، بالنوع اللي السيرفر استلمه: نائب ولا ضابط
+        case issue(kind: String)
+        /// محاولة انضمام بكود
+        case join
+    }
+
     /// The Arabic sentence behind a refused team call. A refusal the app shows in English is a
     /// defect in its own right, so this lives here where a test can reach it.
-    static func teamMessage(_ text: String) -> String {
+    static func teamMessage(_ text: String, context: TeamContext = .other) -> String {
         if text.contains("forbidden") { return "مش مسموح بالحاجة دي من حسابك. كلّم مسؤول الكتيبة." }
         if text.contains("not_owner") { return "الدعوة دي للمالك بس." }
         if text.contains("not_manager") { return "ده للمسؤول بس." }
         if text.contains("already") { return "الكود ده اتستخدم قبل كده." }
         if text.contains("expired") { return "الكود ده انتهت صلاحيته. اطلب كود جديد." }
-        if let line = officerLinkProblem(text) { return line }
+        if let line = officerLinkProblem(text, context: context) { return line }
         if let line = stillAttached(text) { return line }
         if text.contains("owner") {
             return dischargeProblem(actor: Authority.owner, role: "owner",
@@ -268,11 +280,24 @@ enum InvitesEngine {
     /// رفضات الربط برقم الضابط: السيرفر بيبعت المفتاح وراه اسم أو نوع، والتطبيق بيقول السبب
     /// بالعربي بدل ما يطبع المفتاح. الرسايل دي بتظهر للضابط اللي بيحاول ينضم وللمسؤول اللي بيصدر
     /// دعوة، والاتنين محتاجين يعرفوا يعملوا إيه، مش اسم الخطأ.
-    static func officerLinkProblem(_ text: String) -> String? {
-        if let name = value(after: "officer_taken:", in: text) {
-            return "الرقم اللي في الدعوة متاخد على حساب تاني شغّال في الكتيبة"
-                + (name.isEmpty ? "" : " (" + name + ")")
-                + ". لازم الحساب القديم يتفصل الأول، وبعدها انضم بالكود."
+    static func officerLinkProblem(_ text: String, context: TeamContext = .other) -> String? {
+        // المفتاح ممكن يجي بالاسم أو من غيره، وبالنقطتين أو من غيرهم. الحالة اللي من غير اسم
+        // كانت بتفلت لـ`plainServerMessage` وتطبع `officer_taken` خام على الشاشة، لأن النص
+        // من غير نقطتين مش شكله مفتاح.
+        if text.contains("officer_taken") {
+            let name = value(after: "officer_taken:", in: text) ?? ""
+            let who = name.isEmpty ? "" : " (" + name + ")"
+            let head = "الرقم اللي في الدعوة متاخد على حساب تاني شغّال في الكتيبة" + who
+                + ". لازم الحساب القديم يتفصل الأول"
+            switch context {
+            case .join:
+                return head + "، وبعدها انضم بالكود."
+            case .issue(let kind):
+                let what = kind == "deputy" ? "دعوة نائب" : "دعوة ضابط"
+                return head + "، وبعدها ينفع تعمل " + what + " جديدة."
+            case .other:
+                return head + "."
+            }
         }
         if text.contains("officer_link_missing") {
             return "الدعوة دي مش مربوطة برقم ضابط، ومش هتشتغل. اطلب من المسؤول كود جديد مربوط برقم."
