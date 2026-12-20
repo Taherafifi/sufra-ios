@@ -180,6 +180,14 @@ final class Items44Batch3Tests: XCTestCase {
             if reveal(split, in: app) { split.tap() }
         }
 
+        // ران ٢٥٣: `keyboards=1` بعد ٨ سحبات — الكيبورد فضل مفتوح، والزر تحتيه (إطاره ٧٤٧ وده
+        // تحت الكيبورد)، فمستحيل يتلمس. `.scrollDismissesKeyboard(.immediately)` في الشاشة مش
+        // كفاية مع السحب الصناعي بتاع التست، فبنقفل الكيبورد صريح بدوسة على شريط التنقل
+        // (مش على أي خانة) وبنستنى لحد ما يختفي.
+        for _ in 0..<5 where app.keyboards.count > 0 {
+            app.navigationBars.firstMatch.tap()
+            sleep(1)
+        }
         let close = app.buttons["day.close"]
         // ران ٢٥٠: الزر كان `enabled=true` و`exists=true` وإطاره آخر الشاشة عند ٧٩٤ من ٨٥٢،
         // وثماني سحبات على الشاشة ماحركتهوش. سحبة على `app` بتبدأ من نص الشاشة، والكيبورد
