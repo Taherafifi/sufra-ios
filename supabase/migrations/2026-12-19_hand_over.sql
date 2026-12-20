@@ -45,10 +45,13 @@ begin
     raise exception 'hand_over_self';
   end if;
 
+  -- `for update`: صف اللي بيسلّم مقفول لحد آخر المعاملة، فتسليمين في نفس اللحظة من نفس الحساب
+  -- بيتنفذوا واحد ورا التاني، والتاني بيقع على فحص النسخة (`save_data_v2`) ومابينقلش الدور تاني.
   select m.battalion_id, m.role, m.status
     into my_battalion, my_role, my_status
     from public.members m
-   where m.user_id = auth.uid();
+   where m.user_id = auth.uid()
+   for update;
 
   -- صاحب الكتيبة بس. النائب بيفصل ويشيل، بس ما بيسلّمش الكتيبة.
   if my_battalion is null or my_role is distinct from 'owner' then
@@ -56,18 +59,25 @@ begin
   end if;
 
   -- ونشاط اللي بيسلّم نفسه: الحساب الموقوف/المفصول بيحتفظ بدوره القديم، فدور `owner` لوحده مش
-  -- دليل إنه لسه ماسك الكتيبة. نفس منطق فحص المستلم تحت — الفحص على `status` صريح.
-  -- `is distinct from 'active'` مش `coalesce(..., 'active')`: الفحص صريح على القيمة، فلو العمود
-  -- وصل nil بأي طريق (صف قديم، عمود اتضاف قبل الـdefault) الحساب يبقى **مش** نشط ومش يعدّي.
+  -- دليل إنه لسه ماسك الكتيبة. `is distinct from 'active'` مش `coalesce(..., 'active')`: الفحص
+  -- صريح على القيمة، فلو العمود وصل nil بأي طريق الحساب يبقى مش نشط ومش يعدّي.
   if my_status is distinct from 'active' then
     raise exception 'hand_over_caller_inactive';
   end if;
 
   -- ٢) المستلم: موجود، في نفس الكتيبة، وحسابه نشط
+  -- `for update` هنا مش تزيين: من غير القفل، الصف ممكن يتشال (فصل/خروج من الكتيبة) بين الفحص
+  -- والتحديث، فالتحديث بيصيب صفر صفوف، واللي سلّم يبقى `officer` والكتيبة تخلص **من غير صاحب**.
+  -- القفل بيخلي الحذف يستنى لحد ما المعاملة دي تخلص.
   select m.role, m.status, m.battalion_id
     into to_role, to_status, to_battalion
     from public.members m
-   where m.user_id = p_to;
+   where m.user_id = p_to
+   -- صف الكتيبة اللي بنسلّم فيها الأول لو المستخدم عضو في أكتر من كتيبة، وبعده أي صف تاني
+   -- (عشان «مش في الكتيبة» تفضل ليها نفس الرسالة)
+   order by (m.battalion_id = my_battalion) desc, m.battalion_id
+   limit 1
+   for update;
 
   if to_battalion is null or to_battalion <> my_battalion then
     raise exception 'hand_over_recipient_missing';
@@ -91,8 +101,15 @@ begin
   --    صاحبها في كتيبة تانية من غير ما حد يطلب ده.
   update public.members set role = 'officer'
    where user_id = auth.uid() and battalion_id = my_battalion;
+  if not found then
+    raise exception 'hand_over_caller_not_owner';
+  end if;
+
   update public.members set role = 'owner'
    where user_id = p_to and battalion_id = my_battalion;
+  if not found then
+    raise exception 'hand_over_recipient_missing';
+  end if;
 
   return new_version;
 end;
