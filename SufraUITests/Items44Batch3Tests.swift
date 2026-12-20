@@ -215,12 +215,26 @@ final class Items44Batch3Tests: XCTestCase {
             XCTFail("day.close never became tappable — " + state)
             return
         }
+        // ران ٢٥٥: اليوم كان متقفل قبل الدوسة أصلًا، فالملخص اللي على الشاشة كان ملخص قديم
+        // («مطابق — عدّ 7,114 والمتوقع 7,114»)، والتست قراه على إنه نتيجة الدوسة. بناخد الملخص
+        // اللي قبل الدوسة، وبنستنى يتغيّر — يعني بنقيس الدوسة دي، مش أي ملخص موجود.
+        let typedBeforeClose = (count.value as? String) ?? "-"
+        let closeLabel = close.label
+        let summary = app.staticTexts["day.closedSummary"]
+        let beforeSummary = summary.exists ? summary.label : ""
         close.tap()
 
-        let summary = app.staticTexts["day.closedSummary"]
-        XCTAssertTrue(waitFor(summary, 30), "the close left no summary on the screen")
-        XCTAssertTrue(summary.label.contains("عجز 40"),
-                      "the close must record the 40 it counted short — it says: \(summary.label)")
+        var now = beforeSummary
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline {
+            now = summary.exists ? summary.label : ""
+            if summary.exists && now != beforeSummary { break }
+            usleep(300_000)
+        }
+        let state = "typed=\(typedBeforeClose) button=«\(closeLabel)» before=«\(beforeSummary)» now=«\(now)»"
+        XCTAssertTrue(summary.exists, "the close left no summary on the screen — " + state)
+        XCTAssertTrue(now.contains("عجز 40"),
+                      "the close must record the 40 it counted short — " + state)
 
         guard let after = figure("day.cash", in: app) else {
             XCTFail("day.cash could not be read after the close"); return
