@@ -151,6 +151,9 @@ final class P5MembersShots: P5ScreenHelpers {
 
     func testTheAdminsSectionStaysWhenItIsEmpty() {
         let app = demoApp()
+        // الديمو بقى فيه نائب (عشان «فصل» في ٢٦٠ يتدوس على صف حقيقي)، فالقسم مش فاضي.
+        // الحالة الفاضية بتتطلب من بره، زي ما test145 بيعمل.
+        app.launchEnvironment["SUFRA_DEMO_NO_DEPUTIES"] = "1"
         app.launch()
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 60), "الرئيسية did not render")
         XCTAssertTrue(openMore(app, "more.members", markers: ["members.root"]), "شاشة الدعوات والأعضاء مافتحتش")
