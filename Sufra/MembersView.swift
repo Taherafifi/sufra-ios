@@ -23,9 +23,10 @@ struct MembersView: View {
         case discharge(AdminMemberRow)
         case revokeInvite(String)
         case revokeCode(String)
-        case done(String)
     }
     @State private var decision: DecisionStep = .none
+    /// نتيجة القرار في سطر على الشاشة، مش في تنبيه تاني بعده
+    @State private var result: String?
     /// كود استرجاع بيتصدر للمسؤول: العضو المختار، والكود اللي بيتعرض مرة واحدة، والسطر اللي يتقال
     @State private var recoveryFor = ""
     @State private var recoveryCode: String?
@@ -102,6 +103,16 @@ struct MembersView: View {
             }
             
             }
+            if let result {
+                KitSection("آخر قرار") {
+                    Text(result)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.green)
+                        .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("members.result")
+                }
+            }
+
             if isDemo {
                 KitSection {
                     Text("دي شاشة الدعوات زي ما بتظهر مع كتيبة حقيقية — الدعوات بتبعت لما تسجل دخول بكتيبتك.")
@@ -248,7 +259,7 @@ struct MembersView: View {
         .navigationTitle("الدعوات والأعضاء")
         .navigationBarTitleDisplayMode(.inline)
         // تنبيه واحد لكل قرارات الشاشة: الفصل، وإلغاء الدعوة، وإلغاء الكود. الحالة اللي بيتفتح
-        // عليها هي اللي بتحدد العنوان والأزرار، والنتيجة بتتعرض في نفس التنبيه (‎.done‎).
+        // عليها هي اللي بتحدد العنوان والأزرار، والنتيجة بتتعرض في سطر على الشاشة (`result`).
         // التنبيهات المتسلسلة كانت بتخلي القرار يروح على حالة فاضية (٢٦٠).
         .alert(decisionTitle, isPresented: Binding(
             get: { isDeciding },
@@ -273,8 +284,6 @@ struct MembersView: View {
                     Task { await revokeAdminNow(code) }
                 }
                 Button("رجوع", role: .cancel) { decision = .none }
-            case .done:
-                Button("تمام", role: .cancel) { decision = .none }
             case .none:
                 EmptyView()
             }
@@ -381,6 +390,7 @@ struct MembersView: View {
 
     /// The member row behind a list row: the discharge call needs the account, not just the name.
     private func askRemove(_ row: AdminMemberRow) {
+        result = nil
         decision = .discharge(row)
     }
 
@@ -412,6 +422,7 @@ struct MembersView: View {
     }
 
     private func revoke(_ code: String) {
+        result = nil
         decision = .revokeInvite(code)
     }
 
@@ -434,7 +445,6 @@ struct MembersView: View {
         case .discharge(let target): return InvitesEngine.dischargeQuestion(target.name)
         case .revokeInvite: return InvitesEngine.revokeQuestion("الدعوة")
         case .revokeCode: return InvitesEngine.revokeQuestion("كود الكتيبة")
-        case .done(let sentence): return sentence
         case .none: return ""
         }
     }
@@ -444,7 +454,7 @@ struct MembersView: View {
         case .discharge(let target):
             guard target.linkedTo != nil else { return "" }
             return InvitesEngine.linkedAccountNote
-        case .revokeInvite, .revokeCode, .done, .none:
+        case .revokeInvite, .revokeCode, .none:
             return ""
         }
     }
@@ -457,7 +467,7 @@ struct MembersView: View {
         await load()
         if ok {
             // النتيجة في نفس التنبيه، مش تنبيه تاني بعده
-            decision = .done("تم فصل " + target.name + ".")
+            result = "تم فصل " + target.name + "."
         } else if model.error == nil {
             note = InvitesEngine.rosterMissing
         }
@@ -468,9 +478,9 @@ struct MembersView: View {
         defer { busy = false }
         recoveryNote = ""
         recoveryCode = nil
-        let result = await model.issueRecoveryCode(userID: recoveryFor)
-        recoveryCode = result.code
-        if let problem = result.problem {
+        let issued = await model.issueRecoveryCode(userID: recoveryFor)
+        recoveryCode = issued.code
+        if let problem = issued.problem {
             recoveryNote = problem
         } else if let name = members.first(where: { $0.userID == recoveryFor })?.displayName {
             recoveryNote = RecoveryCode.issueNote(name)
@@ -485,6 +495,7 @@ struct MembersView: View {
     }
 
     private func revokeAdmin(_ code: String) {
+        result = nil
         decision = .revokeCode(code)
     }
 
