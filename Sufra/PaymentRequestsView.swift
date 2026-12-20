@@ -77,6 +77,10 @@ struct PaymentRequestsView: View {
                                 }
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundColor(Theme.terra)
+                                    // borderless: جوّه صف ليستة الزرار الافتراضي بيخلي الصف كله
+                                    // هو اللي بيتلمس، والدوسة على «رفض» كانت بتوصل كمان لـ«الإيصال»
+                                    // فتنبيه «الإيصال مش موجود» يفتح بعد القرار (ران #241)
+                                    .buttonStyle(.borderless)
                                 Button("تأكيد") {
                                     amountText = Theme.number(request.amount)
                                     result = nil
@@ -85,6 +89,7 @@ struct PaymentRequestsView: View {
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.green)
+                                .buttonStyle(.borderless)
                                 .accessibilityIdentifier("payreq.confirm")
                                 Button("رفض") {
                                     rejectNote = ""
@@ -94,6 +99,7 @@ struct PaymentRequestsView: View {
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.red)
+                                .buttonStyle(.borderless)
                                 .accessibilityIdentifier("payreq.reject")
                                 Spacer()
                             }
