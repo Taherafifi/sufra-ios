@@ -14,13 +14,18 @@ struct MembersView: View {
     /// الضابط اللي دعوة النائب هتتربط برقمه: الرقم بيتختار من القايمة وقت الإرسال، والداتابيز
     /// بترفض دعوة نائب بلا رقم
     @State private var deputyOfficerRef = ""
-    /// the manager row a discharge is about. It is the row that was on screen, not a fresh
-    /// lookup in `members`: a list that reloaded between the drawing and the tap used to turn
-    /// the tap into nothing (١٨٦), and the alert used to clear this before the work read it (٢٦٠).
-    @State private var removing = PendingDecision<AdminMemberRow>()
-    /// الكود اللي مستني تأكيد إلغاء، والدعوة كمان: الإلغاء ما بيرجعش
-    @State private var revokingInvite: String?
-    @State private var revokingAdminCode: String?
+    /// حالة الفصل الواحدة (٢٦٠): السؤال، وبعده النتيجة في نفس التنبيه. الصف هو اللي كان على
+    /// الشاشة، مش بحث جديد في `members`: قايمة اتعادت بين الرسم والدوسة كانت بتحوّل الدوسة
+    /// لولا حاجة (١٨٦). والتنبيه مابيقفلش الحالة قبل ما الشغل يقراها، لأن القرار نفسه هو
+    /// الحالة — مفيش تنبيه تاني بعده.
+    private enum DecisionStep {
+        case none
+        case discharge(AdminMemberRow)
+        case revokeInvite(String)
+        case revokeCode(String)
+        case done(String)
+    }
+    @State private var decision: DecisionStep = .none
     /// كود استرجاع بيتصدر للمسؤول: العضو المختار، والكود اللي بيتعرض مرة واحدة، والسطر اللي يتقال
     @State private var recoveryFor = ""
     @State private var recoveryCode: String?
@@ -242,22 +247,39 @@ struct MembersView: View {
         .task { await load() }
         .navigationTitle("الدعوات والأعضاء")
         .navigationBarTitleDisplayMode(.inline)
-        .alert(InvitesEngine.dischargeQuestion(removing.row?.name ?? ""), isPresented: Binding(
-            get: { removing.isAsking },
-            set: { if !$0 { removing.cancel() } }
+        // تنبيه واحد لكل قرارات الشاشة: الفصل، وإلغاء الدعوة، وإلغاء الكود. الحالة اللي بيتفتح
+        // عليها هي اللي بتحدد العنوان والأزرار، والنتيجة بتتعرض في نفس التنبيه (‎.done‎).
+        // التنبيهات المتسلسلة كانت بتخلي القرار يروح على حالة فاضية (٢٦٠).
+        .alert(decisionTitle, isPresented: Binding(
+            get: { isDeciding },
+            set: { if !$0 { decision = .none } }
         )) {
-            // the row is taken before the alert closes: reading it afterwards read nil, so «فصل» did
-            // nothing at all (٢٦٠)
-            Button("فصل", role: .destructive) {
-                if let target = removing.take() { Task { await discharge(target) } }
+            switch decision {
+            case .discharge(let target):
+                Button("فصل", role: .destructive) {
+                    decision = .none
+                    Task { await discharge(target) }
+                }
+                Button("إلغاء", role: .cancel) { decision = .none }
+            case .revokeInvite(let code):
+                Button("إلغاء الدعوة", role: .destructive) {
+                    decision = .none
+                    Task { await revokeInviteNow(code) }
+                }
+                Button("رجوع", role: .cancel) { decision = .none }
+            case .revokeCode(let code):
+                Button("إلغاء الكود", role: .destructive) {
+                    decision = .none
+                    Task { await revokeAdminNow(code) }
+                }
+                Button("رجوع", role: .cancel) { decision = .none }
+            case .done:
+                Button("تمام", role: .cancel) { decision = .none }
+            case .none:
+                EmptyView()
             }
-            Button("إلغاء", role: .cancel) { removing.cancel() }
-        }
-        .alert(InvitesEngine.revokeQuestion("الدعوة"),
-               isPresented: Binding(get: { revokingInvite != nil },
-                                    set: { if !$0 { revokingInvite = nil } })) {
-            Button("إلغاء الدعوة", role: .destructive) { Task { await revokeInviteNow() } }
-            Button("رجوع", role: .cancel) { revokingInvite = nil }
+        } message: {
+            Text(decisionMessage)
         }
     }
 
@@ -294,12 +316,6 @@ struct MembersView: View {
                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                 .disabled(busy)
                 .listRowBackground(Theme.card)
-        }
-        .alert(InvitesEngine.revokeQuestion("كود الكتيبة"),
-               isPresented: Binding(get: { revokingAdminCode != nil },
-                                    set: { if !$0 { revokingAdminCode = nil } })) {
-            Button("إلغاء الكود", role: .destructive) { Task { await revokeAdminNow() } }
-            Button("رجوع", role: .cancel) { revokingAdminCode = nil }
         }
 
 
@@ -365,7 +381,7 @@ struct MembersView: View {
 
     /// The member row behind a list row: the discharge call needs the account, not just the name.
     private func askRemove(_ row: AdminMemberRow) {
-        removing.ask(row)
+        decision = .discharge(row)
     }
 
     private func inviteDeputy() async {
@@ -396,28 +412,55 @@ struct MembersView: View {
     }
 
     private func revoke(_ code: String) {
-        revokingInvite = code
+        decision = .revokeInvite(code)
     }
 
-    private func revokeInviteNow() async {
-        guard let code = revokingInvite else { return }
-        revokingInvite = nil
+    private func revokeInviteNow(_ code: String) async {
         busy = true
         defer { busy = false }
         _ = await model.revokeInvite(code)
         await load()
     }
 
+    /// التنبيه مفتوح على حالة فصل، ولا حاجة. والجملة اللي بتقول إن العضو مربوط بضابط
+    /// بتتقال جوه نفس التنبيه، مش في رسالة تانية بعده.
+    private var isDeciding: Bool {
+        if case .none = decision { return false }
+        return true
+    }
+
+    private var decisionTitle: String {
+        switch decision {
+        case .discharge(let target): return InvitesEngine.dischargeQuestion(target.name)
+        case .revokeInvite: return InvitesEngine.revokeQuestion("الدعوة")
+        case .revokeCode: return InvitesEngine.revokeQuestion("كود الكتيبة")
+        case .done(let sentence): return sentence
+        case .none: return ""
+        }
+    }
+
+    private var decisionMessage: String {
+        switch decision {
+        case .discharge(let target):
+            guard target.linkedTo != nil else { return "" }
+            return InvitesEngine.linkedAccountNote
+        case .revokeInvite, .revokeCode, .done, .none:
+            return ""
+        }
+    }
+
     private func discharge(_ target: AdminMemberRow) async {
         busy = true
         defer { busy = false }
         note = ""
-        if await model.dischargeMember(userID: target.id, name: target.name) {
-            note = "تم فصل " + target.name + "."
+        let ok = await model.dischargeMember(userID: target.id, name: target.name)
+        await load()
+        if ok {
+            // النتيجة في نفس التنبيه، مش تنبيه تاني بعده
+            decision = .done("تم فصل " + target.name + ".")
         } else if model.error == nil {
             note = InvitesEngine.rosterMissing
         }
-        await load()
     }
 
     private func issueRecovery() async {
@@ -442,12 +485,10 @@ struct MembersView: View {
     }
 
     private func revokeAdmin(_ code: String) {
-        revokingAdminCode = code
+        decision = .revokeCode(code)
     }
 
-    private func revokeAdminNow() async {
-        guard let code = revokingAdminCode else { return }
-        revokingAdminCode = nil
+    private func revokeAdminNow(_ code: String) async {
         busy = true
         defer { busy = false }
         _ = await model.adminRevokeCode(code)
