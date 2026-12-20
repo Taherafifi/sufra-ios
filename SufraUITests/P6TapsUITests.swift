@@ -56,6 +56,18 @@ final class P6TapsUITests: XCTestCase {
         }
         alert.buttons["فصل"].tap()
 
+        // ١) الأثر مكتوب على الشاشة: سطر النتيجة باسم اللي اتفصل
+        let result = app.descendants(matching: .any).matching(identifier: "members.result").firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 30), "سطر نتيجة الفصل ماظهرش")
+        let line = result.label
+        XCTAssertTrue(line.contains("تم فصل"), "سطر النتيجة مابيقولش إن العضو اتفصل: " + line)
+        XCTAssertTrue(line.contains("نائب ديمو"), "سطر النتيجة مابيقولش مين اتفصل: " + line)
+
+        // ٢) مفيش تنبيه تاني بعد القرار
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 5),
+                       "تنبيه تاني ظهر بعد القرار — القرار لازم يخلص من غير تنبيه وراه")
+
+        // ٣) والصف مشي من القايمة
         let gone = expectation(for: NSPredicate(format: "exists == false"),
                                evaluatedWith: discharge, handler: nil)
         wait(for: [gone], timeout: 30)
@@ -108,6 +120,18 @@ final class P6TapsUITests: XCTestCase {
         }
         alert.buttons["رفض الطلب"].tap()
 
+        // ١) الأثر مكتوب على الشاشة: سطر النتيجة، ومحتواه مش وجوده بس
+        let result = app.descendants(matching: .any).matching(identifier: "payreq.result").firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 30), "سطر نتيجة القرار ماظهرش بعد الرفض")
+        let line = result.label
+        XCTAssertTrue(line.contains("الرفض اتحفظ"), "سطر النتيجة مابيقولش إن الرفض اتحفظ: " + line)
+        XCTAssertTrue(line.contains("بقى مرفوض"), "سطر النتيجة مابيقولش الطلب بقى مرفوض: " + line)
+
+        // ٢) مفيش تنبيه تاني بعد القرار: التنبيه اللي فوق هو الوحيد اللي بيفتح
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 5),
+                       "تنبيه تاني ظهر بعد القرار — القرار لازم يخلص من غير تنبيه وراه")
+
+        // ٣) والصف مشي من «مستني قرارك»
         XCTAssertTrue(app.staticTexts["مفيش طلبات سداد مستنية قرارك."].waitForExistence(timeout: 30),
                       "the request stayed in «مستني قرارك» after «رفض الطلب»")
     }
