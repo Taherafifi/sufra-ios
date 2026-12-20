@@ -446,13 +446,18 @@ extension DailyCloseView {
                 .foregroundColor(Theme.muted)
 
             HStack(spacing: 12) {
+                // borderless: زرارين في صف جوه List — الزرار الافتراضي بيخلي الصف كله هو اللي
+                // بيتلمس، فالدوسة على «وزّع بالتساوي» مابتنفذش، و`day.close` بيفضل مقفول لأن
+                // التوزيع ماحصلش (Items44Batch3:185 — «day.close never became tappable»)
                 Button("وزّع بالتساوي") { allocateEvenly() }
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.terra)
+                    .buttonStyle(.borderless)
                     .accessibilityIdentifier("day.splitEven")
                 Button("كله على الميس") { allocateToMays() }
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.terra)
+                    .buttonStyle(.borderless)
                     .accessibilityIdentifier("day.splitMays")
             }
 
