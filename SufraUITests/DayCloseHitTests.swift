@@ -146,14 +146,39 @@ final class DayCloseHitTests: XCTestCase {
         guard tile.waitForExistence(timeout: 30) else {
             XCTFail("«تقفيل اليوم» مش على الرئيسية"); return
         }
-        // آخر صف لازم يبقى ١٤٠ نقطة فوق آخر الشاشة، وإلا الشريط العايم بياخد اللمسة
+        // المسافة المطلوبة محسوبة من الهامش اللي الشاشات بتستخدمه: Layout.tabBarClearance = ١٥٠،
+        // والحد الأدنى ١٤٠ (١٥٠ − ١٠). الرقم مكتوب هنا لأن تست الـUI مش بيشوف كود التطبيق،
+        // فلو Layout.tabBarClearance اتغيّر لازم يتغيّر معاه.
+        let clearance: CGFloat = 150
+        let need = clearance - 10
+
         let window = app.windows.firstMatch.frame
         let clear = window.maxY - tile.frame.maxY
-        let line = "tile frame=\(tile.frame) window=\(window) clear=\(clear) hittable=\(tile.isHittable)"
+        let barTop = app.buttons["tab.الرئيسية"].firstMatch.frame.minY
+        let line = "tile frame=\(tile.frame) window=\(window) clear=\(clear) hittable=\(tile.isHittable) barTop=\(barTop)"
         print("HITGUARD " + line)
-        XCTAssertGreaterThanOrEqual(clear, 140, "التايل جوه مساحة الشريط العايم: " + line)
+
+        // التايل مش آخر صف في الرئيسية (بعده قسم الفترة وسطر التراجع)، فمسافة الهامش بتتقاس على
+        // آخر صف فعلي بعد السحب لتحت. اللي بيتقاس على التايل نفسه حاجتين: إنه مابيتداخلش مع
+        // الشريط، وإنه بيتلمس من غير سكرول.
+        XCTAssertLessThanOrEqual(tile.frame.maxY, barTop, "التايل بيدخل جوه الشريط العايم: " + line)
         XCTAssertTrue(tile.isHittable, "التايل ظاهر ومش بيتلمس من غير سكرول: " + line)
 
+        for _ in 0..<4 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 0.6)
+        let undoRow = app.descendants(matching: .any).matching(identifier: "home.undo").firstMatch
+        let lastRow = undoRow.exists
+            ? undoRow
+            : app.descendants(matching: .any).matching(identifier: "home.pricehistory").firstMatch
+        let lastClear = window.maxY - lastRow.frame.maxY
+        let tail = "last=\(lastRow.identifier) frame=\(lastRow.frame) window=\(window) clear=\(lastClear) need=\(need)"
+        print("HITGUARD-TAIL " + tail)
+        XCTAssertGreaterThanOrEqual(lastClear, need,
+                                    "آخر صف في الرئيسية لسه جوه مساحة الشريط العايم: " + tail)
+
+        // رجوع لأول القايمة قبل الدوس: التايل لازم يتفتح بدوسة واحدة من غير سكرول
+        for _ in 0..<4 { app.swipeDown() }
+        Thread.sleep(forTimeInterval: 0.6)
         tile.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
                         .waitForExistence(timeout: 20),

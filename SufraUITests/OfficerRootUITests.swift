@@ -12,6 +12,18 @@ final class OfficerRootUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// شجرة العناصر وقت الفشل: الاسم موجود على عنصر من نوع معيّن، والسؤال بنوع تاني بيرجع فاضي
+    /// حتى لو الشاشة مطلعة. السطور دي هي اللي بتقول النوع الحقيقي.
+    private func dumpTree(_ app: XCUIApplication, _ tag: String) {
+        print("OFFICER-TREE \(tag) ----")
+        for line in app.debugDescription.split(separator: "\n") {
+            let s = String(line)
+            if s.contains("officer.") || s.contains("signin.") || s.contains("ScrollView") || s.contains("Other") {
+                print("OFFICER-TREE " + s.trimmingCharacters(in: .whitespaces))
+            }
+        }
+    }
+
     private func launch(unlinked: Bool) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
@@ -26,7 +38,8 @@ final class OfficerRootUITests: XCTestCase {
         let app = launch(unlinked: false)
         app.launch()
         let root = app.otherElements["officer.root"]
-        XCTAssertTrue(root.waitForExistence(timeout: 120),
+        if !root.waitForExistence(timeout: 120) { dumpTree(app, "test01") }
+        XCTAssertTrue(root.exists,
                       "صفحة الضابط مش حاوية باسم officer.root — الشاشة كلها عنصر واحد")
         // جوّاها حاجة: الحاوية اللي بتوصل لجواها، مش عنصر مصمت
         XCTAssertGreaterThan(root.descendants(matching: .any).count, 0,
@@ -42,7 +55,8 @@ final class OfficerRootUITests: XCTestCase {
         let app = launch(unlinked: false)
         app.launch()
         let root = app.otherElements["officer.root"]
-        XCTAssertTrue(root.waitForExistence(timeout: 120), "صفحة الضابط مافتحتش")
+        if !root.waitForExistence(timeout: 120) { dumpTree(app, "test02") }
+        XCTAssertTrue(root.exists, "صفحة الضابط مافتحتش")
 
         // اسم الضابط اللي الرقم بيشاور عليه (o1 في الديمو)، مش اسم الحساب
         XCTAssertTrue(app.staticTexts["أهلاً محمود"].firstMatch.waitForExistence(timeout: 30),
@@ -73,7 +87,15 @@ final class OfficerRootUITests: XCTestCase {
                       "فرع «مش مربوط» مالوش زرار خروج بمعرّف — الحساب ده هو اللي محتاج يخرج")
         XCTAssertTrue(exit.isHittable, "زرار الخروج في فرع «مش مربوط» مش بيتلمس")
         exit.tap()
-        XCTAssertTrue(app.otherElements["signin.root"].waitForExistence(timeout: 30),
+        let signIn = app.otherElements["signin.root"]
+        if !signIn.waitForExistence(timeout: 30) {
+            dumpTree(app, "test03-after-exit")
+            // الشاشة قد تكون مطلعة بنوع تاني: الاسم نفسه موجود؟
+            print("OFFICER-TREE anyType-signin=" + String(app.descendants(matching: .any)
+                    .matching(identifier: "signin.root").count))
+        }
+        XCTAssertTrue(signIn.exists || app.descendants(matching: .any)
+                        .matching(identifier: "signin.root").count > 0,
                       "الخروج مارجّعش لشاشة الدخول")
     }
 }
