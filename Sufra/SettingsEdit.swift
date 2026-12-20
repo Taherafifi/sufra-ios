@@ -49,12 +49,20 @@ struct SettingsEdit {
         return changed.filter { !bad.contains($0.key) && !clash.contains($0.key) }
     }
 
+    /// Whether the box holds a figure this screen may write.
+    ///
+    /// The old test stripped every comma and handed the rest to `Double`, so «1,5» read as 15 and
+    /// was written as fifteen — a figure he never typed. It is the same strict reader the rest of
+    /// the app uses now (`NumberField`), with this screen's own rule on top: nothing below zero.
     static func isNumber(_ text: String) -> Bool {
-        let cleaned = text.replacingOccurrences(of: ",", with: "")
-            .replacingOccurrences(of: "\u{066C}", with: "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty, let value = Double(cleaned) else { return false }
+        guard case .number(let value) = NumberField.read(text) else { return false }
         return value >= 0
+    }
+
+    /// What the screen says after a save. The success sentence is the only one that claims the
+    /// document changed, and it is reachable only when `writeDoc` came back true.
+    static func saveLine(ok: Bool) -> String {
+        ok ? "اتحفظ." : "متحفظش — الكتابة مارجعتش بنجاح. جرّب تاني."
     }
 
     private func clean(_ text: String) -> String {

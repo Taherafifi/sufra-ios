@@ -226,7 +226,7 @@ struct SettingsView: View {
             saved = "مفيش حاجة اتكتبت."
             return
         }
-        _ = await model.writeDoc("تعديل الإعدادات") { doc in
+        let ok = await model.writeDoc("تعديل الإعدادات") { doc in
             for field in rows {
                 if field.numeric {
                     doc[field.key] = (parseNumber(field.typed) * 100).rounded() / 100
@@ -235,12 +235,19 @@ struct SettingsView: View {
                 }
             }
         }
+        // «اتحفظ» is a claim about the document, so it is only said when the write came back true.
+        // A refused write used to say it too, and the screen then moved its baseline to figures the
+        // document never took, so the next save wrote over what was really there.
+        guard ok else {
+            saved = SettingsEdit.saveLine(ok: false)
+            return
+        }
         // the rows that were written are what the document holds now, so the next save starts from
         // them; the rows that were left alone keep what the screen opened with
         var next = loaded
         for field in rows { next[field.key] = field.typed }
         loaded = next
-        saved = "اتحفظ."
+        saved = SettingsEdit.saveLine(ok: true)
     }
 }
 

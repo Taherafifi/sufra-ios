@@ -9,7 +9,11 @@ import Foundation
 /// here now: the digits are folded to ASCII, the Arabic decimal separator becomes a point, and both
 /// thousands marks and the spaces around the figure are dropped.
 func parseNumber(_ text: String) -> Double {
-    Double(NumberField.folded(text)) ?? 0
+    // The same strict scan `NumberField.read` uses, not the lenient fold: the fold drops every
+    // comma, so «1,5» came out as 15 — a figure he never typed, written to the document as if he
+    // had. A comma is a thousands mark only where it belongs (three digits and then a separator or
+    // the end), and anything else is not a figure, so the answer is zero and the box is refused.
+    NumberField.number(text) ?? 0
 }
 
 /// Arabic-first date helper: today as yyyy-MM-dd in the device's own calendar.
