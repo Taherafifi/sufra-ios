@@ -600,10 +600,21 @@ final class Items44Batch3Tests: XCTestCase {
         }
         try open("more.spend", title: "مصروف", in: app)
 
-        let deletes = app.buttons.matching(identifier: "spend.delete")
+        // الزرار ممكن يتسجل بنوع غير button (شكلها صورة جوه صف)، والسؤال بـbuttons بيرجع فاضي
+        // مع إن الصف على الشاشة. بنسأل بأي نوع، ولو لسه صفر الرسالة بتقول إيه اللي على الشاشة
+        // بالظبط بدل «مفيش صف» — عشان نعرف الصف مش موجود ولا الزرار مش متسجل.
+        let deletes = app.descendants(matching: .any).matching(identifier: "spend.delete")
         let before = deletes.count
         guard before > 0 else {
-            XCTFail("the demo battalion shows no spend row, so nothing can be deleted"); return
+            let empty = app.descendants(matching: .any).matching(identifier: "spend.empty").count
+            let rows = app.descendants(matching: .any).matching(identifier: "spend.row.0").count
+            let asButton = app.buttons.matching(identifier: "spend.delete").count
+            let asOther = app.otherElements.matching(identifier: "spend.delete").count
+            let asImage = app.images.matching(identifier: "spend.delete").count
+            XCTFail("the demo battalion shows no spend row, so nothing can be deleted"
+                    + " — spend.empty=\(empty) spend.row.0=\(rows)"
+                    + " spend.delete as button=\(asButton) other=\(asOther) image=\(asImage)")
+            return
         }
 
         deletes.element(boundBy: 0).tap()
