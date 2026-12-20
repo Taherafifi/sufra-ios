@@ -267,8 +267,18 @@ final class Items44Batch3Tests: XCTestCase {
         XCTAssertTrue(now.contains("عجز 40"),
                       "the close must record the 40 it counted short — " + state)
 
+        // ران ٢٥٨: بعد التقفيل `day.cash` مالقاش نفسه — مش لأنه اختفى، لأن التست كان لسه مسحوب
+        // لتحت عند زر التقفيل، وكارت الكاش فوق في قايمة كسولة مش في شجرة الوصول. بنرجع لفوق الأول.
+        for _ in 0..<6 where !app.descendants(matching: .any).matching(identifier: "day.cash")
+            .firstMatch.exists {
+            app.swipeDown()
+            sleep(1)
+        }
         guard let after = figure("day.cash", in: app) else {
-            XCTFail("day.cash could not be read after the close"); return
+            let screen = app.staticTexts.allElementsBoundByIndex.prefix(12)
+                .map { $0.label }.joined(separator: " | ")
+            XCTFail("day.cash could not be read after the close — screen=\(screen)")
+            return
         }
         XCTAssertEqual(before - after, 40, accuracy: 0.01,
                        "the drawer goes down by the 40 once: it was \(before) and reads \(after)")
