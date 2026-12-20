@@ -166,11 +166,16 @@ struct MembersView: View {
                                 Text(InvitesEngine.display(invite.code))
                                     .font(.system(size: 12)).foregroundColor(Theme.muted)
                                     .environment(\.layoutDirection, .leftToRight)
+                                // borderless: زرارين في صف جوه List — الافتراضي بيخلي الصف كله
+                                // هو اللي بيتلمس، فدوسة «إلغاء» مابتنفذش والتنبيه مابيفتحش
+                                // (P6RowEffects — ران #245/#246)
                                 Button("انسخ") { copy(InvitesEngine.normalise(invite.code)) }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                                    .buttonStyle(.borderless)
                                 Button("إلغاء") { revoke(invite.code) }
                                     .accessibilityIdentifier("members.revoke")
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
+                                    .buttonStyle(.borderless)
                             }
                         }
                         .listRowBackground(Theme.card)
