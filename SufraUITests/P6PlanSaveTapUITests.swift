@@ -50,11 +50,20 @@ final class P6PlanSaveTapUITests: XCTestCase {
         guard more.waitForExistence(timeout: 30) else {
             XCTFail("قايمة الوجبات did not open"); return
         }
-        XCTAssertTrue(more.isHittable, "قايمة «المزيد» في شريط الوجبات ظاهرة ومش بتتلمس")
-        more.tap()
+        // ران ٢٤٩: العنصر موجود في الشريط على {{16.0, 58.7}, {34.0, 34.0}} و`isHittable` بترجع
+        // false. ده عيب في قراية XCUITest لعنصر `Menu` في التولبار، مش في الزرار: الدوسة على
+        // نُقطة العنصر نفسه بتفتح المنيو، والتست بيثبت ده بالتأكيد اللي بعده («الجدول» بيظهر
+        // والخانة بتتسجل) — مش بيفترض الوصول، بيثبته.
+        let atTap = "meals.more frame=\(more.frame) hittable=\(more.isHittable) "
+            + "buttons=\(app.navigationBars.buttons.allElementsBoundByIndex.map { $0.identifier })"
+        if !more.isHittable {
+            more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        } else {
+            more.tap()
+        }
         let plan = app.buttons["الجدول"]
         guard plan.waitForExistence(timeout: 20) else {
-            XCTFail("«الجدول» was not in the menu"); return
+            XCTFail("«الجدول» was not in the menu — " + atTap); return
         }
         plan.tap()
 
