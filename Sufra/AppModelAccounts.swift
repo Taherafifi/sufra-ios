@@ -63,6 +63,12 @@ extension AppModel {
                 : "في تصفية مسجّلة لـ" + existing.name + " لسه ما اتدفعتش — اقفلها الأول."
             return false
         }
+        // his account cannot close while money is still open against him: a custody the treasury
+        // has not got back and a shortage he has not paid are each named with their own figure
+        if let why = SettleBlock.problem(doc, officerID: line.officerID) {
+            error = why
+            return false
+        }
         let day = date.isEmpty ? today : date
         let why = SettleEngine.reason(name: line.name,
                                       direction: line.net > 0.005 ? .incoming : .outgoing)
@@ -90,6 +96,10 @@ extension AppModel {
             return false
         }
         if settle.paid { return true }
+        if let why = SettleBlock.problem(doc, officerID: settle.officer) {
+            error = why
+            return false
+        }
         guard settleListsWritable() else { return false }
         // he pays what he owes at the actual moment of payment: the net is recomputed from the
         // document now and the movement carries that figure, not the one frozen when it was
