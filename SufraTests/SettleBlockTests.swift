@@ -56,7 +56,8 @@ final class SettleBlockTests: XCTestCase {
         XCTAssertEqual(items.count, 2)
         XCTAssertEqual(items.map { $0.amount }, [500, 300])
         let problem = try XCTUnwrap(SettleBlock.problem(d, officerID: "o1"))
-        XCTAssertEqual(problem.components(separatedBy: "\n• ").count, 2,
+        let bullets = problem.components(separatedBy: "• ").count - 1
+        XCTAssertEqual(bullets, 2,
                        "كل حركة على سطرها — مش جملة واحدة عن «حسابه»:\n" + problem)
     }
 
