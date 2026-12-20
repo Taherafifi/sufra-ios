@@ -544,9 +544,13 @@ struct AdminMemberRowView: View {
                 // صف عنده سبب (صاحب الكتيبة، أو حساب مربوط) مابيعرضش زرار خالص: زر شكله شغال
                 // ومابيعملش حاجة أسوأ من مفيش زر
                 if row.removable && row.why == nil {
+                    // borderless: جوّه صف ليستة، الزرار الافتراضي بيتلمس مع الصف ومابيشغّلش
+                    // العمل بتاعه — نفس اللي حصل في صفوف المزيد (bd69892). ران #227:
+                    // «فصل» ظاهر وبيتلمس والتنبيه مابيطلعش (٢٦٠)
                     Button("فصل", action: onRemove)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Theme.red)
+                        .buttonStyle(.borderless)
                         .accessibilityIdentifier("member.remove.\(row.id)")
                 }
             }
