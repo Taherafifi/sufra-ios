@@ -39,7 +39,7 @@ final class P6RowButtonsUITests: XCTestCase {
         guard purge.waitForExistence(timeout: 30) else {
             throw XCTSkip("السلة فاضية في الديمو، فمفيش صف يتمسح نهائي")
         }
-        let before = app.buttons["trash.purge"].count
+        let before = app.buttons.matching(identifier: "trash.purge").count
         XCTAssertTrue(purge.isHittable, "«حذف نهائي» ظاهر ومش بيتلمس")
         purge.tap()
 
