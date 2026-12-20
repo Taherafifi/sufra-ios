@@ -22,6 +22,8 @@ struct OpenBooksView: View {
     /// فتح الحساب نهائي: الاتنين بيسألوا الأول، وبيقولوا الأرقام اللي هتتكتب
     @State private var confirmOpen = false
     @State private var confirmOpenEmpty = false
+    /// D4: الرقم الغلط بعد الفتح بيتصحح من شيت، مش بالكتابة في خانة مقفولة
+    @State private var correcting = false
 
     private var books: [String: Any] { model.rawDoc["books"] as? [String: Any] ?? [:] }
     /// The journal reads `books.open`; the screen used to write `books.opened`, so a book it had
@@ -88,23 +90,30 @@ struct OpenBooksView: View {
             .kitRow()
 
             WhiteCard("الموجود") {
-                LabeledField(label: "كاش في الخزنة دلوقتي", text: $cash, keyboard: .decimalPad, id: "books.cash",
-                             hint: NumberField.read(cash).typedRefusal("كاش في الخزنة"))
-                LabeledField(label: "بضاعة في المخزن (قيمتها)", text: $stock, keyboard: .decimalPad, id: "books.stock",
-                             hint: NumberField.read(stock).typedRefusal("بضاعة في المخزن"))
-                LabeledField(label: "غاز في الأنبوبة (قيمته)", text: $gas, keyboard: .decimalPad, id: "books.gas",
-                             hint: NumberField.read(gas).typedRefusal("غاز في الأنبوبة"))
+                Group {
+                    LabeledField(label: "كاش في الخزنة دلوقتي", text: $cash, keyboard: .decimalPad, id: "books.cash",
+                                 hint: NumberField.read(cash).typedRefusal("كاش في الخزنة"))
+                    LabeledField(label: "بضاعة في المخزن (قيمتها)", text: $stock, keyboard: .decimalPad, id: "books.stock",
+                                 hint: NumberField.read(stock).typedRefusal("بضاعة في المخزن"))
+                    LabeledField(label: "غاز في الأنبوبة (قيمته)", text: $gas, keyboard: .decimalPad, id: "books.gas",
+                                 hint: NumberField.read(gas).typedRefusal("غاز في الأنبوبة"))
+                }
                 // بعد الفتح الزرار اللي بيحفظها («افتح الحساب») بيتقفل، فكانت الخانات بتفضل قابلة
                 // للكتابة وتوعد بحفظ مش هيحصل (٢٠٤)
+                .disabled(opened)
                 if opened {
                     Text("مقفولة بعد الفتح — الأرصدة الافتتاحية بتتعدل بتسوية، مش من هنا.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("books.lockedNote")
+                    // D4: الجملة دي كانت بتقول «بتتعدل بتسوية» ومفيش حاجة تتدوس. الزرار ده هو التسوية
+                    SecondaryButton(title: OpeningCorrection.text("books.correctButton")) {
+                        correcting = true
+                    }
+                    .accessibilityIdentifier("books.correctButton")
                 }
             }
-            .disabled(opened)
             .kitRow()
 
             WhiteCard("عهدة مع مين") {
@@ -230,6 +239,9 @@ struct OpenBooksView: View {
         }
         .navigationTitle("بداية الحساب")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $correcting) {
+            OpeningCorrectionSheet()
+        }
     }
 
     // The five boxes this screen writes, read once (item 44). The three opening figures have to be
@@ -323,5 +335,84 @@ struct OpenBooksView: View {
             doc["demo"] = true
             doc["meals"] = meals
         }
+    }
+}
+
+/// D4: تصحيح رصيد افتتاحي. الشيت بيصحح خانة واحدة في المرة، عشان السطر اللي بيدخل السجل يكون سطر
+/// واحد بعينه: الخانة، والقديم، والجديد، والفرق بإشارته. «صحّح» هو الكتابة الوحيدة، و«إلغاء»
+/// مابيكتبش حاجة، والرقم زي ما هو مايفتحش الزرار أصلًا.
+private struct OpeningCorrectionSheet: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var field: OpeningCorrection.Field = .cash
+    @State private var typed = ""
+    @State private var busy = false
+
+    /// الرصيد اللي الحساب مفتوح عليه دلوقتي، للخانة المختارة
+    private var current: Double { OpeningCorrection.current(model.rawDoc, field) }
+
+    /// اللي اتكتب في الخانة، أو الرصيد الحالي ما دام مفيش رقم مقروء
+    private var to: Double {
+        NumberField.read(typed).take(field.label, .figure).figure ?? current
+    }
+
+    private var changed: Bool { abs(to - current) >= 0.005 }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(OpeningCorrection.text("books.correctBody"))
+                        .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    Picker("الخانة", selection: $field) {
+                        ForEach(OpeningCorrection.Field.allCases) { one in
+                            Text(one.label).tag(one)
+                        }
+                    }
+                    .accessibilityIdentifier("books.correctField")
+                    LabeledField(label: field.label, text: $typed, keyboard: .decimalPad,
+                                 id: "books.correctAmount",
+                                 hint: NumberField.read(typed).typedRefusal(field.label))
+                    Text(OpeningCorrection.line(field, from: current, to: to))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(changed ? Theme.label : Theme.muted)
+                        .accessibilityIdentifier("books.correctLine")
+                } header: {
+                    Text(OpeningCorrection.text("books.correctTitle"))
+                }
+                Section {
+                    PrimaryButton(title: OpeningCorrection.text("books.correctConfirm"),
+                                  enabled: changed && !busy) {
+                        Task { await correct() }
+                    }
+                    .accessibilityIdentifier("books.correctConfirm")
+                    SecondaryButton(title: OpeningCorrection.text("books.correctCancel")) {
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("books.correctCancel")
+                }
+            }
+            .navigationTitle(OpeningCorrection.text("books.correctTitle"))
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .onAppear { typed = NumberText.plain(current) }
+        .onChange(of: field) { _ in typed = NumberText.plain(current) }
+    }
+
+    private func correct() async {
+        guard let figure = NumberField.read(typed).take(field.label, .figure).figure else { return }
+        let from = current
+        guard abs(figure - from) >= 0.005 else { return }
+        busy = true
+        // سطر واحد في السجل، بيتكتب وقت «صحّح» بس
+        _ = await model.writeDoc(OpeningCorrection.logLine(field, from: from, to: figure)) { doc in
+            if let next = OpeningCorrection.corrected(doc, field: field, to: figure,
+                                                      at: Date().timeIntervalSince1970 * 1000) {
+                doc = next
+            }
+        }
+        busy = false
+        if model.error == nil { dismiss() }
     }
 }

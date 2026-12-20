@@ -257,3 +257,6 @@ SufraTests/TemplateEngineTests.swift
 SufraTests/TourTests.swift
 SufraTests/UnitsListTests.swift
 SufraTests/WriteGateTests.swift
+
+Sufra/OpeningCorrection.swift
+SufraTests/OpeningCorrectionTests.swift
