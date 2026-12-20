@@ -129,6 +129,31 @@ final class InvitesEngineTests: XCTestCase {
         XCTAssertEqual(InvitesEngine.adminState(usedAt: nil, expiresAt: "مش تاريخ", now: now), "متاح")
     }
 
+    /// رفضات الربط برقم الضابط: المفتاح مابيوصلش للشاشة، والجملة بتقول يعمل إيه.
+    func testTheOfficerLinkRefusalsAreSaidInArabic() {
+        let taken = InvitesEngine.teamMessage("{\"message\":\"officer_taken:محمود\"}")
+        XCTAssertFalse(taken.contains("officer_taken"), "مفتاح السيرفر مابيتطبعش على الشاشة")
+        XCTAssertTrue(taken.contains("محمود"), "الاسم اللي السيرفر بعته بيتقال في الجملة")
+        XCTAssertTrue(taken.contains("يتفصل"), "الجملة بتقول يعمل إيه: يفصل الحساب القديم الأول")
+
+        // كل كود، والكلمة اللي لازم تكون في الجملة اللي بتظهر مكانه
+        let cases: [(String, String)] = [
+            ("officer_link_missing:officer", "مربوطة"),
+            ("officer_not_in_battalion:o9", "قايمة ضباط"),
+            ("invite_needs_officer_ref:deputy", "دعوة النائب"),
+            ("battalion_invite_has_officer_ref", "دعوة الكتيبة"),
+            ("deputy_has_officer_ref", "دعوة النائب"),
+            ("officer_ref_duplicates:2", "أكتر من حساب"),
+        ]
+        for (key, mustSay) in cases {
+            let line = InvitesEngine.teamMessage("{\"message\":\"" + key + "\"}")
+            let raw = key.split(separator: ":").first.map(String.init) ?? key
+            XCTAssertFalse(line.contains(raw), "المفتاح فضل في الجملة: " + line)
+            XCTAssertTrue(line.contains(mustSay),
+                          "الجملة مابتقولش «" + mustSay + "»: " + line)
+        }
+    }
+
     /// دعوة النائب مربوطة برقم ضابط من القايمة: مفيش إرسال بلا رقم، والرقم لازم يكون موجود.
     /// الداتابيز بترفض دعوة نائب بلا رقم، فالرفض هنا بيقول السبب قبل ما الطلب يروح.
     func testADeputyInviteNeedsAnOfficerFromTheRoll() {
