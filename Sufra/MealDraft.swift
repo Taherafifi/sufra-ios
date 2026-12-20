@@ -63,7 +63,9 @@ struct MealDraft {
         var pieces = false
     }
 
-    func num(_ s: String) -> Double { parseNumber(s) }
+    /// A negative line is a figure the screen names in its own sentence («بالسالب»), so this box
+    /// reads the sign instead of refusing it as unreadable. «1,5» is still refused.
+    func num(_ s: String) -> Double { NumberField.signed(s) ?? 0 }
 
     /// The sentence that stops the save when a box holds something that is not a figure, or nil
     /// when every box is readable (item 44). A blank box stays blank: the flat total is empty while

@@ -94,6 +94,23 @@ enum NumberField: Equatable {
         return Double(out)
     }
 
+    /// The same strict scan, with one thing allowed in front: a leading minus.
+    ///
+    /// A minus is not a different way of writing a figure — `number` refuses it on purpose, because
+    /// a box that may hold a price must not quietly accept a negative one. But one screen has its
+    /// own sentence for a negative («سعر «أرز» بالسالب»), and it can only say it if it can read the
+    /// figure first. This is that reader: the sign is stripped, the rest goes through the same scan,
+    /// so «-32» is −32 and «-1,5» is still refused.
+    static func signed(_ text: String) -> Double? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("-") || trimmed.hasPrefix("\u{2212}") {
+            let rest = String(trimmed.dropFirst())
+            guard let n = number(rest) else { return nil }
+            return -n
+        }
+        return number(trimmed)
+    }
+
     /// The figure, or nil for a box that is blank or not a figure.
     var value: Double? {
         if case .number(let n) = self { return n }

@@ -32,4 +32,13 @@ final class SettingsStrictNumberTests: XCTestCase {
         XCTAssertTrue(SettingsEdit.saveLine(ok: false).contains("متحفظش"))
         XCTAssertEqual(SettingsEdit.saveLine(ok: true), "اتحفظ.")
     }
+
+    /// Strictness must not swallow a negative: the meal screen names a negative line in its own
+    /// sentence, so the sign is readable — but «-1,5» is still not a figure.
+    func testTheSignedReaderKeepsNegativesAndStillRefusesTheStrayComma() {
+        XCTAssertEqual(NumberField.signed("-32"), -32)
+        XCTAssertEqual(NumberField.signed("32"), 32)
+        XCTAssertNil(NumberField.signed("-1,5"))
+        XCTAssertEqual(parseNumber("-32"), 0, "القارئ العام لسه بيرفض الإشارة")
+    }
 }
