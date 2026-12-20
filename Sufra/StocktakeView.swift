@@ -119,7 +119,10 @@ struct StocktakeView: View {
                     .frame(width: 90)
                     .environment(\.layoutDirection, .leftToRight)
                     .accessibilityIdentifier("stocktake.count")
+                // borderless: الزرار جوه صف List، والافتراضي بيخلي الصف كله هو اللي بيتلمس
+                // فالدوسة مابتنفذش — نفس اللي حصل في زراير التوزيع والتقفيل
                 Button("جرد") { ask(line, source: source) }
+                    .buttonStyle(.borderless)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.onAction)
                     .padding(.horizontal, 12).padding(.vertical, 6)

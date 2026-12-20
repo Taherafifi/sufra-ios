@@ -322,6 +322,10 @@ final class Items44Batch3Tests: XCTestCase {
         let commit = app.buttons["جرد"].firstMatch
         guard reveal(commit, in: app) else { XCTFail("the «جرد» button never became tappable"); return }
         commit.tap()
+        // «جرد» بيسأل الأول: التنبيه فيه «سجّل»، ومن غيره مفيش تعديل خالص
+        let write = app.alerts.buttons["سجّل"]
+        XCTAssertTrue(write.waitForExistence(timeout: 10), "تنبيه تأكيد الجرد ماظهرش")
+        write.tap()
         sleep(2)
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
