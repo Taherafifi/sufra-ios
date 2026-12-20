@@ -127,23 +127,30 @@ struct RootView: View {
         VStack(spacing: 0) {
             staleBanner
             ZStack(alignment: .bottom) {
+                // تاب بيتداس وهو مفتوح بيرجع لأول شاشة: الهوية بتتغير مع عدّاد `TabRouter`،
+                // فالـ`NavigationStack` بيتبني من الجذر تاني. الهوية على الاستاك كله مش على
+                // الشاشة بس، عشان الرجوع يشتغل مع الـpush بالمسار والـ`NavigationLink` الاتنين.
                 TabView(selection: $router.tab) {
                     // HomeView carries its own stack, like MoreView: its tiles append a route to a
                     // path, which is what makes one tap open one screen.
                     HomeView()
+                        .id("tab.home.\(router.resetCount(.home))")
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("الرئيسية", systemImage: "house") }
                         .tag(RootTab.home)
                     NavigationStack { PurchasesView() }
+                        .id("tab.purchases.\(router.resetCount(.purchases))")
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("المشتريات", systemImage: "cart") }
                         .tag(RootTab.purchases)
                     NavigationStack { MealsView() }
+                        .id("tab.meals.\(router.resetCount(.meals))")
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("الوجبات", systemImage: "fork.knife") }
                         .tag(RootTab.meals)
                     if !simple {
                         NavigationStack { InventoryView() }
+                            .id("tab.stock.\(router.resetCount(.stock))")
                             .toolbar(.hidden, for: .tabBar)
                             .tabItem { Label("المخزون", systemImage: "shippingbox") }
                             .tag(RootTab.stock)
@@ -151,6 +158,7 @@ struct RootView: View {
                     // MoreView carries its own stack: its rows append a route to a path, which is
                     // what makes one tap open one screen.
                     MoreView()
+                        .id("tab.more.\(router.resetCount(.more))")
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
                         .tag(RootTab.more)
@@ -158,7 +166,8 @@ struct RootView: View {
                 .environmentObject(router)
                 // الشريط المرسوم بدل شريط النظام: كبسولة معتمة، أيقونات مخططة عنابي، وكبسولة رملية
                 // حوالين الأيقونة والاسم للتاب المفتوح. شريط النظام بيتخفي في كل تاب فوق.
-                DesignedTabBar(selection: $router.tab, simple: simple)
+                DesignedTabBar(selection: $router.tab, simple: simple,
+                               onRetap: { router.retap($0) })
             }
         }
         // the simple layout drops المخزون: standing on a tab that is no longer there leaves the bar

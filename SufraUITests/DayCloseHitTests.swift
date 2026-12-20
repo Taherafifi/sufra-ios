@@ -132,4 +132,40 @@ final class DayCloseHitTests: XCTestCase {
             }
         }
     }
+
+    /// الحارس (#s0lk57): تايل «تقفيل اليوم» بعيد عن الشريط العايم بمسافة الإيد مش العين، وبيعمل اللي
+    /// مكتوب عليه بدوسة واحدة، وتاب الرئيسية لما بيتداس تاني وهو مفتوح بيرجّع الاستاك لأوله.
+    func test02_TheDayCloseTileClearsTheBarAndTheOpenTabReturnsToRoot() throws {
+        let app = demoApp()
+        app.launch()
+        guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
+            XCTFail("الرئيسية did not render in demo mode"); return
+        }
+
+        let tile = app.buttons["home.dayclose"].firstMatch
+        guard tile.waitForExistence(timeout: 30) else {
+            XCTFail("«تقفيل اليوم» مش على الرئيسية"); return
+        }
+        // آخر صف لازم يبقى ١٤٠ نقطة فوق آخر الشاشة، وإلا الشريط العايم بياخد اللمسة
+        let window = app.windows.firstMatch.frame
+        let clear = window.maxY - tile.frame.maxY
+        let line = "tile frame=\(tile.frame) window=\(window) clear=\(clear) hittable=\(tile.isHittable)"
+        print("HITGUARD " + line)
+        XCTAssertGreaterThanOrEqual(clear, 140, "التايل جوه مساحة الشريط العايم: " + line)
+        XCTAssertTrue(tile.isHittable, "التايل ظاهر ومش بيتلمس من غير سكرول: " + line)
+
+        tile.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
+                        .waitForExistence(timeout: 20),
+                      "دوسة واحدة على التايل مافتحتش «تقفيل اليوم»: " + line)
+
+        // التاب اللي هو واقف عليه بيتداس تاني: الشاشة اللي جواه بترجع لأولها
+        let homeTab = app.buttons["tab.الرئيسية"].firstMatch
+        XCTAssertTrue(homeTab.waitForExistence(timeout: 10), "تاب الرئيسية مش في الشريط")
+        homeTab.tap()
+        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 20),
+                      "الدوس على تاب الرئيسية وهو مفتوح مارجّعش للجذر")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "day.root").firstMatch.exists,
+                       "شاشة تقفيل اليوم فضلت مفتوحة بعد الدوس على التاب")
+    }
 }

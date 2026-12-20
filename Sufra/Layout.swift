@@ -18,12 +18,21 @@ enum Layout {
 extension View {
     /// بيضمن إن آخر حاجة في السكرول تقدر تطلع فوق الشريط العايم. مش بيمنع إن المحتوى يعدي
     /// ورا الشريط وهو بيتسحب: الشريط الزجاجي العايم بيوري اللي وراه، وده سلوك النظام مش الخط.
+    ///
+    /// على ١٧ المسافة بقت هامش سكرول (`contentMargins`): المسافة بتتفتح جوّه المحتوى اللي بيتسحب،
+    /// فآخر صف بيطلع فوق الشريط بالسحب ومابيفضلش فراغ ثابت تحت كل شاشة. على ١٦ الـ`safeAreaInset`
+    /// فضل زي ما هو، والحد الأدنى للتطبيق مابيرتفعش.
+    @ViewBuilder
     func tabBarClearance() -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear
-                .frame(height: Layout.tabBarClearance)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+        if #available(iOS 17.0, *) {
+            contentMargins(.bottom, Layout.tabBarClearance, for: .scrollContent)
+        } else {
+            safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear
+                    .frame(height: Layout.tabBarClearance)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
         }
     }
 }
