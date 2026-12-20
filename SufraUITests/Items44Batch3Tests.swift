@@ -185,7 +185,8 @@ final class Items44Batch3Tests: XCTestCase {
         // كفاية مع السحب الصناعي بتاع التست، فبنقفل الكيبورد صريح بدوسة على شريط التنقل
         // (مش على أي خانة) وبنستنى لحد ما يختفي.
         for _ in 0..<5 where app.keyboards.count > 0 {
-            app.navigationBars.firstMatch.tap()
+            let done = app.buttons["day.countDone"]
+            if done.exists { done.tap() } else { app.navigationBars.firstMatch.tap() }
             sleep(1)
         }
         let close = app.buttons["day.close"]

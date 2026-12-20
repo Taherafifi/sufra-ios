@@ -13,6 +13,9 @@ struct DailyCloseView: View {
     private var lines: DayLines { model.todayLines }
 
     @State private var countText = ""
+    /// الكيبورد بيتقفل بالزرار اللي فوقه أو بأي توزيع. `.scrollDismissesKeyboard` لوحدها ماقفلتهوش
+    /// في ران ٢٥٤: الزر «اقفل اليوم» فضل تحت لوحة الأرقام و`hittable=false` بعد ٨ سحبات.
+    @FocusState private var countFocused: Bool
     @State private var allocation: [String: String] = [:]
     @State private var showMealForm = false
 
@@ -60,6 +63,16 @@ struct DailyCloseView: View {
         }
         .navigationTitle("تقفيل اليوم")
         .navigationBarTitleDisplayMode(.inline)
+        // مخرج من لوحة الأرقام: الـdecimalPad مالهاش زرار رجوع، والخانة تحت «اقفل اليوم» مباشرة،
+        // فمن غير الزرار ده اللي بيكتب العدّ مايقدرش يوصل للتقفيل غير بسحبة — وده اللي وقع في
+        // ران ٢٥٤. «تم» بيقفل الكيبورد ويسيب اللي اتكتب زي ما هو.
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("تم") { countFocused = false }
+                    .accessibilityIdentifier("day.countDone")
+            }
+        }
         .sheet(isPresented: $showMealForm) {
             MealFormView().environmentObject(model)
         }
@@ -303,6 +316,7 @@ struct DailyCloseView: View {
                     .keyboardType(.decimalPad)
                     .font(.system(size: 15))
                     .foregroundColor(Theme.label)
+                    .focused($countFocused)
                     .accessibilityIdentifier("day.count")
                 Text("جنيه")
                     .font(.system(size: 12))
@@ -493,6 +507,8 @@ extension DailyCloseView {
     func allocateEvenly() {
         let names = model.allocationNames
         guard !names.isEmpty else { return }
+        // التوزيع معناه إن العدّ خلص — الكيبورد يقفل عشان «اقفل اليوم» يبان
+        countFocused = false
         // whole piastres, and whatever will not divide goes to the last name: «القرش ده عادي
         // اخر واحد ياخده», the same rule every other share in the app follows, so the day
         // close and the closing screen cannot put the same piastre on two different men
@@ -505,6 +521,7 @@ extension DailyCloseView {
 
     func allocateToMays() {
         allocation = ["الميس": Theme.number(abs(deficit))]
+        countFocused = false
     }
 
     func submitClose() async {
