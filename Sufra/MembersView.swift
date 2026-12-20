@@ -101,6 +101,8 @@ struct MembersView: View {
                                          onInvite: { Task { await invite(row) } },
                                          onCopy: { copyCode(row) },
                                          onRevoke: { revoke(row.code) })
+                    // إصدار دعوة في الديمو مابيروحش لسيرفر، فالزرار بيسكت بدل ما يوعد بحاجة
+                    .disabled(isDemo)
                     .listRowBackground(Theme.card)
                 }
                 Text(InvitesEngine.expiryNote)
@@ -149,7 +151,7 @@ struct MembersView: View {
                             Task { await inviteDeputy() }
                         }
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                        .disabled(busy || deputyName.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(isDemo || busy || deputyName.trimmingCharacters(in: .whitespaces).isEmpty)
                         .listRowBackground(Theme.card)
                     }
                 }
@@ -165,7 +167,7 @@ struct MembersView: View {
                     }
                     Button("اصدر كود استرجاع") { Task { await issueRecovery() } }
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                        .disabled(busy || recoveryFor.isEmpty)
+                        .disabled(isDemo || busy || recoveryFor.isEmpty)
                     if !recoveryNote.isEmpty {
                         Text(recoveryNote).font(.system(size: 12)).foregroundColor(Theme.terra)
                     }
@@ -208,9 +210,9 @@ struct MembersView: View {
                 adminSection
             }
         }
-        // nothing on this screen sends anything in the demo: the rows show the shape, the actions
-        // are inert, and the line above the list says why
-        .disabled(isDemo)
+        // الديمو مابيبعتش دعوات ولا أكواد استرجاع، لكن الصفوف بتعمل شغلها: «فصل» بيفصل فعلاً من
+        // قايمة الديمو، وإلغاء الدعوة بيشيلها. الشاشة كلها كانت مقفولة، فالصف اللي بيتداس وكان
+        // المفروض يتغير ماكانش بيتغير خالص — والزرار الشغال والزرار الميت كانوا بيبانوا زي بعض (٢٦٠)
         .refreshable { await load() }
         .task { await load() }
         .navigationTitle("الدعوات والأعضاء")

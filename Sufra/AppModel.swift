@@ -25,6 +25,8 @@ final class AppModel: ObservableObject {
     /// screens' own lists change after a discharge or a decision — a demo where the row stays put
     /// cannot tell a working button from a dead one (٢٦٠، ٢٦١).
     @Published var demoDischarged: Set<String> = []
+    /// الدعوات اللي اتلغت في الديمو: القايمة اللي الشاشة بتقراها هي اللي لازم تتغير
+    @Published var demoRevokedInvites: Set<String> = []
     @Published var demoDecided: [Int: String] = [:]
 
     @Published var member: Member?
@@ -131,6 +133,7 @@ final class AppModel: ObservableObject {
         stock = StockEngine.compute(doc)
         today = DemoData.today
         demoDischarged = []
+        demoRevokedInvites = []
         demoDecided = [:]
         version = 1
         error = nil

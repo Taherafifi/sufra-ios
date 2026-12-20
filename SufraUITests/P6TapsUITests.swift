@@ -41,19 +41,14 @@ final class P6TapsUITests: XCTestCase {
         }
         try open("more.members", title: "الدعوات والأعضاء", in: app)
 
-        let deputy = app.staticTexts["نائب مسؤول الميس (نائب)"]
-        guard deputy.waitForExistence(timeout: 30) else {
-            throw XCTSkip("the demo battalion has no deputy row to discharge")
+        // الصف بيتعرف بمعرّفه مش باسمه: اسم صف الديمو اتغيّر قبل كده، والتست كان بيعدّي بالـskip
+        // وهو فاكر إن مفيش نائب أصلًا
+        let discharge = app.buttons["member.remove.demo-deputy"].firstMatch
+        guard discharge.waitForExistence(timeout: 30) else {
+            XCTFail("صف النائب في الديمو مالوش زرار «فصل» — الديمو لازم يفضل فيه نائب يتفصل")
+            return
         }
-        // «فصل» بتاع صف النائب هو، مش أول زرار في الشاشة: الأول كان ممكن يكون صف المالك
-        let row = app.cells.containing(.staticText, identifier: "نائب مسؤول الميس (نائب)").firstMatch
-        guard row.waitForExistence(timeout: 20) else {
-            XCTFail("صف النائب مش موجود في القايمة، فمفيش زرار فصل يتداس"); return
-        }
-        let discharge = row.buttons["فصل"]
-        guard discharge.waitForExistence(timeout: 20) else {
-            XCTFail("صف النائب مالوش زرار «فصل»"); return
-        }
+        XCTAssertTrue(discharge.isHittable, "«فصل» موجود في الصف ومش بيتلمس")
         discharge.tap()
         let alert = app.alerts.firstMatch
         guard alert.waitForExistence(timeout: 15) else {
@@ -62,9 +57,9 @@ final class P6TapsUITests: XCTestCase {
         alert.buttons["فصل"].tap()
 
         let gone = expectation(for: NSPredicate(format: "exists == false"),
-                               evaluatedWith: deputy, handler: nil)
+                               evaluatedWith: discharge, handler: nil)
         wait(for: [gone], timeout: 30)
-        XCTAssertFalse(deputy.exists, "«فصل» ran but the deputy stayed on the list")
+        XCTAssertFalse(discharge.exists, "«فصل» ran but the deputy stayed on the list")
     }
 
     /// ٢٦١ — «رفض الطلب» مابيرفضش خالص.
