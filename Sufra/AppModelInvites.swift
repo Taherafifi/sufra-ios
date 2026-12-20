@@ -62,7 +62,12 @@ extension AppModel {
         guard let s = session else { return [] }
         // The demo's own invite: an empty section is not a section he can look at.
         if s.access == "demo" {
-            return DemoData.inviteRows.filter { !demoRevokedInvites.contains($0.code) }
+            // المقارنة بالتطبيع: الإلغاء بيخزّن الكود مطبَّع (حروف وأرقام، من غير شرطات)،
+            // والقايمة جايه من الديمو بالشرطات. من غير التطبيع الإلغاء ماكانش بيشيل حاجة
+            // (P6RowEffects — ران #245).
+            return DemoData.inviteRows.filter {
+                !demoRevokedInvites.contains(InvitesEngine.normalise($0.code))
+            }
         }
         let now = ISO8601DateFormatter().string(from: Date())
         let path = "/rest/v1/invites?select=code,kind,officer_ref,display_name"
