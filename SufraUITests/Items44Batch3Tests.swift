@@ -132,6 +132,10 @@ final class Items44Batch3Tests: XCTestCase {
     /// test does not hard-code a figure that a change to `DemoData` would silently invalidate.
     func testItem03TheDayCloseTakesTheShortageOutOnce() throws {
         let app = app()
+        // البند عن **تقفيل يوم مفتوح**. الديمو بيزرع يوم ٢٠٢٦-١٢-١٥ مقفول أصلًا (cnt 7114 · exp
+        // 7114 · dg 0)، فمن غير المتغير ده التست بيدوس «حدّث تقفيل اليوم» وبيقرا صف الديمو على
+        // إنه نتيجته (ران ٢٥٦: `button=«حدّث تقفيل اليوم»` و`before` = `now`).
+        app.launchEnvironment["SUFRA_DEMO_OPEN_DAY"] = "1"
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
             XCTFail("الرئيسية did not render in demo mode"); return
@@ -220,6 +224,12 @@ final class Items44Batch3Tests: XCTestCase {
         // اللي قبل الدوسة، وبنستنى يتغيّر — يعني بنقيس الدوسة دي، مش أي ملخص موجود.
         let typedBeforeClose = (count.value as? String) ?? "-"
         let closeLabel = close.label
+        // التست بادئ من يوم مفتوح: لو الزر بيقول «حدّث تقفيل اليوم» فاليوم متقفل قبل ما نبدأ،
+        // وساعتها أي ملخص على الشاشة هو صف قديم مش نتيجة الدوسة. بنفشل بالاسم بدل ما نقراه غلط.
+        if closeLabel.contains("حدّث") {
+            XCTFail("اليوم متقفل قبل ما التست يبدأ — الزر بيقول «\(closeLabel)»، فمفيش تقفيل جديد يتقاس")
+            return
+        }
         let summary = app.staticTexts["day.closedSummary"]
         let beforeSummary = summary.exists ? summary.label : ""
         close.tap()

@@ -143,6 +143,17 @@ final class AppModel: ObservableObject {
         version = 1
         error = nil
         lastLoaded = Date()
+        // ران مستهدف على مسار «اقفل اليوم» محتاج يبدأ من يوم **مفتوح**، والديمو بيزرع يوم
+        // ٢٠٢٦-١٢-١٥ مقفول (cnt 7114 · exp 7114 · dg 0). المتغير ده بيشيل صف اليوم من النسخة
+        // اللي فتحت وبس — `DemoData` نفسه ما بيتغيّرش، فصور الشاشات واللي بيفتح التطبيق من غير
+        // المتغير بيشوفوا نفس الصف زي الأول.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_OPEN_DAY"] == "1" {
+            var opened = rawDoc
+            if let days = opened["days"] as? [[String: Any]] {
+                opened["days"] = days.filter { ($0["d"] as? String) != today }
+            }
+            applyDemo(opened)
+        }
         DemoData.seedReceipt(id: "phdemo1")
         expiringReceipts = [StoredReceipt(id: "phdemo1",
                                           createdAt: Date().addingTimeInterval(-29.4 * 86_400),
