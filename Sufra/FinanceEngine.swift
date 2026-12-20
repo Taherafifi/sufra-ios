@@ -135,13 +135,18 @@ enum FinanceEngine {
     /// whole piastres, with the odd piastres on the last one (MealEngine.split).
     static func perHead(_ m: Meal) -> Double { MealEngine.perPortion(m) }
 
+    /// What one meal's cash guests put in the drawer. A guest at an ordinary meal pays through the
+    /// meal's own split; a guest at a subsidised meal pays his own share of it, and `guestCost` is
+    /// zero for those, so that money only comes from `guestCashShare`. One expression, used by the
+    /// drawer total, the ledger row and the line printed under the meal, so the three cannot drift.
+    static func guestCash(_ m: Meal) -> Double {
+        MealEngine.guestCost(m) + MealEngine.guestCashShare(m)
+    }
+
     static func guestCash(_ doc: BattalionData) -> Double {
-        // a guest at an ordinary meal pays through the meal's own split; a guest at a subsidised meal
-        // pays his share of it, and that money is in the drawer too — `guestCost` is zero for those,
-        // so it comes from `guestCashShare`
         doc.meals
             .filter { $0.guest?.mode == "c" }
-            .reduce(0.0) { $0 + MealEngine.guestCost($1) + MealEngine.guestCashShare($1) }
+            .reduce(0.0) { $0 + guestCash($1) }
     }
 
     // MARK: shortages
@@ -242,7 +247,7 @@ enum FinanceEngine {
             let g = m.guest
             let who = (g?.who ?? "").isEmpty ? " (\(FinanceEngine.rd(g?.n ?? 0)))" : ": " + (g?.who ?? "")
             rows.append(LedgerRow(d: m.date, t: "كاش ضيف" + who + " — " + m.name,
-                                  i: MealEngine.guestCost(m), o: 0, k: 1, at: m.at, sg: ""))
+                                  i: FinanceEngine.rd(guestCash(m)), o: 0, k: 1, at: m.at, sg: ""))
         }
 
         for x in doc.custodies where x.per == per && (x.kind == "adv" || x.kind == "ret") {

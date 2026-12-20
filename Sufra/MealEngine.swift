@@ -168,7 +168,10 @@ enum MealEngine {
     /// The line the web app prints under a meal for its guests.
     static func guestLine(_ m: Meal) -> String {
         guard let g = m.guest, g.n > 0 else { return "" }
-        let amount = guestCost(m)
+        // the same figure the drawer and the book carry: at a subsidised meal `guestCost` is zero
+        // and the guest's cash is his share, so the line read «0 جنيه بتدخل الخزنة» for money that
+        // was in the drawer.
+        let amount = FinanceEngine.guestCash(m)
         switch g.mode {
         case "f": return "ضيوف مش تابعين لحد: \(NumberText.plain(amount)) جنيه على الميس"
         case "c": return "ضيوف بيدفعوا كاش: \(NumberText.plain(amount)) جنيه بتدخل الخزنة"

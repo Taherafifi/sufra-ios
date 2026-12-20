@@ -35,4 +35,25 @@ final class MoneyGuestCashTests: XCTestCase {
         XCTAssertEqual(MealEngine.guestCashShare(ordinary), 0, accuracy: 1e-9)
         XCTAssertEqual(MealEngine.guestCost(ordinary), 200, accuracy: 0.005)
     }
+
+    /// The gap the monitor raised: the drawer counted the guest's share and the book counted zero.
+    func testTheGuestCashAtASubsidisedMealReachesTheBook() throws {
+        func doc(_ guest: String) throws -> BattalionData {
+            try JSONDecoder().decode(BattalionData.self, from: Data("""
+            {"per":3,"perStart":"2026-12-10","cash0":0,"fee":100,
+             "officers":[{"id":"o1","name":"أحمد"},{"id":"o2","name":"محمود"}],
+             "meals":[{"id":"m1","date":"2026-12-10","t":"l","name":"وليمة","total":900,"sub":true,
+                       "eaters":["o1","o2"]\(guest)}]}
+            """.utf8))
+        }
+        let withGuest = try doc(#", "g":{"n":1,"mode":"c","who":"ضيف"}"#)
+        XCTAssertEqual(MealEngine.guestCashShare(withGuest.meals[0]), 300, accuracy: 0.005)
+        XCTAssertEqual(FinanceEngine.cash(withGuest), 300, accuracy: 0.005)
+        XCTAssertEqual(FinanceEngine.ledgerRows(withGuest, today: "2026-12-10").last?.bal ?? -1, 300,
+                       accuracy: 0.005, "the book shows the guest's cash, not zero")
+        let noGuest = try doc("")
+        XCTAssertEqual(FinanceEngine.cash(noGuest), 0, accuracy: 0.005)
+        XCTAssertEqual(FinanceEngine.ledgerRows(noGuest, today: "2026-12-10").last?.bal ?? -1, 0,
+                       accuracy: 0.005)
+    }
 }
