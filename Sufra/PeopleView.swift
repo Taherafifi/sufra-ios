@@ -103,7 +103,13 @@ struct PeopleView: View {
     /// that stops it. A blank box used to return silently and the press did nothing.
     private var amountTaken: NumberField.Taken { NumberField.read(amount).takePositive("المبلغ") }
     /// Why «سدّد» cannot act, or nil when it can (١٦٦) — the same sentence the write refuses with.
-    private var settleGate: String? { amountTaken.sentence }
+    /// الزرار مقفول والسطر تحته بيقول ناقص إيه (١٦٦). من غير مبلغ، `sentence` بترجع `nil` —
+    /// فالدوسة كانت بتعدي وتنادي `settle` واللي بيقفله `figure` بـ`nil` وبيسيب `error` فاضي:
+    /// زرار ساكت. السطر بقى بيقول المطلوب.
+    private var settleGate: String? {
+        if case .blank = amountTaken { return "اكتب المبلغ الأول." }
+        return amountTaken.sentence
+    }
 
     /// One person's row, worked out before the body so its expression carries no ternaries
     /// (row_check). The words are the same ones the row printed inline.
@@ -122,7 +128,10 @@ struct PeopleView: View {
     }
 
     private func settle(_ person: PeopleEngine.Person) async {
-        guard let value = amountTaken.figure else { model.error = amountTaken.sentence; return }
+        guard let value = amountTaken.figure else {
+            model.error = amountTaken.sentence ?? "اكتب المبلغ الأول."
+            return
+        }
         let kind = self.kind
         let period = model.rawDoc["per"] ?? 0
         // the list this settle writes is read whole first: a row that could not be read would be

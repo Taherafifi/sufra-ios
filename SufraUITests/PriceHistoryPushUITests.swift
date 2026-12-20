@@ -23,9 +23,15 @@ final class PriceHistoryPushUITests: XCTestCase {
             XCTFail("الرئيسية did not render in demo mode"); return
         }
 
+        // الرئيسية ليستة كسولة: الصف اللي تحت الشاشة مش موجود في شجرة الوصول أصلًا، فالسحب جزء
+        // من البحث مش تصحيح للناتج — التست كان بيسأل عن صف مالوش وجود قبل ما يسحب
         let tile = app.buttons["تاريخ الأسعار"].firstMatch
+        for _ in 0..<5 where !tile.exists {
+            app.swipeUp()
+            sleep(1)
+        }
         guard tile.waitForExistence(timeout: 30) else {
-            XCTFail("«تاريخ الأسعار» was not on الرئيسية"); return
+            XCTFail("«تاريخ الأسعار» was not on الرئيسية بعد السحب"); return
         }
         if !tile.isHittable { tile.swipeUp() }
         let line = "price history tile hittable=\(tile.isHittable) frame=\(tile.frame) "
