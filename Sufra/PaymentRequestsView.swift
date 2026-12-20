@@ -18,9 +18,11 @@ struct PaymentRequestsView: View {
         case none
         case confirm(PaymentRequest)
         case reject(PaymentRequest)
-        case saved(String)
     }
     @State private var step: DecisionStep = .none
+    /// نتيجة القرار بتتعرض في سطر على الشاشة، مش في تنبيه تاني بعده. بتفضل لحد ما يبدأ قرار
+    /// جديد أو يتقفل التنبيه — عشان مايبقاش فيه تنبيه ورا تنبيه ولا نتيجة تايهة.
+    @State private var result: String?
     @State private var amountText = ""
     @State private var rejectNote = ""
     @State private var proof: String?
@@ -42,6 +44,16 @@ struct PaymentRequestsView: View {
             }
             
             }
+            if let result {
+                KitSection("آخر قرار") {
+                    Text(result)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.green)
+                        .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("payreq.result")
+                }
+            }
+
             if !pending.isEmpty {
                 KitSection("مستني قرارك: \(pending.count) طلب بإجمالي \(Theme.number(pendingTotal)) جنيه") {
                     ForEach(pending) { request in
@@ -58,11 +70,17 @@ struct PaymentRequestsView: View {
                             Text(day(request.createdAt) + (request.note.isEmpty ? "" : "، " + request.note))
                                 .font(.system(size: 11)).foregroundColor(Theme.muted)
                             HStack(spacing: 10) {
-                                Button("الإيصال") { Task { await showProof(request) } }
+                                Button("الإيصال") {
+                                    // تنبيه الإيصال ما يتفتحش والقرار مفتوح: تنبيه واحد في الوقت
+                                    guard !isAsking else { return }
+                                    Task { await showProof(request) }
+                                }
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundColor(Theme.terra)
                                 Button("تأكيد") {
                                     amountText = Theme.number(request.amount)
+                                    result = nil
+                                    proofMissing = false
                                     step = .confirm(request)
                                 }
                                 .font(.system(size: 12, weight: .semibold))
@@ -70,6 +88,8 @@ struct PaymentRequestsView: View {
                                 .accessibilityIdentifier("payreq.confirm")
                                 Button("رفض") {
                                     rejectNote = ""
+                                    result = nil
+                                    proofMissing = false
                                     step = .reject(request)
                                 }
                                 .font(.system(size: 12, weight: .semibold))
@@ -147,8 +167,6 @@ struct PaymentRequestsView: View {
                     Task { await reject(request) }
                 }
                 Button("إلغاء", role: .cancel) { step = .none }
-            case .saved:
-                Button("تمام", role: .cancel) { step = .none }
             case .none:
                 EmptyView()
             }
@@ -185,7 +203,8 @@ struct PaymentRequestsView: View {
         let id: String
     }
 
-    /// التنبيه مفتوح على حالة قرار، ولا حاجة. والنتيجة (`.saved`) بتنعرض في نفس التنبيه.
+    /// التنبيه مفتوح على حالة قرار، ولا حاجة. النتيجة بتتعرض في سطر على الشاشة (`result`)،
+    /// مش في تنبيه تاني بعد القرار.
     private var isAsking: Bool {
         if case .none = step { return false }
         return true
@@ -195,7 +214,6 @@ struct PaymentRequestsView: View {
         switch step {
         case .confirm: return "المبلغ المؤكد (جنيه)"
         case .reject: return "رفض الطلب؟"
-        case .saved(let sentence): return sentence
         case .none: return ""
         }
     }
@@ -207,7 +225,7 @@ struct PaymentRequestsView: View {
                 + " جنيه. اكتب المبلغ اللي اتأكد فعلًا."
         case .reject:
             return "الرفض مش بيسجّل أي مبلغ، وبيوصل للضابط على حالته."
-        case .saved, .none:
+        case .none:
             return ""
         }
     }
@@ -255,7 +273,7 @@ struct PaymentRequestsView: View {
         if ok {
             await load()
             // النتيجة في نفس التنبيه، مش تنبيه تاني بعده
-            step = .saved("اتسجّل سداد " + Theme.number(amount) + " جنيه لـ " + name(request) + ".")
+            result = "اتسجّل سداد " + Theme.number(amount) + " جنيه لـ " + name(request) + "."
         }
     }
 
@@ -266,8 +284,8 @@ struct PaymentRequestsView: View {
         if ok {
             await load()
             // الإيصال اللي بيقول إن الرفض اتحفظ، بالاسم والمبلغ — في نفس التنبيه
-            step = .saved("الرفض اتحفظ: طلب " + name(request) + " بمبلغ "
-                          + Theme.number(request.amount) + " جنيه بقى مرفوض، والضابط هيشوفه على حالته.")
+            result = "الرفض اتحفظ: طلب " + name(request) + " بمبلغ "
+                + Theme.number(request.amount) + " جنيه بقى مرفوض، والضابط هيشوفه على حالته."
         }
     }
 }
