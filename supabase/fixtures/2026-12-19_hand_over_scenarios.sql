@@ -8,17 +8,16 @@
 -- **السيناريو السعيد آخر واحد عن قصد:** هو الوحيد اللي بيحفظ المستند، فلو كان في النص كان حرّك
 -- النسخة وبقّي باقي السيناريوهات بتشتغل على نسخة قديمة.
 --
--- غيّر الست قيم دول بس:
+-- غيّر الخمس قيم دول بس:
 --   <BATTALION_ID>        كتيبة اختبار
 --   <OWNER_USER_ID>       صاحب الكتيبة الحالي فيها
 --   <DEPUTY_USER_ID>      عضو نشط فيها، مش صاحبها (هو المستلم في السيناريو السعيد)
 --   <DISCHARGED_USER_ID>  عضو فيها `status` بتاعه مش 'active'
 --   <OUTSIDER_USER_ID>    عضو في كتيبة تانية
---   <OTHER_BATTALION_ID>  كتيبة تانية موجودة، عشان س١١ تجهّز فيها صف تاني لنفس صاحب الكتيبة
 --
 -- المتوقع مكتوب في كل سطر. أي «طلع» غير المتوقع = السيناريو فشل، والعدّاد بيقوله في الآخر.
 --
--- العدد: ١٣ سيناريو و١٥ تحقّق (س٧ب و س٨ب تحقّقين زيادة جوّه س٧ و س٨، و س٩ب سيناريو لوحده).
+-- العدد: ١٢ سيناريو و١٤ تحقّق (س٧ب و س٨ب تحقّقين زيادة جوّه س٧ و س٨، و س٩ب سيناريو لوحده).
 --
 -- **مفيش سيناريو للتزامن** (تسليمين في نفس اللحظة) عن قصد: الملف بيلعب بجلسة واحدة، و`do` واحد
 -- مابيقدرش يشغّل معاملتين متوازيتين. اللي بيغطي الحالة دي هو `for update` و`if not found` في
@@ -33,7 +32,6 @@ declare
   deputy     uuid := '<DEPUTY_USER_ID>';
   gone       uuid := '<DISCHARGED_USER_ID>';
   outsider   uuid := '<OUTSIDER_USER_ID>';
-  other_b    uuid := '<OTHER_BATTALION_ID>';
 
   base        jsonb;
   ver         int;
@@ -41,7 +39,6 @@ declare
   newv        int;
   r_owner     text;
   r_deputy    text;
-  r_other     text;
   before_roles jsonb;
   after_roles  jsonb;
   changed     int;
@@ -55,17 +52,6 @@ begin
   select jsonb_object_agg(user_id::text, role) into before_roles
     from public.members where battalion_id = b;
 
-  -- ═══ تجهيز س١١: صف تاني لنفس صاحب الكتيبة في كتيبة تانية ═══
-  -- عضو واحد ممكن يكون ليه صف في أكتر من كتيبة، وده بالظبط اللي بيسرّب التحديث لو الفلتر على
-  -- `user_id` بس. الصف بيتعمل جوه المعاملة وبيتشال مع الـrollback في الآخر.
-  begin
-    insert into public.members (user_id, battalion_id, role, status, display_name)
-    select owner_user, other_b, 'owner', 'active', 'صف تجريبي — س١١'
-     where not exists (select 1 from public.members
-                        where user_id = owner_user and battalion_id = other_b);
-  exception when others then
-    raise notice 'س١١ ماقدرتش أجهّز الصف التاني في الكتيبة التانية: %', sqlerrm;
-  end;
 
   -- ═══ س١: التسليم لنفسه ═══
   perform set_config('request.jwt.claims', json_build_object('sub', owner_user)::text, true);
@@ -214,38 +200,25 @@ begin
   raise notice 'س٩ب النواب التانيين | المتوقع صفر اتغيّر | طلع %', changed;
   if changed <> 0 then fails := fails + 1; end if;
 
-  -- ═══ س١١: نفس المستخدم في كتيبة تانية — صفه هناك ما بيتغيّرش ═══
-  -- المتوقع: الصف التاني لسه owner، واللي اتغيّر في كتيبة التسليم بس
-  select role into r_other from public.members
-   where user_id = owner_user and battalion_id = other_b;
-  raise notice 'س١١ نفس المستخدم في كتيبة تانية | المتوقع owner زي ما هو | طلع %',
-    coalesce(r_other, '(مفيش صف)');
-  if coalesce(r_other, '') <> 'owner' then fails := fails + 1; end if;
+  -- ═══ س١١: صف واحد لكل حساب — القيد اللي بيمنع الحالة اللي س١١ القديمة كانت بتختبرها ═══
+  -- `members_user_id_key` على `(user_id)` معناها إن الحساب مالوش أكتر من صف في الجدول كله،
+  -- فمستحيل يكون عضو في كتيبتين. ده مش تفصيلة صغيرة: هو السبب إن `where user_id = ...` في
+  -- الدالة مابيقدرش يمسّ صف كتيبة تانية أصلًا، وإن فرع `hand_over_caller_ambiguous` حماية
+  -- دفاعية مش حالة بتحصل.
+  -- المتوقع: القيد موجود (1)
+  select count(*) into changed
+    from pg_index i
+    join pg_class c on c.oid = i.indrelid
+    join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname = 'members'
+     and i.indisunique
+     and i.indnatts = 1
+     and (select a.attname from pg_attribute a
+           where a.attrelid = i.indrelid and a.attnum = i.indkey[0]) = 'user_id';
+  raise notice 'س١١ صف واحد لكل حساب | المتوقع 1 (قيد unique على members.user_id) | طلع %', changed;
+  if changed < 1 then fails := fails + 1; end if;
 
-  -- ═══ س١٢: اللي بيسلّم صاحب أكتر من كتيبة — رفض صريح، مش «أول صف» ═══
-  -- المتوقع: hand_over_caller_ambiguous، ومفيش دور اتغيّر. المستلم هنا مابيتلمسش أصلًا لأن الرفض
-  -- بيحصل قبل أي كتابة.
-  begin
-    insert into public.members (user_id, battalion_id, role, status, display_name)
-    select deputy, other_b, 'owner', 'active', 'صف تجريبي — س١٢'
-     where not exists (select 1 from public.members
-                        where user_id = deputy and battalion_id = other_b);
-  exception when others then
-    raise notice 'س١٢ ماقدرتش أجهّز الصف التاني في الكتيبة التانية: %', sqlerrm;
-  end;
-  perform set_config('request.jwt.claims', json_build_object('sub', deputy)::text, true);
-  begin
-    newv := public.hand_over(p_to => owner_user, p_base => ver, p_data => base);
-    got := 'ok:' || newv;
-  exception when others then got := sqlerrm;
-  end;
-  select role into r_owner from public.members
-   where user_id = owner_user and battalion_id = b;
-  raise notice 'س١٢ صاحب كتيبتين | المتوقع hand_over_caller_ambiguous و owner زي ما هو | طلع % / %',
-    got, r_owner;
-  if got <> 'hand_over_caller_ambiguous' or r_owner <> 'officer' then fails := fails + 1; end if;
-
-  raise notice '── إجمالي الفشل: % من ١٥ تحقّق ──', fails;
+  raise notice '── إجمالي الفشل: % من ١٤ تحقّق ──', fails;
   if fails > 0 then
     raise exception 'فيه % تحقّق فشل', fails;
   end if;
