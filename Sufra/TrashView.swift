@@ -94,9 +94,11 @@ struct TrashView: View {
                             HStack(spacing: 10) {
                                 if item.canRestore {
                                     Button("استرجاع") { Task { await restore(item) } }
+                                        .accessibilityIdentifier("trash.restore")
                                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
                                 }
                                 Button("حذف نهائي") { Task { await purge(item) } }
+                                    .accessibilityIdentifier("trash.purge")
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
                             }
                         }

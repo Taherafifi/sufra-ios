@@ -244,7 +244,7 @@ struct OfficersView: View {
                             confirmRestore = true
                         }
                         .font(.system(size: 12, weight: .semibold))
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .foregroundColor(Theme.terra)
                     }
                     .listRowBackground(Theme.card)

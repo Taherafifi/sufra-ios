@@ -218,7 +218,7 @@ struct SuppliersView: View {
                                 .foregroundColor(Theme.muted)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
                     .accessibilityIdentifier("suppliers.date")
                     if picking {
                         InlineDayPicker(label: "تاريخ السداد", day: dayString) { picked in
