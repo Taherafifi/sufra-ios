@@ -12,6 +12,12 @@ final class OfficerRootUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// الحاوية بالاسم، بأي نوع عنصر. `signin.root` كان على ScrollView و`otherElements` بيرجع فاضي
+    /// مع إن الشاشة مطلعة — نفس الحاجة ممكن تكون في `officer.root`، فالاسم هو اللي بيتسأل عنه.
+    private func root(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "officer.root").firstMatch
+    }
+
     /// شجرة العناصر وقت الفشل: الاسم موجود على عنصر من نوع معيّن، والسؤال بنوع تاني بيرجع فاضي
     /// حتى لو الشاشة مطلعة. السطور دي هي اللي بتقول النوع الحقيقي.
     private func dumpTree(_ app: XCUIApplication, _ tag: String) {
@@ -37,7 +43,7 @@ final class OfficerRootUITests: XCTestCase {
     func test117TheOfficerPageIsAContainerAndCarriesAnExit() throws {
         let app = launch(unlinked: false)
         app.launch()
-        let root = app.otherElements["officer.root"]
+        let root = self.root(app)
         if !root.waitForExistence(timeout: 120) { dumpTree(app, "test01") }
         XCTAssertTrue(root.exists,
                       "صفحة الضابط مش حاوية باسم officer.root — الشاشة كلها عنصر واحد")
@@ -54,13 +60,12 @@ final class OfficerRootUITests: XCTestCase {
     func test117TheOfficerPageShowsHisOwnAccount() throws {
         let app = launch(unlinked: false)
         app.launch()
-        let root = app.otherElements["officer.root"]
-        if !root.waitForExistence(timeout: 120) { dumpTree(app, "test02") }
-        XCTAssertTrue(root.exists, "صفحة الضابط مافتحتش")
-
-        // اسم الضابط اللي الرقم بيشاور عليه (o1 في الديمو)، مش اسم الحساب
-        XCTAssertTrue(app.staticTexts["أهلاً محمود"].firstMatch.waitForExistence(timeout: 30),
-                      "الترحيب مابيقولش اسم الضابط اللي الحساب مربوط بيه")
+        // الترحيب الأول: لو الصفحة نفسها مطلعتش، الرسالة تقول كده بدل ما تقول «الحاوية مش موجودة»
+        XCTAssertTrue(app.staticTexts["أهلاً محمود"].firstMatch.waitForExistence(timeout: 120),
+                      "الترحيب مابيقولش اسم الضابط اللي الحساب مربوط بيه — الصفحة نفسها مطلعتش")
+        let root = self.root(app)
+        if !root.waitForExistence(timeout: 30) { dumpTree(app, "test02") }
+        XCTAssertTrue(root.exists, "صفحة الضابط مافتحتش كحاوية باسم officer.root")
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "officer.balance").firstMatch.exists,
                       "الرصيد مش على الصفحة")
         XCTAssertTrue(app.buttons["الحساب"].firstMatch.exists, "تاب «الحساب» مش في الشريط")
