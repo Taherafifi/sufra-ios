@@ -303,17 +303,19 @@ final class Items44Batch3Tests: XCTestCase {
             XCTFail("جرد موجّه did not open"); return
         }
 
-        // the line's own balance: the field that prints one, whatever row it sits on. The first field
-        // on the screen is the date picker's own, so taking `boundBy: 0` read nothing countable.
-        guard let field = app.textFields.allElementsBoundByIndex.first(where: {
-            firstNumber($0.placeholderValue ?? "") != nil
-                || firstNumber(($0.value as? String) ?? "") != nil
-        }), reveal(field, in: app) else {
-            XCTFail("no count field prints a balance, so «one unit short» cannot be counted"); return
+        // ٢١٨ نقل الرصيد من الخانة لسطر فوقها، والخانة بقت بتقول «العدّ» بس. فالبحث بقى:
+        // الخانة بمعرّفها، والرصيد من السطر اللي فوقها (رقم + وحدة).
+        let field = app.textFields.matching(identifier: "stocktake.count").firstMatch
+        guard reveal(field, in: app) else {
+            XCTFail("مفيش خانة عدّ في «جرد موجّه»"); return
         }
-        guard let held = firstNumber(field.placeholderValue ?? "")
-                ?? firstNumber((field.value as? String) ?? ""), held > 0 else {
-            XCTFail("the first stock line's balance could not be read, so «one unit short» cannot be counted"); return
+        let held = app.staticTexts.allElementsBoundByIndex.compactMap { text -> Double? in
+            let parts = text.label.split(separator: " ")
+            guard parts.count == 2 else { return nil }
+            return firstNumber(String(parts[0]))
+        }.first
+        guard let held, held > 0 else {
+            XCTFail("رصيد أول سطر في الجرد ماقرأناهوش، فمش هنقدر نعدّ ناقص واحد"); return
         }
         type(typed(held - 1), into: field, in: app)
         app.swipeUp()
