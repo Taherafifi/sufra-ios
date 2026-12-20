@@ -19,17 +19,27 @@ enum InventorySheet: Identifiable {
     }
 }
 
+/// الشاشات اللي تاب المخزون بيفتحها: القيمة هي اللي بتتزق على مسار التاب، والشاشة مابتقررش
+/// هي مين شايل المسار.
+enum StockRoute: Hashable {
+    case stocktake, suggest, trash
+}
+
 struct InventoryView: View {
     @EnvironmentObject var model: AppModel
     @State private var sheet: InventorySheet?
 
-    /// The two screens the buttons open. A value rather than a `NavigationLink`, because a link
-    /// inside a List row draws the row's own disclosure chevron outside the button.
-    private enum StockRoute: Hashable { case stocktake, suggest }
-    /// the screen a button opens. A reference, not a `@State` optional: the destination closure
-    /// reads it when it is built, so it cannot push the route from before the tap (١٦٧).
+    /// the screen a button opens when no tab owns a path for us. A reference, not a `@State`
+    /// optional: the destination closure reads it when it is built, so it cannot push the route
+    /// from before the tap (١٦٧).
     @StateObject private var picked = RouteSlot<StockRoute>()
+    /// المسار اللي التاب بيملكه. المخزون مابيملكش المسار بنفسه: اللي شايله هو اللي بيدفعه جوّه،
+    /// فالدوسة التانية على تاب المخزون بترجّع المسار لأوله والشاشة الجذر فضلة زي ما هي.
+    private let tabPath: Binding<[StockRoute]>?
     @State private var showBuyForm = false
+
+    /// التاب هو اللي بيملك المسار فبيتمرر هنا. من غير تاب (تدقيق أو جولة) بيفضل السلوت.
+    init(tabPath: Binding<[StockRoute]>? = nil) { self.tabPath = tabPath }
 
     /// Items drawn down to nothing. The panel's own note asks for the zero row to leave the list
     /// and be named here instead, so the list below holds what is actually in the store.
@@ -83,6 +93,8 @@ struct InventoryView: View {
                     BuyFormView().environmentObject(model)
                 }
             }
+            // الشاشة بتتفتح بالقيمة على مسار التاب؛ السلوت فضل للحالة اللي مفيش فيها تاب شايلنا
+            .navigationDestination(for: StockRoute.self) { destination($0) }
             .navigationDestination(isPresented: Binding(
                 get: { picked.isSet },
                 set: { if !$0 { picked.clear() } }
@@ -109,8 +121,8 @@ struct InventoryView: View {
             }
             ToolbarItem(placement: .topBarLeading) {
                 Menu {
-                    NavigationLink { StocktakeView() } label: { Label("جرد موجّه", systemImage: "square.and.pencil") }
-                    NavigationLink { TrashView() } label: { Label("السلة", systemImage: "trash") }
+                    NavigationLink(value: StockRoute.stocktake) { Label("جرد موجّه", systemImage: "square.and.pencil") }
+                    NavigationLink(value: StockRoute.trash) { Label("السلة", systemImage: "trash") }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
@@ -119,11 +131,22 @@ struct InventoryView: View {
         }
     }
 
+    /// الدوسة على زرار شاشة: لو تاب بيملك مسار، الشاشة بتتزق عليه؛ لو مفيش تاب شايلنا، السلوت
+    /// بيفتحها جوه الاستاك اللي إحنا فيه.
+    private func push(_ route: StockRoute) {
+        if let path = tabPath {
+            path.wrappedValue.append(route)
+        } else {
+            picked.put(route)
+        }
+    }
+
     @ViewBuilder
     private func destination(_ route: StockRoute) -> some View {
         switch route {
         case .stocktake: StocktakeView()
         case .suggest: SuggestView()
+        case .trash: TrashView()
         }
     }
 
@@ -175,7 +198,7 @@ struct InventoryView: View {
     private var actions: some View {
         HStack(spacing: 8) {
             Button {
-                picked.put(.stocktake)
+                push(.stocktake)
             } label: {
                 Text("جرد موجّه")
                     .font(.system(size: 13, weight: .semibold))
@@ -188,7 +211,7 @@ struct InventoryView: View {
             .accessibilityIdentifier("inventory.stocktake")
 
             Button {
-                picked.put(.suggest)
+                push(.suggest)
             } label: {
                 Text("اقترح وجبة من المخزون")
                     .font(.system(size: 13, weight: .semibold))

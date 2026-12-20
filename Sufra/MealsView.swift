@@ -1,5 +1,10 @@
 import SwiftUI
 
+/// الشاشات اللي تاب الوجبات بيفتحها: القيمة هي اللي بتتزق على مسار التاب.
+enum MealsRoute: Hashable {
+    case plan, suggest
+}
+
 /// الوجبات: the meals of the period, each with its per-head share, its guests and where its
 /// ingredients came from.
 ///
@@ -30,6 +35,12 @@ struct MealsView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             list
+        }
+        .navigationDestination(for: MealsRoute.self) { route in
+            switch route {
+            case .plan: MealPlanView()
+            case .suggest: SuggestView()
+            }
         }
         .navigationTitle("الوجبات")
         .navigationBarTitleDisplayMode(.inline)
@@ -242,8 +253,8 @@ struct MealsView: View {
 
     private var moreMenu: some View {
         Menu {
-            NavigationLink { MealPlanView() } label: { Label("الجدول", systemImage: "calendar") }
-            NavigationLink { SuggestView() } label: { Label("اقتراح", systemImage: "lightbulb") }
+            NavigationLink(value: MealsRoute.plan) { Label("الجدول", systemImage: "calendar") }
+            NavigationLink(value: MealsRoute.suggest) { Label("اقتراح", systemImage: "lightbulb") }
         } label: {
             Image(systemName: "ellipsis.circle")
         }
