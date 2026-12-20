@@ -10,18 +10,22 @@ struct PaymentRequestsView: View {
 
     @State private var requests: [PaymentRequest] = []
     @State private var loading = false
-    /// the request a decision is about. Held across the moment the alert closes: it used to be a
-    /// plain optional the alert cleared on dismissal, so «رفض الطلب» ran against nil and nothing
-    /// happened at all (٢٦١)، و«تأكيد» كان بيقرا نفس الحالة الفاضية.
-    @State private var confirming = PendingDecision<PaymentRequest>()
-    @State private var rejecting = PendingDecision<PaymentRequest>()
+    /// حالة القرار الواحدة (٢٦١). التنبيه واحد، ومحتواه وأزراره بيتغيّروا مع الحالة: سؤال
+    /// التأكيد، سؤال الرفض، وبعدها النتيجة في نفس التنبيه. التنبيهات المتسلسلة — تأكيد، وبعده
+    /// رفض، وبعده «الرفض اتحفظ» — كانت سبب العيب من الأصل: تنبيه بيتقفل والتاني بيتفتح،
+    /// والقرار بيروح على حالة فاضية.
+    private enum DecisionStep {
+        case none
+        case confirm(PaymentRequest)
+        case reject(PaymentRequest)
+        case saved(String)
+    }
+    @State private var step: DecisionStep = .none
     @State private var amountText = ""
     @State private var rejectNote = ""
     @State private var proof: String?
     @State private var proofMissing = false
     @State private var busy = false
-    /// جملة الرفض اللي بتظهر مرة واحدة بعد ما القرار يتحفظ: اسم الضابط والمبلغ
-    @State private var rejectionDone: String?
 
     private var pending: [PaymentRequest] { requests.filter { $0.isPending } }
     private var decided: [PaymentRequest] { requests.filter { !$0.isPending }.prefix(8).map { $0 } }
@@ -59,14 +63,14 @@ struct PaymentRequestsView: View {
                                     .foregroundColor(Theme.terra)
                                 Button("تأكيد") {
                                     amountText = Theme.number(request.amount)
-                                    confirming.ask(request)
+                                    step = .confirm(request)
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.green)
                                 .accessibilityIdentifier("payreq.confirm")
                                 Button("رفض") {
                                     rejectNote = ""
-                                    rejecting.ask(request)
+                                    step = .reject(request)
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.red)
@@ -123,43 +127,33 @@ struct PaymentRequestsView: View {
         .task { await load() }
         .navigationTitle("طلبات السداد")
         .navigationBarTitleDisplayMode(.inline)
-        // تنبيهين منفصلين، كل واحد على حالته هو: النسخة المدموجة كانت بتختار المحتوى من
-        // `confirming` والتنبيه بيتفتح من `rejecting`، فقرار الرفض كان بيطلع بأزرار التأكيد
-        // ومفيش «رفض الطلب» على الشاشة خالص (٢٦١ — ران #227، `P6TapsUITests.swift:109`)
-        .alert("المبلغ المؤكد (جنيه)", isPresented: Binding(
-            get: { confirming.isAsking },
-            set: { if !$0 { confirming.cancel() } }
+        // تنبيه واحد لكل قرار: الحالة اللي بيتفتح عليها هي اللي بتحدد العنوان والأزرار
+        .alert(stepTitle, isPresented: Binding(
+            get: { isAsking },
+            set: { if !$0 { step = .none } }
         )) {
-            TextField("المبلغ", text: $amountText).keyboardType(.decimalPad)
-            Button("تأكيد") {
-                if let request = confirming.take() { Task { await confirm(request) } }
+            switch step {
+            case .confirm(let request):
+                TextField("المبلغ", text: $amountText).keyboardType(.decimalPad)
+                Button("تأكيد") {
+                    step = .none
+                    Task { await confirm(request) }
+                }
+                Button("إلغاء", role: .cancel) { step = .none }
+            case .reject(let request):
+                TextField("السبب", text: $rejectNote)
+                Button("رفض الطلب", role: .destructive) {
+                    step = .none
+                    Task { await reject(request) }
+                }
+                Button("إلغاء", role: .cancel) { step = .none }
+            case .saved:
+                Button("تمام", role: .cancel) { step = .none }
+            case .none:
+                EmptyView()
             }
-            Button("إلغاء", role: .cancel) { confirming.cancel() }
         } message: {
-            Text(confirmLine)
-        }
-        .alert("رفض الطلب؟", isPresented: Binding(
-            get: { rejecting.isAsking },
-            set: { if !$0 { rejecting.cancel() } }
-        )) {
-            TextField("السبب", text: $rejectNote)
-            // the request is taken before the alert closes, otherwise the decision ran against
-            // nil and «رفض الطلب» did nothing (٢٦١)
-            Button("رفض الطلب", role: .destructive) {
-                if let request = rejecting.take() { Task { await reject(request) } }
-            }
-            Button("إلغاء", role: .cancel) { rejecting.cancel() }
-        } message: {
-            Text("الرفض مش بيسجّل أي مبلغ، وبيوصل للضابط على حالته.")
-        }
-        // تنبيه واحد بعد الرفض: اسم الضابط والمبلغ وإن الرفض اتحفظ
-        .alert("الرفض اتحفظ", isPresented: Binding(
-            get: { rejectionDone != nil },
-            set: { if !$0 { rejectionDone = nil } }
-        )) {
-            Button("تمام", role: .cancel) { rejectionDone = nil }
-        } message: {
-            Text(rejectionDone ?? "")
+            Text(stepMessage)
         }
         .sheet(item: Binding(
             get: { proof.map { ProofBox(id: $0) } },
@@ -191,11 +185,31 @@ struct PaymentRequestsView: View {
         let id: String
     }
 
-    /// The confirmation alert's line, worked out before the body so the body carries no lookups.
-    private var confirmLine: String {
-        guard let request = confirming.row else { return "" }
-        return "الطلب من " + name(request) + " بـ " + Theme.number(request.amount)
-            + " جنيه. اكتب المبلغ اللي اتأكد فعلًا."
+    /// التنبيه مفتوح على حالة قرار، ولا حاجة. والنتيجة (`.saved`) بتنعرض في نفس التنبيه.
+    private var isAsking: Bool {
+        if case .none = step { return false }
+        return true
+    }
+
+    private var stepTitle: String {
+        switch step {
+        case .confirm: return "المبلغ المؤكد (جنيه)"
+        case .reject: return "رفض الطلب؟"
+        case .saved(let sentence): return sentence
+        case .none: return ""
+        }
+    }
+
+    private var stepMessage: String {
+        switch step {
+        case .confirm(let request):
+            return "الطلب من " + name(request) + " بـ " + Theme.number(request.amount)
+                + " جنيه. اكتب المبلغ اللي اتأكد فعلًا."
+        case .reject:
+            return "الرفض مش بيسجّل أي مبلغ، وبيوصل للضابط على حالته."
+        case .saved, .none:
+            return ""
+        }
     }
 
     private func name(_ request: PaymentRequest) -> String {
@@ -233,13 +247,16 @@ struct PaymentRequestsView: View {
         let taken = NumberField.read(amountText).take("المبلغ المؤكد", .figure)
         guard let amount = taken.figure else {
             model.error = taken.sentence
-            confirming.cancel()
             return
         }
         busy = true
         defer { busy = false }
         let ok = await model.decidePayment(request, approving: true, amount: amount, note: "")
-        if ok { await load() }
+        if ok {
+            await load()
+            // النتيجة في نفس التنبيه، مش تنبيه تاني بعده
+            step = .saved("اتسجّل سداد " + Theme.number(amount) + " جنيه لـ " + name(request) + ".")
+        }
     }
 
     private func reject(_ request: PaymentRequest) async {
@@ -247,10 +264,10 @@ struct PaymentRequestsView: View {
         defer { busy = false }
         let ok = await model.decidePayment(request, approving: false, amount: 0, note: rejectNote)
         if ok {
-            // الإيصال اللي بيقول إن الرفض اتحفظ، بالاسم والمبلغ — مرة واحدة
-            rejectionDone = "الرفض اتحفظ: طلب " + name(request) + " بمبلغ "
-                + Theme.number(request.amount) + " جنيه بقى مرفوض، والضابط هيشوفه على حالته."
             await load()
+            // الإيصال اللي بيقول إن الرفض اتحفظ، بالاسم والمبلغ — في نفس التنبيه
+            step = .saved("الرفض اتحفظ: طلب " + name(request) + " بمبلغ "
+                          + Theme.number(request.amount) + " جنيه بقى مرفوض، والضابط هيشوفه على حالته.")
         }
     }
 }
