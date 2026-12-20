@@ -64,12 +64,13 @@ final class P6TapsUITests: XCTestCase {
         XCTAssertTrue(line.contains("نائب ديمو"), "سطر النتيجة مابيقولش مين اتفصل: " + line)
 
         // ٢) مفيش تنبيه تاني بعد القرار: التنبيه يقفل الأول، وبعدها الشاشة لازم تبقى بلا تنبيه
-        let closed = expectation(for: NSPredicate(format: "exists == false"),
-                                 evaluatedWith: alert, handler: nil)
-        wait(for: [closed], timeout: 15)
-        Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertEqual(app.alerts.count, 0,
-                       "تنبيه تاني ظهر بعد القرار — القرار لازم يخلص من غير تنبيه وراه")
+        // مش بنستنى اختفاء `firstMatch` لأن الاستعلام بيرجع أي تنبيه موجود، فلو واحد فضل
+        // مفتوح (أو واحد تاني فتح) الاستناه بيخلص بالتايم أوت ورسالته مابتقولش إيه اللي حصل.
+        // بنسيب ثانيتين، وبعدها بنقرا **عناوين** اللي على الشاشة.
+        Thread.sleep(forTimeInterval: 2)
+        let titles = app.alerts.allElementsBoundByIndex.map { $0.label }
+        XCTAssertEqual(titles.count, 0,
+                       "تنبيه لسه على الشاشة بعد القرار: " + titles.joined(separator: " | "))
 
         // ٣) والصف مشي من القايمة
         let gone = expectation(for: NSPredicate(format: "exists == false"),
@@ -134,12 +135,13 @@ final class P6TapsUITests: XCTestCase {
         // ٢) مفيش تنبيه تاني بعد القرار. السؤال مش «فيه تنبيه دلوقتي؟» — تنبيه القرار نفسه
         // لسه بيتقفل، وده اللي خلّى الران #237 يسقط على كود سليم. السؤال: استنى التنبيه يقفل،
         // وبعدها اتأكد إن مفيش تنبيه على الشاشة.
-        let closed = expectation(for: NSPredicate(format: "exists == false"),
-                                 evaluatedWith: alert, handler: nil)
-        wait(for: [closed], timeout: 15)
-        Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertEqual(app.alerts.count, 0,
-                       "تنبيه تاني ظهر بعد القرار — القرار لازم يخلص من غير تنبيه وراه")
+        // مش بنستنى اختفاء `firstMatch` لأن الاستعلام بيرجع أي تنبيه موجود، فلو واحد فضل
+        // مفتوح (أو واحد تاني فتح) الاستناه بيخلص بالتايم أوت ورسالته مابتقولش إيه اللي حصل.
+        // بنسيب ثانيتين، وبعدها بنقرا **عناوين** اللي على الشاشة.
+        Thread.sleep(forTimeInterval: 2)
+        let titles = app.alerts.allElementsBoundByIndex.map { $0.label }
+        XCTAssertEqual(titles.count, 0,
+                       "تنبيه لسه على الشاشة بعد القرار: " + titles.joined(separator: " | "))
 
         // ٣) والصف مشي من «مستني قرارك»
         XCTAssertTrue(app.staticTexts["مفيش طلبات سداد مستنية قرارك."].waitForExistence(timeout: 30),
