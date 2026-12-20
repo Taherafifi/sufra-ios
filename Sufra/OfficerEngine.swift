@@ -116,19 +116,18 @@ enum OfficerEngine {
         return out
     }
 
-    /// Which officer row belongs to the signed-in member.
+    /// Which officer row belongs to the signed-in member: the number saved on the membership, and
+    /// only that.
+    ///
+    /// The link used to fall back to the name written on the account when the row carried no
+    /// reference. Two men with one name, a name typed with a different hamza, or a man whose name
+    /// was corrected all landed on someone else's account — a guessed link is worse than no link,
+    /// because it pays the wrong man. Taher's decision (Dec 20): the number is the link, the name is
+    /// display only, and an account with no number is «مش مربوط» until it is given one.
     static func officerID(_ doc: BattalionData, member: Member?) -> String? {
-        guard let m = member else { return nil }
-        if let ref = m.officerRef, !ref.isEmpty,
-           doc.officers.contains(where: { $0.id == ref }) {
-            return ref
-        }
-        // older rows have no link: fall back to the name written on the account
-        if let name = m.displayName?.trimmingCharacters(in: .whitespaces), !name.isEmpty,
-           let hit = doc.officers.first(where: { $0.name == name }) {
-            return hit.id
-        }
-        return nil
+        guard let m = member, let ref = m.officerRef, !ref.isEmpty else { return nil }
+        guard doc.officers.contains(where: { $0.id == ref }) else { return nil }
+        return ref
     }
 
     static func page(_ doc: BattalionData, officerID: String) -> OfficerPage? {

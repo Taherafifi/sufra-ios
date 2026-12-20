@@ -121,8 +121,10 @@ final class OfficerEngineTests: XCTestCase {
         let linked = try member(#"{"role":"officer","display_name":"مراد","officer_ref":"o1"}"#)
         XCTAssertEqual(OfficerEngine.officerID(d, member: linked), "o1")
 
+        // الاسم لوحده مابيربطش (قرار طاهر ٢٠ ديسمبر): الربط برقم الضابط، والاسم عرض بس
         let byName = try member(#"{"role":"officer","display_name":"سيد"}"#)
-        XCTAssertEqual(OfficerEngine.officerID(d, member: byName), "o2")
+        XCTAssertNil(OfficerEngine.officerID(d, member: byName),
+                     "اسم من غير رقم مابيربطش — التخمين بيدفع لراجل غلط")
 
         let stranger = try member(#"{"role":"officer","display_name":"حد تاني"}"#)
         XCTAssertNil(OfficerEngine.officerID(d, member: stranger))
