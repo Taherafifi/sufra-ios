@@ -107,7 +107,9 @@ struct PeopleView: View {
     /// فالدوسة كانت بتعدي وتنادي `settle` واللي بيقفله `figure` بـ`nil` وبيسيب `error` فاضي:
     /// زرار ساكت. السطر بقى بيقول المطلوب.
     private var settleGate: String? {
-        if case .blank = amountTaken { return "اكتب المبلغ الأول." }
+        if amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "اكتب المبلغ الأول."
+        }
         return amountTaken.sentence
     }
 
