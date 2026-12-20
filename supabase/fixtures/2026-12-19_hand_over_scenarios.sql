@@ -8,12 +8,13 @@
 -- **السيناريو السعيد آخر واحد عن قصد:** هو الوحيد اللي بيحفظ المستند، فلو كان في النص كان حرّك
 -- النسخة وبقّي باقي السيناريوهات بتشتغل على نسخة قديمة.
 --
--- غيّر الخمس قيم دول بس:
+-- غيّر الست قيم دول بس:
 --   <BATTALION_ID>        كتيبة اختبار
 --   <OWNER_USER_ID>       صاحب الكتيبة الحالي فيها
 --   <DEPUTY_USER_ID>      عضو نشط فيها، مش صاحبها (هو المستلم في السيناريو السعيد)
 --   <DISCHARGED_USER_ID>  عضو فيها `status` بتاعه مش 'active'
 --   <OUTSIDER_USER_ID>    عضو في كتيبة تانية
+--   <OTHER_BATTALION_ID>  كتيبة تانية موجودة، عشان س١١ تجهّز فيها صف تاني لنفس صاحب الكتيبة
 --
 -- المتوقع مكتوب في كل سطر. أي «طلع» غير المتوقع = السيناريو فشل، والعدّاد بيقوله في الآخر.
 
@@ -26,6 +27,7 @@ declare
   deputy     uuid := '<DEPUTY_USER_ID>';
   gone       uuid := '<DISCHARGED_USER_ID>';
   outsider   uuid := '<OUTSIDER_USER_ID>';
+  other_b    uuid := '<OTHER_BATTALION_ID>';
 
   base        jsonb;
   ver         int;
@@ -33,6 +35,7 @@ declare
   newv        int;
   r_owner     text;
   r_deputy    text;
+  r_other     text;
   before_roles jsonb;
   after_roles  jsonb;
   changed     int;
@@ -45,6 +48,18 @@ begin
   end if;
   select jsonb_object_agg(user_id::text, role) into before_roles
     from public.members where battalion_id = b;
+
+  -- ═══ تجهيز س١١: صف تاني لنفس صاحب الكتيبة في كتيبة تانية ═══
+  -- عضو واحد ممكن يكون ليه صف في أكتر من كتيبة، وده بالظبط اللي بيسرّب التحديث لو الفلتر على
+  -- `user_id` بس. الصف بيتعمل جوه المعاملة وبيتشال مع الـrollback في الآخر.
+  begin
+    insert into public.members (user_id, battalion_id, role, status, display_name)
+    select owner_user, other_b, 'owner', 'active', 'صف تجريبي — س١١'
+     where not exists (select 1 from public.members
+                        where user_id = owner_user and battalion_id = other_b);
+  exception when others then
+    raise notice 'س١١ ماقدرتش أجهّز الصف التاني في الكتيبة التانية: %', sqlerrm;
+  end;
 
   -- ═══ س١: التسليم لنفسه ═══
   perform set_config('request.jwt.claims', json_build_object('sub', owner_user)::text, true);
@@ -93,7 +108,8 @@ begin
     got := 'ok:' || newv;
   exception when others then got := sqlerrm;
   end;
-  select role into r_owner from public.members where user_id = owner_user;
+  select role into r_owner from public.members
+   where user_id = owner_user and battalion_id = b;
   raise notice 'س٥ نائب بيسلّم | المتوقع hand_over_caller_not_owner ودور المالك owner | طلع % / %',
     got, r_owner;
   if got <> 'hand_over_caller_not_owner' or r_owner <> 'owner' then fails := fails + 1; end if;
@@ -134,8 +150,10 @@ begin
     got := 'ok:' || newv;
   exception when others then got := sqlerrm;
   end;
-  select role into r_owner  from public.members where user_id = owner_user;
-  select role into r_deputy from public.members where user_id = deputy;
+  select role into r_owner  from public.members
+   where user_id = owner_user and battalion_id = b;
+  select role into r_deputy from public.members
+   where user_id = deputy and battalion_id = b;
   raise notice 'س٧ نسخة قديمة | المتوقع رفض و owner/deputy زي ما هم | طلع % / % / %',
     got, r_owner, r_deputy;
   if got like 'ok:%' or r_owner <> 'owner' or r_deputy <> 'deputy' then fails := fails + 1; end if;
@@ -155,8 +173,10 @@ begin
     got := 'ok:' || newv;
   exception when others then got := sqlerrm;
   end;
-  select role into r_owner  from public.members where user_id = owner_user;
-  select role into r_deputy from public.members where user_id = deputy;
+  select role into r_owner  from public.members
+   where user_id = owner_user and battalion_id = b;
+  select role into r_deputy from public.members
+   where user_id = deputy and battalion_id = b;
   raise notice 'س٨ المسار السعيد | المتوقع ok و owner→officer و recipient→owner | طلع % / % / %',
     got, r_owner, r_deputy;
   if got not like 'ok:%' or r_owner <> 'officer' or r_deputy <> 'owner' then fails := fails + 1; end if;
@@ -185,6 +205,14 @@ begin
      and (after_roles ->> a.key) is distinct from 'deputy';
   raise notice 'س٩ب النواب التانيين | المتوقع صفر اتغيّر | طلع %', changed;
   if changed <> 0 then fails := fails + 1; end if;
+
+  -- ═══ س١١: نفس المستخدم في كتيبة تانية — صفه هناك ما بيتغيّرش ═══
+  -- المتوقع: الصف التاني لسه owner، واللي اتغيّر في كتيبة التسليم بس
+  select role into r_other from public.members
+   where user_id = owner_user and battalion_id = other_b;
+  raise notice 'س١١ نفس المستخدم في كتيبة تانية | المتوقع owner زي ما هو | طلع %',
+    coalesce(r_other, '(مفيش صف)');
+  if coalesce(r_other, '') <> 'owner' then fails := fails + 1; end if;
 
   raise notice '── إجمالي الفشل: % من ١٠ تحقّقات ──', fails;
   if fails > 0 then

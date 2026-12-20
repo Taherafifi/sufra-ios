@@ -76,8 +76,14 @@ begin
   -- ٤) وبعدين الدور: اللي سلّم يبقى ضابط عادي (مش نائب)، والمستلم يبقى owner، والنواب اللي
   --    كانوا قبل التسليم زي ما هما. تحديثين بس — مفيش update بيمسّ أي صف تالت، فاللي مش اللي
   --    سلّم ولا المستلم ما بيتغيّرش أصلاً.
-  update public.members set role = 'officer' where user_id = auth.uid();
-  update public.members set role = 'owner'   where user_id = p_to;
+  --
+  --    والكتيبة محصورة بالاسم في الاتنين: العضو ممكن يكون ليه صف في أكتر من كتيبة، والتحديث على
+  --    `user_id` لوحده كان بيغيّر صفوفه في الكتائب التانية كمان — يعني تسليم كتيبة كان بيشيل دور
+  --    صاحبها في كتيبة تانية من غير ما حد يطلب ده.
+  update public.members set role = 'officer'
+   where user_id = auth.uid() and battalion_id = my_battalion;
+  update public.members set role = 'owner'
+   where user_id = p_to and battalion_id = my_battalion;
 
   return new_version;
 end;
