@@ -181,13 +181,28 @@ final class Items44Batch3Tests: XCTestCase {
         }
 
         let close = app.buttons["day.close"]
+        // ران ٢٥٠: الزر كان `enabled=true` و`exists=true` وإطاره آخر الشاشة عند ٧٩٤ من ٨٥٢،
+        // وثماني سحبات على الشاشة ماحركتهوش. سحبة على `app` بتبدأ من نص الشاشة، والكيبورد
+        // بيقعد تحت النص: لو الكيبورد لسه مفتوح السحبة بتقع عليه ومابتوصلش للقايمة. بنسحب على
+        // القايمة نفسها (SwiftUI List بتظهر كـcollectionView)، وبنقول في الرسالة لو لسه واقف.
+        let list = app.collectionViews.firstMatch
+        var swipes = 0
+        while swipes < 8 && !(close.exists && close.isHittable
+                              && close.frame.maxY < app.windows.firstMatch.frame.maxY - 140) {
+            if list.exists { list.swipeUp() } else { app.swipeUp() }
+            swipes += 1
+            sleep(1)
+        }
         guard reveal(close, in: app) else {
             // التشخيص في الرسالة نفسها: اللوج مابيسجلش print من process التست
             let splits = app.buttons.matching(identifier: "day.splitEven").count
             let typedNow = (count.value as? String) ?? "-"
+            let bar = app.buttons["tab.الرئيسية"].frame
+            let listFrame = list.exists ? "\(list.frame)" : "none"
             let state = "splits=\(splits) typed=\(typedNow) exists=\(close.exists)"
-                + " enabled=\(close.isEnabled) frame=\(close.frame)"
-                + " window=\(app.windows.firstMatch.frame)"
+                + " enabled=\(close.isEnabled) hittable=\(close.isHittable) frame=\(close.frame)"
+                + " window=\(app.windows.firstMatch.frame) list=\(listFrame)"
+                + " keyboards=\(app.keyboards.count) bar=\(bar) swipes=\(swipes)"
             XCTFail("day.close never became tappable — " + state)
             return
         }
