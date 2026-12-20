@@ -84,39 +84,17 @@ enum DemoData {
     }
     """
 
-    /// The screens that read the server — the members list and the payment requests — have nothing
-    /// to show in demo mode, so their screenshot is a picture of an empty state that passes for a
-    /// tested screen: the walk taps «فصل» and «رفض» on nothing and calls it green. These rows are
-    /// the demo's own, decoded from the same shapes the server sends. Nothing is sent, nothing is
-    /// saved, and no battalion anywhere is touched — a demo session never leaves the device.
+    /// The invite the members screen shows: an empty section is not a tested section. Decoded from
+    /// the same shape the server sends; nothing is sent, and a demo session never leaves the device.
     ///
-    /// Every name says «ديمو» on purpose. A row that looked like a real man would be read as one on
-    /// a screenshot, and the officers list already carries the demo's own officers.
-    static let members = """
-    [{"user_id":"demo-owner","role":"owner","display_name":"مدير ديمو","officer_ref":""},
-     {"user_id":"demo-deputy","role":"deputy","display_name":"نائب ديمو","officer_ref":""},
-     {"user_id":"demo-officer","role":"officer","display_name":"ضابط ديمو","officer_ref":"o1"}]
-    """
-
-    /// One request waiting for a decision, so «رفض» and «تأكيد» have something to press, and one
-    /// already decided, so the decided section is not a picture of nothing either.
-    static let paymentRequests = """
-    [{"id":9001,"user_id":"demo-officer","officer_ref":"o1","officer_name":"ضابط ديمو",
-      "amount":100,"note":"طلب ديمو مستني قرارك","status":"pending",
-      "created_at":"2026-12-14T09:00:00Z","decided_at":null,"decided_by":null,
-      "confirmed_amount":null,"decision_note":""},
-     {"id":9002,"user_id":"demo-officer","officer_ref":"o1","officer_name":"ضابط ديمو",
-      "amount":60,"note":"طلب ديمو اتأكد","status":"confirmed",
-      "created_at":"2026-12-10T09:00:00Z","decided_at":"2026-12-10T10:00:00Z",
-      "decided_by":"مدير ديمو","confirmed_amount":60,"decision_note":""}]
-    """
-
+    /// Every name says «ديمو» on purpose: a row that looked like a real man would be read as one on
+    /// a screenshot.
     static let invites = """
     [{"code":"DEMO-DEPUTY-1","kind":"deputy","officer_ref":"","display_name":"نائب ديمو"}]
     """
 
-    static var memberRows: [BattalionMember] { decoded(members) }
-    static var paymentRequestRows: [PaymentRequest] { decoded(paymentRequests) }
+    static var memberRows: [BattalionMember] { members }
+    static var paymentRequestRows: [PaymentRequest] { paymentRequests }
     static var inviteRows: [Invite] { decoded(invites) }
 
     private static func decoded<T: Decodable>(_ json: String) -> [T] {
@@ -151,8 +129,9 @@ enum DemoData {
     /// row «فصل» acts on, so the demo has something real to remove — a list that never changes makes
     /// a working button and a dead one look exactly alike (٢٦٠).
     static let membersJSON = """
-    [{"user_id":"demo-user","role":"owner","display_name":"طاهر","officer_ref":""},
-     {"user_id":"demo-deputy","role":"deputy","display_name":"نائب مسؤول الميس","officer_ref":""}]
+    [{"user_id":"demo-owner","role":"owner","display_name":"مدير ديمو","officer_ref":""},
+     {"user_id":"demo-deputy","role":"deputy","display_name":"نائب ديمو","officer_ref":""},
+     {"user_id":"demo-officer","role":"officer","display_name":"ضابط ديمو","officer_ref":"o1"}]
     """
 
     static var members: [BattalionMember] {
@@ -162,8 +141,14 @@ enum DemoData {
     /// One request waiting on the manager's decision, so «رفض الطلب» has a row to act on and the
     /// screen can show it leaving «مستني قرارك» (٢٦١).
     static let paymentRequestsJSON = """
-    [{"id":9001,"user_id":"demo-officer","officer_ref":"o2","officer_name":"سيد","amount":250,
-      "note":"تحويل من البنك","status":"pending","created_at":"2026-12-15T09:00:00Z"}]
+    [{"id":9001,"user_id":"demo-officer","officer_ref":"o1","officer_name":"ضابط ديمو",
+      "amount":100,"note":"طلب ديمو مستني قرارك","status":"pending",
+      "created_at":"2026-12-14T09:00:00Z","decided_at":null,"decided_by":null,
+      "confirmed_amount":null,"decision_note":""},
+     {"id":9002,"user_id":"demo-officer","officer_ref":"o1","officer_name":"ضابط ديمو",
+      "amount":60,"note":"طلب ديمو اتأكد","status":"confirmed",
+      "created_at":"2026-12-10T09:00:00Z","decided_at":"2026-12-10T10:00:00Z",
+      "decided_by":"مدير ديمو","confirmed_amount":60,"decision_note":""}]
     """
 
     static var paymentRequests: [PaymentRequest] {
