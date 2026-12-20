@@ -20,5 +20,7 @@ struct InlineDayPicker: View {
                    displayedComponents: .date)
             .datePickerStyle(.graphical)
             .environment(\.locale, Locale(identifier: "ar_EG"))
+            // تقويم ميلادي صريح: جهاز بتقويم هجري بيفتح على نفس اليوم المخزّن، مش على تقويمه.
+            .environment(\.calendar, Calendar(identifier: .gregorian))
     }
 }

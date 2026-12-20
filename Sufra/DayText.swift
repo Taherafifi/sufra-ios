@@ -15,12 +15,12 @@ enum DayText {
     static func today(zone: TimeZone = BooksTime.zone) -> String { day(Date(), zone: zone) }
 
     /// A date as the document stores it: yyyy-MM-dd in the zone in force at the call.
-    static func day(_ date: Date, zone: TimeZone = .current) -> String {
+    static func day(_ date: Date, zone: TimeZone = BooksTime.zone) -> String {
         formatter(zone).string(from: date)
     }
 
     /// A stored day as a date, so a picker opens on what is in the document.
-    static func date(_ day: String, zone: TimeZone = .current) -> Date? {
+    static func date(_ day: String, zone: TimeZone = BooksTime.zone) -> Date? {
         formatter(zone).date(from: day)
     }
 
