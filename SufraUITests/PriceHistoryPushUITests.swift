@@ -48,7 +48,22 @@ final class PriceHistoryPushUITests: XCTestCase {
         XCTAssertTrue(back.exists,
                       "الشاشة اتفتحت من غير زرار رجوع — يعني اتدفعت وهي شايلة NavigationStack بتاعها — " + line)
         back.tap()
-        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 20),
-                      "زرار الرجوع مارجّعناش للرئيسية — " + line)
+        // الرئيسية ليستة كسولة، وبتفضل واقفة على مكانها: بعد الرجوع التايل اللي دخلنا منه هو اللي
+        // على الشاشة، و`home.cash` فوق خالص ومش في شجرة الوصول. ران ٢٤٩ كان بيسأل عن `home.cash`
+        // فورًا ففشل والتست راجع فعلًا. الدليل بقى: شاشة الأسعار اختفت، وبعد السحب لفوق
+        // `home.cash` موجود.
+        let goneWait = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: app.navigationBars["تاريخ الأسعار"])
+        let gone = XCTWaiter().wait(for: [goneWait], timeout: 20) == .completed
+        var ups = 0
+        while ups < 6 && !app.staticTexts["home.cash"].exists {
+            app.swipeDown()
+            ups += 1
+            sleep(1)
+        }
+        XCTAssertTrue(gone, "زرار الرجوع ماسابش شاشة الأسعار — " + line)
+        XCTAssertTrue(app.staticTexts["home.cash"].exists,
+                      "زرار الرجوع مارجّعناش للرئيسية — back=\(back.identifier) ups=\(ups) " + line)
     }
 }
