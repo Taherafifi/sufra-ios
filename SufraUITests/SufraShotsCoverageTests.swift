@@ -119,46 +119,35 @@ final class SufraShotsCoverageTests: XCTestCase {
         print("SHOT-WHY: \(what); buttons on screen: [\(ids.joined(separator: ", "))]")
     }
 
+    /// الصف جاهز للدوس، بالقاعدة اللي في `MoreNavigation` نفسها.
+    ///
+    /// **بند ٢٦٢ (٢١ ديسمبر):** القاعدة والبديل ونُقطة الدوس كانوا مكتوبين هنا وفي
+    /// `MoreNavigation` بشكلين مختلفين — وده اللي كسر ٤ تستات في الران ٢٦١. دلوقتي فيه نسخة
+    /// واحدة بس، والاتنين بينادوا عليها.
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 12) -> Bool {
-        // «hittable» is not enough: a row parked under the navigation bar or the tab bar reports
-        // itself hittable and swallows the tap on the bar, so the bar keeps its name, the row stays
-        // on the list, and the walk reads it as «did not open». That is exactly what run #180
-        // reported for الصرف، مراجعة الأرقام، المراجع and الدليل - row on the list, hittable, bar
-        // unchanged. A row is only reachable when it sits clear of both bars.
-        func reachable() -> Bool {
-            guard element.exists, element.isHittable else { return false }
-            let row = element.frame
-            let window = app.frame
-            return row.minY > window.minY + 70 && row.maxY < window.maxY - 140
-        }
-        for _ in 0..<tries {
-            if reachable() { return true }
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.5)
-        }
-        // a short list can be overshot: come back up before giving up on the row
-        for _ in 0..<tries {
-            if reachable() { return true }
-            app.swipeDown()
-            Thread.sleep(forTimeInterval: 0.5)
-        }
-        // السجل came back «never became tappable» in runs #184 and #191 while its neighbours opened,
-        // and its row was on the list every time. A row with a real frame is worth a tap even when
-        // the system will not call it hittable - tapRow taps by coordinate, which does not ask. If
-        // the tap does nothing the miss then says «did not open», which is the truth.
-        return element.exists && element.frame.width > 1 && element.frame.height > 1
+        app.moreRowTarget(element, id: name(of: element), tries: tries) != nil
+    }
+
+    /// اسم الصف في اللوج: الـidentifier بتاعه، أو «row» لو مالوش.
+    private func name(of element: XCUIElement) -> String {
+        let id = element.identifier
+        return id.isEmpty ? "row" : id
     }
 
     /// Taps a row where it is clear of the two bars: near its bottom when it sits under the
     /// navigation bar, near its top when it sits under the tab bar, its centre otherwise.
     private func tapRow(_ element: XCUIElement, in app: XCUIApplication) {
         guard element.exists else { return }
-        let row = element.frame
-        let window = app.frame
-        var dy = 0.5
-        if row.minY < window.minY + 70 { dy = 0.8 }
-        if row.maxY > window.maxY - 140 { dy = 0.2 }
-        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap()
+        guard let target = app.moreRowTarget(element, id: name(of: element), tries: 0) else {
+            // مفيش إطار مقبول أصلًا: ندوس إطاره زي ما هو، بنُقطة بتعدّي الشريطين
+            let frame = element.frame
+            let spot = app.moreSpot(frame: frame, window: app.frame)
+            print("UITEST-ROW-TAP id=\(name(of: element)) spot=\(spot.label) fallback=noframe "
+                  + "frame=\(frame) window=\(app.frame) tabbar=\(app.moreTabBarFrame)")
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: spot.dy)).tap()
+            return
+        }
+        app.tapMoreRow(target)
     }
 
     /// Closes whatever sheet is up, by the sheet's own «تم» where it has one. A swipe is read as a
