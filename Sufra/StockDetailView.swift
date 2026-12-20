@@ -41,7 +41,7 @@ struct StockDetailView: View {
             HStack {
                 Text("الرصيد").font(.system(size: 14, weight: .semibold))
                 Spacer()
-                Text("\(Theme.number(line.qty)) \(line.unit)")
+                Text("\(NumberText.quantity(line.qty)) \(line.unit)")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(line.isNegative ? Theme.red : Theme.label)
                     .environment(\.layoutDirection, .leftToRight)
@@ -93,7 +93,7 @@ struct StockDetailView: View {
     }
 
     private func signed(_ q: Double) -> String {
-        if q < 0 { return Theme.number(q) }
-        return "+" + Theme.number(q)
+        if q < 0 { return NumberText.quantity(q) }
+        return "+" + NumberText.quantity(q)
     }
 }

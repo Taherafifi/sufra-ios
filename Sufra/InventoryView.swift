@@ -280,7 +280,7 @@ struct InventoryView: View {
 
     private func attentionTitle(_ line: StockLine) -> String {
         if line.qty < -0.005 {
-            return line.name + " ناقصة — " + Theme.number(abs(line.qty)) + " " + line.unit
+            return line.name + " ناقصة — " + NumberText.quantity(abs(line.qty)) + " " + line.unit
         }
         return line.name + " خلصت — صفر " + line.unit
     }
@@ -329,7 +329,7 @@ struct InventoryView: View {
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 5) {
                 HStack(spacing: 4) {
-                    Text(Theme.number(line.qty))
+                    Text(NumberText.quantity(line.qty))
                         .font(.system(size: 15, weight: .semibold))
                         .environment(\.layoutDirection, .leftToRight)
                     Text(line.unit)

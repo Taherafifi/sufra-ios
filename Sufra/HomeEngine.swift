@@ -72,18 +72,36 @@ enum HomeEngine {
     }
 
     /// «النهارده · الأحد ١٥ ديسمبر»
-    static func dayHeading(_ today: String, calendar: Calendar = .current) -> String {
+    static func dayHeading(_ today: String, calendar: Calendar = HomeEngine.bookCalendar) -> String {
         "النهارده · " + dayLabel(today, calendar: calendar)
+    }
+
+    /// The book's own calendar: Gregorian, on Cairo's day (decision 4). A device set to a Hijri
+    /// calendar must not relabel a day the books stored.
+    static var bookCalendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = BooksTime.zone
+        return c
+    }
+
+    /// Latin digits everywhere a number is printed (decision 1): the weekday and month names stay
+    /// Arabic, the figures do not.
+    static func latinDigits(_ text: String) -> String {
+        String(text.map { ch in
+            guard ch >= "\u{0660}", ch <= "\u{0669}", let d = ch.wholeNumberValue else { return ch }
+            return Character(String(d))
+        })
     }
 
     /// A day as the app prints it: «الأحد ١٥ ديسمبر», the way the web's fmtDay writes it. A day it
     /// cannot read comes back as the text it was given when that text says something, so a legacy
     /// typed date stays visible instead of disappearing — and as «من غير تاريخ» when there is
     /// nothing to show at all, so a date row never renders blank.
-    static func dayLabel(_ today: String, calendar: Calendar = .current) -> String {
+    static func dayLabel(_ today: String, calendar: Calendar = HomeEngine.bookCalendar) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_EG")
+        f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = calendar
+        f.timeZone = BooksTime.zone
         f.dateFormat = "yyyy-MM-dd"
         guard let date = f.date(from: today) else {
             let text = today.trimmingCharacters(in: .whitespaces)
@@ -92,8 +110,9 @@ enum HomeEngine {
         let show = DateFormatter()
         show.locale = Locale(identifier: "ar_EG")
         show.calendar = calendar
+        show.timeZone = BooksTime.zone
         show.dateFormat = "EEEE d MMMM"
-        return show.string(from: date)
+        return latinDigits(show.string(from: date))
     }
 
     /// Everything the web app's الرئيسية has that this app cannot fill in yet.

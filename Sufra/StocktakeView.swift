@@ -105,7 +105,7 @@ struct StocktakeView: View {
                 Text(line.name).font(.system(size: 14, weight: .semibold))
                     .foregroundColor(line.isNegative ? Theme.red : Theme.label)
                 Spacer()
-                Text("\(Theme.number(line.qty)) \(line.unit)")
+                Text("\(NumberText.quantity(line.qty)) \(line.unit)")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(line.isNegative ? Theme.red : Theme.terra)
                     .environment(\.layoutDirection, .leftToRight)

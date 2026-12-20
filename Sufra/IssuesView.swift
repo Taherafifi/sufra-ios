@@ -238,24 +238,24 @@ struct IssuesView: View {
                         HStack {
                             Text(row.item).font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.label)
                             Spacer()
-                            Text(row.isEmpty ? "فاضي" : Theme.number(row.balance) + " " + row.unit)
+                            Text(row.isEmpty ? "فاضي" : NumberText.quantity(row.balance) + " " + row.unit)
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundColor(row.isEmpty ? Theme.muted : Theme.terra)
                                 .environment(\.layoutDirection, .leftToRight)
                         }
                         HStack(spacing: 10) {
-                            Text("اتصرف \(Theme.number(row.issued))")
-                            Text("استُخدم \(Theme.number(row.usedInMeals))")
-                            if row.spoiled != 0 { Text("هلك \(Theme.number(row.spoiled))") }
-                            if row.counted != 0 { Text("جرد \(Theme.number(row.counted))") }
-                            Text("الفعلي \(Theme.number(row.actual))")
+                            Text("اتصرف \(NumberText.quantity(row.issued))")
+                            Text("استُخدم \(NumberText.quantity(row.usedInMeals))")
+                            if row.spoiled != 0 { Text("هلك \(NumberText.quantity(row.spoiled))") }
+                            if row.counted != 0 { Text("جرد \(NumberText.quantity(row.counted))") }
+                            Text("الفعلي \(NumberText.quantity(row.actual))")
                         }
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         // a shelf eaten past what was issued is a fault in the data, not a state this
                         // build produces: new writes are refused before they get here
                         if row.overUsed != 0 {
-                            Text("عيب في البيانات: مستهلك أكتر من المصروف بـ \(Theme.number(row.overUsed))")
+                            Text("عيب في البيانات: مستهلك أكتر من المصروف بـ \(NumberText.quantity(row.overUsed))")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundColor(Theme.red)
                         }
@@ -290,7 +290,7 @@ struct IssuesView: View {
                                 }
                             }
                             Spacer()
-                            Text("\(Theme.number(issue.qty)) \(issue.unit)")
+                            Text("\(NumberText.quantity(issue.qty)) \(issue.unit)")
                                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                                 .environment(\.layoutDirection, .leftToRight)
                         }
@@ -339,8 +339,8 @@ struct IssuesView: View {
         date = issue.d
         item = issue.item
         unit = issue.unit.isEmpty ? "كيلو" : issue.unit
-        qty = Theme.number(issue.qty)
-        count = issue.cnt.map { Theme.number($0) } ?? ""
+        qty = NumberText.quantity(issue.qty)
+        count = issue.cnt.map { NumberText.quantity($0) } ?? ""
         note = issue.note
         kind = issue.kind.isEmpty ? "f" : issue.kind
     }

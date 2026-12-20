@@ -379,8 +379,8 @@ struct PurchasesView: View {
     }
 
     private func detail(for buy: Buy) -> String {
-        var parts = ["\(Theme.number(buy.qty)) \(buy.unit)"]
-        if let count = buy.cnt, count > 0 { parts.append("(\(Theme.number(count)) قطعة)") }
+        var parts = ["\(NumberText.quantity(buy.qty)) \(buy.unit)"]
+        if let count = buy.cnt, count > 0 { parts.append("(\(NumberText.quantity(count)) قطعة)") }
         // ٢١٤ — «الوحدة» كانت بتطلع رقم، فبتتقرا كأنها وحدة القياس. الرقم ده سعر الوحدة.
         if buy.qty > 0 { parts.append("سعر الوحدة \(Theme.number(buy.total / buy.qty))") }
         parts.append(PurchasesEngine.label(buy))
@@ -780,10 +780,10 @@ struct BuyFormView: View {
             return
         }
         if !parsed.item.isEmpty { draft.item = parsed.item }
-        if parsed.qty > 0 { draft.qty = Theme.number(parsed.qty) }
+        if parsed.qty > 0 { draft.qty = NumberText.quantity(parsed.qty) }
         if !parsed.unit.isEmpty { draft.unit = parsed.unit }
         if parsed.total > 0 { draft.total = Theme.number(parsed.total) }
-        sentenceNote = "الصنف \(parsed.item) · \(Theme.number(parsed.qty)) \(parsed.unit) · \(Theme.number(parsed.total)) جنيه"
+        sentenceNote = "الصنف \(parsed.item) · \(NumberText.quantity(parsed.qty)) \(parsed.unit) · \(Theme.number(parsed.total)) جنيه"
     }
 
 

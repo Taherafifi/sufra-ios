@@ -44,13 +44,13 @@ struct BuyDetailView: View {
     private var facts: some View {
         KitSection {
             fact("الإجمالي", Theme.number(buy.total))
-            fact("الكمية", "\(Theme.number(buy.qty)) \(buy.unit)")
+            fact("الكمية", "\(NumberText.quantity(buy.qty)) \(buy.unit)")
             if buy.qty > 0 {
                 // ٢١٤ — نفس اللابل: الرقم سعر الوحدة مش الوحدة نفسها
                 fact("سعر الوحدة", Theme.number(buy.total / buy.qty))
             }
             if let cnt = buy.cnt, cnt > 0 {
-                fact("بالقطعة", "\(Theme.number(cnt)) قطعة")
+                fact("بالقطعة", "\(NumberText.quantity(cnt)) قطعة")
             }
             fact("النوع", PurchasesEngine.label(buy))
             if !buy.who.isEmpty {
