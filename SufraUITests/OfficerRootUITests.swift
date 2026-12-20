@@ -61,8 +61,16 @@ final class OfficerRootUITests: XCTestCase {
         let app = launch(unlinked: false)
         app.launch()
         // الترحيب الأول: لو الصفحة نفسها مطلعتش، الرسالة تقول كده بدل ما تقول «الحاوية مش موجودة»
-        XCTAssertTrue(app.staticTexts["أهلاً محمود"].firstMatch.waitForExistence(timeout: 120),
-                      "الترحيب مابيقولش اسم الضابط اللي الحساب مربوط بيه — الصفحة نفسها مطلعتش")
+        // مطابقة جزئية: النص ممكن يتجمع مع الشيب اللي جنبه في عنصر واحد، فالمطابقة الحرفية
+        // بتفشل مع إن الاسم على الشاشة (OfficerRoot:64 في ران #237/#234).
+        let greeting = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@", "أهلاً محمود")).firstMatch
+        if !greeting.waitForExistence(timeout: 120) {
+            let seen = app.staticTexts.allElementsBoundByIndex.prefix(12)
+                .map { $0.label }.joined(separator: " | ")
+            XCTFail("الترحيب مابيقولش اسم الضابط اللي الحساب مربوط بيه — اللي على الشاشة: " + seen)
+            return
+        }
         let root = self.root(app)
         if !root.waitForExistence(timeout: 30) { dumpTree(app, "test02") }
         XCTAssertTrue(root.exists, "صفحة الضابط مافتحتش كحاوية باسم officer.root")
