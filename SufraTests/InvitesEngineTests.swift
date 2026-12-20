@@ -129,6 +129,31 @@ final class InvitesEngineTests: XCTestCase {
         XCTAssertEqual(InvitesEngine.adminState(usedAt: nil, expiresAt: "مش تاريخ", now: now), "متاح")
     }
 
+    /// دعوة النائب مربوطة برقم ضابط من القايمة: مفيش إرسال بلا رقم، والرقم لازم يكون موجود.
+    /// الداتابيز بترفض دعوة نائب بلا رقم، فالرفض هنا بيقول السبب قبل ما الطلب يروح.
+    func testADeputyInviteNeedsAnOfficerFromTheRoll() {
+        let ids = ["o1", "o2"]
+        XCTAssertNil(InvitesEngine.deputyLinkProblem("o2", officerIDs: ids))
+        XCTAssertEqual(InvitesEngine.deputyLinkProblem("", officerIDs: ids),
+                       "اختار الضابط اللي النائب هيتربط بيه.")
+        XCTAssertEqual(InvitesEngine.deputyLinkProblem("   ", officerIDs: ids),
+                       "اختار الضابط اللي النائب هيتربط بيه.")
+        XCTAssertEqual(InvitesEngine.deputyLinkProblem("o9", officerIDs: ids),
+                       "الرقم ده مش في قايمة الضباط.")
+        XCTAssertEqual(InvitesEngine.deputyLinkProblem("o1", officerIDs: []),
+                       "الرقم ده مش في قايمة الضباط.",
+                       "كتيبة مفيهاش ضباط: مفيش رقم يتربط بيه النائب")
+    }
+
+    /// سطر الدعوة بيقول الضابط، والدعوة القديمة اللي بلا رقم بتقول إنها بلا رقم.
+    func testTheDeputyRowNamesItsOfficer() {
+        XCTAssertEqual(InvitesEngine.deputyLinkLabel("محمود"), "مربوطة بضابط: محمود")
+        XCTAssertEqual(InvitesEngine.deputyLinkLabel(nil),
+                       "مش مربوطة بضابط — تتلغي وتتعمل من جديد")
+        XCTAssertEqual(InvitesEngine.deputyLinkLabel(""),
+                       "مش مربوطة بضابط — تتلغي وتتعمل من جديد")
+    }
+
     func testTheRolesAreNamedTheWebAppsWay() {
         XCTAssertEqual(InvitesEngine.roleLabel("owner"), "مالك")
         XCTAssertEqual(InvitesEngine.roleLabel("deputy"), "نائب")

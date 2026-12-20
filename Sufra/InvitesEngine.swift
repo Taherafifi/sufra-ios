@@ -182,6 +182,23 @@ enum InvitesEngine {
         return nil
     }
 
+    /// دعوة النائب مربوطة برقم ضابط من قايمة الضباط، زي دعوة الضابط بالظبط: مفيش دعوة نائب بلا
+    /// رقم، والرقم لازم يكون في سجل الضباط. الداتابيز بترفض دعوة نائب بلا رقم، فالشاشة ماتبعتش
+    /// واحدة وهي عارفة إنها هترفض.
+    static func deputyLinkProblem(_ ref: String, officerIDs: [String]) -> String? {
+        let trimmed = ref.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return "اختار الضابط اللي النائب هيتربط بيه." }
+        if !officerIDs.contains(trimmed) { return "الرقم ده مش في قايمة الضباط." }
+        return nil
+    }
+
+    /// سطر دعوة النائب: مين الضابط اللي هيتربط بيه. الدعوة القديمة اللي بلا رقم بتقول كده
+    /// بصراحة بدل ما تسيب سطر فاضي.
+    static func deputyLinkLabel(_ officerName: String?) -> String {
+        guard let name = officerName, !name.isEmpty else { return "مش مربوطة بضابط — تتلغي وتتعمل من جديد" }
+        return "مربوطة بضابط: " + name
+    }
+
     static func normaliseName(_ name: String) -> String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
             .split(whereSeparator: { $0.isWhitespace })

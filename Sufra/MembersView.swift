@@ -11,6 +11,9 @@ struct MembersView: View {
     @State private var loading = false
     @State private var busy = false
     @State private var deputyName = ""
+    /// الضابط اللي دعوة النائب هتتربط برقمه: الرقم بيتختار من القايمة وقت الإرسال، والداتابيز
+    /// بترفض دعوة نائب بلا رقم
+    @State private var deputyOfficerRef = ""
     /// the manager row a discharge is about. It is the row that was on screen, not a fresh
     /// lookup in `members`: a list that reloaded between the drawing and the tap used to turn
     /// the tap into nothing (١٨٦), and the alert used to clear this before the work read it (٢٦٠).
@@ -134,6 +137,10 @@ struct MembersView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("دعوة نائب: " + invite.displayName)
                                 .font(.system(size: 13)).foregroundColor(Theme.label)
+                            // النائب مربوط بضابط: الاسم بيتقال هنا، والرقم مابيتعرضش على الشاشة
+                            Text(InvitesEngine.deputyLinkLabel(officers.first { $0.id == invite.officerRef }?.name))
+                                .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                .accessibilityIdentifier("members.deputyLink")
                             HStack(spacing: 12) {
                                 Text(InvitesEngine.display(invite.code))
                                     .font(.system(size: 12)).foregroundColor(Theme.muted)
@@ -148,13 +155,23 @@ struct MembersView: View {
                         .listRowBackground(Theme.card)
                     }
                     if isOwner {
+                        Picker("النائب مربوط بضابط", selection: $deputyOfficerRef) {
+                            Text("اختار ضابط").tag("")
+                            ForEach(officers, id: \.id) { o in
+                                Text(o.name).tag(o.id)
+                            }
+                        }
+                        .accessibilityIdentifier("members.deputyOfficer")
+                        .listRowBackground(Theme.card)
                         FieldRow(label: "اسم النائب", text: $deputyName)
                             .listRowBackground(Theme.card)
                         Button("+ دعوة نائب مسؤول ميس") {
                             Task { await inviteDeputy() }
                         }
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
-                        .disabled(isDemo || busy || deputyName.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(isDemo || busy
+                                  || deputyName.trimmingCharacters(in: .whitespaces).isEmpty
+                                  || deputyOfficerRef.isEmpty)
                         .listRowBackground(Theme.card)
                     }
                 }
@@ -357,10 +374,18 @@ struct MembersView: View {
             note = problem
             return
         }
-        if let problem = await model.createInvite(kind: "deputy", officerRef: nil, name: name) {
+        // الرقم اللي النائب هيتنسب له: لازم يكون في قايمة الضباط، ومفيش إرسال بلا رقم
+        if let problem = InvitesEngine.deputyLinkProblem(deputyOfficerRef,
+                                                         officerIDs: officers.map(\.id)) {
+            note = problem
+            return
+        }
+        if let problem = await model.createInvite(kind: "deputy", officerRef: deputyOfficerRef,
+                                                  name: name) {
             note = problem
         } else {
             deputyName = ""
+            deputyOfficerRef = ""
         }
         await load()
     }
