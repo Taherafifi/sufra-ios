@@ -152,6 +152,10 @@ struct SpendView: View {
                             .accessibilityIdentifier("spend.delete")
                         }
                         .listRowBackground(Theme.card)
+                        // contain: من غيرها الصف بيتسجل عنصر واحد باسمه، وأسماء اللي جواه
+                        // (زرار الحذف) مابتبانش خالص — الران #243 قال spend.row.0=4
+                        // وspend.delete=0 لكل الأنواع.
+                        .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("spend.row.\(index)")
                     }
                 }
