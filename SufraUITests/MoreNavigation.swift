@@ -14,55 +14,102 @@ import XCTest
 /// single row having opened.
 extension XCUIApplication {
 
-    /// The row with this identifier, scrolled into view, or nil when المزيد does not show it.
+    /// الصف اللي بنقدر ندوسه فعلًا، مسحوب لجوّه الشاشة، أو nil لو المزيد مش عارضه.
+    ///
+    /// ران ٢٦٠: الصف `more.opening` كان على `{{28.0, 847.7}, {337.0, 37.3}}` والشاشة آخرها
+    /// ٨٥٢ — يعني كله تحت آخر الشاشة — و`isHittable` كانت **true**. الدوسة راحت على نُقطة تحت
+    /// الشاشة، مفيش push، والشاشة فضلت «المزيد». القاعدة بقت على الإطار: الصف مقبول لما
+    /// `minY > window.minY + 70` و`maxY < window.maxY - 140`، والـ١٤٠ هي نفس هامش الشريط
+    /// العايم في الكود (`Layout.tabBarClearance`).
     func moreRow(_ id: String, tries: Int = 14) -> XCUIElement? {
         for query in [buttons[id].firstMatch,
                       descendants(matching: .any).matching(identifier: id).firstMatch] {
-            if scrolled(to: query, tries: tries) { return query }
+            if reachableRow(query, tries: tries) { return query }
         }
         return nil
     }
 
-    /// Taps the row and returns once the destination's navigation bar is on screen.
-    ///
-    /// A row that does not open is a failure, not a skip. All three misses below used to be thrown
-    /// as `XCTSkip`, and a skip does not fail the run: `testItem30` sat for 112 seconds on run #191
-    /// and was reported as skipped while the row it needed never opened. Nothing here is
-    /// «unsupported» - the row is on المزيد and the screen exists - so each one is recorded with
-    /// `XCTFail` and then thrown as `MoreRowMiss`, which stops the test at the same point the skip
-    /// did. A screen that really is not built yet gets its own named `XCTSkip` in the test that
-    /// needs it, with the item number in it.
-    func openMoreRow(_ id: String, title: String, timeout: TimeInterval = 30,
-                     file: StaticString = #filePath, line: UInt = #line) throws {
-        guard let row = moreRow(id) else {
-            XCTFail("المزيد has no \(id) row, so «\(title)» cannot be opened", file: file, line: line)
-            throw MoreRowMiss.missingRow(id, title)
-        }
-        // one more look right before the tap: the frame a scroll produced is not the frame the tap
-        // uses, and a row that moved between the two lands somewhere else
-        guard row.exists && row.isHittable else {
-            XCTFail("the \(id) row never became hittable", file: file, line: line)
-            throw MoreRowMiss.notHittable(id)
-        }
-        row.tap()
-        guard navigationBars[title].waitForExistence(timeout: timeout) else {
-            XCTFail("\(id) was tapped but «\(title)» did not open", file: file, line: line)
-            throw MoreRowMiss.didNotOpen(id, title)
-        }
-    }
-
-    /// Scrolls down, then back up, until the element is on screen and can be tapped.
-    private func scrolled(to element: XCUIElement, tries: Int) -> Bool {
-        if element.exists && element.isHittable { return true }
+    /// بيسحب لحد ما إطار الصف يبقى جوّه الشاشة. مفيش نوم أعمى: بعد كل سحب بنقرا الإطار كل
+    /// ٠.٢ ثانية لحد ما يفضل زي ما هو مرتين ورا بعض (يعني القايمة وقفت)، وبعدها بنشيك.
+    private func reachableRow(_ row: XCUIElement, tries: Int) -> Bool {
+        guard row.exists else { return false }
+        let window = windows.firstMatch.frame
+        _ = settledFrame(row, window: window)
+        if insideWindow(row) { return true }
         for _ in 0..<tries {
             swipeUp()
-            if element.exists && element.isHittable { return true }
+            _ = settledFrame(row, window: window)
+            if insideWindow(row) { return true }
         }
         for _ in 0..<tries {
             swipeDown()
-            if element.exists && element.isHittable { return true }
+            _ = settledFrame(row, window: window)
+            if insideWindow(row) { return true }
         }
         return false
+    }
+
+    /// إطار الصف بعد ما القايمة تهدى: بنقراه كل ٠.٢ ثانية لحد ما يتكرر مرتين ورا بعض.
+    @discardableResult
+    private func settledFrame(_ row: XCUIElement, window: CGRect,
+                              timeout: TimeInterval = 3) -> CGRect {
+        var last = CGRect.null
+        var stable = 0
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            let now = row.exists ? row.frame : CGRect.null
+            if !now.isNull && now == last { stable += 1 } else { stable = 0 }
+            last = now
+            if stable >= 1 { break }
+            usleep(200_000)
+        }
+        return last
+    }
+
+    /// الصف جوّه الشاشة بجد، مش `isHittable`.
+    func insideWindow(_ row: XCUIElement) -> Bool {
+        let state = rowState(row)
+        return state.inside
+    }
+
+    private func rowState(_ row: XCUIElement) -> (inside: Bool, frame: CGRect, window: CGRect) {
+        let window = windows.firstMatch.frame
+        guard row.exists else { return (false, .null, window) }
+        let frame = row.frame
+        let inside = frame.minY > window.minY + 70 && frame.maxY < window.maxY - 140
+        return (inside, frame, window)
+    }
+
+    /// بيدوس الصف وبيستنى شريط التنقل بتاع الشاشة.
+    ///
+    /// محاولة تانية **مرة واحدة بس**: لو الدوسة الأولى مافتحتش، بنرجع نسحب وبنفحص الإطار من
+    /// جديد وبنحاول تاني مرة واحدة. مفيش محاولة تالتة. وإطارات المحاولة الأولى بتتطبع في اللوج
+    /// حتى لو التانية نجحت — الفشل ما يتخباش.
+    func openMoreRow(_ id: String, title: String, timeout: TimeInterval = 30,
+                     file: StaticString = #filePath, line: UInt = #line) throws {
+        for attempt in 1...2 {
+            guard let row = moreRow(id) else {
+                XCTFail("المزيد has no \(id) row, so «\(title)» cannot be opened", file: file, line: line)
+                throw MoreRowMiss.missingRow(id, title)
+            }
+            let state = rowState(row)
+            print("UITEST-ROW id=\(id) attempt=\(attempt) inside=\(state.inside) "
+                  + "frame=\(state.frame) window=\(state.window) hittable=\(row.isHittable)")
+            guard state.inside else {
+                XCTFail("the \(id) row never came inside the screen — frame=\(state.frame) "
+                        + "window=\(state.window) hittable=\(row.isHittable)", file: file, line: line)
+                throw MoreRowMiss.notHittable(id)
+            }
+            row.tap()
+            if navigationBars[title].waitForExistence(timeout: timeout) {
+                print("UITEST-ROW-RESULT id=\(id) opened=attempt\(attempt)")
+                return
+            }
+            print("UITEST-ROW-RESULT id=\(id) opened=none attempt=\(attempt) "
+                  + "frame=\(state.frame) window=\(state.window) hittable=\(row.isHittable)")
+        }
+        XCTFail("\(id) was tapped but «\(title)» did not open", file: file, line: line)
+        throw MoreRowMiss.didNotOpen(id, title)
     }
 }
 
@@ -78,7 +125,7 @@ enum MoreRowMiss: Error, CustomStringConvertible {
         case let .missingRow(id, title):
             return "المزيد has no \(id) row, so «\(title)» cannot be opened"
         case let .notHittable(id):
-            return "the \(id) row never became hittable"
+            return "the \(id) row never came inside the screen"
         case let .didNotOpen(id, title):
             return "\(id) was tapped but «\(title)» did not open"
         }
