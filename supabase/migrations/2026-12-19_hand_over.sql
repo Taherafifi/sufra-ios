@@ -32,6 +32,7 @@ declare
   my_battalion uuid;
   my_role      text;
   my_status    text;
+  my_owner_rows integer;
   to_role      text;
   to_status    text;
   to_battalion uuid;
@@ -45,12 +46,24 @@ begin
     raise exception 'hand_over_self';
   end if;
 
+  -- صف اللي بيسلّم بيتحدد بدوره كمان، مش بـ`user_id` لوحده: حسابه ممكن يكون ليه صفوف في أكتر
+  -- من كتيبة، وواحد منهم بس هو اللي هو صاحبها. (قرار: مفيش باراميتر كتيبة في النداء.)
+  --
+  -- وأكتر من صف `owner` لنفس الحساب = الحالة مش واضحة، بنرفضها بالاسم بدل ما ناخد أول صف
+  -- بالترتيب وناخد قرار مش قرارنا.
+  select count(*) into my_owner_rows
+    from public.members m
+   where m.user_id = auth.uid() and m.role = 'owner';
+  if my_owner_rows > 1 then
+    raise exception 'hand_over_caller_ambiguous';
+  end if;
+
   -- `for update`: صف اللي بيسلّم مقفول لحد آخر المعاملة، فتسليمين في نفس اللحظة من نفس الحساب
   -- بيتنفذوا واحد ورا التاني، والتاني بيقع على فحص النسخة (`save_data_v2`) ومابينقلش الدور تاني.
   select m.battalion_id, m.role, m.status
     into my_battalion, my_role, my_status
     from public.members m
-   where m.user_id = auth.uid()
+   where m.user_id = auth.uid() and m.role = 'owner'
    for update;
 
   -- صاحب الكتيبة بس. النائب بيفصل ويشيل، بس ما بيسلّمش الكتيبة.

@@ -60,6 +60,14 @@ final class HandoverTransferTests: XCTestCase {
         XCTAssertTrue(said!.contains("مش نشط"))
     }
 
+    /// الحساب اللي صاحب أكتر من كتيبة: السيرفر بيرفض بـ`hand_over_caller_ambiguous` بدل ما ياخد
+    /// أول صف بالترتيب، والتطبيق بيقول السبب بعربي.
+    func testAnOwnerOfTwoBattalionsIsRefusedWithItsOwnSentence() {
+        let said = HandoverTransfer.refusalMessage("hand_over_caller_ambiguous")
+        XCTAssertEqual(said, HandoverTransfer.message(for: .callerAmbiguous))
+        XCTAssertTrue(said!.contains("أكتر من كتيبة"))
+    }
+
     /// حد تاني عدّل المستند قبل التسليم: مفيش حاجة اتغيّرت، والجملة بتقول يعمل إيه.
     func testAVersionConflictKeepsTheDocumentAndSaysSo() {
         XCTAssertEqual(HandoverTransfer.refusalMessage("version_conflict"), HandoverTransfer.staleMessage)

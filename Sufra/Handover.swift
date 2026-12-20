@@ -16,6 +16,7 @@ enum HandoverTransfer {
         case recipientInactive = "hand_over_recipient_inactive"
         case callerNotOwner = "hand_over_caller_not_owner"
         case callerInactive = "hand_over_caller_inactive"
+        case callerAmbiguous = "hand_over_caller_ambiguous"
     }
 
     /// المفاتيح اللي بتبعت. مفيش مفتاح للدور: الدور بيتنقل جوّه النداء، مش بإشارة من التطبيق.
@@ -56,6 +57,9 @@ enum HandoverTransfer {
             return "التسليم من صاحب الكتيبة بس. النائب بيفصل ويشيل، بس ما بيسلّمش الكتيبة."
         case .callerInactive:
             return "حسابك مش نشط، فمش ممكن تسلّم الكتيبة. كلّم مسؤول الميس يتأكد من حالة حسابك."
+        case .callerAmbiguous:
+            return "حسابك صاحب أكتر من كتيبة، والتسليم من هنا مابيحددش أنهي واحدة. "
+                + "لازم الكتيبة تتحدد الأول قبل التسليم."
         }
     }
 
