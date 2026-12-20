@@ -119,7 +119,11 @@ struct PurchasesView: View {
             PriceHistoryView()
                 .environmentObject(model)
         }
-        .sheet(item: $gallery) { buy in
+        // ١٨٠: الشاشة دي كانت `.sheet` رابعة على نفس الـview (الفورم، الأسعار، الفاتورة)،
+        // وأربع `.sheet` متتالية على نفس العنصر في SwiftUI بيتخانقوا: اللي بيتفتح واحد بس.
+        // الدوسة على الصورة كانت بتعدّل `gallery` ومابيفتحش حاجة. `fullScreenCover` عيلة تانية
+        // خالص، فمابتنافسش الشيتات التانية — والصور على أسود أصلًا شاشة كاملة.
+        .fullScreenCover(item: $gallery) { buy in
             ReceiptGallery(buy: buy)
                 .environmentObject(model)
         }

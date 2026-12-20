@@ -30,13 +30,19 @@ final class P6ReceiptTapUITests: XCTestCase {
         guard thumb.waitForExistence(timeout: 30) else {
             throw XCTSkip("مفيش مشترى بصورة إيصال في الديمو")
         }
-        print("١٨٠ evidence: thumbnail frame=\(thumb.frame) hittable=\(thumb.isHittable)")
-        XCTAssertTrue(thumb.isHittable, "صورة الإيصال ظاهرة بس مش بتتدوس")
+        let atTap = "thumb frame=\(thumb.frame) hittable=\(thumb.isHittable) window=\(app.windows.firstMatch.frame)"
+        XCTAssertTrue(thumb.isHittable, "صورة الإيصال ظاهرة بس مش بتتدوس — " + atTap)
         thumb.tap()
 
         // the gallery carries the purchase's own name as its title
-        XCTAssertTrue(app.navigationBars["صابون"].waitForExistence(timeout: 20),
-                      "الدوسة على الصورة مافتحتش الفاتورة")
+        if !app.navigationBars["صابون"].waitForExistence(timeout: 20) {
+            // التشخيص في الرسالة نفسها: print من process التست مابيوصلش للوج
+            let bars = app.navigationBars.allElementsBoundByIndex.map { $0.identifier }
+            let seen = app.buttons["buy.savePhotos"].exists
+            XCTFail("الدوسة على الصورة مافتحتش الفاتورة — " + atTap
+                    + " bars=\(bars) savePhotos=\(seen) sheets=\(app.sheets.count)")
+            return
+        }
         XCTAssertTrue(app.buttons["buy.savePhotos"].exists, "الفاتورة مفتوحة من غير زرار الحفظ في الصور")
     }
 }
