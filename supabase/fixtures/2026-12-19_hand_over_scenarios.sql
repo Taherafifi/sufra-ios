@@ -18,7 +18,11 @@
 --
 -- المتوقع مكتوب في كل سطر. أي «طلع» غير المتوقع = السيناريو فشل، والعدّاد بيقوله في الآخر.
 --
--- العدد: ١٢ سيناريو و١٤ تحقّق (س٧ب و س٨ب تحقّقين زيادة جوّه س٧ و س٨، و س٩ب سيناريو لوحده).
+-- العدد: ١٣ سيناريو و١٥ تحقّق (س٧ب و س٨ب تحقّقين زيادة جوّه س٧ و س٨، و س٩ب سيناريو لوحده).
+--
+-- **مفيش سيناريو للتزامن** (تسليمين في نفس اللحظة) عن قصد: الملف بيلعب بجلسة واحدة، و`do` واحد
+-- مابيقدرش يشغّل معاملتين متوازيتين. اللي بيغطي الحالة دي هو `for update` و`if not found` في
+-- الدالة، والفحص النهائي تحت بيقول لو كتيبة بقى فيها أكتر من صاحب.
 
 begin;
 
@@ -216,7 +220,30 @@ begin
     coalesce(r_other, '(مفيش صف)');
   if coalesce(r_other, '') <> 'owner' then fails := fails + 1; end if;
 
-  raise notice '── إجمالي الفشل: % من ١٤ تحقّق ──', fails;
+  -- ═══ س١٢: اللي بيسلّم صاحب أكتر من كتيبة — رفض صريح، مش «أول صف» ═══
+  -- المتوقع: hand_over_caller_ambiguous، ومفيش دور اتغيّر. المستلم هنا مابيتلمسش أصلًا لأن الرفض
+  -- بيحصل قبل أي كتابة.
+  begin
+    insert into public.members (user_id, battalion_id, role, status, display_name)
+    select deputy, other_b, 'owner', 'active', 'صف تجريبي — س١٢'
+     where not exists (select 1 from public.members
+                        where user_id = deputy and battalion_id = other_b);
+  exception when others then
+    raise notice 'س١٢ ماقدرتش أجهّز الصف التاني في الكتيبة التانية: %', sqlerrm;
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', deputy)::text, true);
+  begin
+    newv := public.hand_over(p_to => owner_user, p_base => ver, p_data => base);
+    got := 'ok:' || newv;
+  exception when others then got := sqlerrm;
+  end;
+  select role into r_owner from public.members
+   where user_id = owner_user and battalion_id = b;
+  raise notice 'س١٢ صاحب كتيبتين | المتوقع hand_over_caller_ambiguous و owner زي ما هو | طلع % / %',
+    got, r_owner;
+  if got <> 'hand_over_caller_ambiguous' or r_owner <> 'officer' then fails := fails + 1; end if;
+
+  raise notice '── إجمالي الفشل: % من ١٥ تحقّق ──', fails;
   if fails > 0 then
     raise exception 'فيه % تحقّق فشل', fails;
   end if;
