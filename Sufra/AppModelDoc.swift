@@ -77,6 +77,9 @@ extension AppModel {
 
     func writeDoc(_ log: String, _ mutate: (inout [String: Any]) -> Void) async -> Bool {
         guard session != nil, !battalionID.isEmpty else { return false }
+        // النهاردة بتتحسب من جديد على مدخل الكتابة المشترك، قبل ما الـmutate يبني الصف: تطبيق
+        // نشط عبر نص الليل كان بيبني الصف بـtoday بتاع امبارح ويكتبه.
+        refreshToday()
         error = nil
         var docJSON = rawDoc
         mutate(&docJSON)

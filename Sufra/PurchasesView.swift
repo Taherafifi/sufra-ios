@@ -989,7 +989,8 @@ struct BuyFormView: View {
                 }
             }
             .onAppear {
-                if draft.d.isEmpty { draft.d = model.today }
+                // اليوم بيتحسب وقت الفتح من الساعة نفسها، مش من قيمة محفوظة من الفتح
+                if draft.d.isEmpty { draft.d = BooksTime.today() }
             }
             .onChange(of: picked) { items in
                 Task { await loadPhotos(items) }

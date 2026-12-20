@@ -973,7 +973,9 @@ struct MealFormView: View {
             }
             .onAppear {
                 fill()
-                if draft.date.isEmpty { draft.date = model.today }
+                // اليوم من الساعة وقت فتح المسودة، مش القيمة اللي اتقرت وقت فتح الشاشة:
+                // مسودة فتحت قبل نص الليل كانت بتكتب يوم أمس
+                if draft.date.isEmpty { draft.date = BooksTime.today() }
                 if draft.name.isEmpty { draft.name = "وجبة" }
             }
         }

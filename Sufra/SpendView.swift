@@ -172,8 +172,9 @@ struct SpendView: View {
         .navigationTitle("مصروف")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            // open on the day in the document, and on today when there is none
-            if let stored = DayText.date(model.today) { date = stored }
+            // open on today's Cairo day, read from the clock the moment the screen opens: a screen
+            // that opened before midnight used to keep yesterday and write it
+            if let stored = DayText.date(BooksTime.today()) { date = stored }
         }
         .newSupplierPrompt(isPresented: $addingSupplier) { added in
             // the name he just wrote is the one he means to pay, and the picker has to say so
@@ -258,7 +259,7 @@ struct SpendView: View {
             who = ""
             addedName = ""
             amount = ""
-            if let today = DayText.date(model.today) { date = today }
+            if let today = DayText.date(BooksTime.today()) { date = today }
         }
     }
 }

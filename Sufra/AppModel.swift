@@ -36,6 +36,9 @@ final class AppModel: ObservableObject {
     @Published var stock = StockResult(lines: [], totalValue: 0)
     @Published var doc = BattalionData()
     @Published var today = ""
+    /// جملة الساعة اللي ورا أحدث حركة في الدفتر، أو نص فاضي لما الساعة زي ما هي. الكتابة اللي
+    /// بتختم يوم بتتعلّم بيها بدل ما تعدّي ساكتة.
+    @Published var clockWarning = ""
     @Published var battalionID = "" {
         didSet { Config.currentBattalionID = battalionID }
     }
@@ -809,6 +812,41 @@ final class AppModel: ObservableObject {
         BooksTime.day(date)
     }
 
+    /// اليوم بيتحسب من جديد عند الرجوع للمقدمة وقبل أي كتابة بتختم يوم (قرار 4): تطبيق مفتوح
+    /// عبر نص الليل كان بيفضل شايل يوم أمس ويكتبه.
+    func refreshToday() {
+        today = BooksTime.today()
+        clockWarning = Self.clockBehindSentence(raw: rawDoc)
+    }
+
+    /// جملة الساعة اللي ورا أحدث حركة في المستند، أو نص فاضي. الساعة الراجعة يوم كانت بتكتب
+    /// حركة بتاريخ قبل اللي قبلها من غير ما تقول حاجة.
+    static func clockBehindSentence(raw: [String: Any], now: Date = Date()) -> String {
+        guard let newest = newestInstant(in: raw), newest > 0 else { return "" }
+        // a device a moment behind the newest row is the ordinary case (a deputy wrote a second
+        // ago, this phone is a second off): only a clock a whole day behind is worth a sentence
+        let nowMillis = now.timeIntervalSince1970 * 1000
+        guard nowMillis < newest - 24 * 60 * 60 * 1000 else { return "" }
+        let day = BooksTime.day(Date(timeIntervalSince1970: newest / 1000))
+        return "ساعة الجهاز ورا آخر حركة في الدفتر (" + day + "). راجع تاريخ الجهاز قبل ما تحفظ."
+    }
+
+    /// أحدث `at` (بالملي ثانية) في المستند كله، من أي مصفوفة كانت.
+    private static func newestInstant(in raw: [String: Any]) -> Double? {
+        var newest: Double?
+        func walk(_ value: Any) {
+            if let dict = value as? [String: Any] {
+                if let at = dict["at"] as? Double, at > 0 { newest = max(newest ?? 0, at) }
+                if let at = dict["at"] as? Int, at > 0 { newest = max(newest ?? 0, Double(at)) }
+                for (_, inner) in dict { walk(inner) }
+            } else if let list = value as? [Any] {
+                for inner in list { walk(inner) }
+            }
+        }
+        walk(raw)
+        return newest
+    }
+
     // MARK: closing the day
 
     var allocationNames: [String] {
@@ -819,6 +857,9 @@ final class AppModel: ObservableObject {
     /// has to be allocated before the day can be recorded.
     func closeDay(count: Double?, allocation: [String: Double]) async {
         guard session != nil, !battalionID.isEmpty else { return }
+        // اليوم بيتحسب من جديد قبل أي حاجة في الختم، وقبل ما سطور اليوم تتجمّع: تطبيق مفتوح
+        // عبر نص الليل كان بيجمّع سطور أمس ويكتبها تحت تاريخ أمس.
+        refreshToday()
         closing = true
         error = nil
         defer { closing = false }
@@ -943,6 +984,16 @@ final class AppModel: ObservableObject {
     }
 
     func push(_ docJSON: [String: Any], expectedVersion: Int) async {
+        // the day is recomputed on the way into every write, so an app left open past midnight
+        // cannot file today's rows under yesterday (decision 4)
+        refreshToday()
+        // وساعة جهاز ورا آخر حركة في الدفتر مابتكتبش ساكتة في أي كتابة مؤرخة، مش في تقفيل اليوم
+        // بس: الجملة بتظهر في notice وبتتسجل في سجل المستند (سيناريو 18)
+        var docJSON = docJSON
+        if !clockWarning.isEmpty {
+            appendLog(&docJSON, clockWarning)
+            notice = clockWarning
+        }
         guard let s = session else { return }
         // a document written by a build that knows a shape this one does not is not ours to write
         // over, and the refusal says so in a sentence (item 40)

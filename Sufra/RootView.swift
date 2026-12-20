@@ -191,7 +191,11 @@ struct RootView: View {
         }
         // coming back to the app is a sync point for the phone's own reminders (٣٩)
         .onChange(of: scenePhase) { phase in
-            if phase == .active { Task { await model.syncReminders() } }
+            if phase == .active {
+                // الرجوع للمقدمة نقطة إعادة حساب لليوم (قرار 4)، قبل أي حاجة تانية
+                model.refreshToday()
+                Task { await model.syncReminders() }
+            }
         }
     }
 
