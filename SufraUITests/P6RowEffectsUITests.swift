@@ -61,6 +61,10 @@ final class P6RowEffectsUITests: XCTestCase {
         }
         let before = app.buttons.matching(identifier: "members.revoke").count
         revoke.tap()
+        // الإلغاء بيسأل الأول («إلغاء الدعوة؟»): الدوسة لوحدها بتفتح التنبيه ومابتلغيش حاجة،
+        // والتست كان بيستنى العدّ ينقص من غير ما يدوس التأكيد.
+        let confirm = app.alerts.buttons["إلغاء الدعوة"]
+        if confirm.waitForExistence(timeout: 10) { confirm.tap() }
 
         let fewer = expectation(for: NSPredicate(format: "count == %d", before - 1),
                                 evaluatedWith: app.buttons.matching(identifier: "members.revoke"))
