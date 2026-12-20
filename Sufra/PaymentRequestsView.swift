@@ -121,31 +121,32 @@ struct PaymentRequestsView: View {
         .task { await load() }
         .navigationTitle("طلبات السداد")
         .navigationBarTitleDisplayMode(.inline)
-        .alert("المبلغ المؤكد (جنيه)", isPresented: Binding(
-            get: { confirming.isAsking },
-            set: { if !$0 { confirming.cancel() } }
-        )) {
-            TextField("المبلغ", text: $amountText).keyboardType(.decimalPad)
-            Button("تأكيد") {
-                if let request = confirming.take() { Task { await confirm(request) } }
+        // قرار واحد في المرة: تنبيهين على نفس الشاشة بيتنافسوا على نفس المكان، واللي بيتعرض
+        // بيلغي التاني — فقرار كان بيقفل الشاشة بدل ما يسأل (٢٦١)
+        .alert(confirming.isAsking ? "المبلغ المؤكد (جنيه)" : "سبب الرفض (اختياري)",
+               isPresented: Binding(
+                get: { confirming.isAsking || rejecting.isAsking },
+                set: { if !$0 { confirming.cancel(); rejecting.cancel() } }
+               )) {
+            if confirming.isAsking {
+                TextField("المبلغ", text: $amountText).keyboardType(.decimalPad)
+                Button("تأكيد") {
+                    if let request = confirming.take() { Task { await confirm(request) } }
+                }
+                Button("إلغاء", role: .cancel) { confirming.cancel() }
+            } else {
+                TextField("السبب", text: $rejectNote)
+                // the request is taken before the alert closes, otherwise the decision ran against
+                // nil and «رفض الطلب» did nothing (٢٦١)
+                Button("رفض الطلب", role: .destructive) {
+                    if let request = rejecting.take() { Task { await reject(request) } }
+                }
+                Button("إلغاء", role: .cancel) { rejecting.cancel() }
             }
-            Button("إلغاء", role: .cancel) { confirming.cancel() }
         } message: {
-            Text(confirmLine)
-        }
-        .alert("سبب الرفض (اختياري)", isPresented: Binding(
-            get: { rejecting.isAsking },
-            set: { if !$0 { rejecting.cancel() } }
-        )) {
-            TextField("السبب", text: $rejectNote)
-            // the request is taken before the alert closes, otherwise the decision ran against nil
-            // and «رفض الطلب» did nothing (٢٦١)
-            Button("رفض الطلب", role: .destructive) {
-                if let request = rejecting.take() { Task { await reject(request) } }
-            }
-            Button("إلغاء", role: .cancel) { rejecting.cancel() }
-        } message: {
-            Text("الرفض مش بيسجّل أي مبلغ، وبيوصل للضابط على حالته.")
+            Text(confirming.isAsking
+                 ? confirmLine
+                 : "الرفض مش بيسجّل أي مبلغ، وبيوصل للضابط على حالته.")
         }
         .sheet(item: Binding(
             get: { proof.map { ProofBox(id: $0) } },
