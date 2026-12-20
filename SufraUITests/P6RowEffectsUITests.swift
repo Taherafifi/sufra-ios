@@ -1,0 +1,89 @@
+import XCTest
+
+/// الأزرار اللي بتعمل حاجة — مش بس إنها موجودة.
+///
+/// كل حالة هنا بتدوس الزرار وبتشوف الأثر: الطلب اترفض؟ الكود اتلغى؟ الفرق اتوزّع؟ الزرار اللي
+/// بيتداس ومابيعملش حاجة هو العيب اللي بنقفله، فتست بيقول «الزرار موجود» مش إثبات.
+final class P6RowEffectsUITests: XCTestCase {
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    private func launch() throws -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
+        app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
+        app.launchEnvironment["SUFRA_DEMO"] = "1"
+        app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        app.launch()
+        guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
+            XCTFail("الرئيسية did not render in demo mode")
+            return app
+        }
+        return app
+    }
+
+    func testRejectingARequestTakesItOutOfThePendingList() throws {
+        let app = try launch()
+        guard app.tapTab("المزيد") else { XCTFail("المزيد tab never appeared"); return }
+        try app.openMoreRow("more.payrequests", title: "طلبات السداد")
+
+        let reject = app.buttons["payreq.reject"].firstMatch
+        guard reject.waitForExistence(timeout: 30) else {
+            throw XCTSkip("مفيش طلب سداد مستني في الديمو")
+        }
+        let before = app.buttons.matching(identifier: "payreq.reject").count
+        reject.tap()
+
+        let confirm = app.buttons["ارفض"].exists ? app.buttons["ارفض"] : app.buttons["رفض"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "«رفض» ماسألش الأول")
+        confirm.tap()
+
+        let fewer = expectation(for: NSPredicate(format: "count == %d", before - 1),
+                                evaluatedWith: app.buttons.matching(identifier: "payreq.reject"))
+        wait(for: [fewer], timeout: 30)
+        XCTAssertEqual(app.buttons.matching(identifier: "payreq.reject").count, before - 1,
+                       "«رفض» اتداس والطلب فضل مستني")
+    }
+
+    func testRevokingAnInviteTakesTheCodeAway() throws {
+        let app = try launch()
+        guard app.tapTab("المزيد") else { XCTFail("المزيد tab never appeared"); return }
+        try app.openMoreRow("more.members", title: "الدعوات والأعضاء")
+
+        let revoke = app.buttons["members.revoke"].firstMatch
+        guard revoke.waitForExistence(timeout: 30) else {
+            throw XCTSkip("مفيش دعوة شغالة في الديمو تلغيها")
+        }
+        let before = app.buttons.matching(identifier: "members.revoke").count
+        revoke.tap()
+
+        let fewer = expectation(for: NSPredicate(format: "count == %d", before - 1),
+                                evaluatedWith: app.buttons.matching(identifier: "members.revoke"))
+        wait(for: [fewer], timeout: 30)
+        XCTAssertEqual(app.buttons.matching(identifier: "members.revoke").count, before - 1,
+                       "«إلغاء» اتداس والكود فضل شغال")
+    }
+
+    func testSpreadingTheGapChangesTheFigure() throws {
+        let app = try launch()
+        let tile = app.buttons["home.dayclose"]
+        guard tile.waitForExistence(timeout: 20) else {
+            XCTFail("«تقفيل اليوم» مش على الرئيسية"); return
+        }
+        tile.tap()
+
+        let split = app.buttons["day.splitEven"]
+        guard split.waitForExistence(timeout: 20) else {
+            throw XCTSkip("مفيش فرق في عدّ الخزنة في الديمو، فمفيش توزيع")
+        }
+        let gapBefore = app.staticTexts["day.gap"].firstMatch.label
+        split.tap()
+        let changed = expectation(for: NSPredicate(format: "label != %@", gapBefore),
+                                  evaluatedWith: app.staticTexts["day.gap"].firstMatch)
+        wait(for: [changed], timeout: 20)
+        XCTAssertNotEqual(app.staticTexts["day.gap"].firstMatch.label, gapBefore,
+                          "«وزّع بالتساوي» اتداس والفرق زي ما هو")
+    }
+}

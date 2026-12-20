@@ -136,6 +136,7 @@ struct MembersView: View {
                                 Button("انسخ") { copy(InvitesEngine.normalise(invite.code)) }
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
                                 Button("إلغاء") { revoke(invite.code) }
+                                    .accessibilityIdentifier("members.revoke")
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
                             }
                         }

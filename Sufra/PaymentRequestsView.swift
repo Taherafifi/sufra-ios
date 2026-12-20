@@ -61,14 +61,14 @@ struct PaymentRequestsView: View {
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.green)
-                                .accessibilityIdentifier("preq.confirm.\(request.id)")
+                                .accessibilityIdentifier("payreq.confirm")
                                 Button("رفض") {
                                     rejectNote = ""
                                     rejecting.ask(request)
                                 }
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(Theme.red)
-                                .accessibilityIdentifier("preq.reject.\(request.id)")
+                                .accessibilityIdentifier("payreq.reject")
                                 Spacer()
                             }
                             .disabled(busy)
