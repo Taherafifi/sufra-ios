@@ -56,6 +56,9 @@ struct OfficerView: View {
                     } label: {
                         Text("خروج").font(.system(size: 13)).foregroundColor(Theme.red)
                     }
+                    // نفس المعرّف اللي في الفرع المربوط: الفرعين مش بيظهروا مع بعض، والخروج
+                    // لازم يتداس في الحالتين — حساب مش مربوط هو أكتر حالة محتاجة يخرج منها
+                    .accessibilityIdentifier("officer.signout")
                 }
             }
         }
@@ -93,6 +96,9 @@ struct OfficerView: View {
         .task { if page != nil { unread = await model.chatUnreadCount() } }
         .navigationTitle("حسابي")
         .navigationBarTitleDisplayMode(.inline)
+        // الصفحة حاوية: من غير `contain` الشاشة بتظهر عنصر واحد ومحدش يقدر يوصل لجواها،
+        // والتستات بتدور على `officer.root` كحاوية لجواها شغلها
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("officer.root")
     }
 
