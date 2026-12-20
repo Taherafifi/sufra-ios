@@ -104,17 +104,21 @@ final class SufraShotsTests: XCTestCase {
         // الميزان sits below the closing block. Wait for its own heading before the picture: two
         // blind swipes that do not move the page produce a second copy of 04 under a different name,
         // which is what 04 and 05 were in build 25.
-        let balance = app.staticTexts["الميزان"].firstMatch
+        // الميزان قسم جوه التقفيل، مش شاشة: بنصوّره من هنا، ومن غير ما نشيله لو مابانش
+        let balance = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "الميزان")).firstMatch
         var sawBalance = false
-        for _ in 1...4 {
+        for _ in 1...8 {
+            if balance.exists && balance.isHittable { sawBalance = true; break }
             app.swipeUp()
             sleep(1)
-            if balance.exists && balance.isHittable { sawBalance = true; break }
         }
         if sawBalance {
             shot(app, "05-balance")
         } else {
-            miss("الميزان never came on screen, so 05-balance would be a second copy of 04")
+            // a picture of where the page actually stopped is evidence; nothing at all is not
+            shot(app, "05-balance-not-reached")
+            miss("قسم الميزان مابانش بعد ٨ سكرولات — الصورة 05-balance-not-reached بتوري وين وقفنا")
         }
 
         // back to الرئيسية, then the tabs in their new order
