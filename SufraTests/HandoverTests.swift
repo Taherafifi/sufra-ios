@@ -110,6 +110,17 @@ final class HandoverTransferTests: XCTestCase {
     }
 
     /// السببين اللي بيتقالوا للشخص لازم يفرّقوا: «مش صاحب الكتيبة» مش زي «المستلم مش حسابه».
+    /// قرار طاهر (٢٠ ديسمبر): اللي سلّم ضابط عادي، مش نائب. الجملة اللي بتظهر له لازم تقول كده،
+    /// وتطمّن إن النواب الموجودين ما اتلمسوش. التست ده بيقري النص نفسه، لأن تست الشاشة ناسخه بإيده.
+    func testTheNoticeAfterHandoverSaysOfficerAndLeavesDeputiesAlone() {
+        let notice = HandoverTransfer.doneNotice
+        XCTAssertEqual(notice,
+                       "الميس اتسلّم، والمسؤولية بقت على اللي استلم. انت دلوقتي ضابط عادي، والنواب زي ما هما.")
+        XCTAssertTrue(notice.contains("ضابط"), "الجملة لازم تقول إنه ضابط")
+        XCTAssertFalse(notice.contains("انت دلوقتي نائب"),
+                       "الجملة القديمة كانت بتقول نائب، والقرار إنه ضابط")
+    }
+
     func testTheTwoReasonsAreDifferentSentences() {
         XCTAssertNotEqual(HandoverTransfer.notOwnerReason, HandoverTransfer.noAccountReason)
         if case .documentOnly(let why) = HandoverTransfer.route(callerRole: Authority.deputy, recipientUserID: "u") {
