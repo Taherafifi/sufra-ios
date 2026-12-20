@@ -38,6 +38,15 @@ final class OfficerLinkTests: XCTestCase {
         XCTAssertEqual(OfficerEngine.officerID(after, member: member(ref: "o1", name: "محمود")), "o1")
     }
 
+    /// اسمين زي بعض في الكتيبة: الرقم هو اللي بيفرّق، ومفيش رقم = مفيش ربط حتى لو الاسم مطابق.
+    func testTwoOfficersWithOneNameAreToldApartByTheirNumbers() throws {
+        let d = try doc(names: ["o1": "محمود", "o2": "محمود"])
+        XCTAssertEqual(OfficerEngine.officerID(d, member: member(ref: "o2", name: "محمود")), "o2",
+                       "الاسم متكرر — الرقم هو اللي بيحدد صاحب الحساب")
+        XCTAssertNil(OfficerEngine.officerID(d, member: member(ref: nil, name: "محمود")),
+                     "اسم متكرر من غير رقم مابيربطش على أول واحد في القايمة")
+    }
+
     func testANumberThatPointsAtNobodyIsNotALink() throws {
         let d = try doc(names: ["o1": "محمود"])
         XCTAssertNil(OfficerEngine.officerID(d, member: member(ref: "o9", name: "محمود")),

@@ -36,6 +36,33 @@ final class OfficerRootUITests: XCTestCase {
         XCTAssertTrue(exit.isHittable, "زرار الخروج موجود ومش بيتلمس")
     }
 
+    /// ١١٧ الأساسي: الصفحة بتوّري حسابه هو — اسمه اللي في الترحيب، ورصيده، والتلات تابات
+    /// بتتبدل لشاشاتها. الحاوية والخروج كانوا متغطيين، والصفحة نفسها لأ.
+    func test117TheOfficerPageShowsHisOwnAccount() throws {
+        let app = launch(unlinked: false)
+        app.launch()
+        let root = app.otherElements["officer.root"]
+        XCTAssertTrue(root.waitForExistence(timeout: 120), "صفحة الضابط مافتحتش")
+
+        // اسم الضابط اللي الرقم بيشاور عليه (o1 في الديمو)، مش اسم الحساب
+        XCTAssertTrue(app.staticTexts["أهلاً محمود"].firstMatch.waitForExistence(timeout: 30),
+                      "الترحيب مابيقولش اسم الضابط اللي الحساب مربوط بيه")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "officer.balance").firstMatch.exists,
+                      "الرصيد مش على الصفحة")
+        XCTAssertTrue(app.buttons["الحساب"].firstMatch.exists, "تاب «الحساب» مش في الشريط")
+
+        // التلات تابات: كل واحدة بتفتح شاشتها، والرجوع للحساب بيرجّع كارت الحساب
+        app.buttons["كشفي"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "officer.statement").firstMatch
+                        .waitForExistence(timeout: 20), "تاب «كشفي» مافتحش الكشف")
+        app.buttons["سداد"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "officer.payments").firstMatch
+                        .waitForExistence(timeout: 20), "تاب «سداد» مافتحش السداد")
+        app.buttons["الحساب"].firstMatch.tap()
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "officer.payments").firstMatch.exists,
+                       "الرجوع لـ«الحساب» ماقفلش شاشة السداد")
+    }
+
     func test117TheUnlinkedAccountCanStillGetOut() throws {
         let app = launch(unlinked: true)
         app.launch()
