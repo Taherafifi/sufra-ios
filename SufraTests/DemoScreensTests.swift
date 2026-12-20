@@ -30,8 +30,11 @@ final class DemoScreensTests: XCTestCase {
         let deputies = members.filter { $0.role != "officer" && $0.role != "owner" }
         XCTAssertEqual(deputies.count, 1, "نائب واحد، وهو اللي «فصل» بيبان عليه")
         let deputy = deputies[0]
-        XCTAssertNil(InvitesEngine.dischargeProblem(role: deputy.role,
-                                                    linkedOfficer: !deputy.officerRef.isEmpty),
+        // the signature grew an actor and a `found`: the caller says who is discharging and that
+        // the roster row was read at all, because «not found» is its own refusal
+        XCTAssertNil(InvitesEngine.dischargeProblem(actor: "owner", role: deputy.role,
+                                                    linkedOfficer: !deputy.officerRef.isEmpty,
+                                                    found: true),
                      "النائب مش مربوط بضابط، فالفصل مسموح لصاحب الكتيبة")
         XCTAssertTrue(members.allSatisfy { $0.displayName.contains("ديمو") },
                       "كل الأسماء بتقول إنها ديمو، مش أسماء ناس")
