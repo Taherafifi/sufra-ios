@@ -1,20 +1,9 @@
 import Foundation
 
-/// One reader for every figure the manager types (item 115). A number the reader can type is kept
-/// as text so an empty box stays empty, and this is the only place that text becomes a number.
-///
-/// The screens used to read numbers two ways: some stripped only the ASCII comma, others also
-/// handled the Arabic decimal separator, and none of them folded Arabic-Indic digits — so the same
-/// amount typed in Arabic was zero on one screen and a number on another. Everything goes through
-/// here now: the digits are folded to ASCII, the Arabic decimal separator becomes a point, and both
-/// thousands marks and the spaces around the figure are dropped.
-func parseNumber(_ text: String) -> Double {
-    // The same strict scan `NumberField.read` uses, not the lenient fold: the fold drops every
-    // comma, so «1,5» came out as 15 — a figure he never typed, written to the document as if he
-    // had. A comma is a thousands mark only where it belongs (three digits and then a separator or
-    // the end), and anything else is not a figure, so the answer is zero and the box is refused.
-    NumberField.number(text) ?? 0
-}
+/// The reader the manager's figures go through is `NumberField.read` / `NumberField.number`.
+/// `parseNumber` — the old one that answered zero for anything it could not read — is gone: every
+/// write path reads through the one reader, and a box that is not a figure is refused by name
+/// instead of being written as a zero (items 44، 115، 264؛ قرار 5).
 
 /// Arabic-first date helper: today as yyyy-MM-dd in the device's own calendar.
 ///

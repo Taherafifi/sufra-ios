@@ -16,22 +16,20 @@ enum CashCount {
         if let d = stored as? Double { return d }
         if let i = stored as? Int { return Double(i) }
         if let s = stored as? String, !s.trimmingCharacters(in: .whitespaces).isEmpty {
-            return parseNumber(s)
+            // مخزّن مش رقم مفهوم = محدش عدّ، مش عدّ بصفر (قرار 5).
+            return NumberField.number(s)
         }
         return nil
     }
 
-    /// A typed figure, or nil when the text is not one. `parseNumber` answers zero for anything it
-    /// cannot read, and on this field zero is a drawer somebody counted: a typo written as zero is
-    /// a count of an empty drawer, and the close would gate on it. A figure the app cannot read is
-    /// refused by name instead — decision 44, a number it does not understand is not zero.
+    /// A typed figure, or nil when the text is not one. On this field zero is a drawer somebody
+    /// counted, so a typo written as zero is a count of an empty drawer and the close would gate on
+    /// it — a number the app cannot read is not zero (decision 44، قرار 5).
+    ///
+    /// The reader is the one `NumberField` uses: «1234,5» is refused instead of being read as
+    /// 12345, «١٢٣٤» is accepted the way the hint reads it, and a minus is refused on the drawer.
     static func typed(_ text: String) -> Double? {
-        let cleaned = text
-            .replacingOccurrences(of: "\u{066B}", with: ".")
-            .replacingOccurrences(of: "\u{066C}", with: "")
-            .replacingOccurrences(of: ",", with: "")
-            .trimmingCharacters(in: .whitespaces)
-        guard !cleaned.isEmpty, let value = Double(cleaned), value >= 0 else { return nil }
+        guard let value = NumberField.number(text), value >= 0 else { return nil }
         return value
     }
 

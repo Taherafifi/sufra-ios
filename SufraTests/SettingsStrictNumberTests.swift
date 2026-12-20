@@ -15,8 +15,8 @@ final class SettingsStrictNumberTests: XCTestCase {
     /// «1,5» مش رقم: الفاصلة هنا مش علامة آلاف (مابعدهاش تلات أرقام)، فالقارئ بيرفضها بدل ما
     /// يقراها 15. الفاصلة علامة آلاف بس لما بعدها تلات أرقام وآخر النص أو فاصل.
     func testACommaWithOneDigitIsNotAFigure() {
-        XCTAssertEqual(parseNumber("1,5"), 0, "«1,5» كانت بتتقرا 15 — ده رقم ماتكتبش")
-        XCTAssertEqual(parseNumber("1,500"), 1500, "التلات أرقام علامة آلاف، ودي بتتقرا")
+        XCTAssertNil(NumberField.number("1,5"), "«1,5» كانت بتتقرا 15 — ده رقم ماتكتبش")
+        XCTAssertEqual(NumberField.number("1,500"), 1500, "التلات أرقام علامة آلاف، ودي بتتقرا")
         XCTAssertFalse(SettingsEdit.isNumber("1,5"))
         XCTAssertTrue(SettingsEdit.isNumber("1,500"))
         XCTAssertTrue(SettingsEdit.isNumber("1.5"))
@@ -39,6 +39,6 @@ final class SettingsStrictNumberTests: XCTestCase {
         XCTAssertEqual(NumberField.signed("-32"), -32)
         XCTAssertEqual(NumberField.signed("32"), 32)
         XCTAssertNil(NumberField.signed("-1,5"))
-        XCTAssertEqual(parseNumber("-32"), 0, "القارئ العام لسه بيرفض الإشارة")
+        XCTAssertNil(NumberField.number("-32"), "القارئ العام لسه بيرفض الإشارة")
     }
 }

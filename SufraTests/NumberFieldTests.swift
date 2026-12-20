@@ -91,13 +91,12 @@ final class NumberFieldTests: XCTestCase {
         }
     }
 
-    /// The old reader keeps its answer for the display paths that still use it, over the same
-    /// folding and not a second rule (item 115).
-    func testParseNumberFoldsTheSameWay() {
-        XCTAssertEqual(parseNumber("١٢٠"), 120)
-        XCTAssertEqual(parseNumber("١٢٣٫٤٥"), 123.45)
-        XCTAssertEqual(parseNumber("1,234.5"), 1234.5)
-        XCTAssertEqual(parseNumber("مفيش"), 0)
-        XCTAssertEqual(parseNumber(""), 0)
+    /// `parseNumber` اتشال: اللي مش رقم بقى nil مش صفر، والقارئ الواحد هو اللي بيقرا (قرار 5).
+    func testTheOneReaderFoldsAndRefusesInsteadOfAnsweringZero() {
+        XCTAssertEqual(NumberField.number("١٢٠"), 120)
+        XCTAssertEqual(NumberField.number("١٢٣٫٤٥"), 123.45)
+        XCTAssertEqual(NumberField.number("1,234.5"), 1234.5)
+        XCTAssertNil(NumberField.number("مفيش"), "«مفيش» مش رقم، ومش صفر")
+        XCTAssertNil(NumberField.number(""), "الخانة الفاضية مش رقم")
     }
 }
