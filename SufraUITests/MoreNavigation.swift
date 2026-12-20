@@ -21,29 +21,32 @@ extension XCUIApplication {
     /// الشاشة، مفيش push، والشاشة فضلت «المزيد». القاعدة بقت على الإطار: الصف مقبول لما
     /// `minY > window.minY + 70` و`maxY < window.maxY - 140`، والـ١٤٠ هي نفس هامش الشريط
     /// العايم في الكود (`Layout.tabBarClearance`).
-    func moreRow(_ id: String, tries: Int = 14) -> XCUIElement? {
+    func moreRow(_ id: String, tries: Int = 14, deadline: Date? = nil) -> XCUIElement? {
+        let budget = deadline ?? Date().addingTimeInterval(30)
         for query in [buttons[id].firstMatch,
                       descendants(matching: .any).matching(identifier: id).firstMatch] {
-            if reachableRow(query, tries: tries) { return query }
+            if reachableRow(query, tries: tries, deadline: budget) { return query }
         }
         return nil
     }
 
     /// بيسحب لحد ما إطار الصف يبقى جوّه الشاشة. مفيش نوم أعمى: بعد كل سحب بنقرا الإطار كل
     /// ٠.٢ ثانية لحد ما يفضل زي ما هو مرتين ورا بعض (يعني القايمة وقفت)، وبعدها بنشيك.
-    private func reachableRow(_ row: XCUIElement, tries: Int) -> Bool {
+    private func reachableRow(_ row: XCUIElement, tries: Int, deadline: Date) -> Bool {
         guard row.exists else { return false }
         let window = windows.firstMatch.frame
-        _ = settledFrame(row, window: window)
+        _ = settledFrame(row, deadline: deadline)
         if insideWindow(row) { return true }
         for _ in 0..<tries {
+            guard Date() < deadline else { return false }
             swipeUp()
-            _ = settledFrame(row, window: window)
+            _ = settledFrame(row, deadline: deadline)
             if insideWindow(row) { return true }
         }
         for _ in 0..<tries {
+            guard Date() < deadline else { return false }
             swipeDown()
-            _ = settledFrame(row, window: window)
+            _ = settledFrame(row, deadline: deadline)
             if insideWindow(row) { return true }
         }
         return false
@@ -51,12 +54,12 @@ extension XCUIApplication {
 
     /// إطار الصف بعد ما القايمة تهدى: بنقراه كل ٠.٢ ثانية لحد ما يتكرر مرتين ورا بعض.
     @discardableResult
-    private func settledFrame(_ row: XCUIElement, window: CGRect,
-                              timeout: TimeInterval = 3) -> CGRect {
+    private func settledFrame(_ row: XCUIElement, deadline: Date) -> CGRect {
         var last = CGRect.null
         var stable = 0
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
+        // إطار الانتظار ده بيتحدد بالمتبقي من ميزانية `openMoreRow`، مش ب٣ ثواني جديدة كل مرة
+        let own = min(Date().addingTimeInterval(3), deadline)
+        while Date() < own {
             let now = row.exists ? row.frame : CGRect.null
             if !now.isNull && now == last { stable += 1 } else { stable = 0 }
             last = now
@@ -87,13 +90,22 @@ extension XCUIApplication {
     /// حتى لو التانية نجحت — الفشل ما يتخباش.
     func openMoreRow(_ id: String, title: String, timeout: TimeInterval = 30,
                      file: StaticString = #filePath, line: UInt = #line) throws {
+        // **ميزانية واحدة** للاتنين: الـ٣٠ ثانية هي مجموع المحاولتين، مش ٣٠ لكل واحدة.
+        // كل سحب، وكل استقرار إطار، وكل انتظار بعد الدوسة بياخد المتبقي منها.
+        let deadline = Date().addingTimeInterval(timeout)
         for attempt in 1...2 {
-            guard let row = moreRow(id) else {
+            let left = deadline.timeIntervalSinceNow
+            guard left > 0.05 else {
+                XCTFail("the \(timeout)s budget for «\(title)» ran out in attempt \(attempt)", file: file, line: line)
+                throw MoreRowMiss.budgetSpent(id, title)
+            }
+            guard let row = moreRow(id, deadline: deadline) else {
                 XCTFail("المزيد has no \(id) row, so «\(title)» cannot be opened", file: file, line: line)
                 throw MoreRowMiss.missingRow(id, title)
             }
             let state = rowState(row)
             print("UITEST-ROW id=\(id) attempt=\(attempt) inside=\(state.inside) "
+                  + "left=\(Int(deadline.timeIntervalSinceNow))s "
                   + "frame=\(state.frame) window=\(state.window) hittable=\(row.isHittable)")
             guard state.inside else {
                 XCTFail("the \(id) row never came inside the screen — frame=\(state.frame) "
@@ -101,12 +113,18 @@ extension XCUIApplication {
                 throw MoreRowMiss.notHittable(id)
             }
             row.tap()
-            if navigationBars[title].waitForExistence(timeout: timeout) {
+            let afterTap = max(0.1, deadline.timeIntervalSinceNow)
+            if navigationBars[title].waitForExistence(timeout: afterTap) {
                 print("UITEST-ROW-RESULT id=\(id) opened=attempt\(attempt)")
                 return
             }
             print("UITEST-ROW-RESULT id=\(id) opened=none attempt=\(attempt) "
+                  + "left=\(Int(deadline.timeIntervalSinceNow))s "
                   + "frame=\(state.frame) window=\(state.window) hittable=\(row.isHittable)")
+        }
+        guard deadline.timeIntervalSinceNow > 0.05 else {
+            XCTFail("the \(timeout)s budget for «\(title)» ran out before a second tap", file: file, line: line)
+            throw MoreRowMiss.budgetSpent(id, title)
         }
         XCTFail("\(id) was tapped but «\(title)» did not open", file: file, line: line)
         throw MoreRowMiss.didNotOpen(id, title)
@@ -119,6 +137,7 @@ enum MoreRowMiss: Error, CustomStringConvertible {
     case missingRow(String, String)
     case notHittable(String)
     case didNotOpen(String, String)
+    case budgetSpent(String, String)
 
     var description: String {
         switch self {
@@ -128,6 +147,8 @@ enum MoreRowMiss: Error, CustomStringConvertible {
             return "the \(id) row never came inside the screen"
         case let .didNotOpen(id, title):
             return "\(id) was tapped but «\(title)» did not open"
+        case let .budgetSpent(id, title):
+            return "the time budget for \(id) («\(title)») ran out before it opened"
         }
     }
 }
