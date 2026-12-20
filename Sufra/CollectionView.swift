@@ -48,7 +48,20 @@ struct CollectionView: View {
         }
         fillNote = CollectionView.fillAllNote(skipped: skipped) ?? ""
     }
-    private var typed: Double { amounts.values.reduce(0.0) { $0 + parseNumber($1) } }
+    /// اللي اتقبض في كل صف، بالقارئ الواحد: الصف الفاضي مش مقبوض (صفر)، والصف اللي فيه نص مش
+    /// رقم مفهوم مالهوش مجموع — فزرار التحصيل بيقف بدل ما يسجّل صفر مكانه.
+    private var typedFigures: Double? {
+        var total = 0.0
+        for text in amounts.values {
+            switch NumberField.read(text) {
+            case .blank: continue
+            case .number(let n): total += n
+            case .unreadable: return nil
+            }
+        }
+        return total
+    }
+    private var typed: Double { typedFigures ?? 0 }
 
     var body: some View {
         ScreenList("collection.root") {
@@ -163,7 +176,7 @@ struct CollectionView: View {
 
 
             // اللوحة: شريط تحذير تحت القايمة لما اللي اتكتب مش مكمّل الإجمالي.
-            if typed > 0.005, abs(totalDue - typed) > 0.005 {
+            if typedFigures != nil, typed > 0.005, abs(totalDue - typed) > 0.005 {
                 KitSection {
                     Text(shortWarning)
                         .font(.system(size: 12, weight: .semibold))
@@ -241,7 +254,7 @@ struct CollectionView: View {
                     .listRowBackground(Theme.card)
                 }
 
-                PrimaryButton(title: "تسجيل التحصيل", enabled: typed > 0.005 && !busy) {
+                PrimaryButton(title: "تسجيل التحصيل", enabled: typedFigures != nil && typed > 0.005 && !busy) {
                     Task { await save() }
                 }
                 .listRowBackground(Theme.card)

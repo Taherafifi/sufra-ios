@@ -14,7 +14,12 @@ struct HandoversView: View {
     @State private var reason = ""
 
     private var expected: Double { HandoverEngine.cashInHand(model.doc, from) }
-    private var diff: Double { parseNumber(given) - expected }
+    /// الفرق بين اللي اتسلّم واللي المفروض، بيتقرا بالقارئ الواحد: خانة مش رقم مفهوم مالهاش
+    /// فرق (nil) بدل ما تتحسب صفر وتطلع «ناقص المبلغ كله».
+    private var diff: Double? {
+        guard let given = givenFigure.figure else { return nil }
+        return given - expected
+    }
     /// What the box gives the write (item 44): the figure, or the sentence that stops it.
     private var givenFigure: NumberField.Taken { NumberField.read(given).take("اللي اتسلّم فعلاً", .figure) }
     private var records: [HandoverEngine.Record] { HandoverEngine.rows(model.doc) }
@@ -110,15 +115,15 @@ struct HandoversView: View {
                 LabeledField(label: "اللي اتسلّم فعلاً (كاش)", text: $given, keyboard: .decimalPad,
                              hint: NumberField.read(given).typedRefusal("اللي اتسلّم فعلاً"))
                     .listRowBackground(Theme.card)
-                if !from.isEmpty && abs(diff) > 0.005 {
+                if !from.isEmpty && abs(diff ?? 0) > 0.005 {
                     LabeledField(label: "سبب الفرق", text: $reason)
                         .listRowBackground(Theme.card)
-                    HandoverDiffRow(diff: diff, from: from)
+                    HandoverDiffRow(diff: diff ?? 0, from: from)
                         .listRowBackground(Theme.card)
                 }
                 PrimaryButton(title: "تسجيل التسليم وحفظ التقرير",
                               enabled: givenFigure.figure != nil && !from.isEmpty && !to.isEmpty && from != to
-                                && (abs(diff) < 0.005 || !reason.trimmingCharacters(in: .whitespaces).isEmpty)) {
+                                && (abs(diff ?? 0) < 0.005 || !reason.trimmingCharacters(in: .whitespaces).isEmpty)) {
                     Task { await save() }
                 }
                 .listRowBackground(Theme.card)
@@ -260,7 +265,12 @@ struct CustodyHandoverView: View {
     @State private var reason = ""
 
     private var expected: Double { HandoverEngine.cashInHand(model.doc, from) }
-    private var diff: Double { parseNumber(given) - expected }
+    /// الفرق بين اللي اتسلّم واللي المفروض، بيتقرا بالقارئ الواحد: خانة مش رقم مفهوم مالهاش
+    /// فرق (nil) بدل ما تتحسب صفر وتطلع «ناقص المبلغ كله».
+    private var diff: Double? {
+        guard let given = givenFigure.figure else { return nil }
+        return given - expected
+    }
     /// What the box gives the write (item 44): the figure, or the sentence that stops it.
     private var givenFigure: NumberField.Taken { NumberField.read(given).take("اللي اتسلّم فعلاً", .figure) }
     private var records: [HandoverEngine.Record] {
@@ -302,7 +312,7 @@ struct CustodyHandoverView: View {
                 FieldRow(label: "اللي اتسلّم فعلاً", text: $given, keyboard: .decimalPad, latin: true,
                          hint: NumberField.read(given).typedRefusal("اللي اتسلّم فعلاً"), digitsOnly: true)
                     .listRowBackground(Theme.card)
-                if abs(diff) > 0.005 {
+                if abs(diff ?? 0) > 0.005 {
                     FieldRow(label: "سبب الفرق", text: $reason, placeholder: "مثال: مصروف نقدي مش مسجل")
                         .listRowBackground(Theme.card)
                 }
@@ -311,7 +321,7 @@ struct CustodyHandoverView: View {
 
                 PrimaryButton(title: "تسجيل التسليم",
                               enabled: givenFigure.figure != nil && !from.isEmpty && !to.isEmpty && from != to
-                                && (abs(diff) < 0.005 || !reason.trimmingCharacters(in: .whitespaces).isEmpty)) {
+                                && (abs(diff ?? 0) < 0.005 || !reason.trimmingCharacters(in: .whitespaces).isEmpty)) {
                     Task { await save() }
                 }
                 .listRowBackground(Theme.card)

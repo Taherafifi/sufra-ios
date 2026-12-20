@@ -44,6 +44,9 @@ enum NumberField: Equatable {
             if ch.isNumber, let digit = ch.wholeNumberValue {
                 out.append(String(digit))
             } else if ch == " " || ch == "\u{00A0}" {
+                // مسافة جوه الرقم مش رقم (قرار 2): «1 2» تترفض، والطرفين بس اللي بيتقصوا —
+                // الخانة بتقصهم قبل ما النص يوصل هنا، فاللي يوصل مسافة في النص يترفض.
+                out.append(" ")
                 continue
             } else if ch == "\u{066B}" {                       // ٫ the Arabic decimal separator
                 out.append(".")

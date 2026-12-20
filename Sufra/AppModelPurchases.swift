@@ -28,7 +28,9 @@ struct BuyDraft {
         }
     }
 
-    func num(_ s: String) -> Double { parseNumber(s) }
+    /// القارئ الواحد. الحساب ده للمعاينة وللمجاميع بعد الفحص: `saveBuy` بيمسك الخانة اللي مش
+    /// رقم مفهوم ويوقف الكتابة بجملتها قبل أي استخدام.
+    func num(_ s: String) -> Double { NumberField.read(s).value ?? 0 }
 }
 
 

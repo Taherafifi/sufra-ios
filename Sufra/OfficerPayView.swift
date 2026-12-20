@@ -143,7 +143,10 @@ struct OfficerPayView: View {
 
     /// Why «ابعت طلب السداد» is disabled, in the order the form reads (٢٠٣).
     private var sendGate: String? {
-        PaymentSendGate.blocked(sending: sending, amount: parseNumber(amount), hasProof: !proof.isEmpty)
+        // المبلغ بالقارئ الواحد: خانة مش رقم مفهوم ليها جملتها بدل ما تتحسب صفر.
+        let figure = NumberField.read(amount)
+        if let why = figure.refusal("المبلغ") { return why }
+        return PaymentSendGate.blocked(sending: sending, amount: figure.value ?? 0, hasProof: !proof.isEmpty)
     }
 
     private func loadProof(_ item: PhotosPickerItem?) async {

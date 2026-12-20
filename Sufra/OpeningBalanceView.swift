@@ -166,7 +166,7 @@ struct OpeningBalanceView: View {
                     Task { await saveCash() }
                 }
                 if !canFixOpening {
-                    Text(OpeningRules.reason(cash: parseNumber(cash), gap: gap, locked: openingLocked))
+                    Text(cashGate)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(Theme.red)
                 }
@@ -341,7 +341,16 @@ struct OpeningBalanceView: View {
     }
 
     private var canFixOpening: Bool {
-        OpeningRules.canFix(cash: parseNumber(cash), gap: gap, locked: openingLocked)
+        guard let cashValue = NumberField.read(cash).value else { return false }
+        return OpeningRules.canFix(cash: cashValue, gap: gap, locked: openingLocked)
+    }
+
+    /// سبب إن «حفظ الكاش والغاز» مقفول: الخانة اللي مش رقم بتتسمّى الأول، والقيمة المقروءة
+    /// بتفسّر باقي الأسباب. مفيش «مفيش = صفر» في النص.
+    private var cashGate: String {
+        let figure = NumberField.read(cash)
+        if let why = figure.refusal("الكاش") { return why }
+        return OpeningRules.reason(cash: figure.value ?? 0, gap: gap, locked: openingLocked)
     }
 
     /// His name, or a plain label: never the raw id, and never an empty space where a name goes.
@@ -393,7 +402,8 @@ struct OpeningBalanceView: View {
     /// Why «إضافة بضاعة» cannot act, or nil when it can (١٦٦).
     private var stockGate: String? {
         if let reason = ActionReply.blocked([(item, "اكتب اسم الصنف.")]) { return reason }
-        return ActionReply.blocked(amount: parseNumber(itemQty), reason: "الكمية لازم تكون أكبر من صفر.")
+        // الكمية بالقارئ الواحد: الفاضي والمش مفهوم والسالب كل واحد ليه جملته.
+        return NumberField.read(itemQty).takePositive("كمية الصنف").sentence
     }
 
     private func addStock() async {

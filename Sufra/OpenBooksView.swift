@@ -34,7 +34,29 @@ struct OpenBooksView: View {
     private var shortages: [[String: Any]] { DocRows.read(books, "shortage").rows }
     private var suppliers: [[String: Any]] { DocRows.read(books, "supplier").rows }
 
-    private var exists: Double { parseNumber(cash) + parseNumber(stock) + parseNumber(gas) }
+    /// الخانات التلاتة بالقارئ الواحد: الفاضي صفر (مفيش رصيد قديم)، والمش مفهوم مالهوش قيمة،
+    /// فالحساب ما يفتحش على أصفار مخترعة.
+    private var openingFigures: (cash: Double, stock: Double, gas: Double)? {
+        func figure(_ text: String) -> Double? {
+            switch NumberField.read(text) {
+            case .blank: return 0
+            case .number(let n): return n
+            case .unreadable: return nil
+            }
+        }
+        guard let c = figure(cash), let s = figure(stock), let g = figure(gas) else { return nil }
+        return (c, s, g)
+    }
+    private var exists: Double {
+        guard let figures = openingFigures else { return 0 }
+        return figures.cash + figures.stock + figures.gas
+    }
+    /// جملة تأكيد الفتح، من نفس القيم المقروءة.
+    private var openConfirmationLine: String {
+        guard let figures = openingFigures else { return "" }
+        return OpeningEngine.openConfirmation(cash: figures.cash, stock: figures.stock,
+                                              gas: figures.gas, equity: equity)
+    }
     private var onPeople: Double {
         custody.reduce(0.0) { $0 + ((($1["amount"] as? Double) ?? 0)) }
             + shortages.reduce(0.0) { $0 + ((($1["amount"] as? Double) ?? 0)) }
@@ -193,15 +215,12 @@ struct OpenBooksView: View {
 
             WhiteCard {
                 // اللوحة: «افتح الحساب» هو الزرار الأساسي الوحيد، والاتنين التانيين أهدى بنفس نصوصهم.
-                PrimaryButton(title: "افتح الحساب", enabled: !opened) { confirmOpen = true }
+                PrimaryButton(title: "افتح الحساب", enabled: !opened && openingFigures != nil) { confirmOpen = true }
                     .confirmationDialog("افتح الحساب؟", isPresented: $confirmOpen, titleVisibility: .visible) {
                         Button("افتح الحساب", role: .destructive) { Task { await open() } }
                         Button("إلغاء", role: .cancel) { }
                     } message: {
-                        Text(OpeningEngine.openConfirmation(cash: parseNumber(cash),
-                                                           stock: parseNumber(stock),
-                                                           gas: parseNumber(gas),
-                                                           equity: equity))
+                        Text(openConfirmationLine)
                     }
                 SecondaryButton(title: "افتح من صفر (مفيش أرصدة قديمة)", enabled: !opened) {
                     confirmOpenEmpty = true

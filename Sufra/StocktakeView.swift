@@ -160,7 +160,8 @@ struct StocktakeView: View {
 
     private var confirmMessage: String {
         guard let line = confirming else { return "" }
-        let value = parseNumber(confirmText)
+        // بالقارئ الواحد: العدّ اللي مش رقم مفهوم مالهاش رسالة تأكيد، ما يتحسبش صفر.
+        guard let value = NumberField.read(confirmText).take("عدّ " + line.name, .figure).figure else { return "" }
         return StocktakeEngine.outcome(name: line.name, current: line.qty, unitCost: line.unitCost,
                                        counted: value, period: model.doc.per,
                                        source: confirmingSource)?.message

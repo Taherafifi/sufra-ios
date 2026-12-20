@@ -226,10 +226,21 @@ struct SettingsView: View {
             saved = "مفيش حاجة اتكتبت."
             return
         }
+        // الخانات الرقمية بتتقرا بالقارئ الواحد قبل أي كتابة: خانة مش رقم مفهوم بتوقف الحفظ
+        // بجملتها، ما تتكتبش صفر.
+        var figures: [String: Double] = [:]
+        for field in rows where field.numeric {
+            let read = NumberField.read(field.typed)
+            guard let value = read.value else {
+                saved = read.refusal(field.label) ?? "\(field.label): اكتبه الأول."
+                return
+            }
+            figures[field.key] = value
+        }
         let ok = await model.writeDoc("تعديل الإعدادات") { doc in
             for field in rows {
-                if field.numeric {
-                    doc[field.key] = (parseNumber(field.typed) * 100).rounded() / 100
+                if let value = figures[field.key] {
+                    doc[field.key] = (value * 100).rounded() / 100
                 } else {
                     doc[field.key] = field.typed
                 }
