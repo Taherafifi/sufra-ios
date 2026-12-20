@@ -28,8 +28,12 @@ final class P6RowButtonsUITests: XCTestCase {
 
     func testTrashPurgeTakesTheRowOut() throws {
         let app = try launch()
-        guard app.tapTab("المزيد") else { XCTFail("المزيد tab never appeared"); return }
-        try app.openMoreRow("more.trash", title: "السلة")
+        // السلة مش صف في المزيد: زرار في الرئيسية (home.trash)
+        let trash = app.buttons["home.trash"]
+        guard trash.waitForExistence(timeout: 30) else {
+            XCTFail("زرار سلة المحذوفات مش على الرئيسية"); return
+        }
+        trash.tap()
 
         let purge = app.buttons["trash.purge"].firstMatch
         guard purge.waitForExistence(timeout: 30) else {

@@ -40,11 +40,14 @@ final class P6RowEffectsUITests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 10), "«رفض» ماسألش الأول")
         confirm.tap()
 
-        let fewer = expectation(for: NSPredicate(format: "count == %d", before - 1),
-                                evaluatedWith: app.buttons.matching(identifier: "payreq.reject"))
-        wait(for: [fewer], timeout: 30)
+        // الأثر الحقيقي: الطلب بيظهر في «آخر القرارات» بحالة «مرفوض». عدد الأزرار بيقلّ لو
+        // الشاشة عملت refresh، فمش دليل على كتابة.
+        let rejected = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "مرفوض")).firstMatch
+        XCTAssertTrue(rejected.waitForExistence(timeout: 30),
+                      "«رفض» اتداس والطلب ماظهرش كمرفوض في آخر القرارات")
         XCTAssertEqual(app.buttons.matching(identifier: "payreq.reject").count, before - 1,
-                       "«رفض» اتداس والطلب فضل مستني")
+                       "الطلب اترفض بس لسه في قايمة المستني")
     }
 
     func testRevokingAnInviteTakesTheCodeAway() throws {
@@ -85,5 +88,7 @@ final class P6RowEffectsUITests: XCTestCase {
         wait(for: [changed], timeout: 20)
         XCTAssertNotEqual(app.staticTexts["day.gap"].firstMatch.label, gapBefore,
                           "«وزّع بالتساوي» اتداس والفرق زي ما هو")
+        XCTAssertTrue(app.otherElements["day.balanced"].waitForExistence(timeout: 15),
+                      "الفرق اتوزّع على الشاشة بس الشاشة لسه مش متوازنة")
     }
 }
