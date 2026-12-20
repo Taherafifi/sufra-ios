@@ -108,6 +108,24 @@ begin
   raise notice 'س٦ من غير جلسة | المتوقع hand_over_not_signed_in | طلع %', got;
   if got <> 'hand_over_not_signed_in' then fails := fails + 1; end if;
 
+  -- ═══ س١٠: اللي بيسلّم حسابه مش نشط — الدور owner لوحده مش كفاية ═══
+  -- المتوقع: رفض hand_over_caller_inactive، والدور والمستند ما بيتغيّرش
+  update public.members set status = 'inactive'
+   where user_id = owner_user and battalion_id = b;
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_user)::text, true);
+  begin
+    newv := public.hand_over(p_to => deputy, p_base => ver, p_data => base);
+    got := 'ok:' || newv;
+  exception when others then got := sqlerrm;
+  end;
+  update public.members set status = 'active'
+   where user_id = owner_user and battalion_id = b;
+  select role into r_owner from public.members
+   where user_id = owner_user and battalion_id = b;
+  raise notice 'س١٠ اللي بيسلّم مش نشط | المتوقع hand_over_caller_inactive و owner زي ما هو | طلع % / %',
+    got, r_owner;
+  if got <> 'hand_over_caller_inactive' or r_owner <> 'owner' then fails := fails + 1; end if;
+
   -- ═══ س٧: نسخة قديمة — الكل أو مفيش ═══
   -- المتوقع: رفض من save_data_v2، والدور **ما بيتغيّرش**، والمستند **ما بيتغيّرش**
   perform set_config('request.jwt.claims', json_build_object('sub', owner_user)::text, true);

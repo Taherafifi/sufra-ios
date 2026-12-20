@@ -52,6 +52,14 @@ final class HandoverTransferTests: XCTestCase {
                        HandoverTransfer.message(for: .callerNotOwner))
     }
 
+    /// اللي بيسلّم حسابه مش نشط: الدور `owner` لوحده مش دليل إنه لسه ماسك الكتيبة، والسيرفر
+    /// بيرفض بـ`hand_over_caller_inactive` — والتطبيق بيقولها بعربي بدل الكود.
+    func testAnInactiveCallerIsRefusedWithItsOwnSentence() {
+        let said = HandoverTransfer.refusalMessage("hand_over_caller_inactive")
+        XCTAssertEqual(said, HandoverTransfer.message(for: .callerInactive))
+        XCTAssertTrue(said!.contains("مش نشط"))
+    }
+
     /// حد تاني عدّل المستند قبل التسليم: مفيش حاجة اتغيّرت، والجملة بتقول يعمل إيه.
     func testAVersionConflictKeepsTheDocumentAndSaysSo() {
         XCTAssertEqual(HandoverTransfer.refusalMessage("version_conflict"), HandoverTransfer.staleMessage)

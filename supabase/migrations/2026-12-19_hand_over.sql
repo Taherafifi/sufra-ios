@@ -4,7 +4,8 @@
 -- `supabase/fixtures/2026-12-19_hand_over_scenarios.sql` يعدّوا هناك.**
 --
 -- القاعدة (قرار طاهر، متصحّحة ٩:٠٦ م): التسليم فوري من غير قبول من المستلم، والمستلم لازم حسابه
--- نشط، واللي سلّم يبقى **ضابط عادي**، والنواب الموجودين بيفضلوا نواب زي ما هما، والكل أو مفيش.
+-- نشط، **واللي بيسلّم كمان لازم حسابه نشط** (دوره `owner` مش كفاية)، واللي سلّم يبقى **ضابط
+-- عادي**، والنواب الموجودين بيفضلوا نواب زي ما هما، والكل أو مفيش.
 --
 -- «الكل أو مفيش» هنا ضمان مش نية: نقل الدور وحفظ المستند في **معاملة واحدة**. الترتيب مقصود —
 -- الحفظ الأول (واللي سلّم لسه `owner`، فحراسة `save_data_v2` بتعدّيه)، ونقل الدور بعده. أي رفض من
@@ -23,6 +24,7 @@ as $$
 declare
   my_battalion uuid;
   my_role      text;
+  my_status    text;
   to_role      text;
   to_status    text;
   to_battalion uuid;
@@ -36,14 +38,20 @@ begin
     raise exception 'hand_over_self';
   end if;
 
-  select m.battalion_id, m.role
-    into my_battalion, my_role
+  select m.battalion_id, m.role, m.status
+    into my_battalion, my_role, my_status
     from public.members m
    where m.user_id = auth.uid();
 
   -- صاحب الكتيبة بس. النائب بيفصل ويشيل، بس ما بيسلّمش الكتيبة.
   if my_battalion is null or my_role is distinct from 'owner' then
     raise exception 'hand_over_caller_not_owner';
+  end if;
+
+  -- ونشاط اللي بيسلّم نفسه: الحساب الموقوف/المفصول بيحتفظ بدوره القديم، فدور `owner` لوحده مش
+  -- دليل إنه لسه ماسك الكتيبة. نفس منطق فحص المستلم تحت — الفحص على `status` صريح.
+  if coalesce(my_status, 'active') <> 'active' then
+    raise exception 'hand_over_caller_inactive';
   end if;
 
   -- ٢) المستلم: موجود، في نفس الكتيبة، وحسابه نشط
