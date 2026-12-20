@@ -49,8 +49,7 @@ final class RosterEngineTests: XCTestCase {
                        "the shortfall is information about his أساسي, not a charge on top")
 
         let settle = SettleEngine.line(officerID: mahmoud.id, name: mahmoud.name,
-                                       balance: mahmoud.balance, feePaid: 40, feeRequired: 100,
-                                       periodStart: "", today: "")
+                                       balance: mahmoud.balance, feePaid: 40, feeRequired: 100)
         XCTAssertEqual(settle.net, mahmoud.owed, accuracy: 0.001,
                        "الضباط and the settle sheet cannot disagree about what he owes")
     }

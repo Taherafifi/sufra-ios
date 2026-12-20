@@ -39,8 +39,7 @@ final class SettleRecordTests: XCTestCase {
         let before = try doc(docJSON)
         let row = try XCTUnwrap(BalanceEngine.accounts(before).rows.first)
         return (docJSON, SettleEngine.line(officerID: row.officerID, name: row.name,
-                                       balance: row.balance, feePaid: 750, feeRequired: 750,
-                                       periodStart: "2026-12-01", today: "2026-12-31"))
+                                       balance: row.balance, feePaid: 750, feeRequired: 750))
     }
 
     private func recorded(_ json: String) throws -> (raw: [String: Any], id: String) {
@@ -71,7 +70,6 @@ final class SettleRecordTests: XCTestCase {
         XCTAssertEqual(record.stateText, "لسه")
         XCTAssertEqual(record.net, -400, accuracy: 0.001)
         XCTAssertEqual(record.feePaid, 750, accuracy: 0.001)
-        XCTAssertEqual(record.feeProrated, 750, accuracy: 0.001)
         XCTAssertEqual(record.officer, "o1")
         XCTAssertEqual(record.name, "محمود")
     }

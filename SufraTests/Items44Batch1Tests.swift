@@ -113,8 +113,7 @@ final class Items44Batch1Tests: XCTestCase {
         let officerRow = try XCTUnwrap(before.officers.first { $0.id == officer })
         let line = SettleEngine.line(officerID: officer, name: row.name, balance: row.balance,
                                      feePaid: row.feePaid,
-                                     feeRequired: RosterEngine.required(before, officerRow),
-                                     periodStart: before.perStart, today: today)
+                                     feeRequired: RosterEngine.required(before, officerRow))
         let record = SettleEngine.record(
             line, date: today,
             why: SettleEngine.reason(name: row.name,

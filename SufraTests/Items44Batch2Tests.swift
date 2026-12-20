@@ -160,8 +160,7 @@ final class Items44Batch2Tests: XCTestCase {
         let officerRow = try XCTUnwrap(before.officers.first { $0.id == officer })
         let line = SettleEngine.line(officerID: officer, name: row.name, balance: row.balance,
                                      feePaid: row.feePaid,
-                                     feeRequired: RosterEngine.required(before, officerRow),
-                                     periodStart: before.perStart, today: today)
+                                     feeRequired: RosterEngine.required(before, officerRow))
         let record = SettleEngine.record(
             line, date: today,
             why: SettleEngine.reason(name: row.name,
@@ -197,8 +196,7 @@ final class Items44Batch2Tests: XCTestCase {
 
         let roster = try XCTUnwrap(RosterEngine.rows(d, today: today).first { $0.id == "o1" })
         let settle = SettleEngine.line(officerID: "o1", name: row.name, balance: row.balance,
-                                       feePaid: row.feePaid, feeRequired: 100,
-                                       periodStart: d.perStart, today: today)
+                                       feePaid: row.feePaid, feeRequired: 100)
 
         XCTAssertEqual(row.standing, 260, accuracy: 0.001, "الحساب: يدفع 260")
         XCTAssertEqual(roster.owed, row.standing, accuracy: 0.001, "الضباط prints the same figure")
@@ -494,8 +492,7 @@ final class Items44Batch2Tests: XCTestCase {
         let before = try doc(start)
         let row = try XCTUnwrap(BalanceEngine.accounts(before).rows.first { $0.officerID == "o1" })
         let line = SettleEngine.line(officerID: "o1", name: row.name, balance: row.balance,
-                                     feePaid: row.feePaid, feeRequired: 750,
-                                     periodStart: before.perStart, today: today)
+                                     feePaid: row.feePaid, feeRequired: 750)
         let record = SettleEngine.record(line, date: today,
                                          why: SettleEngine.reason(name: row.name, direction: SettleEngine.Direction.outgoing),
                                          id: "s1", at: 1000)

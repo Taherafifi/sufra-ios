@@ -22,9 +22,7 @@ struct SettleSheet: View {
                                  balance: row.balance,
                                  feePaid: officer.map { FinanceEngine.feePaid(model.doc, $0) } ?? 0,
                                  feeRequired: officer.map { RosterEngine.required(model.doc, $0) }
-                                     ?? model.doc.fee,
-                                 periodStart: model.doc.perStart,
-                                 today: model.today)
+                                     ?? model.doc.fee)
     }
 
     private var record: SettleRecord? { SettleEngine.settle(model.doc, officerID: row.officerID) }
@@ -38,7 +36,6 @@ struct SettleSheet: View {
                         // recorded, never a fresh net that reads as owed again
                         figure("الصافي وقت التصفية", abs(settled.net))
                         figure("أساسي الميس اللي دفعه وقتها", settled.feePaid)
-                        figure("نصيبه عن أيام الخدمة وقتها", settled.feeProrated)
                         Text("حسابه مقفول بتصفية اتدفعت"
                              + (settled.d.isEmpty ? "." : " في " + HomeEngine.dayLabel(settled.d) + ".")
                              + " الأرقام دي هي اللي اتسجلت، ومفيش حساب جديد بيتعمل هنا.")
@@ -48,7 +45,6 @@ struct SettleSheet: View {
                         figure("حسابه الحالي (أكل ونثريات وغاز ومرحّل)", line.balance)
                         figure("أساسي الميس اللي دفعه", line.feePaid)
                         figure("أساسي الميس المقرر عليه", line.feeRequired)
-                        figure("نصيبه عن أيام الخدمة", line.feeProrated)
                         HStack {
                             Text("الصافي").font(.system(size: 14, weight: .semibold))
                             Spacer()
@@ -62,7 +58,7 @@ struct SettleSheet: View {
                 }
 
                 KitSection {
-                    Text("الصافي = حسابه الحالي − أساسي الميس اللي دفعه. اللي دفعه بيتحسب دفعة مقدّمة على اللي أكله، فمش بيتخصم مرتين. نصيبه عن أيام الخدمة بيتسجل مع التصفية وبس، ومش بيدخل في الصافي.")
+                    Text("الصافي = حسابه الحالي − أساسي الميس اللي دفعه. اللي دفعه بيتحسب دفعة مقدّمة على اللي أكله، فمش بيتخصم مرتين.")
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                 }
 

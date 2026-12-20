@@ -45,6 +45,17 @@ final class SettleClosedTests: XCTestCase {
         try XCTUnwrap(try doc(json).settles.first)
     }
 
+    /// بند ٨٧: تصفية اتسجلت قبل ما سطر «نصيبه عن أيام الخدمة» يتشال لسه بتتقرا. المفتاح القديم
+    /// بيتجاهل، والأرقام اللي بتفرق — الصافي وأساسي الميس اللي دفعه — بتوصل زي ما هي.
+    func testASettleRecordedWithTheOldPerDayFieldStillReads() throws {
+        let s = try settle(closed)
+        XCTAssertEqual(s.net, -400, accuracy: 0.001)
+        XCTAssertEqual(s.feePaid, 750, accuracy: 0.001)
+        XCTAssertEqual(s.name, "محمود")
+        XCTAssertTrue(s.paid)
+        XCTAssertFalse(s.d.isEmpty, "and the day it moved still reads")
+    }
+
     /// The payout is on his account as its own line. Without it the columns stop short of the figure
     /// at the bottom by exactly what he took back.
     func testAPaidSettleNamesWhatItPaidBackOnHisStatement() throws {

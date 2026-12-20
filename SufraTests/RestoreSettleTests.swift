@@ -31,8 +31,7 @@ final class RestoreSettleTests: XCTestCase {
         XCTAssertEqual(row.feePaid, 200, accuracy: 0.001, "the folded month's fee is not this period's")
         XCTAssertEqual(row.balance, 100, accuracy: 0.001)
         let line = SettleEngine.line(officerID: row.officerID, name: row.name, balance: row.balance,
-                                     feePaid: row.feePaid, feeRequired: 750,
-                                     periodStart: "2026-12-01", today: "2026-12-31")
+                                     feePaid: row.feePaid, feeRequired: 750)
         XCTAssertEqual(line.net, -100, accuracy: 0.001, "he takes 100 back")
 
         let record = SettleEngine.record(line, date: "2026-12-31", why: "تصفية", id: "s1", at: 1000)
@@ -74,8 +73,7 @@ final class RestoreSettleTests: XCTestCase {
         let row = try XCTUnwrap(BalanceEngine.accounts(before).rows.first)
         XCTAssertEqual(row.balance, -400, accuracy: 0.001, "he paid 400 more than he consumed")
         let line = SettleEngine.line(officerID: row.officerID, name: row.name, balance: row.balance,
-                                     feePaid: row.feePaid, feeRequired: 750,
-                                     periodStart: "2026-12-01", today: "2026-12-31")
+                                     feePaid: row.feePaid, feeRequired: 750)
         XCTAssertEqual(line.net, -1150, accuracy: 0.001, "his 750 fee and the 400 he was owed")
 
         let record = SettleEngine.record(line, date: "2026-12-31", why: "تصفية", id: "s1", at: 1000)

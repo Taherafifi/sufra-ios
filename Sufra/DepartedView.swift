@@ -48,7 +48,6 @@ struct DepartedView: View {
             figure("خرج", HomeEngine.dayLabel(settle.d))
             figure("الصافي وقت التصفية", Theme.number(abs(settle.net)))
             figure("أساسي الميس اللي دفعه وقتها", Theme.number(settle.feePaid))
-            figure("نصيبه عن أيام الخدمة", Theme.number(settle.feeProrated))
             if !settle.why.isEmpty {
                 Text(settle.why).font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)

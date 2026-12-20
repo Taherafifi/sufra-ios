@@ -13,7 +13,6 @@ struct SettleRecord: Decodable, Identifiable {
     /// the sheet's net: positive he pays, negative the mess pays him
     let net: Double
     let feePaid: Double
-    let feeProrated: Double
     let at: Double?
     /// the money moved, or it is still «لسه»
     let paid: Bool
@@ -26,7 +25,7 @@ struct SettleRecord: Decodable, Identifiable {
     let snapshot: Officer?
 
     private enum K: String, CodingKey {
-        case id, o, n, net, feePaid, feeProrated, at, paid, d, why, row
+        case id, o, n, net, feePaid, at, paid, d, why, row
     }
 
     init(from decoder: Decoder) throws {
@@ -36,7 +35,6 @@ struct SettleRecord: Decodable, Identifiable {
         name = (try? c.decodeIfPresent(String.self, forKey: .n)) ?? ""
         net = (try? c.decodeIfPresent(Double.self, forKey: .net)) ?? 0
         feePaid = (try? c.decodeIfPresent(Double.self, forKey: .feePaid)) ?? 0
-        feeProrated = (try? c.decodeIfPresent(Double.self, forKey: .feeProrated)) ?? 0
         at = try? c.decodeIfPresent(Double.self, forKey: .at)
         paid = (try? c.decodeIfPresent(Bool.self, forKey: .paid)) ?? false
         d = (try? c.decodeIfPresent(String.self, forKey: .d)) ?? ""
@@ -65,7 +63,6 @@ extension SettleEngine {
          "n": line.name,
          "net": rd(line.net),
          "feePaid": rd(line.feePaid),
-         "feeProrated": rd(line.feeProrated),
          "at": millis,
          "paid": false,
          "d": date,
