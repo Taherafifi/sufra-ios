@@ -30,6 +30,14 @@ final class P6ReceiptTapUITests: XCTestCase {
         guard thumb.waitForExistence(timeout: 30) else {
             throw XCTSkip("مفيش مشترى بصورة إيصال في الديمو")
         }
+        // ران ٢٥٣: الصورة كانت على ٧٨٨ من ٨٥٢، يعني نصها تحت الشريط العايم اللي بيبدأ على ~٧٧٩،
+        // و`isHittable` قالت true والدوسة وقعت على الشريط ومفيش شيت اتفتح (`sheets=0`). بنسحب
+        // القايمة لحد ما الصورة تبقى بعيدة عن آخر الشاشة بـ١٤٠ نقطة (نفس قاعدة باقي التستات).
+        for _ in 0..<6 where !(thumb.exists && thumb.isHittable
+                               && thumb.frame.maxY < app.windows.firstMatch.frame.maxY - 140) {
+            app.swipeUp()
+            sleep(1)
+        }
         let atTap = "thumb frame=\(thumb.frame) hittable=\(thumb.isHittable) window=\(app.windows.firstMatch.frame)"
         XCTAssertTrue(thumb.isHittable, "صورة الإيصال ظاهرة بس مش بتتدوس — " + atTap)
         thumb.tap()
