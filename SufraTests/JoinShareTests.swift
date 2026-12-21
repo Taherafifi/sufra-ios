@@ -30,8 +30,9 @@ final class JoinShareTests: XCTestCase {
         XCTAssertEqual(weighted.values.reduce(0, +), 80, accuracy: 0.001)
     }
 
-    /// Joined on the 15th of a 31-day month, 17 days: he takes 17/31 of a full share, the five who
-    /// were there all month take the rest, and the pool still adds up to itself.
+    /// Joined on the 15th of a period that opened on the 1st and has run to the 21st: seven of the
+    /// twenty-one days it actually ran, so a third of a full share — not 17/31 of a calendar month.
+    /// The five who were there all along take the rest, and the pool still adds up to itself.
     func testAMidMonthJoinerTakesHisDaysOfAFullShare() throws {
         let d = try doc("""
         {"per":3,"perStart":"2026-12-01","fee":100,"cash0":0,
@@ -40,10 +41,10 @@ final class JoinShareTests: XCTestCase {
                      {"id":"o6","name":"و","from":"2026-12-15"}],
          "buys":[{"id":"b1","item":"صابون","unit":"علبة","qty":1,"total":80,"paid":80,"k":"m","p":3,"d":"2026-12-02"}]}
         """)
-        let accounts = BalanceEngine.accounts(d)
+        let accounts = BalanceEngine.accounts(d, today: "2026-12-21")
         let byID = Dictionary(uniqueKeysWithValues: accounts.rows.map { ($0.officerID, $0.nc) })
-        XCTAssertEqual(byID["o6"] ?? -1, 7.31, accuracy: 0.005, "17/31 of a full share")
-        XCTAssertEqual(byID["o1"] ?? -1, 14.53, accuracy: 0.005)
+        XCTAssertEqual(byID["o6"] ?? -1, 4.44, accuracy: 0.005, "7/21 of a full share")
+        XCTAssertEqual(byID["o1"] ?? -1, 15.11, accuracy: 0.005)
         XCTAssertEqual(byID.values.reduce(0, +), 80, accuracy: 0.005, "the pool still adds up")
         XCTAssertGreaterThan(byID["o1"] ?? 0, 80.0 / 6.0, "the men who stayed carry his uncovered days")
     }

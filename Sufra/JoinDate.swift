@@ -21,18 +21,33 @@ enum JoinDate {
         doc.perStart.isEmpty ? nil : iso.date(from: doc.perStart)
     }
 
-    /// How many days the period has: the days of the month it starts in. Zero when unknown.
-    static func periodDays(_ doc: BattalionData) -> Double {
-        guard let start = start(doc),
-              let range = Calendar.current.range(of: .day, in: .month, for: start)
-        else { return 0 }
-        return Double(range.count)
+    /// How many days the period has run: from its first day to today, both of them counted.
+    ///
+    /// A free period opens on the day the book was opened and closes on the day it is closed, so
+    /// its length is the days it actually ran — not the calendar month's. A period that opened on
+    /// the 10th and is read on the 25th ran 16 days.
+    ///
+    /// While the period is open the last day it has run is today in the book's own timezone
+    /// (`BooksTime.today()`, Cairo), not the phone's. A closed period is never recomputed: the
+    /// close folds every balance into the next period (`MonthCloseEngine.fold`) and the archive
+    /// keeps the summary, so this is only ever asked about the period that is open now.
+    ///
+    /// Zero when the document has no start date, or when today is before it. The callers then fall
+    /// back to a full share, which is what a document written before this rule means.
+    static func periodDays(_ doc: BattalionData, today: String = BooksTime.today()) -> Double {
+        guard let start = start(doc), let end = iso.date(from: today) else { return 0 }
+        let calendar = Calendar.current
+        let from = calendar.startOfDay(for: start)
+        let to = calendar.startOfDay(for: end)
+        guard to >= from else { return 0 }
+        return Double((calendar.dateComponents([.day], from: from, to: to).day ?? 0) + 1)
     }
 
     /// The days he served inside the period: from the day he joined to its end. A man who joined
     /// before the period, or has no date at all, served all of it.
-    static func servedDays(_ doc: BattalionData, _ officer: Officer) -> Double {
-        let total = periodDays(doc)
+    static func servedDays(_ doc: BattalionData, _ officer: Officer,
+                           today: String = BooksTime.today()) -> Double {
+        let total = periodDays(doc, today: today)
         guard total > 0, let first = start(doc) else { return 0 }
         guard let joined = iso.date(from: officer.from), joined > first else { return total }
         let calendar = Calendar.current
@@ -43,10 +58,11 @@ enum JoinDate {
     }
 
     /// His part of the period as a fraction: 1 for a man who was there all month.
-    static func weight(_ doc: BattalionData, _ officer: Officer) -> Double {
-        let total = periodDays(doc)
+    static func weight(_ doc: BattalionData, _ officer: Officer,
+                       today: String = BooksTime.today()) -> Double {
+        let total = periodDays(doc, today: today)
         guard total > 0 else { return 1 }
-        return min(max(servedDays(doc, officer) / total, 0), 1)
+        return min(max(servedDays(doc, officer, today: today) / total, 0), 1)
     }
 
     /// Whether he was in the mess on that day — what the meal base asks before it seats him.

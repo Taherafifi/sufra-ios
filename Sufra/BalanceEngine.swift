@@ -376,7 +376,7 @@ enum BalanceEngine {
         return out
     }
 
-    static func accounts(_ doc: BattalionData) -> Accounts {
+    static func accounts(_ doc: BattalionData, today: String = BooksTime.today()) -> Accounts {
         // The divisor is every man who was on the books for this period, which includes the men
         // who settled out during it. A settled man's share left with his settle: re-spreading the
         // pool over whoever is left charges the same money twice, and settling one officer moved
@@ -407,9 +407,9 @@ enum BalanceEngine {
         let weights: [String: Double] = periodRoll.reduce(into: [String: Double]()) { acc, id in
             let settled = doc.settles.first(where: { $0.officer == id && $0.paid })
             if let o = doc.officers.first(where: { $0.id == id }) {
-                acc[id] = JoinDate.weight(doc, o)
+                acc[id] = JoinDate.weight(doc, o, today: today)
             } else if let row = settled?.snapshot ?? nil {
-                acc[id] = JoinDate.weight(doc, row)
+                acc[id] = JoinDate.weight(doc, row, today: today)
             } else {
                 acc[id] = 1
             }
