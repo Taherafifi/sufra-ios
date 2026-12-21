@@ -35,6 +35,43 @@ final class AuthorityTests: XCTestCase {
         XCTAssertNil(Authority.dischargeProblem(actor: "owner", target: "officer"))
     }
 
+    // ٦) نائب يحاول يفصل نائب تاني → يرفض (قرار طاهر ٢٠٢٦-١٢-٢١)
+    func testADeputyCannotDischargeAnotherDeputy() {
+        XCTAssertEqual(Authority.dischargeProblem(actor: "deputy", target: "deputy"),
+                       Authority.deputyUntouchable)
+    }
+
+    // ٧) نائب يحاول يفصل نفسه → يرفض بنفس القاعدة
+    //
+    // الحارس على **الهدف** مش على الفاعل، و`actor == target` بيمر من نفس السطر. يعني نائب ما
+    // يفصلش نفسه كمان — نفس اللي اتقرر لصاحب الكتيبة على نفسه.
+    func testADeputyCannotDischargeHimself() {
+        XCTAssertEqual(Authority.dischargeProblem(actor: "deputy", target: "deputy"),
+                       Authority.deputyUntouchable)
+        XCTAssertFalse(Authority.deputyUntouchable.isEmpty)
+    }
+
+    // ٨) صاحب الكتيبة لسه بيفصل نائب، والنائب لسه بيفصل ضابط — القاعدة الجديدة ماضيّقتش غير
+    //    الحالة الوحيدة اللي اتقررت
+    func testTheNewRuleDoesNotTouchTheAllowedCases() {
+        XCTAssertNil(Authority.dischargeProblem(actor: "owner", target: "deputy"))
+        XCTAssertNil(Authority.dischargeProblem(actor: "deputy", target: "officer"))
+        XCTAssertEqual(Authority.dischargeProblem(actor: "officer", target: "deputy"),
+                       Authority.notManager)
+    }
+
+    /// نفس الحارس من باب الإنجن — ده اللي بيحدّد `removable` في `MembersView.adminRows`، يعني
+    /// ده اللي بيخفي زرار «فصل» وبيوري السبب. لو اتفرّق عن `Authority` الزرار هيرجع يبان.
+    func testTheEnginePathHidesTheButtonForADeputyTarget() {
+        XCTAssertEqual(InvitesEngine.dischargeProblem(actor: "deputy", role: "deputy",
+                                                      linkedOfficer: false, found: true),
+                       Authority.deputyUntouchable)
+        XCTAssertNil(InvitesEngine.dischargeProblem(actor: "deputy", role: "officer",
+                                                    linkedOfficer: false, found: true))
+        XCTAssertNil(InvitesEngine.dischargeProblem(actor: "owner", role: "deputy",
+                                                    linkedOfficer: false, found: true))
+    }
+
     /// النداء المرفوض مش بيسيب أثر صامت: الرسالة موجودة ومفهومة، مش سلسلة فاضية.
     func testARefusalAlwaysSaysWhy() {
         XCTAssertFalse(Authority.ownerUntouchable.isEmpty)

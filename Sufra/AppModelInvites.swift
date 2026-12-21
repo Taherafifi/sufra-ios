@@ -179,6 +179,11 @@ extension AppModel {
             let text = (error as? ApiError)?.message ?? ""
             if text.contains("owner_untouchable") {
                 self.error = Authority.ownerUntouchable
+            } else if text.contains("forbidden") {
+                // السيرفر بيرمي `forbidden` لما حد يحاول يفصل نائب وهو مش صاحب الكتيبة. الحارس
+                // في `Authority` بيمنع الوصول هنا أصلًا، وده احتياط لو القايمة على الشاشة قديمة:
+                // المفتاح الخام ما يتعرضش على الشاشة زي ما كان بيحصل.
+                self.error = Authority.deputyUntouchable
             } else if text.contains("not_manager") {
                 self.error = Authority.notManager
             } else {
