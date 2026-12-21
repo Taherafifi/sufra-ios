@@ -22,6 +22,13 @@ extension AppModel {
             error = "اكتب مبلغ أكبر من صفر"
             return false
         }
+        // اليوم والفترة بيتكتبوا مع بعض: دفعة بتاريخ من شهر قفل بتخرج من شهر ما بقتش مفتوحة.
+        // نفس الجملة اللي شاشة المصروف بتستخدمها، من `SpendDates` — مكان واحد للحكم.
+        let day = date.isEmpty ? today : date
+        if let why = SpendDates.problem(date: day, periodStart: doc.perStart) {
+            error = why
+            return false
+        }
         // a collection is capped at what he actually owes: a larger figure collects money for an
         // account that does not owe it, and the extra then sits on no screen at all
         let standing = BalanceEngine.accounts(doc).rows.first { $0.officerID == officerID }?.standing ?? 0
@@ -31,7 +38,7 @@ extension AppModel {
         }
         let name = doc.officers.first { $0.id == officerID }?.name ?? officerID
         let row = SettleEngine.paymentRow(officerID: officerID, name: name, amount: amount,
-                                          date: date.isEmpty ? today : date,
+                                          date: day,
                                           receivedBy: receivedBy, id: id)
 
         var docJSON = rawDoc
@@ -55,6 +62,13 @@ extension AppModel {
             error = "حسابه خالص، مفيش تصفية تتسجل."
             return false
         }
+        // تصفية بتاريخ من شهر قفل بتحرك فلوس جوه شهر ما بقتش مفتوحة — نفس حكم المصروف
+        // (`SpendDates`)، ومكانه قبل أي كتابة، مش بعدها.
+        let day = date.isEmpty ? today : date
+        if let problem = SpendDates.problem(date: day, periodStart: doc.perStart) {
+            error = problem
+            return false
+        }
         // one settle to a man: his account is closed by it, so a second one would close nothing
         // and could pay him twice
         if let existing = SettleEngine.settle(doc, officerID: line.officerID) {
@@ -69,7 +83,6 @@ extension AppModel {
             error = why
             return false
         }
-        let day = date.isEmpty ? today : date
         let why = SettleEngine.reason(name: line.name,
                                       direction: line.net > 0.005 ? .incoming : .outgoing)
         let row = SettleEngine.record(line, date: day, why: why)

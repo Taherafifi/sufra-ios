@@ -23,6 +23,14 @@ final class SpendDatesTests: XCTestCase {
         XCTAssertNil(SpendDates.problem(date: "", periodStart: "2027-01-01"))
     }
 
+    /// النداءان الجديدان (`payOfficer` و`recordSettle`) بيحلّوا اليوم الفاضي لـ«النهاردة» قبل
+    /// ما يسألوا: القاعدة بتتحكم على اليوم اللي بيتكتب في الصف، مش على خانة فاضية. التست ده
+    /// بيثبّت العقد اللي بيتكا عليه: الفاضي مش مرفوض، واليوم اللي قبله مرفوض.
+    func testAnEmptyDayIsTheCallersToResolveNotTheRules() {
+        XCTAssertNil(SpendDates.problem(date: "", periodStart: "2026-12-01"))
+        XCTAssertNotNil(SpendDates.problem(date: "2026-11-30", periodStart: "2026-12-01"))
+    }
+
     // MARK: the row's own period
 
     /// A spend with no period is not a closed month's row, and the screen no longer says it is.
