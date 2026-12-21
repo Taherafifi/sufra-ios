@@ -36,10 +36,13 @@ struct DebugProjectPicker: View {
                 .accessibilityIdentifier("settings.projectKey")
 
             Button("استخدم المشروع ده") {
-                SupabaseTarget.save(url: url, anonKey: key)
-                note = SupabaseTarget.current.isOverride
-                    ? "بقى شغال على " + SupabaseTarget.current.label + ". اقفل التطبيق وافتحه تاني عشان الاتصالات الجديدة تاخد العنوان الجديد."
-                    : "العنوان أو المفتاح مش مكتمل، فالتطبيق لسه على الإنتاج."
+                // الفحص قبل الحفظ: قيمة غلط مابتتخزنش، والسبب بيتقال بالعربي تحت الزرار
+                if let problem = SupabaseTarget.save(url: url, anonKey: key) {
+                    note = problem
+                } else {
+                    note = "بقى شغال على " + SupabaseTarget.current.label
+                        + ". اقفل التطبيق وافتحه تاني عشان الاتصالات الجديدة تاخد العنوان الجديد."
+                }
             }
             .font(.system(size: 12, weight: .semibold))
             .foregroundColor(Theme.terra)
