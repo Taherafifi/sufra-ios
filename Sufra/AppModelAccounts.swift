@@ -98,6 +98,54 @@ extension AppModel {
         return error == nil
     }
 
+    /// تصفية صفر — الطريق الصريح لضابط حسابه خالص.
+    ///
+    /// `recordSettle` بيرفض الصافي صفر عن قصد: الشاشة بتحسب الصافي، وتصفية صفر تتحسب بالغلط
+    /// مالهاش معنى. بس من غير سطر تصفية مفيش خروج (`OfficerEngine.moneyProblems`)، فالضابط اللي
+    /// كل أرقامه صفر كان بيتحبس: الرسالة بتقول «مفيش تصفية» ومفيش طريقة يعملها. الطريق ده صريح
+    /// ومقصود: بيسجّل السطر وبعدها بيقفله مدفوع، ومفيش فلوس بتتحرك لأن مفيش فلوس.
+    func recordZeroSettle(officerID: String, name: String, date: String) async -> Bool {
+        guard session != nil, !battalionID.isEmpty else { return false }
+        error = nil
+        guard let officer = doc.officers.first(where: { $0.id == officerID }) else {
+            error = "الضابط ده مش في قايمة الضباط."
+            return false
+        }
+        let day = date.isEmpty ? today : date
+        if let problem = SpendDates.problem(date: day, periodStart: doc.perStart) {
+            error = problem
+            return false
+        }
+        if let existing = SettleEngine.settle(doc, officerID: officerID) {
+            error = existing.paid
+                ? "تصفية " + existing.name + " اتدفعت خلاص وحسابه مقفول."
+                : "في تصفية مسجّلة لـ" + existing.name + " لسه ما اتدفعتش — اقفلها الأول."
+            return false
+        }
+        if let why = SettleBlock.problem(doc, officerID: officerID) {
+            error = why
+            return false
+        }
+        let line = SettleLine(officerID: officerID, name: name, balance: 0, feePaid: 0,
+                              feeRequired: officer.req ?? 0)
+        let why = SettleEngine.reason(name: name, direction: .outgoing)
+        let row = SettleEngine.record(line, date: day, why: why)
+        guard settleListsWritable() else { return false }
+        guard let recorded = SettleEngine.recorded(rawDoc, row: row) else {
+            error = SettleEngine.unreadableRowsNote
+            return false
+        }
+        guard let settleID = row["id"] as? String,
+              let closed = SettleEngine.markedPaid(recorded, settleID: settleID) else {
+            error = SettleEngine.unreadableRowsNote
+            return false
+        }
+        var docJSON = closed
+        appendLog(&docJSON, "تصفية " + name + " — حسابه خالص، اتقفل بسطر تصفية صفر")
+        await push(docJSON, expectedVersion: version)
+        return error == nil
+    }
+
     /// The answer that the money moved. The movement is written against the settle's own id, once,
     /// so a second press cannot move money twice even if the screen let it through.
     func confirmSettlePaid(_ settleID: String) async -> Bool {
