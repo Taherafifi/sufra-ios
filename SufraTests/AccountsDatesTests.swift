@@ -36,12 +36,13 @@ final class AccountsDatesTests: XCTestCase {
     }
 
     /// الضابط الآخر مش محتاج يبقى صح: الغرض هنا إن الرفض **مش** رفض تاريخ، عشان يبان إن الحماية
-    /// مش بترفض كل حاجة.
+    /// مش بترفض كل حاجة. المقارنة مع جملة اليوم المقفول مش مع `nil`: `problem` بترجّع `nil`
+    /// لليوم السليم، فمقارنة `m.error` بـ`nil` كانت بتنجح بالغلط في الحالتين (ران #٢٦٧).
     func testAPaymentInsideTheMonthIsNotRefusedForItsDate() async {
         let m = loaded()
         _ = await m.payOfficer(officerID: "o1", amount: 10, date: "2026-12-10",
                                receivedBy: "الخزنة")
-        XCTAssertNotEqual(m.error, SpendDates.problem(date: "2026-12-10",
+        XCTAssertNotEqual(m.error, SpendDates.problem(date: closedDay,
                                                       periodStart: m.doc.perStart),
                           "تاريخ جوّه الشهر اترفض بحجة إنه من شهر مقفول")
     }
