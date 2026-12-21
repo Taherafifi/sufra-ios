@@ -13,6 +13,36 @@ enum MealEdit {
     ///   - existing: the meal as the document holds it.
     ///   - gasCents: the gas the edit would leave on the meal, in piastres.
     ///   - eaters: the officers the edit would leave on the meal.
+    /// السطور اللي في المستند بتجمع كام — نفس دالة السعر اللي الكاتب بيستخدمها
+    /// (`MealEngine.lineCost`)، فالمقارنة مش بحساب تاني.
+    private static func rd(_ x: Double) -> Double { (x * 100).rounded() / 100 }
+
+    static func storedLinesTotal(_ meal: Meal) -> Double {
+        meal.ings.reduce(0.0) { sum, ing in
+            sum + MealEngine.lineCost(source: ing.s, qty: ing.use ?? ing.q ?? 0, price: ing.p)
+        }
+    }
+
+    /// الصف المخزّن مش متفق مع نفسه: سطوره بتجمع مبلغ، وإجماليه المسجّل مبلغ تاني.
+    ///
+    /// `updateMeal` بيكتب `total` من الـdraft، فأي صف كده بيتغيّر إجماليه **بمجرد فتحه وحفظه** من
+    /// غير ما حد يلمس رقم. الرفض بيسمّي الفرق بالقرش، والطريق الوحيد إن الـdraft يخلي الإجمالي زي
+    /// المخزّن — يعني اللي بيصلّح بيمسك المبلغ المسجّل، مش بيغيّره بالغلط.
+    ///
+    /// التسامح **نص قرش (0.005)**: الفلوس في التطبيق بتتقرّب للقرش في كل حد
+    /// (`MealEngine.lineCost` · `BalanceEngine.rd`)، فأي فرق أصغر من كده تقريب، وأي فرق من نص
+    /// قرش وطالع فلوس حقيقية.
+    static func totalMismatch(_ meal: Meal, draft: MealDraft) -> String? {
+        let stored = rd(storedLinesTotal(meal))
+        let recorded = rd(meal.total)
+        guard abs(stored - recorded) > 0.005 else { return nil }
+        guard abs(rd(draft.total) - recorded) > 0.005 else { return nil }
+        let gap = rd(abs(stored - recorded))
+        return "الوجبة دي سطورها بتجمع " + NumberText.plain(stored) + " جنيه، وإجماليها المسجّل "
+            + NumberText.plain(recorded) + " جنيه — الفرق " + NumberText.plain(gap)
+            + " جنيه. لو حفظت كده، الإجمالي هيتغيّر لوحده. صلّح السطور أو الإجمالي الأول."
+    }
+
     static func problem(existing: Meal, gasCents: Int, eaters: [String]) -> String? {
         let distributed = (existing.gasCents ?? 0) > 0 || !existing.gasCylinder.isEmpty
         if distributed {
