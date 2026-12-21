@@ -162,6 +162,13 @@ struct SettleSheet: View {
                         Button(busy ? "بيسجّل..." : "سجّل التصفية") { Task { await save() } }
                             .disabled(busy)
                     }
+                } else if record == nil {
+                    // حسابه خالص: مفيش فلوس تتحرك، بس لسه محتاج سطر تصفية يقفل حسابه ويسمح بخروجه
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(busy ? "بيقفل..." : "اقفل حسابه") { Task { await closeAtZero() } }
+                            .disabled(busy)
+                            .accessibilityIdentifier("settle.closeZero")
+                    }
                 }
             }
         }
@@ -197,6 +204,19 @@ struct SettleSheet: View {
             note = "التصفية اتسجلت ولسه ما اتدفعتش. الخزنة ما اتحركتش. لما المبلغ يتحرك اضغط «المبلغ اتحرك»."
         } else {
             note = model.error ?? "التصفية ما اتسجلتش."
+        }
+    }
+
+    /// حسابه خالص: بيقفل بسطر تصفية صفر. مفيش فلوس بتتحرك، والسطر بيسيب أثر إن حسابه اتسوّى.
+    private func closeAtZero() async {
+        busy = true
+        defer { busy = false }
+        note = ""
+        if await model.recordZeroSettle(officerID: line.officerID, name: line.name,
+                                        date: date.isEmpty ? model.today : date) {
+            note = "حسابه اتقفل بسطر تصفية صفر. مفيش فلوس اتحركت، وخروجه من القايمة بقى مسموح."
+        } else {
+            note = model.error ?? "الحساب ما اتقفلش."
         }
     }
 
