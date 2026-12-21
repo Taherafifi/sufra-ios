@@ -57,6 +57,45 @@ final class OfficerExitTests: XCTestCase {
         XCTAssertTrue(sentence.contains("التصفية"), sentence)
     }
 
+    /// صفر + عهدة في إيده = مرفوض، والرسالة بتسمّي العهدة.
+    func testAZeroOfficerWithACustodyCannotLeave() throws {
+        let json = """
+        {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o1","name":"سالم","req":0,"dep":0}],
+         "custodies":[{"id":"c1","who":"سالم","o":"o1","amount":200,"kind":"adv",
+                       "d":"2026-12-05","per":3,"sg":""}]}
+        """
+        let problems = OfficerEngine.deleteProblems(try doc(json), officerID: "o1")
+        XCTAssertFalse(problems.isEmpty, "عهدة في إيده وخرج")
+        XCTAssertTrue(problems.joined(separator: "\n").contains("عهدة"),
+                      problems.joined(separator: "\n"))
+    }
+
+    /// صفر + عجز استلام لسه ما اتدفعش = مرفوض، والرسالة بتسمّي العجز.
+    func testAZeroOfficerWithAShortageCannotLeave() throws {
+        let json = """
+        {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o1","name":"سالم","req":0,"dep":0}],
+         "shortages":[{"from":"سالم","oid":"o1","total":150,"pays":[],"got":[]}]}
+        """
+        let problems = OfficerEngine.deleteProblems(try doc(json), officerID: "o1")
+        XCTAssertFalse(problems.isEmpty, "عجز استلام وخرج")
+        XCTAssertTrue(problems.joined(separator: "\n").contains("عجز"),
+                      problems.joined(separator: "\n"))
+    }
+
+    /// العهدة رجعت والتصفية اتدفعت → مسموح.
+    func testAReturnedCustodyWithAPaidSettleAllowsLeaving() throws {
+        let json = """
+        {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o1","name":"سالم","req":0,"dep":0}],
+         "custodies":[{"id":"c1","who":"سالم","o":"o1","amount":200,"kind":"adv",
+                       "d":"2026-12-05","per":3,"sg":""},
+                      {"id":"c2","who":"سالم","o":"o1","amount":200,"kind":"ret",
+                       "d":"2026-12-10","per":3,"sg":""}],
+         "settle":[{"id":"s1","o":"o1","n":"سالم","net":0,"feePaid":0,"paid":true,
+                    "d":"2026-12-15","why":"تصفية خروج"}]}
+        """
+        XCTAssertTrue(OfficerEngine.deleteProblems(try doc(json), officerID: "o1").isEmpty)
+    }
+
     /// تصفية **مسجّلة ولسه ما اتدفعتش** (ولو بصفر) مش كفاية — الحكم القديم زي ما هو.
     func testAnUnpaidZeroSettleIsStillRefused() throws {
         let json = """
