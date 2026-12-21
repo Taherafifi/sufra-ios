@@ -118,13 +118,15 @@ extension XCUIApplication {
     /// وآخر حل هو الدوس بنُقطة مختارة (شوف `moreSpot`).
     func moreRowTarget(id: String, tries: Int = 20, deadline: Date? = nil) -> MoreRowTarget? {
         let budget = deadline ?? Date().addingTimeInterval(30)
-        for query in [buttons[id].firstMatch,
-                      descendants(matching: .any).matching(identifier: id).firstMatch] {
-            if let target = moreRowTarget(query, id: id, tries: tries, deadline: budget) {
-                return target
-            }
+        // **الميزانية بتتقسم**: الاستعلام الأول كان بياخد ال٣٠ ثانية كلها لو الصف مش زرار،
+        // فالاستعلام التاني (اللي بيلاقيه) ماكانش بيشتغل أصلًا.
+        let share = Date().addingTimeInterval(max(1, budget.timeIntervalSinceNow * 0.6))
+        if let target = moreRowTarget(buttons[id].firstMatch, id: id, tries: tries,
+                                      deadline: min(share, budget)) {
+            return target
         }
-        return nil
+        return moreRowTarget(descendants(matching: .any).matching(identifier: id).firstMatch,
+                             id: id, tries: tries, deadline: budget)
     }
 
     /// نفس المشي، لصف إحنا ماسكينه أصلًا.
@@ -142,20 +144,38 @@ extension XCUIApplication {
         var swipes = 0
         _ = settledFrame(row, deadline: budget, cap: 0.8)
         if let made = makeTarget(row, id: id, swipes: swipes, usedFallback: false) { return made }
-        for _ in 0..<tries {
+        // **الاتجاه من مكان الصف، مش من رقم ثابت.** ران ٣٢٨: `more.suppliers` كان تحت الشريط
+        // العايم، وأول سحبة سريعة عدّته لفوق، والكود فضل يسحب لفوق ٢٠ مرة لحد ما ميزانية ال٣٠
+        // ثانية خلصت وهو بيقول «المزيد مافيهوش الصف» — والصف كان على الشاشة طول الوقت. كل سحبة
+        // بنقرا إطار الصف من جديد ونسحب ناحية مكانه: تحت؟ لفوق. فوق؟ لتحت.
+        let window = windows.firstMatch.frame
+        var direction: CGFloat = 1
+        var lastFrame = CGRect.null
+        var stalls = 0
+        for _ in 0..<(tries * 2) {
             guard Date() < budget else { break }
-            swipeUp(velocity: .fast)
+            if row.exists {
+                let f = row.frame
+                if f.maxY > window.maxY - XCUIApplication.moreRowBottomMargin {
+                    direction = 1
+                } else if f.minY < window.minY + XCUIApplication.moreRowTopMargin {
+                    direction = -1
+                }
+            }
+            if direction > 0 { swipeUp(velocity: .fast) } else { swipeDown(velocity: .fast) }
             swipes += 1
-            _ = settledFrame(row, deadline: budget, cap: 0.8)
+            let settled = settledFrame(row, deadline: budget, cap: 0.8)
             if let made = makeTarget(row, id: id, swipes: swipes, usedFallback: false) { return made }
-        }
-        // القايمة القصيرة ممكن تتعدى: نرجع لفوق قبل ما نحكم على الصف
-        for _ in 0..<tries {
-            guard Date() < budget else { break }
-            swipeDown(velocity: .fast)
-            swipes += 1
-            _ = settledFrame(row, deadline: budget, cap: 0.8)
-            if let made = makeTarget(row, id: id, swipes: swipes, usedFallback: false) { return made }
+            // القايمة مابتحركتش في الاتجاه ده: نجرّب التاني مرة، ولو الاتنين وقفوا مفيش فايدة من
+            // سحب أكتر — بنقف ونقول الحقيقة بدل ما نحرق الميزانية كلها في سحب على الفاضي
+            if !settled.isNull && settled == lastFrame {
+                stalls += 1
+                if stalls >= 1 { direction = -direction }
+                if stalls >= 2 { break }
+            } else {
+                stalls = 0
+            }
+            lastFrame = settled
         }
         // البديل: الصف على القايمة وبإطار حقيقي — الدوسة بتحصل بنُقطة مختارة، ومش بنسأل
         // النظام «قابل للضغط؟» لأنه بيكدب تحت الشريطين. لو الدوسة ماعملتش حاجة، الفشل بيقول
@@ -208,9 +228,21 @@ extension XCUIApplication {
         let spot = moreSpot(frame: frame, window: window)
         let dy = moreDy(frame: frame, window: window, tabBar: bar, spot: spot)
         let y = frame.minY + dy * frame.height
+        // نُصّ الصف لو بعيد عن الشريطين: الدوسة على العنصر نفسه `tap()`، مش على نقطة محسوبة.
+        // الدوسة المحسوبة بتفضل للصف اللي قاعد تحت شريط (لأن `tap()` بيروح على النص، والنص
+        // تحت الشريط العايم = الدوسة على الشريط).
+        let centre = frame.midY
+        let centreClear = centre > window.minY + XCUIApplication.moreRowTopMargin
+            && centre < window.maxY - XCUIApplication.moreRowBottomMargin
+            && (bar.isNull || centre < bar.minY)
         print("UITEST-ROW-TAP id=\(target.id) spot=\(spot.label) dy=\(dy) y=\(y) "
-              + "fallback=\(target.usedFallback) frame=\(frame) window=\(window) tabbar=\(bar)")
-        target.row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap()
+              + "elementTap=\(centreClear) fallback=\(target.usedFallback) frame=\(frame) "
+              + "window=\(window) tabbar=\(bar)")
+        if centreClear && target.row.isHittable {
+            target.row.tap()
+        } else {
+            target.row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap()
+        }
         return spot
     }
 
