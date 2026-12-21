@@ -154,6 +154,22 @@ final class AppModel: ObservableObject {
             }
             applyDemo(opened)
         }
+        // سلة فيها صف واحد: «تفريغ السلة» مش بتظهر على سلة فاضية (الزرار جوّه فرع «فيها
+        // حاجة»)، وتست الدوسة محتاج صف. الصف بيتحط على النسخة اللي فتحت وبس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_TRASH"] == "1" {
+            var withBin = rawDoc
+            var rows = (withBin["trash"] as? [[String: Any]]) ?? []
+            rows.append([
+                "id": "trashdemo1",
+                "kind": "sp",
+                "label": "مصروف تجريبي",
+                "at": (Date().timeIntervalSince1970 * 1000).rounded(),
+                "row": ["id": "spdemo1", "who": "مورد الأرز", "a": 200,
+                        "d": "2026-12-15", "p": 3],
+            ])
+            withBin["trash"] = rows
+            applyDemo(withBin)
+        }
         DemoData.seedReceipt(id: "phdemo1")
         expiringReceipts = [StoredReceipt(id: "phdemo1",
                                           createdAt: Date().addingTimeInterval(-29.4 * 86_400),

@@ -17,12 +17,15 @@ final class RowButtonsMoneyUITests: XCTestCase {
 
     // MARK: - الإقلاع
 
-    private func launch(role: String = "owner") throws -> XCUIApplication {
+    /// الدور `owner`: صفحة الضابط في الديمو (`officer.root`) مالهاش المزيد أصلًا، فالخصوصية
+    /// والسلة مش موصولين منها. أي متغير زيادة بيتحط على الإقلاع (`SUFRA_DEMO_TRASH` ...).
+    private func launch(_ extra: [String: String] = [:]) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
         app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
         app.launchEnvironment["SUFRA_DEMO"] = "1"
-        app.launchEnvironment["SUFRA_DEMO_ROLE"] = role
+        app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        for (k, v) in extra { app.launchEnvironment[k] = v }
         app.launch()
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
             XCTFail("الرئيسية did not render in demo mode")
@@ -41,7 +44,10 @@ final class RowButtonsMoneyUITests: XCTestCase {
             XCTFail("المزيد tab never appeared")
             return
         }
-        guard app.buttons["more.account"].firstMatch.waitForExistence(timeout: 60) else {
+        // أول صف في المزيد مش `more.account` — ده في قسم تحت خالص ومش بيتحط في الشجرة غير لما
+        // القايمة توصله. الأول هو `more.officers` (ران #٢٦٦: الحراسة على صف تحت فشلت والصفوف
+        // الأولى كانت على الشاشة).
+        guard app.buttons["more.officers"].firstMatch.waitForExistence(timeout: 60) else {
             XCTFail("المزيد ماعرضش ولا صف بعد ٦٠ ثانية — \(onScreen(app))")
             return
         }
@@ -143,14 +149,15 @@ final class RowButtonsMoneyUITests: XCTestCase {
     // MARK: - ٤) احذف حسابي — حذف حساب
 
     func testTheDeleteAccountButtonAsksBeforeItDeletes() throws {
-        // ضابط مش مسؤول: المسؤول اللي في كتيبة فيها أعضاء الزرار بيختفي عنده بالتصميم
-        // (`AccountDeletion.ownerBlocked`)، وبدله بيتقاله ليه. التست بيدوس الزرار نفسه.
-        let app = try launch(role: "officer")
+        // المسؤول اللي في كتيبة فيها أعضاء الزرار بيختفي عنده بالتصميم
+        // (`AccountDeletion.ownerBlocked`). الديمو بيحمّل ٣ أعضاء، فالمتغير بيخلي الكتيبة من
+        // واحد — عشان التست يدوس الزرار نفسه، مش يقرا رسالة الرفض.
+        let app = try launch(["SUFRA_DEMO_SOLO": "1"])
         guard app.tapTab("المزيد") else {
             XCTFail("المزيد tab never appeared")
             return
         }
-        guard app.buttons["more.account"].firstMatch.waitForExistence(timeout: 60) else {
+        guard app.buttons["more.officers"].firstMatch.waitForExistence(timeout: 60) else {
             XCTFail("المزيد ماعرضش ولا صف بعد ٦٠ ثانية — \(onScreen(app))")
             return
         }
@@ -173,7 +180,8 @@ final class RowButtonsMoneyUITests: XCTestCase {
     // MARK: - ٥) فرّغها — الفراغ النهائي
 
     func testEmptyingTheTrashAsksFirstAndThenEmpties() throws {
-        let app = try launch()
+        // «تفريغ السلة» جوّه فرع «فيها حاجة»: على سلة فاضية الزرار مش موجود أصلًا
+        let app = try launch(["SUFRA_DEMO_TRASH": "1"])
 
         let trash = app.buttons["home.trash"]
         guard trash.waitForExistence(timeout: 60) else {

@@ -49,6 +49,11 @@ extension AppModel {
     func battalionMembers() async -> [BattalionMember]? {
         guard let s = session else { return [] }
         if s.access == "demo" {
+            // كتيبة من واحد: زرار «حذف حسابي» بيختفي عند المسؤول اللي في كتيبة فيها أعضاء
+            // بالتصميم، وتست الدوسة محتاج الزرار نفسه مش رسالة الرفض. المتغير ده ديمو بس.
+            if ProcessInfo.processInfo.environment["SUFRA_DEMO_SOLO"] == "1" {
+                return DemoData.members.filter { $0.role == "owner" }
+            }
             return DemoData.members.filter { !demoDischarged.contains($0.userID) }
         }
         guard let data = try? await sendTeam(
