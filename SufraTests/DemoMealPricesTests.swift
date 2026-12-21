@@ -4,6 +4,7 @@ import XCTest
 /// بيانات الديمو: `p` في السطر هو **سعر الوحدة** (زي ما `MealEngine.lineCost` و`MealWriter` و
 /// `StatementDocument` بيفهموه)، وكانت تلات وجبات في الديمو بتحط فيه إجمالي السطر — فسطورها
 /// كانت بتجمع ضعف إجماليها، والحارس الجديد كان هيرفض تعديلها للأبد.
+@MainActor
 final class DemoMealPricesTests: XCTestCase {
 
     func testEveryDemoMealLinesAddUpToItsTotal() {
