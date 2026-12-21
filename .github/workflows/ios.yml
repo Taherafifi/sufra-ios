@@ -370,6 +370,30 @@ jobs:
             exit 1
           fi
           grep -q "TEST SUCCEEDED" test.log || { echo "no test result found"; exit 1; }
+          # **أخضر على صفر تست أحمر.** ران ٣٣٥: `only=` اتكتب `Class.method`، وXcode بيدوّر على
+          # الميثود بالسلايش `Class/method`، فالفلتر ماطابقش ولا تست والران طلع SUCCESS على
+          # `Executed 0 tests`. الرقم اللي بيقول «عدّى» لازم يكون جواه تستات فعلًا.
+          executed=$(grep -oE "Executed [0-9]+ tests?, with" test.log | grep -oE "[0-9]+" | sort -n | tail -1)
+          executed="${executed:-0}"
+          expected=1
+          if [ -n "${{ inputs.only }}" ]; then
+            expected=0
+            IFS=',' read -ra NAMES <<< "${{ inputs.only }}"
+            for name in "${NAMES[@]}"; do
+              trimmed="$(echo "$name" | xargs)"
+              [ -z "$trimmed" ] || expected=$((expected + 1))
+            done
+            [ "$expected" -gt 0 ] || expected=1
+          fi
+          echo "executed=$executed expected_at_least=$expected only=«${{ inputs.only }}»"
+          if [ "$executed" = "0" ]; then
+            echo "صفر تست اتنفّذ: الفلتر ماطابقش ولا تست — الأخضر على صفر تست فشل مش نجاح"
+            exit 1
+          fi
+          if [ "$executed" -lt "$expected" ]; then
+            echo "اتنفّذ $executed تست والمتوقع من only= على الأقل $expected — فلتر غلط أو تستات اتشالت"
+            exit 1
+          fi
           echo "tests passed"
 
       - name: The run produced what it promised
