@@ -499,7 +499,12 @@ struct SuppliersView: View {
                 + "، فمش هسدد " + Theme.number(value) + ". عدّل المبلغ."
             return
         }
-        let day = date.isEmpty ? model.today : date
+        let day = date.isEmpty ? BooksTime.today() : date
+        // سداد المورد كتابة فيها يوم: يوم قبل بداية الفترة بيترفض بنفس جملة المصروف قبل الكتابة
+        if let problem = SpendDates.problem(date: day, periodStart: model.doc.perStart) {
+            model.error = problem
+            return
+        }
         // the row carries its own id, like every spend SpendEngine writes: the trash finds a row by
         // id, and an id-less row decoded to "" — so deleting one payment took the first id-less row
         // in the document instead, and a different supplier's debt moved

@@ -215,7 +215,12 @@ struct HandoversView: View {
             model.error = why
             return
         }
-        let day = date.isEmpty ? model.today : date
+        let day = date.isEmpty ? BooksTime.today() : date
+        // التسليم كتابة فيها يوم: يوم قبل بداية الفترة بيترفض بنفس جملة المصروف قبل أي كتابة
+        if let problem = SpendDates.problem(date: day, periodStart: model.doc.perStart) {
+            model.error = problem
+            return
+        }
         let shortfall = max(0, expected - value)
         let reasonText = reason.trimmingCharacters(in: .whitespaces)
         let record: [String: Any] = [
@@ -366,7 +371,12 @@ struct CustodyHandoverView: View {
             model.error = why
             return
         }
-        let day = date.isEmpty ? model.today : date
+        let day = date.isEmpty ? BooksTime.today() : date
+        // تسليم الشخص كتابة فيها يوم كمان: نفس البوابة ونفس الجملة قبل أي كتابة
+        if let problem = SpendDates.problem(date: day, periodStart: model.doc.perStart) {
+            model.error = problem
+            return
+        }
         let shortfall = max(0, expected - value)
         let reasonText = reason.trimmingCharacters(in: .whitespaces)
         let record: [String: Any] = [

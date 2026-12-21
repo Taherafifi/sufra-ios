@@ -213,7 +213,9 @@ struct ClosingView: View {
             model.error = "العدّ \(Theme.number(countValue)) مطابق للدفتر \(Theme.number(expectedCash))، مفيش فرق يتسجل."
             return
         }
-        let today = model.today
+        // اليوم بيتحسب من الساعة هنا، مش من قيمة اتقرت وقت فتح الشاشة: صف العجز كان بياخد
+        // يوم أمس لو التطبيق فضل مفتوح عبر نص الليل
+        let today = BooksTime.today()
         let amount = (abs(diff) * 100).rounded() / 100
         guard var cl = model.writableRows("cl") else { model.refuseRowsWrite(); return }
         var row: [String: Any] = ["id": UUID().uuidString,

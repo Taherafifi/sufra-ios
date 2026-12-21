@@ -41,7 +41,7 @@ extension AppModel {
         // the numbers and the day the meal is written with: a zero cost charges nobody, a negative
         // line takes money off a man who ate, and a date the books cannot read drops the meal out
         // of its month. All three used to be written as given.
-        if let problem = MealWriter.problem(draft) {
+        if let problem = MealWriter.problem(draft, periodStart: doc.perStart) {
             error = problem
             return false
         }

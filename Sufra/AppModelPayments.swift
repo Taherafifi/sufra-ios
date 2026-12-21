@@ -181,7 +181,12 @@ extension AppModel {
             recordRefused(request: request, amount: amount, owed: owed, why: why)
             return
         }
-        let day = today.isEmpty ? DayText.today() : today
+        let day = today.isEmpty ? BooksTime.today() : today
+        // سداد الطلب كتابة فيها يوم: يوم قبل بداية الفترة بيترفض بنفس جملة المصروف قبل الكتابة
+        if let problem = SpendDates.problem(date: day, periodStart: doc.perStart) {
+            error = problem
+            return
+        }
         let name = request.officerName.isEmpty
             ? (doc.officers.first { $0.id == request.officerRef }?.name ?? "")
             : request.officerName

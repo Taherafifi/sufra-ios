@@ -22,13 +22,20 @@ extension AppModel {
             error = problem
             return false
         }
+        // الصرف من المخزن كتابة فيها يوم: اليوم اللي جاي من المنتقي بيتقفل لو قبل بداية الفترة،
+        // بنفس جملة المصروف وقبل أي كتابة — ده آخر مسار مؤرخ كان مكشوف
+        let day = date.isEmpty ? BooksTime.today() : date
+        if let problem = SpendDates.problem(date: day, periodStart: doc.perStart) {
+            error = problem
+            return false
+        }
         var row: [String: Any] = [
             "id": "i" + String(UUID().uuidString.prefix(8)),
             "k": kind,
             "item": name,
             "unit": unit,
             "qty": (qty * 1000).rounded() / 1000,
-            "d": date.isEmpty ? today : date,
+            "d": day,
             "p": doc.per
         ]
         if let count { row["cnt"] = count }
@@ -80,7 +87,13 @@ extension AppModel {
         issues[index]["item"] = item
         issues[index]["unit"] = unit
         issues[index]["qty"] = (qty * 1000).rounded() / 1000
-        issues[index]["d"] = date
+        // تعديل الصرف بيتخطى بوابة الإنشاء لو كتب اليوم على طول: نفس الحكم هنا قبل أي كتابة
+        let day = date.isEmpty ? BooksTime.today() : date
+        if let problem = SpendDates.problem(date: day, periodStart: doc.perStart) {
+            error = problem
+            return
+        }
+        issues[index]["d"] = day
         if let count { issues[index]["cnt"] = count } else { issues[index].removeValue(forKey: "cnt") }
         if note.isEmpty { issues[index].removeValue(forKey: "note") } else { issues[index]["note"] = note }
         docJSON["iss"] = issues

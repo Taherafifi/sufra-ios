@@ -46,6 +46,12 @@ extension AppModel {
         let item = draft.item.trimmingCharacters(in: .whitespaces)
         let who = draft.who.trimmingCharacters(in: .whitespaces)
         let day = draft.d.isEmpty ? today : draft.d
+        // the day is checked against the open period before anything is written (N5): a purchase
+        // dated in a closed month used to be written and flagged afterwards by the audit
+        if let problem = SpendDates.problem(date: day, periodStart: doc.perStart) {
+            error = problem
+            return false
+        }
 
         // the boxes are read once (item 44): a figure the app cannot read is refused with its own
         // sentence, and a written zero is a figure the checks below still refuse as a purchase

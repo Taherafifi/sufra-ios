@@ -386,7 +386,12 @@ struct CollectionView: View {
         // one key for this collection, kept on the form: a second press carries the same key, so the
         // rows it writes are the rows that are already there — not a second collection
         let batch = self.batch
-        let day = date.isEmpty ? model.today : date
+        let day = date.isEmpty ? BooksTime.today() : date
+        // التحصيل كتابة فيها يوم: يوم قبل بداية الفترة بيتقفل بنفس جملة المصروف قبل أي كتابة
+        if let problem = SpendDates.problem(date: day, periodStart: model.doc.perStart) {
+            model.error = problem
+            return
+        }
         let receiver = receivedBy.isEmpty ? "الخزنة" : receivedBy
         // A row left empty means «مقبوضش منه حاجة», so it is skipped. A row with something that is
         // not a figure stops the whole collection with its own sentence, naming the man (item 44):

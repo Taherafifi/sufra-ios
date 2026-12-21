@@ -11,7 +11,9 @@ enum MealWriter {
     /// in it, or a date holding words all went in. A zero meal charges nobody, a negative line
     /// takes money off a man who ate, and a date the books cannot read drops the meal out of the
     /// month it belongs to — none of the three said anything at the save.
-    static func problem(_ draft: MealDraft) -> String? {
+    /// `periodStart` is the open period's first day: a meal dated before it would be cooked in a
+    /// month that is closed, so it is refused with the same sentence the spend screen uses.
+    static func problem(_ draft: MealDraft, periodStart: String = "") -> String? {
         let used = draft.lines.filter { !$0.n.trimmingCharacters(in: .whitespaces).isEmpty && draft.num($0.q) > 0 }
 
         for line in draft.lines where !line.n.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -34,6 +36,7 @@ enum MealWriter {
             return "غاز الوجبة بالسالب."
         }
         if let problem = dayProblem(draft.date) { return problem }
+        if let problem = SpendDates.problem(date: draft.date, periodStart: periodStart) { return problem }
         return nil
     }
 

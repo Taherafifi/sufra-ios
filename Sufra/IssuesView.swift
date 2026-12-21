@@ -319,14 +319,15 @@ struct IssuesView: View {
         let pieces = piecesTaken.figure
         if let id = editingID {
             Task {
-                await model.updateIssue(id: id, date: date.isEmpty ? model.today : date,
+                // اليوم من الساعة وقت الحفظ، مش القيمة اللي اتقرت وقت فتح الشاشة
+                await model.updateIssue(id: id, date: date.isEmpty ? BooksTime.today() : date,
                                         item: item, unit: unit, qty: amount, count: pieces,
                                         note: note, kind: kind)
                 if model.error == nil { reset() }
             }
         } else {
             Task {
-                let ok = await model.saveIssue(date: date.isEmpty ? model.today : date,
+                let ok = await model.saveIssue(date: date.isEmpty ? BooksTime.today() : date,
                                                item: item, unit: unit, qty: amount,
                                                count: pieces, note: note, kind: kind)
                 if ok { reset() }
