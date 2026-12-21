@@ -115,12 +115,19 @@ extension XCUIApplication {
         return (y - frame.minY) / frame.height
     }
 
-    /// سحبة محسوبة على القايمة: من ٪٧٢ لـ٪٣٠ من الشاشة (أو العكس) — مسافة واحدة في كل مرة،
-    /// بعيدة عن الشريط العايم، وبإصبع بطيء مش flick. `swipeUp(velocity: .fast)` كان بياخد ٥
-    /// ثواني في اللفة وبيسيب القايمة زي ما هي (ران ٣٣٣: ٤ سحبات والصف واقف على ٧٦٠).
-    func dragList(_ direction: CGFloat) {
-        let from = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction > 0 ? 0.72 : 0.30))
-        let to = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction > 0 ? 0.30 : 0.72))
+    /// سحبة **بمسافة محسوبة**: `dy` بالبوينت، موجب = القايمة تطلع (نشوف اللي تحت).
+    ///
+    /// ران ٣٣٦: السحبة الثابتة (٪٧٢ ↔ ٪٣٠ = ٣٥٨pt) أوسع من نافذة النص (±٩٠pt)، فكل سحبة
+    /// بتعدّي النص وتطلع فوقه، والكود يقلب الاتجاه ويرجع — ست سحبات بالتبادل والصف واقف على
+    /// ٧٥٧. دلوقتي بنسحب قد المسافة الناقصة بالظبط، فالاقتراب بيقرب كل لفة.
+    func dragList(by dy: CGFloat) {
+        let h = frame.height
+        guard h > 200 else { return }
+        let clamped = max(-h * 0.45, min(h * 0.45, dy))
+        let startY = h * 0.5
+        let endY = startY - clamped
+        let from = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY / h))
+        let to = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: endY / h))
         from.press(forDuration: 0.05, thenDragTo: to)
     }
 
@@ -163,15 +170,14 @@ extension XCUIApplication {
         var sameWay = 0
         for _ in 0..<(tries * 2) {
             guard Date() < budget else { break }
+            // قد إيه الصف بعيد عن نص الشاشة — بنسحب قد ده بالظبط
+            var needed = window.height * 0.4
             if row.exists {
                 let f = row.frame
-                if f.midY > window.midY + XCUIApplication.moreRowMiddleSlack {
-                    direction = 1
-                } else if f.midY < window.midY - XCUIApplication.moreRowMiddleSlack {
-                    direction = -1
-                }
+                needed = f.midY - window.midY
+                direction = needed > 0 ? 1 : -1
             }
-            dragList(direction)
+            dragList(by: needed)
             swipes += 1
             // **السحب محتاج يبدأ يتحرك قبل ما نقرا الإطار.** من غير النومة دي `settledFrame`
             // بيرجع إطار ما قبل الحركة، فالكود يقراها «القايمة مابتحركتش» ويقلب الاتجاه — وده
@@ -279,6 +285,8 @@ extension XCUIApplication {
                   + "left=\(Int(deadline.timeIntervalSinceNow))s "
                   + "frame=\(target.frame) window=\(target.window) tabbar=\(target.tabBar) "
                   + "hittable=\(target.row.isHittable)")
+            // القايمة بتفضل تعمل coasting بعد السحب، ودوسة في النص بتتقرا «وقّف السحب»
+            Thread.sleep(forTimeInterval: 0.5)
             tapMoreRow(target)
             let afterTap = max(0.1, deadline.timeIntervalSinceNow)
             if navigationBars[title].waitForExistence(timeout: afterTap) {
