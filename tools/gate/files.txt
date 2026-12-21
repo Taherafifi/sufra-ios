@@ -70,6 +70,7 @@ Sufra/NumberField.swift
 Sufra/NumberInput.swift
 Sufra/NumberText.swift
 Sufra/OfficerEngine.swift
+Sufra/SettleBlock.swift
 Sufra/OpeningDraft.swift
 Sufra/OpeningEngine.swift
 Sufra/OpeningRules.swift
@@ -257,7 +258,6 @@ SufraTests/TemplateEngineTests.swift
 SufraTests/TourTests.swift
 SufraTests/UnitsListTests.swift
 SufraTests/WriteGateTests.swift
-
 Sufra/OpeningCorrection.swift
 SufraTests/OpeningCorrectionTests.swift
 Sufra/SupabaseTarget.swift
