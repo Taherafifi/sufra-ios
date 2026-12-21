@@ -244,8 +244,8 @@ final class Items44Batch3Tests: XCTestCase {
         // (٤) تلات حقائق من الشاشة: أول سطر في `allocateEvenly` بيقفل الكيبورد وبيملا خانة كل
         // اسم، وسطر الباقي بيقول «التوزيع مظبوط»، و«اقفل اليوم» بيفتح
         var lineAfter = lineBefore
-        let deadline = Date().addingTimeInterval(6)
-        while Date() < deadline {
+        let splitDeadline = Date().addingTimeInterval(6)
+        while Date() < splitDeadline {
             lineAfter = remaining.exists ? remaining.label : "-"
             if lineAfter != lineBefore || close.isEnabled { break }
             usleep(300_000)
