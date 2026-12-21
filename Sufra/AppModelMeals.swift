@@ -168,6 +168,13 @@ extension AppModel {
             error = "اكتب مكونات الوجبة أو تكلفتها"
             return false
         }
+        // ٢٥٩: التعديل كان بيعدّي من غير بوابة الفترة، فوجبة تاريخها يتنقل لشهر مقفول وبتتكتب،
+        // ومعاه تاريخ مشوّه وتكلفة صفر. دي **نفس** بوابة الإضافة (`MealWriter.problem`، سطر ٤٤)
+        // بالحرف — نفس الدالة، مش نسخة تانية منها، ونفس `perStart` بتاع المستند.
+        if let problem = MealWriter.problem(draft, periodStart: doc.perStart) {
+            error = problem
+            return false
+        }
         if eaters.isEmpty && guests == 0 {
             error = "اختار مين أكل، أو حدد عدد الضيوف"
             return false
