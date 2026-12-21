@@ -108,4 +108,57 @@ final class DailyCloseEngineTests: XCTestCase {
         XCTAssertTrue(plan.record["dg"] is NSNull)
         XCTAssertTrue(plan.custodies.isEmpty)
     }
+
+    // MARK: - عجز فوق الألف (ران #298)
+
+    /// A drawer of 63,629 and a count of 1,000: the gap is the 63,629 the screen left unallocated
+    /// in run #298, with the split already pressed.
+    private let bigFixture = """
+    {"per":3,"perStart":"2026-12-01","cash0":64629,"ob":64629,
+     "officers":[{"id":"o1","name":"سيد","req":100},{"id":"o2","name":"كريم","req":100}]}
+    """
+
+    /// The block writes `Theme.number`, so its shares arrive as «31,815». Read with `Double` that is
+    /// `nil` and the allocation counts as zero; read with the one reader it is the gap itself.
+    func testABigShortageIsReadFromTheTextTheBlockWrites() throws {
+        let allocation = ["سيد": NumberText.plain(31_815), "كريم": NumberText.plain(31_814)]
+        XCTAssertEqual(allocation["سيد"], "31,815", "the block's own text carries the separator")
+
+        // الدليل إن الشكل القديم كان بيقرا صفر: Double على نفس النص = nil
+        XCTAssertNil(Double("31,815"))
+
+        XCTAssertEqual(DailyCloseEngine.allocationTotal(allocation), 63_629, accuracy: 0.005)
+        XCTAssertEqual(DailyCloseEngine.remaining(deficit: -63_629, allocation: allocation),
+                       0, accuracy: 0.005)
+        XCTAssertTrue(DailyCloseEngine.allowsClose(deficit: -63_629, allocation: allocation),
+                      "«اقفل اليوم» لازم يبقى متاح بعد التوزيع")
+    }
+
+    /// And the day is closed for real with that allocation: the record carries the 63,629 gap, two
+    /// custody rows are written, and the card balances afterwards.
+    func testTheDayClosesWithABigShortageAllocated() throws {
+        let allocation = ["سيد": NumberText.plain(31_815), "كريم": NumberText.plain(31_814)]
+        let numbers = allocation.mapValues { NumberField.read($0).value ?? 0 }
+        XCTAssertEqual(numbers.values.reduce(0, +), 63_629, accuracy: 0.005,
+                       "the same numbers the close sends to the engine")
+
+        let plan = try result(bigFixture, count: 1_000, allocation: numbers).get()
+        XCTAssertEqual(plan.record["dg"] as? Double ?? -1, -63_629, accuracy: 0.005)
+        XCTAssertEqual(plan.custodies.count, 2, "every pound of the gap sits on a man")
+        XCTAssertEqual(plan.custodies.compactMap { $0["a"] as? Double }.reduce(0, +),
+                       63_629, accuracy: 0.005)
+        XCTAssertEqual(plan.record["gap"] as? Double ?? -1, 0, accuracy: 0.005,
+                       "the day is closed and the card balances")
+        XCTAssertEqual(plan.days.count, 1, "one day, one record")
+        XCTAssertEqual(plan.record["d"] as? String, today)
+    }
+
+    /// Half of a big gap is not a close: the button stays shut, so a half allocation cannot be
+    /// mistaken for a finished one.
+    func testHalfOfABigShortageKeepsTheDayOpen() {
+        let allocation = ["سيد": NumberText.plain(31_815)]
+        XCTAssertFalse(DailyCloseEngine.allowsClose(deficit: -63_629, allocation: allocation))
+        XCTAssertEqual(DailyCloseEngine.remaining(deficit: -63_629, allocation: allocation),
+                       31_814, accuracy: 0.005)
+    }
 }

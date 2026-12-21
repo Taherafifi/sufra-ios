@@ -434,11 +434,13 @@ extension DailyCloseView {
 
     var needsAllocation: Bool { countValue != nil && abs(deficit) >= BalanceEngine.countSlack }
 
-    var allocated: Double {
-        allocation.values.reduce(0.0) { $0 + (Double($1) ?? 0) }
-    }
+    /// The allocation as the block holds it: text, because the manager types into it.
+    /// It is read by the one reader — `DailyCloseEngine.allocationTotal` — and never by `Double`:
+    /// the block writes `Theme.number` («31,815»), and `Double("31,815")` is `nil`, so every share
+    /// of a thousand or more counted as zero and «اقفل اليوم» stayed shut (run #298).
+    var allocated: Double { DailyCloseEngine.allocationTotal(allocation) }
 
-    var remaining: Double { (abs(deficit) - allocated).rounded(to: 2) }
+    var remaining: Double { DailyCloseEngine.remaining(deficit: deficit, allocation: allocation) }
 
     var canClose: Bool { !needsAllocation || abs(remaining) < 0.005 }
 

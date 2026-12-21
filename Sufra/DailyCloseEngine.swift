@@ -32,6 +32,30 @@ enum DailyCloseEngine {
         let record: [String: Any]
     }
 
+    // MARK: - التوزيع كنصوص
+
+    /// What the allocation block holds, as a number.
+    ///
+    /// The block is text because the manager types into it, and it is filled with `Theme.number`,
+    /// which groups thousands with a comma («31,815»). Reading that with `Double` answers `nil`,
+    /// so every share of a thousand or more counted as zero: the remaining never reached zero,
+    /// «اقفل اليوم» stayed disabled, and a day off by more than a thousand could not be closed
+    /// from that screen at all (run #298: 63,629 left unallocated with the split already pressed).
+    /// One reader, the same one the close itself uses on the way to `plan`.
+    static func allocationTotal(_ allocation: [String: String]) -> Double {
+        allocation.values.reduce(0.0) { $0 + (NumberField.read($1).value ?? 0) }
+    }
+
+    /// What is still not on anybody: the gap less what the block holds.
+    static func remaining(deficit: Double, allocation: [String: String]) -> Double {
+        ((abs(deficit) - allocationTotal(allocation)) * 100).rounded() / 100
+    }
+
+    /// The rule the «اقفل اليوم» button is disabled by, out of the screen so it can be tested.
+    static func allowsClose(deficit: Double, allocation: [String: String]) -> Bool {
+        abs(remaining(deficit: deficit, allocation: allocation)) < 0.005
+    }
+
     /// The plan, or the sentence that refuses it. `who` is the name that goes on the record and on
     /// the custody rows, and `now` is the instant the close is taken, so the same document with the
     /// same count always produces the same rows.
