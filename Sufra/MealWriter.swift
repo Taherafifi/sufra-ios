@@ -76,24 +76,10 @@ enum MealWriter {
 
     /// A day the books can read: `yyyy-MM-dd`, and a day that exists. Empty is allowed and means
     /// today, which is what the form does when the field is left alone.
+    /// اليوم: البوابة نفسها اللي المصروفات بتعدّي عليها (`SpendDates.dayProblem`). كانت نسخة
+    /// تانية هنا، والنسختين بيتفرّقوا مع الوقت — فبقى فيه واحدة.
     static func dayProblem(_ text: String) -> String? {
-        let t = text.trimmingCharacters(in: .whitespaces)
-        if t.isEmpty { return nil }
-        let parts = t.split(separator: "-", omittingEmptySubsequences: false)
-        guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
-              let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]),
-              y > 1900, (1...12).contains(m), (1...31).contains(d) else {
-            return "«" + t + "» مش تاريخ. اكتبه زي 2026-12-18."
-        }
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(secondsFromGMT: 0)
-        f.dateFormat = "yyyy-MM-dd"
-        f.isLenient = false
-        guard let date = f.date(from: t), f.string(from: date) == t else {
-            return "«" + t + "» مش يوم موجود في التقويم."
-        }
-        return nil
+        SpendDates.dayProblem(text)
     }
 
     /// The meal's ingredient rows as the document keeps them: name, source, quantity, unit price,
