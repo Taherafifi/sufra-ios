@@ -1,20 +1,11 @@
-// مفتاح الدالة: الهيدر `x-push-key` بالمفتاح الجديد، والمسار القديم `?k=` بالمفتاح القديم بس.
+// مفتاح الدالة: المقارنة بتحصل **جوّه القاعدة**، مش في الدالة.
 //
-// المفتاح القديم `PUSH_TRIGGER_KEY_OLD` موجود عشان التدوير ما يقطعش الكرون: لحظة النشر الكرون
-// لسه بيبعت المفتاح القديم في `?k=`، فالمسار القديم لازم يفضل مقبول لحد ما الكرون يتحول للهيدر.
-// مفيش مفتاح = مفيش قبول: مسار الكرون مقفول لو أي مفتاح فاضي.
-
-const env = (k: string): string => {
-  try {
-    const d = (globalThis as any).Deno;
-    if (d && d.env && typeof d.env.get === 'function') return d.env.get(k) || '';
-  } catch (e) { /* مش Deno */ }
-  try {
-    const p = (globalThis as any).process;
-    if (p && p.env) return p.env[k] || '';
-  } catch (e) { /* مفيش process */ }
-  return '';
-};
+// البصمتين في الـvault، والمفتاح الخام في أسرار كلاودفلير بس. الدالة بتبعت اللي وصلها
+// (`candidate`) والمسار اللي جه منه (`via`) لـRPC اسمه `push_key_ok`، والقاعدة هي اللي
+// بتقول أي مفتاح مقبول على أي مسار. يعني الدالة عمرها ما بتشوف المفتاح الصح، ومابتقراهوش من
+// أي متغير بيئة: `PUSH_TRIGGER_KEY` و`PUSH_TRIGGER_KEY_OLD` مابقوش مقروءين في أي مكان هنا.
+//
+// مفيش مفتاح = مفيش قبول، وأي فشل (نداء وقع، رد مش 2xx، رد مش `true`) = مرفوض.
 
 /// مقارنة بطول ثابت: الوقت اللي بتاخده ما بيعتمدش على أول حرف مختلف.
 export function safeEq(a: unknown, b: unknown): boolean {
@@ -26,28 +17,36 @@ export function safeEq(a: unknown, b: unknown): boolean {
   return d === 0;
 }
 
-/// المفتاح مقبول من مكانين، وكل مكان ليه مفتاحه: الهيدر `x-push-key` بالمفتاح **الجديد**،
-/// و`?k=` بالمفتاح **القديم** بس. مفيش تبادل: الجديد مايتقبلش في المسار القديم.
+/// المفتاح مقبول؟ السؤال بيتسأل للقاعدة، والإجابة `true` بس.
 ///
-/// ليه: الترتيب وقت التدوير هو اللي بيحمي الكرون. لحظة النشر الكرون لسه بيبعت المفتاح القديم
-/// في `?k=`، فالمسار القديم لازم يفضل على القديم. بعد ما الكرون يتحول للهيدر، `?k=` بيتشال
-/// هو و`PUSH_TRIGGER_KEY_OLD` ويتقفل على الهيدر.
-/// `keys` بيتحط في التست؛ في الدالة بيتقرا من أسرارها.
-export function keyOk(
-  req: Request,
-  url: URL,
-  keys?: { newKey?: string; oldKey?: string },
-): boolean {
-  const k = keys || { newKey: env('PUSH_TRIGGER_KEY'), oldKey: env('PUSH_TRIGGER_KEY_OLD') };
-  const newKey = String(k.newKey || '');
-  const oldKey = String(k.oldKey || '');
-  const hdr = String(req.headers.get('x-push-key') || '').trim();
-  const q = String(url.searchParams.get('k') || '').trim();
-  // قياس مش استنتاج: بعد النشر بنعدّ ٢٤ ساعة ونشوف `query` بيصفر إمتى، وبعدها `?k=` يتشال.
-  console.log('auth_path', hdr && newKey && safeEq(hdr, newKey) ? 'header' : (q && oldKey && safeEq(q, oldKey) ? 'query' : 'none'));
-  if (hdr && newKey && safeEq(hdr, newKey)) return true;
-  if (q && oldKey && safeEq(q, oldKey)) return true;
-  return false;
+/// `via` بيحدد المسار: `header` = `x-push-key`، و`query` = `?k=` (الكرون القديم). القاعدة هي
+/// اللي بتقرر إذا كان المفتاح ده مسموح على المسار ده، فمفيش «جديد» و«قديم» هنا خلاص.
+///
+/// **الفشل = مرفوض.** نداء وقع، أو رد مش 2xx، أو جسم مش `true` حرفيًا (نص، رقم، أوبجكت) —
+/// كله بيرجع `false`. البوابة اللي بتفتح على أي غلط مش بوابة.
+export async function keyOk(
+  base: string,
+  key: string,
+  candidate: string,
+  via: 'header' | 'query',
+): Promise<boolean> {
+  const c = String(candidate || '').trim();
+  if (!c) return false;
+  try {
+    const r = await fetch(base + '/rest/v1/rpc/push_key_ok', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'apikey': key,
+        'authorization': 'Bearer ' + key,
+      },
+      body: JSON.stringify({ candidate: c, via }),
+    });
+    if (!r.ok) return false;
+    return (await r.json()) === true;
+  } catch {
+    return false;
+  }
 }
 
 /// توكن الاشتراك: مش العنوان نفسه. أول ١٢ حرف من SHA-256 بتاع الـendpoint، hex.

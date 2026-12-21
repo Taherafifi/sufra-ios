@@ -1,11 +1,6 @@
 // اختبار المفتاح والتوكن. بيشتغل في Deno (`deno test`) وفي Node (`node supabase/functions/push-alerts/auth_test.ts`).
 import { keyOk, modeOf, pickByToken, pickByTokenAcross, subToken, safeEq, verdictOf, TEST_PAYLOAD } from './auth.ts';
 
-const KEY = { newKey: 'new-key-123456', oldKey: 'old-key-abcdef' };
-const URL0 = 'https://proj.supabase.co/functions/v1/push-alerts';
-const req = (headers: Record<string, string> = {}) => new Request(URL0, { headers });
-const url = (qs = '') => new URL(URL0 + qs);
-
 const cases: [string, () => void | Promise<void>][] = [];
 const test = (name: string, fn: () => void | Promise<void>) => cases.push([name, fn]);
 const eq = (a: unknown, b: unknown, what: string) => {
@@ -13,48 +8,111 @@ const eq = (a: unknown, b: unknown, what: string) => {
 };
 const ok = (v: boolean, what: string) => { if (!v) throw new Error(what); };
 
-// ---- المفتاح
-test('مفيش مفتاح خالص = مرفوض', () => {
-  ok(!keyOk(req(), url(), KEY), 'قبل طلب من غير مفتاح');
-  ok(!keyOk(req(), url('?k='), KEY), 'قبل `?k=` فاضي');
+// ---- المفتاح: المقارنة جوّه القاعدة (RPC `push_key_ok`)، والدالة مابتشوفش المفتاح الصح
+const BASE = 'https://proj.supabase.co';
+const SRV = 'service-role-key';
+
+/// Stub لـfetch: بيسجّل كل نداء، ويرد باللي التست عايزه. `fetch` الحقيقي بيرجع مكانه في الآخر.
+type Call = { url: string; init: any };
+const withFetch = async (
+  reply: (url: string, init: any) => Response | Promise<Response>,
+  fn: (calls: Call[]) => Promise<void>,
+) => {
+  const saved = (globalThis as any).fetch;
+  const calls: Call[] = [];
+  (globalThis as any).fetch = async (url: any, init: any) => {
+    calls.push({ url: String(url), init });
+    return reply(String(url), init);
+  };
+  try {
+    await fn(calls);
+  } finally {
+    (globalThis as any).fetch = saved;
+  }
+};
+
+test('المفتاح بيتسأل للقاعدة — النداء والجسم والهيدرز', async () => {
+  await withFetch(
+    () => new Response('true'),
+    async (calls) => {
+      const v = await keyOk(BASE, SRV, '  candidate-1  ', 'header');
+      ok(v, 'قاعدة قالت true والنتيجة كانت مرفوضة');
+      eq(calls.length, 1, 'عدد النداءات');
+      eq(calls[0].url, BASE + '/rest/v1/rpc/push_key_ok', 'عنوان الـRPC');
+      eq(calls[0].init.method, 'POST', 'الطريقة');
+      eq(calls[0].init.headers.apikey, SRV, 'apikey');
+      eq(calls[0].init.headers.authorization, 'Bearer ' + SRV, 'authorization');
+      const body = JSON.parse(calls[0].init.body);
+      eq(body.candidate, 'candidate-1', 'المفتاح اتقطع من الفراغات');
+      eq(body.via, 'header', 'المسار');
+    },
+  );
 });
 
-test('الهيدر الجديد x-push-key شغال', () => {
-  ok(keyOk(req({ 'x-push-key': KEY.newKey }), url(), KEY), 'رفض الهيدر بالمفتاح الجديد');
+test('المسار `?k=` بيتبعت زي ما هو (`via=query`)', async () => {
+  await withFetch(
+    () => new Response('true'),
+    async (calls) => {
+      ok(await keyOk(BASE, SRV, 'old-cron-key', 'query'), 'مسار الاستعلام اترفض');
+      eq(JSON.parse(calls[0].init.body).via, 'query', 'المسار');
+    },
+  );
 });
 
-test('الهيدر بالمفتاح القديم مرفوض', () => {
-  ok(!keyOk(req({ 'x-push-key': KEY.oldKey }), url(), KEY), 'قبل المفتاح القديم من الهيدر');
+test('قاعدة قالت false = مرفوض', async () => {
+  await withFetch(
+    () => new Response('false'),
+    async () => { ok(!(await keyOk(BASE, SRV, 'wrong', 'header')), 'false اتحسب قبول'); },
+  );
 });
 
-test('?k= بالمفتاح القديم شغال (وقت التدوير)', () => {
-  ok(keyOk(req(), url('?k=' + KEY.oldKey), KEY), 'رفض `?k=` بالمفتاح القديم');
+test('رد مش 2xx = مرفوض حتى لو جسمه true', async () => {
+  await withFetch(
+    () => new Response('true', { status: 500 }),
+    async () => { ok(!(await keyOk(BASE, SRV, 'candidate', 'header')), '500 اتحسب قبول'); },
+  );
 });
 
-test('?k= بالمفتاح الجديد مرفوض — الجديد هيدر بس', () => {
-  ok(!keyOk(req(), url('?k=' + KEY.newKey), KEY), 'قبل المفتاح الجديد في المسار القديم');
+test('جسم مش `true` حرفيًا = مرفوض (نص، رقم، أوبجكت)', async () => {
+  for (const body of ['"true"', '1', '{}', 'null']) {
+    await withFetch(
+      () => new Response(body),
+      async () => { ok(!(await keyOk(BASE, SRV, 'candidate', 'header')), 'جسم ' + body + ' اتحسب قبول'); },
+    );
+  }
 });
 
-test('?k= غلط مرفوض', () => {
-  ok(!keyOk(req(), url('?k=nope'), KEY), 'قبل مفتاح غلط');
+test('النداء وقع = مرفوض، مش استثناء بيطلع', async () => {
+  await withFetch(
+    () => { throw new Error('network down'); },
+    async () => { ok(!(await keyOk(BASE, SRV, 'candidate', 'header')), 'وقوع النداء اتحسب قبول'); },
+  );
 });
 
-test('مفتاحين فاضيين في الأسرار = كل حاجة مرفوضة', () => {
-  ok(!keyOk(req({ 'x-push-key': 'anything' }), url('?k=anything'), {}), 'قبل من غير مفاتيح في الأسرار');
+test('مفتاح فاضي = مرفوض من غير أي نداء', async () => {
+  await withFetch(
+    () => new Response('true'),
+    async (calls) => {
+      ok(!(await keyOk(BASE, SRV, '   ', 'header')), 'الفراغ اتحسب قبول');
+      eq(calls.length, 0, 'نداء اتعمل على مفتاح فاضي');
+    },
+  );
 });
 
-test('ترتيب التدوير: OLD = الحالي، والجديد لسه في الأسرار — المسارين شغالين', () => {
-  const atDeploy = { newKey: 'brand-new', oldKey: 'current' };
-  ok(keyOk(req(), url('?k=current'), atDeploy), 'الكرون اتفصل وقت النشر');
-  ok(keyOk(req({ 'x-push-key': 'brand-new' }), url(), atDeploy), 'الهيدر الجديد مش شغال بعد النشر');
-  ok(!keyOk(req(), url('?k=brand-new'), atDeploy), 'المسار القديم قبل المفتاح الجديد');
-});
-
-test('safeEq: نفس النص بس، والطول المختلف مرفوض', () => {
-  ok(safeEq('abc', 'abc'), 'رفض نصين زي بعض');
-  ok(!safeEq('abc', 'abd'), 'قبل نصين مختلفين');
-  ok(!safeEq('abc', 'abcd'), 'قبل أطوال مختلفة');
-  ok(!safeEq('', ''), 'قبل فراغين');
+test('ولا حرف من المفتاح بيتطبع في اللوج', async () => {
+  const lines: string[] = [];
+  const savedLog = console.log;
+  console.log = (...args: any[]) => { lines.push(args.map(String).join(' ')); };
+  try {
+    await withFetch(
+      () => new Response('true'),
+      async () => { await keyOk(BASE, SRV, 'secret-candidate-xyz', 'header'); },
+    );
+  } finally {
+    console.log = savedLog;
+  }
+  const leaked = lines.filter((l) => l.indexOf('secret-candidate-xyz') >= 0);
+  eq(leaked.length, 0, 'المفتاح طلع في اللوج');
 });
 
 // ---- الأوضاع: force لوحده مابقاش يبعت لكل الأجهزة

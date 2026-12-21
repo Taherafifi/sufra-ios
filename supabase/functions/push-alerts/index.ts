@@ -322,7 +322,7 @@ const VAPID = {
   publicRaw: envGet('VAPID_PUBLIC_RAW'),
   subject: envGet('VAPID_SUBJECT', 'https://sufra-mis.pages.dev/')
 };
-// المفتاح مابقاش هنا: `keyOk` في auth.ts — الجديد من PUSH_TRIGGER_KEY، والقديم من PUSH_TRIGGER_KEY_OLD
+// المفتاح مابقاش هنا: `keyOk` في auth.ts، والمقارنة نفسها جوّه القاعدة (RPC `push_key_ok`)
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -493,9 +493,17 @@ Deno.serve(async (req) => {
   if (!base || !key) return reply({ error: 'missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY' }, 500);
 
   // the cron's path, with the key that never leaves the server
-  /* المفتاح: الهيدر `x-push-key` بالمفتاح الجديد، و`?k=` بالقديم بس (الكرون الحالي).
-     مفيش مفتاح = مسار الكرون مقفول، والطلب بيروح لمسار الأحداث اللي بيتحقق من توكن المستخدم. */
-  if (!keyOk(req, u)) return await eventMode(req, base, key);
+  /* المفتاح: الهيدر `x-push-key` أو `?k=` (الكرون القديم)، والاتنين بيتسألوا للقاعدة عن طريق
+     `push_key_ok` — هي اللي بتعرف أي مفتاح مقبول على أي مسار. مفيش مفتاح = مسار الكرون مقفول،
+     والطلب بيروح لمسار الأحداث اللي بيتحقق من توكن المستخدم. */
+  const hdr = (req.headers.get('x-push-key') || '').trim();
+  const q = (u.searchParams.get('k') || '').trim();
+  const ok = hdr ? await keyOk(base, key, hdr, 'header')
+                 : (q ? await keyOk(base, key, q, 'query') : false);
+  // قياس مش استنتاج: بعد النشر بنعدّ ٢٤ ساعة ونشوف `query` بيصفر إمتى، وبعدها `?k=` يتشال.
+  // اللي بيتطبع المسار المقبول بس — ولا حرف من المفتاح.
+  console.log('auth_path', ok ? (hdr ? 'header' : 'query') : 'none');
+  if (!ok) return await eventMode(req, base, key);
 
   const force = u.searchParams.get('force') === '1';
   // التوكن في الهيدر مش في العنوان: العنوان بيتسجل في اللوجات وفي تاريخ المتصفح، والتوكن
