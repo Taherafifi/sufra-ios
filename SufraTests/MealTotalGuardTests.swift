@@ -82,7 +82,8 @@ final class MealTotalGuardTests: XCTestCase {
         let ok = await m.updateMeal(meal, draft: draft)
 
         XCTAssertTrue(ok, "التصليح اترفض: \(m.error ?? "")")
-        XCTAssertEqual(m.doc.meals.first { $0.id == meal.id }?.total, 300, accuracy: 0.001)
+        let after = try XCTUnwrap(m.doc.meals.first { $0.id == meal.id }?.total)
+        XCTAssertEqual(after, 300, accuracy: 0.001)
         XCTAssertEqual(FinanceEngine.cash(m.doc), before, accuracy: 0.001)
     }
 }
