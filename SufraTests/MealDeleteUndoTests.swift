@@ -17,7 +17,8 @@ final class MealDeleteUndoTests: XCTestCase {
 
     /// الوجبة زي ما هي في المستند، لل مقارنة بالحرف.
     private func rawMeal(_ m: AppModel, id: String) -> [String: Any]? {
-        m.rawDoc["meals"] as? [[String: Any]].first { ($0["id"] as? String) == id }
+        guard let rows = m.rawDoc["meals"] as? [[String: Any]] else { return nil }
+        return rows.first { ($0["id"] as? String) == id }
     }
 
     // MARK: (أ) الحذف بيسجّل سطر سلة
