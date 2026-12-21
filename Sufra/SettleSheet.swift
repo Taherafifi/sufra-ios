@@ -158,27 +158,40 @@ struct SettleSheet: View {
             .onDisappear { model.error = nil }
     }
 
-    /// الشريط في بيلدر لوحده: الأربع فروع جوّه `.toolbar` في بعض خلت الـtype-checker يقف
-    /// («unable to type-check this expression in reasonable time» في #300)، فاتقسمت.
+    /// الشريط: فروع كتير جوّه `.toolbar` وقفت الـtype-checker مرتين
+    /// («unable to type-check this expression in reasonable time» في #300 و#308)، فالحالة بقت
+    /// قيمة واحدة والقرار في دالة، والشريط بقى ToolbarItem واحد.
+    private enum SheetAction { case paid, record, closeAtZero }
+
+    private var action: SheetAction? {
+        if let record { return record.paid ? nil : .paid }
+        return abs(line.net) > 0.005 ? .record : .closeAtZero
+    }
+
+    private func title(_ a: SheetAction) -> String {
+        switch a {
+        case .paid: return busy ? "بيسجّل..." : "المبلغ اتحرك"
+        case .record: return busy ? "بيسجّل..." : "سجّل التصفية"
+        case .closeAtZero: return busy ? "بيقفل..." : "اقفل حسابه"
+        }
+    }
+
+    private func perform(_ a: SheetAction) {
+        switch a {
+        case .paid: confirmPaid = true
+        case .record: Task { await save() }
+        case .closeAtZero: Task { await closeAtZero() }
+        }
+    }
+
     @ToolbarContentBuilder
     private var sheetToolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
-        if let record, !record.paid {
+        if let action {
             ToolbarItem(placement: .confirmationAction) {
-                Button(busy ? "بيسجّل..." : "المبلغ اتحرك") { confirmPaid = true }
+                Button(title(action)) { perform(action) }
                     .disabled(busy)
-            }
-        } else if record == nil, abs(line.net) > 0.005 {
-            ToolbarItem(placement: .confirmationAction) {
-                Button(busy ? "بيسجّل..." : "سجّل التصفية") { Task { await save() } }
-                    .disabled(busy)
-            }
-        } else if record == nil {
-            // حسابه خالص: مفيش فلوس تتحرك، بس لسه محتاج سطر تصفية يقفل حسابه ويسمح بخروجه
-            ToolbarItem(placement: .confirmationAction) {
-                Button(busy ? "بيقفل..." : "اقفل حسابه") { Task { await closeAtZero() } }
-                    .disabled(busy)
-                    .accessibilityIdentifier("settle.closeZero")
+                    .accessibilityIdentifier(action == .closeAtZero ? "settle.closeZero" : "settle.action")
             }
         }
     }
