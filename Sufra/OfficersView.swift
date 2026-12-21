@@ -248,37 +248,57 @@ struct OfficersView: View {
         }
     }
 
-    /// The men who left: off the roll, and still readable. One line each, and the way back until the
-    /// month closes — the same door the settle sheet offers, so a press by mistake is not final.
+    /// التصفيات كلها — المدفوعة واللي لسه. القسم ده كان بيعرض `paid` بس، فتصفية اتسجلت وما
+    /// اتدفعتش كان صاحبها بيختفي من هنا وهو لسه على القايمة. دلوقتي كل سطر بيقول حالته:
+    /// «خرج في …» أو «لسه على القايمة»، والسطر اللي عليه رصيد متبقّي بيتقال عليه بالرقم.
+    /// الرجوع موجود للمدفوعة بس — اللي لسه ما اتدفعتش ما اتحركش منها فلوس أصلًا.
     @ViewBuilder private var departed: some View {
-        let gone = model.doc.settles.filter { $0.paid }
-        if !gone.isEmpty {
-            Section("اللي سابوا الميس (\(gone.count))") {
-                ForEach(gone) { settle in
+        let all = model.doc.settles
+        if !all.isEmpty {
+            Section("اللي سابوا الميس (\(all.count))") {
+                ForEach(all) { settle in
                     HStack {
                         NavigationLink(value: DepartedRoute.settle(settle.id)) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(settle.name)
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundColor(Theme.label)
-                                Text("خرج " + HomeEngine.dayLabel(settle.d) + " — الصافي "
-                                     + Theme.number(abs(settle.net)) + " جنيه")
+                                Text(stateLine(settle))
                                     .font(.system(size: 11)).foregroundColor(Theme.muted)
+                                if abs(SettleEngine.shownNet(model.doc, settle)) > 0.005 {
+                                    Text("رصيد متبقّي: "
+                                         + NumberText.plain(abs(SettleEngine.shownNet(model.doc, settle)))
+                                         + " جنيه")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundColor(Theme.red)
+                                }
                             }
                         }
                         Spacer()
-                        Button("رجّعه") {
-                            restoreID = settle.id
-                            confirmRestore = true
+                        if settle.paid {
+                            Button("رجّعه") {
+                                restoreID = settle.id
+                                confirmRestore = true
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .buttonStyle(.borderless)
+                            .foregroundColor(Theme.terra)
                         }
-                        .font(.system(size: 12, weight: .semibold))
-                        .buttonStyle(.borderless)
-                        .foregroundColor(Theme.terra)
                     }
                     .listRowBackground(Theme.card)
                 }
             }
         }
+    }
+
+    /// سطر الحالة: مدفوعة يعني خرج، وغير مدفوعة يعني **لسه على القايمة** — والرقم بيقول له أو عليه.
+    private func stateLine(_ settle: SettleRecord) -> String {
+        let figure = NumberText.plain(abs(settle.net))
+        let side = settle.net > 0.005 ? "عليه " : (settle.net < -0.005 ? "له " : "")
+        if settle.paid {
+            return "خرج " + HomeEngine.dayLabel(settle.d) + " — الصافي " + figure + " جنيه"
+        }
+        return "لسه على القايمة — التصفية ما اتدفعتش · " + side + figure + " جنيه"
     }
 
     private var leaves: some View {
