@@ -71,6 +71,9 @@ struct PrivacyView: View {
                     } label: {
                         Text("حذف حسابي").font(.system(size: 14, weight: .semibold))
                     }
+                    // زرار في صف List: borderless عشان اللمسة توصل له، والاسم عشان تست يدوسه
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("privacy.delete")
                     .listRowBackground(Theme.card)
                     .alert("حذف الحساب نهائي ومفيش رجوع", isPresented: $confirming) {
                         TextField(AccountDeletion.word, text: $typedWord)

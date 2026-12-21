@@ -159,16 +159,25 @@ struct AccountsView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(settle.paid ? Theme.green : Theme.terra)
                 }
+                // ثلاثة أزرار في صف واحد جوه List: الصف بياخد اللمسة لو الزرار style عادي،
+                // فالتلاتة كانوا بيدوسوا ومابيعملوش حاجة (نفس عيب البند ٢٧٧). borderless بيدي
+                // كل زرار هدفه، والـidentifier بيدي التست حاجة يدوسها بالاسم (بند ٢٦٥).
                 HStack(spacing: 8) {
                     Text(payLine(row))
                         .font(.system(size: 11)).foregroundColor(Theme.muted)
                     Spacer()
                     Button("كشف") { statement = row }
                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("accounts.statement")
                     Button("دفع") { paying = row }
                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("accounts.pay")
                     Button("تصفية") { settling = row }
                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("accounts.settle")
                 }
             }
             .padding(.vertical, 3)

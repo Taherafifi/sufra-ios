@@ -109,6 +109,9 @@ struct TrashView: View {
                     } label: {
                         Text("تفريغ السلة").font(.system(size: 13, weight: .semibold))
                     }
+                    // زرار في آخر الصف: اسمه في التست، وborderless عشان يبقى هو اللي بيدوس
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("trash.empty")
                     .listRowBackground(Theme.card)
                     .confirmationDialog("ده بيمسح كل حاجة في السلة نهائي",
                                         isPresented: $confirmingEmpty, titleVisibility: .visible) {
