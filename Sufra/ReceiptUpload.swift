@@ -11,14 +11,14 @@ struct StoredReceipt {
 extension AppModel {
 
     private func storageURL(_ suffix: String) -> URL? {
-        URL(string: Config.supabaseURL.absoluteString + "/storage/v1/" + suffix)
+        URL(string: SupabaseTarget.current.url.absoluteString + "/storage/v1/" + suffix)
     }
 
     private func storageRequest(_ url: URL, method: String, token: String,
                                 contentType: String? = nil) -> URLRequest {
         var req = URLRequest(url: url)
         req.httpMethod = method
-        req.setValue(Config.anonKey, forHTTPHeaderField: "apikey")
+        req.setValue(SupabaseTarget.current.anonKey, forHTTPHeaderField: "apikey")
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if let contentType { req.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         req.timeoutInterval = 30

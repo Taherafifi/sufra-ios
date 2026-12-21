@@ -93,6 +93,10 @@ struct SettingsView: View {
             }
 
 
+            #if DEBUG
+            // نسخة الاختبار بس: على أنهي مشروع شغال، وتبديل العنوان من غير ما يتكتب في الكود
+            DebugProjectPicker()
+            #endif
             KitSection("النسخة والصيانة") {
                 FieldRow(label: "فكّرني بالنسخة كل (أيام)", text: $backupDays, keyboard: .numberPad, latin: true,
                          hint: NumberField.read(backupDays).typedRefusal("فكّرني بالنسخة كل (أيام)", need: .count), digitsOnly: true)

@@ -51,7 +51,7 @@ final class AppModel: ObservableObject {
     @Published var version = 0
     @Published var lastLoaded: Date?
 
-    private let base = Config.supabaseURL.absoluteString
+    private let base = SupabaseTarget.current.url.absoluteString
     /// whether the cold-launch lock has been decided in this process
     private var lockDecided = false
 
@@ -1191,8 +1191,8 @@ final class AppModel: ObservableObject {
         }
         var req = URLRequest(url: url)
         req.httpMethod = method
-        req.setValue(Config.anonKey, forHTTPHeaderField: "apikey")
-        req.setValue("Bearer \(token ?? Config.anonKey)", forHTTPHeaderField: "Authorization")
+        req.setValue(SupabaseTarget.current.anonKey, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer \(token ?? SupabaseTarget.current.anonKey)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.timeoutInterval = 25

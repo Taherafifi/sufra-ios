@@ -11,12 +11,12 @@ extension AppModel {
                              mayWrite: Config.mayWrite(battalionID: battalionID)) {
             throw ApiError(message: Config.readOnlyNote)
         }
-        guard let url = URL(string: Config.supabaseURL.absoluteString + path) else {
+        guard let url = URL(string: SupabaseTarget.current.url.absoluteString + path) else {
             throw ApiError(message: "عنوان السيرفر غلط.")
         }
         var req = URLRequest(url: url)
         req.httpMethod = method
-        req.setValue(Config.anonKey, forHTTPHeaderField: "apikey")
+        req.setValue(SupabaseTarget.current.anonKey, forHTTPHeaderField: "apikey")
         req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let body {

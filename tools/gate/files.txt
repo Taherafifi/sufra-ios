@@ -260,3 +260,5 @@ SufraTests/WriteGateTests.swift
 
 Sufra/OpeningCorrection.swift
 SufraTests/OpeningCorrectionTests.swift
+Sufra/SupabaseTarget.swift
+SufraTests/SupabaseTargetTests.swift

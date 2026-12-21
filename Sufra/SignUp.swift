@@ -43,13 +43,13 @@ extension AppModel {
         let code = InvitesEngine.normalise(raw)
         // المحاولة السهلة بتتقفل هنا؛ الحد الحقيقي على السيرفر
         if CodeAttempts.lockedNow() { return .unrecognised(CodeAttempts.lockedNote) }
-        guard let url = URL(string: Config.supabaseURL.absoluteString + "/rest/v1/rpc/code_kind") else {
+        guard let url = URL(string: SupabaseTarget.current.url.absoluteString + "/rest/v1/rpc/code_kind") else {
             return .unreachable
         }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
-        req.setValue(Config.anonKey, forHTTPHeaderField: "apikey")
-        req.setValue("Bearer " + Config.anonKey, forHTTPHeaderField: "Authorization")
+        req.setValue(SupabaseTarget.current.anonKey, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer " + SupabaseTarget.current.anonKey, forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.timeoutInterval = 20
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["p_code": code])
@@ -164,13 +164,13 @@ extension AppModel {
     // MARK: plumbing
 
     private func post(_ path: String, body: [String: Any], token: String?) async throws -> (Int, Data) {
-        guard let url = URL(string: Config.supabaseURL.absoluteString + path) else {
+        guard let url = URL(string: SupabaseTarget.current.url.absoluteString + path) else {
             throw ApiError(message: "عنوان السيرفر غلط.")
         }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
-        req.setValue(Config.anonKey, forHTTPHeaderField: "apikey")
-        req.setValue("Bearer " + (token ?? Config.anonKey), forHTTPHeaderField: "Authorization")
+        req.setValue(SupabaseTarget.current.anonKey, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer " + (token ?? SupabaseTarget.current.anonKey), forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.timeoutInterval = 30
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
