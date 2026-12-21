@@ -56,19 +56,15 @@ final class SupabaseTargetTests: XCTestCase {
 
     /// عنوان مش سليم = الإنتاج، مش محاولة على نص: مش https، ولا مش مشروع Supabase.
     func testABrokenOverrideFallsBackToProduction() {
-        XCTAssertEqual(SupabaseTarget.resolve(allowOverride: true,
-                                              url: "http://nlqpjugzpwtkwxvsemjj.supabase.co",
-                                              key: anonKey),
-                       SupabaseTarget.production)
+        let insecure = SupabaseTarget.resolve(allowOverride: true, url: "http://nlqpjugzpwtkwxvsemjj.supabase.co", key: anonKey)
+        XCTAssertEqual(insecure, SupabaseTarget.production)
         XCTAssertEqual(SupabaseTarget.resolve(allowOverride: true, url: "not a url", key: anonKey),
                        SupabaseTarget.production)
         XCTAssertEqual(SupabaseTarget.resolve(allowOverride: true, url: "https://localhost",
                                               key: anonKey),
                        SupabaseTarget.production)
-        XCTAssertEqual(SupabaseTarget.resolve(allowOverride: true,
-                                              url: "https://example.com",
-                                              key: anonKey),
-                       SupabaseTarget.production)
+        let elsewhere = SupabaseTarget.resolve(allowOverride: true, url: "https://example.com", key: anonKey)
+        XCTAssertEqual(elsewhere, SupabaseTarget.production)
     }
 
     /// الفحص قبل الحفظ: عنوان مش مشروع Supabase بيترفض برسالة عربية مفهومة.
