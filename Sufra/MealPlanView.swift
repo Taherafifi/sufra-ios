@@ -7,21 +7,46 @@ struct MealPlanView: View {
 
     /// the plan line a save would replace, asked about before anything is written (١٤٢)
     @State private var overwriting: PlanOverwrite?
-    @State private var weekOffset = 0
+    /// nil = الأسبوع الحالي: الشاشة بتفتح على الأسبوع اللي فيه النهاردة (١٤١)، والأسهم بتقف
+    /// عند أول أسبوع في الحساب وعند آخر أسبوع مسموح. تنقّل في الواجهة بس، مفيش أي كتابة.
+    @State private var weekOffset: Int? = nil
     @State private var details: Meal?
 
     private let types = [("b", "فطار"), ("l", "غداء"), ("d", "عشاء")]
 
-    private var days: [String] {
-        // seven days from the start of the period, moved by the week arrows
-        let calendar = Calendar.current
+    private var dayFormatter: DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        let base = formatter.date(from: model.doc.perStart.isEmpty ? model.today : model.doc.perStart) ?? Date()
-        let start = calendar.date(byAdding: .day, value: weekOffset * 7, to: base) ?? base
+        return formatter
+    }
+
+    /// أول يوم في الحساب: بداية الفترة، أو النهاردة لو المستند لسه من غير فترة.
+    private var accountStart: Date {
+        dayFormatter.date(from: model.doc.perStart.isEmpty ? model.today : model.doc.perStart) ?? Date()
+    }
+
+    /// رقم الأسبوع اللي فيه النهاردة، محسوب من أول يوم في الحساب.
+    private var currentWeek: Int {
+        let today = dayFormatter.date(from: model.today) ?? Date()
+        let days = Calendar.current.dateComponents([.day], from: accountStart, to: today).day ?? 0
+        return max(0, days / 7)
+    }
+
+    /// الأسبوع اللي على الشاشة: اللي اختاره بالأسهم، أو الأسبوع الحالي قبل أي دوسة.
+    private var offset: Int { weekOffset ?? currentWeek }
+
+    /// حدود التنقّل: من أول أسبوع في الحساب لحد ٨ أسابيع بعد الأسبوع الحالي.
+    private var lastWeek: Int { currentWeek + 8 }
+    private var canGoBack: Bool { offset > 0 }
+    private var canGoForward: Bool { offset < lastWeek }
+
+    private var days: [String] {
+        // seven days from the start of the period, moved by the week arrows
+        let calendar = Calendar.current
+        let start = calendar.date(byAdding: .day, value: offset * 7, to: accountStart) ?? accountStart
         return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
-            .map { formatter.string(from: $0) }
+            .map { dayFormatter.string(from: $0) }
     }
 
     private var plan: [String: String] { model.rawDoc["plan"] as? [String: String] ?? [:] }
@@ -45,14 +70,20 @@ struct MealPlanView: View {
             }
             KitSection {
                 HStack {
-                    Button("الأسبوع اللي فات") { weekOffset -= 1 }
-                        .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                    Button("الأسبوع اللي فات") { weekOffset = offset - 1 }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(canGoBack ? Theme.terra : Theme.muted)
+                        .disabled(!canGoBack)
+                        .accessibilityIdentifier("mealplan.weekBack")
                     Spacer()
                     Text(days.first.map { HomeEngine.dayLabel($0) } ?? "").font(.system(size: 12)).foregroundColor(Theme.muted)
                         .environment(\.layoutDirection, .leftToRight)
                     Spacer()
-                    Button("الأسبوع الجاي") { weekOffset += 1 }
-                        .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
+                    Button("الأسبوع الجاي") { weekOffset = offset + 1 }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(canGoForward ? Theme.terra : Theme.muted)
+                        .disabled(!canGoForward)
+                        .accessibilityIdentifier("mealplan.weekForward")
                 }
                 .listRowBackground(Theme.card)
             }
