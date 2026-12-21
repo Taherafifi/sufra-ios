@@ -52,7 +52,7 @@ struct DepartedView: View {
                 Text(settle.why).font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
             }
-            Text("الأرقام دي هي اللي اتسجلت وقت ما خرج، ومش بتتحسب تاني.")
+            Text("الضابط ما يخرجش ولا يتفصل غير لما يصفّي وتبقى ذمته صفر. الأرقام دي هي اللي اتسجلت وقت ما خرج، وبتفضل للقراءة. اللي يتسجل عليه دين بيفضل محسوب في «اللي على الضباط» لحد ما يتقفل، ومش بيتشال بخروجه.")
                 .font(.system(size: 11)).foregroundColor(Theme.muted)
                 .listRowBackground(Theme.card)
         }

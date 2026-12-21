@@ -443,7 +443,7 @@ struct SuppliersView: View {
 
 
             KitSection {
-                Text("سداد المورد بيخرج من الخزنة وبينقص الدين. الدين = ديون افتتاحية + (إجمالي كل شراء − المدفوع) − السدادات.")
+                Text("سداد المورد بيخرج من الخزنة وبينقص اللي ليه. اللي ليه = ديون افتتاحية + اللي لسه على كل شراء − كل اللي اتدفع له من الخزنة. لو اتدفع له أكتر من اللي ليه بيظهر «دفع زيادة».")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted.opacity(0.9))
                     .frame(maxWidth: .infinity, alignment: .leading)
