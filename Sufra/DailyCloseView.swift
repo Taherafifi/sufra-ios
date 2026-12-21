@@ -447,10 +447,6 @@ extension DailyCloseView {
     /// The allocation block's two answers, worked out once so the block stays a plain layout.
     private var deficitTitle: String { deficit < 0 ? "عجز" : "زيادة" }
     private var remainingLine: String {
-        // تشخيص #328: الأرقام اللي الشاشة بترسمها في اللحظة دي، بالخام
-        print("ITEMS44-DC-STATE countText=[\(countText)] count=\(String(describing: countValue)) "
-              + "drawer=\(model.drawerCash) deficit=\(deficit) allocated=\(allocated) "
-              + "remaining=\(remaining) allocation=\(allocation) needsAllocation=\(needsAllocation)")
         if abs(remaining) < 0.005 { return "التوزيع مظبوط" }
         return "الباقي \(Theme.number(abs(remaining))) جنيه"
     }
@@ -511,10 +507,6 @@ extension DailyCloseView {
     }
 
     func allocateEvenly() {
-        // تشخيص #328 (ران تشخيصي، طباعة بس — مفيش تغيير سلوك): هل الدالة اشتغلت أصلًا، وبأي أرقام
-        print("ITEMS44-DC-SPLIT-TAPPED names=\(model.allocationNames.count) countText=[\(countText)] "
-              + "count=\(String(describing: countValue)) drawer=\(model.drawerCash) deficit=\(deficit) "
-              + "allocated=\(allocated) remaining=\(remaining)")
         let names = model.allocationNames
         guard !names.isEmpty else { return }
         // التوزيع معناه إن العدّ خلص — الكيبورد يقفل عشان «اقفل اليوم» يبان
@@ -527,7 +519,6 @@ extension DailyCloseView {
         for (i, name) in names.enumerated() where i < shares.count {
             allocation[name] = Theme.number(shares[i])
         }
-        print("ITEMS44-DC-SPLIT-SHARES shares=\(shares) allocation=\(allocation) names=\(names)")
     }
 
     func allocateToMays() {
