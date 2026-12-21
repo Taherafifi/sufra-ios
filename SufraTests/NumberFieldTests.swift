@@ -56,17 +56,17 @@ final class NumberFieldTests: XCTestCase {
         XCTAssertEqual(NumberField.read("").take("المبلغ", .figure),
                        .refused("اكتب المبلغ الأول، زي 1234.5"))
         XCTAssertEqual(NumberField.read("  ").take("العدّ", .count),
-                       .refused("اكتب العدّ الأول، زي ١٢"))
+                       .refused("اكتب العدّ الأول، زي 12"))
         XCTAssertEqual(NumberField.read("").take("الاسم", .optional), .empty)
         XCTAssertEqual(NumberField.read("0").take("المبلغ", .figure), .value(0))
         XCTAssertEqual(NumberField.read("0").take("المتبقي", .optional), .value(0))
         XCTAssertEqual(NumberField.read("١٤").take("جرد الخزنة", .count), .value(14))
         XCTAssertEqual(NumberField.read("٠").take("جرد الخزنة", .count),
-                       .refused("جرد الخزنة: الصفر علامة غلط، مش عدّ. اكتب العدّ الحقيقي، زي ١٢"))
+                       .refused("جرد الخزنة: الصفر علامة غلط، مش عدّ. اكتب العدّ الحقيقي، زي 12"))
         XCTAssertEqual(NumberField.read("1.234,5").take("المبلغ", .figure),
                        .refused("المبلغ: «1.234,5» مش رقم مفهوم. اكتبه زي 1234.5"))
         XCTAssertEqual(NumberField.read("مفيش").take("العدّ", .count),
-                       .refused("العدّ: «مفيش» مش رقم مفهوم. اكتبه زي ١٢"))
+                       .refused("العدّ: «مفيش» مش رقم مفهوم. اكتبه زي 12"))
     }
 
     /// A comma is a thousands mark only when exactly three digits follow it and then a separator or
