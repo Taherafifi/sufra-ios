@@ -51,6 +51,8 @@ struct MoreView: View {
             .navigationDestination(for: MoreRoute.self) { route in
                 destination(route)
             }
+            // كل صف في المزيد بيفتح شاشة: التنقل بيفضّي بانر الخطأ بتاع الشاشة اللي فاتت (E1)
+            .onChange(of: path) { _ in model.error = nil }
             .sheet(isPresented: $showRejected) {
                 RejectedRowsSheet(entries: model.doc.rejected)
             }

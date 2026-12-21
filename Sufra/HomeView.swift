@@ -58,6 +58,8 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             content(snap)
         }
+        // أي دوسة على بلاطة بترمي شاشة = تنقل: بانر الخطأ بيخص الشاشة اللي كتبته (E1)
+        .onChange(of: path) { _ in model.error = nil }
     }
 
     /// Everything الرئيسية draws, inside the stack the shortcut tiles push onto.

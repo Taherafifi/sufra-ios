@@ -141,6 +141,9 @@ struct RootView: View {
                     // path, which is what makes one tap open one screen.
                     HomeView()
                         .id("tab.home.\(router.resetCount(.home))")
+                        // إعادة دوس التاب المفتوح بترجّع للجذر: الشاشة بتتبني من أولها، فمسارها
+                        // ما بيتغيّرش وonChange بتاعه ما بيشتغلش — البانر بيتفضّى من هنا
+                        .onChange(of: router.resetCount(.home)) { _ in clearError() }
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("الرئيسية", systemImage: "house") }
                         .tag(RootTab.home)
@@ -149,14 +152,23 @@ struct RootView: View {
                     NavigationStack(path: $purchasesPath) {
                         PurchasesView()
                     }
-                    .onChange(of: router.resetCount(.purchases)) { _ in purchasesPath = NavigationPath() }
+                    // أي دوسة جوه التاب أو رجوع لجذره تنقل: البانر بيخص الشاشة اللي كتبته
+                    .onChange(of: purchasesPath) { _ in clearError() }
+                    .onChange(of: router.resetCount(.purchases)) { _ in
+                        purchasesPath = NavigationPath()
+                        clearError()
+                    }
                     .toolbar(.hidden, for: .tabBar)
                     .tabItem { Label("المشتريات", systemImage: "cart") }
                     .tag(RootTab.purchases)
                     NavigationStack(path: $mealsPath) {
                         MealsView()
                     }
-                    .onChange(of: router.resetCount(.meals)) { _ in mealsPath.removeAll() }
+                    .onChange(of: mealsPath) { _ in clearError() }
+                    .onChange(of: router.resetCount(.meals)) { _ in
+                        mealsPath.removeAll()
+                        clearError()
+                    }
                     .toolbar(.hidden, for: .tabBar)
                     .tabItem { Label("الوجبات", systemImage: "fork.knife") }
                     .tag(RootTab.meals)
@@ -164,7 +176,11 @@ struct RootView: View {
                         NavigationStack(path: $stockPath) {
                             InventoryView(tabPath: $stockPath)
                         }
-                        .onChange(of: router.resetCount(.stock)) { _ in stockPath.removeAll() }
+                        .onChange(of: stockPath) { _ in clearError() }
+                        .onChange(of: router.resetCount(.stock)) { _ in
+                            stockPath.removeAll()
+                            clearError()
+                        }
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("المخزون", systemImage: "shippingbox") }
                         .tag(RootTab.stock)
@@ -173,11 +189,16 @@ struct RootView: View {
                     // what makes one tap open one screen.
                     MoreView()
                         .id("tab.more.\(router.resetCount(.more))")
+                        // نفس الحكاية: إعادة الدوس بترجّع المزيد للجذر، والتفريغ من هنا
+                        .onChange(of: router.resetCount(.more)) { _ in clearError() }
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
                         .tag(RootTab.more)
                 }
                 .environmentObject(router)
+                // تغيير التاب تنقل: رسالة شاشة تانية ما تفضلش واقفة فوق شاشة مش بتاعتها.
+                // `notice` و«فيه تعديل جديد» مقصود إنهم يعدّوا الشاشات، فمش هنا.
+                .onChange(of: router.tab) { _ in clearError() }
                 // الشريط المرسوم بدل شريط النظام: كبسولة معتمة، أيقونات مخططة عنابي، وكبسولة رملية
                 // حوالين الأيقونة والاسم للتاب المفتوح. شريط النظام بيتخفي في كل تاب فوق.
                 DesignedTabBar(selection: $router.tab, simple: simple,
@@ -198,6 +219,10 @@ struct RootView: View {
             }
         }
     }
+
+    /// بانر الخطأ بيخص الشاشة اللي كتبته: أي تنقل بيفضّيه (E1). اللي ييجي بعد التنقل بيفضل
+    /// زي ما هو — التفريغ بيحصل لحظة التنقل بس، مش بيلغي اللي بعده.
+    private func clearError() { model.error = nil }
 
     /// A save was refused because somebody else wrote the document first. The way out is a button,
     /// not a gesture he has to know: it loads the new document and clears itself.
