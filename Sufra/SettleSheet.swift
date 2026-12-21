@@ -150,32 +150,37 @@ struct SettleSheet: View {
             } message: {
                 Text("هيتشال سطر التصفية وبس. مفيش فلوس اتحركت، فمفيش حاجة ترجع.")
             }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
-                if let record, !record.paid {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(busy ? "بيسجّل..." : "المبلغ اتحرك") { confirmPaid = true }
-                            .disabled(busy)
-                    }
-                } else if record == nil, abs(line.net) > 0.005 {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(busy ? "بيسجّل..." : "سجّل التصفية") { Task { await save() } }
-                            .disabled(busy)
-                    }
-                } else if record == nil {
-                    // حسابه خالص: مفيش فلوس تتحرك، بس لسه محتاج سطر تصفية يقفل حسابه ويسمح بخروجه
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(busy ? "بيقفل..." : "اقفل حسابه") { Task { await closeAtZero() } }
-                            .disabled(busy)
-                            .accessibilityIdentifier("settle.closeZero")
-                    }
-                }
-            }
+            .toolbar { sheetToolbar }
         }
             // the save error belongs to the attempt, not to the screen behind the sheet: it goes
             // when the sheet goes, and a fresh sheet never opens on the last one's failure
             .onAppear { model.error = nil }
             .onDisappear { model.error = nil }
+    }
+
+    /// الشريط في بيلدر لوحده: الأربع فروع جوّه `.toolbar` في بعض خلت الـtype-checker يقف
+    /// («unable to type-check this expression in reasonable time» في #300)، فاتقسمت.
+    @ToolbarContentBuilder
+    private var sheetToolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
+        if let record, !record.paid {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(busy ? "بيسجّل..." : "المبلغ اتحرك") { confirmPaid = true }
+                    .disabled(busy)
+            }
+        } else if record == nil, abs(line.net) > 0.005 {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(busy ? "بيسجّل..." : "سجّل التصفية") { Task { await save() } }
+                    .disabled(busy)
+            }
+        } else if record == nil {
+            // حسابه خالص: مفيش فلوس تتحرك، بس لسه محتاج سطر تصفية يقفل حسابه ويسمح بخروجه
+            ToolbarItem(placement: .confirmationAction) {
+                Button(busy ? "بيقفل..." : "اقفل حسابه") { Task { await closeAtZero() } }
+                    .disabled(busy)
+                    .accessibilityIdentifier("settle.closeZero")
+            }
+        }
     }
 
     private var tint: Color {
