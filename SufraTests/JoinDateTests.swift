@@ -43,6 +43,26 @@ final class JoinDateTests: XCTestCase {
         XCTAssertEqual(JoinDate.periodDays(feb, today: "2026-02-28"), 28, accuracy: 0.001)
     }
 
+    /// فترة بتعدّي حدود شهر: من ٢٨ ديسمبر لـ٥ يناير عدّت **٩** أيام — مش ٣١ ولا ٥. دي أسوأ حالة
+    /// للباج القديم، لأن الطول كان بيتقري من الشهر اللي الفترة بدأت فيه (ديسمبر = ٣١).
+    func testAPeriodThatCrossesAMonthBoundaryCountsItsOwnDays() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-28",
+         "officers":[{"id":"o1","name":"أ"},{"id":"o2","name":"ب","from":"2027-01-01"}]}
+        """)
+        XCTAssertEqual(JoinDate.periodDays(d, today: "2027-01-05"), 9, accuracy: 0.001)
+        // اللي انضم أول يناير خدم ٥ من ٩ — ٢٨ و٢٩ و٣٠ و٣١ كانوا قبله
+        XCTAssertEqual(JoinDate.servedDays(d, d.officers[1], today: "2027-01-05"), 5, accuracy: 0.001)
+        XCTAssertEqual(JoinDate.weight(d, d.officers[1], today: "2027-01-05"), 5.0 / 9.0, accuracy: 0.0001)
+        XCTAssertEqual(JoinDate.weight(d, d.officers[0], today: "2027-01-05"), 1, accuracy: 0.001)
+    }
+
+    /// آخر يوم في الشهر والنهاردة أول الشهر اللي بعده: **يومين**، مش شهرين.
+    func testTheLastDayAndTheFirstOfTheNextMonthAreTwoDays() throws {
+        let d = try doc(#"{"per":3,"perStart":"2026-12-31","officers":[]}"#)
+        XCTAssertEqual(JoinDate.periodDays(d, today: "2027-01-01"), 2, accuracy: 0.001)
+    }
+
     /// يوم قبل ما الفترة تبدأ: مفيش طول، والوزن بيرجع لواحد زي مستند من غير تاريخ بداية.
     func testADayBeforeThePeriodHasNoLength() throws {
         let d = try doc(#"{"per":3,"perStart":"2026-12-10","officers":[{"id":"o1","name":"أ","from":"2026-12-01"}]}"#)
