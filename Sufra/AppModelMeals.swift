@@ -278,9 +278,17 @@ extension AppModel {
     func deleteMeal(_ meal: Meal) async {
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
-        var docJSON = rawDoc
+        let label = "حذف وجبة " + meal.name + " " + HomeEngine.dayLabel(meal.date)
+        // الحذف بيتسجّل قبل ما يتعمل: نسخة المستند كلها على ستاك «تراجع» (بند ٢٥٨). النسخة دي
+        // هي اللي بترجّع الوجبة **بكل حقولها** — الأكلين والكميات والغاز — لأنها بترجّع المستند
+        // نفسه، مش صف واحد. نفس النمط اللي في `AppModelMonitor.applyPlan:18`.
+        guard var docJSON = UndoStack.push(rawDoc, label: label,
+                                           at: Date().timeIntervalSince1970 * 1000) else {
+            refuseRowsWrite()
+            return
+        }
         let cents = meal.gasCents ?? 0
-        var line = "حذف وجبة " + meal.name + " " + HomeEngine.dayLabel(meal.date)
+        var line = label
         if cents > 0.5 && !meal.gasCylinder.isEmpty {
             guard let givenBack = MealEdit.gasGivenBack(docJSON, cylinderID: meal.gasCylinder,
                                                         cents: cents) else {
@@ -293,8 +301,23 @@ extension AppModel {
                 + String(meal.gasCylinder.suffix(4)) + " كأصل في الشهر المفتوح — التصحيح على " + from
         }
         guard var meals = DocRows.writable(docJSON["meals"]) else { refuseRowsWrite(); return }
+        // الصف الخام زي ما هو في المستند، مش معاد بناؤه من `Meal`: ده اللي بيخلي اللي راجع من
+        // السلة هو السطر نفسه بالحرف.
+        let raw = meals.first { ($0["id"] as? String) == meal.id }
         meals.removeAll { ($0["id"] as? String) == meal.id }
         docJSON["meals"] = meals
+        // والحذف بيتسجّل في السلة زي كل حذف تاني، وإلا الوجبة بتختفي من غير أثر (بند ٢٥٨)
+        if let raw {
+            guard var trash = DocRows.writable(docJSON["trash"]) else { refuseRowsWrite(); return }
+            trash.append([
+                "id": UUID().uuidString,
+                "kind": "meal",
+                "label": label,
+                "at": Date().timeIntervalSince1970 * 1000,
+                "row": raw,
+            ])
+            docJSON["trash"] = trash
+        }
         appendLog(&docJSON, line)
         await push(docJSON, expectedVersion: version)
     }

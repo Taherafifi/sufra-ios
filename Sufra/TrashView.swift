@@ -157,6 +157,17 @@ struct TrashView: View {
             guard var spends = model.writableRows("sp") else { model.refuseRowsWrite(); return }
             spends.append(item.row)
             restored["sp"] = spends
+        case "meal":
+            // وجبة شايلة غاز: الغاز رجع للأنبوبة وقت الحذف، فردّها من هنا بيرجّع الوجبة والغاز
+            // مرتين. الطريق الصح ليها «تراجع» (بيرجّع المستند كله زي ما كان)، واللي مش شايلة
+            // غاز بترجع من السلة عادي.
+            if let cents = item.row["gasCents"] as? Double, cents > 0.5 {
+                model.error = "الوجبة دي كان عليها غاز، والغاز رجع للأنبوبة وقت الحذف. رجّعها من «تراجع» عشان الغاز يرجع معاها صح."
+                return
+            }
+            guard var meals = model.writableRows("meals") else { model.refuseRowsWrite(); return }
+            meals.append(item.row)
+            restored["meals"] = meals
         default:
             break
         }
