@@ -49,8 +49,19 @@ final class OfficerEngineTests: XCTestCase {
         let clean = try JSONDecoder().decode(BattalionData.self, from: Data("""
         {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o9","name":"جديد","req":100}]}
         """.utf8))
-        XCTAssertTrue(OfficerEngine.deleteProblems(clean, officerID: "o9").isEmpty,
-                      "a man with nothing between him and the mess can go")
+        // فجوة الخروج الأولى (٢١ ديسمبر): «مفيش حاجة بينه وبين الميس» مش كفاية — لازم سطر تصفية
+        // مدفوع، ولو أرقامه كلها صفر. من غير السطر ده الحذف كان بيعدي والمستند ماكانش فيه أثر.
+        let withoutSettle = OfficerEngine.deleteProblems(clean, officerID: "o9")
+        XCTAssertFalse(withoutSettle.isEmpty, "خرج من غير تصفية")
+        XCTAssertTrue(withoutSettle.joined(separator: "\n").contains("تصفية"), withoutSettle.joined(separator: "\n"))
+
+        let settled = try JSONDecoder().decode(BattalionData.self, from: Data("""
+        {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o9","name":"جديد","req":100}],
+         "settles":[{"id":"s1","o":"o9","n":"جديد","net":0,"feePaid":0,"paid":true,
+                     "d":"2026-12-15","why":"تصفية خروج"}]}
+        """.utf8))
+        XCTAssertTrue(OfficerEngine.deleteProblems(settled, officerID: "o9").isEmpty,
+                      "a man with a paid settle and nothing else between him and the mess can go")
     }
 
     private func doc() throws -> BattalionData {
