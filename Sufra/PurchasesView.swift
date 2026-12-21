@@ -1025,9 +1025,14 @@ struct BuyFormView: View {
         guard !items.isEmpty else { return }
         uploading = true
         defer { uploading = false }
+        // ١٥٩: صورة مش مقروءة كانت بتتخطى ساكتة، فاللي رفع خمس صور فاكر إن الخمسة راحوا.
+        var unread = 0
         for item in items {
             guard draft.photos.count < ReceiptStorage.maxPhotos else { break }
-            guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
+            guard let data = try? await item.loadTransferable(type: Data.self) else {
+                unread += 1
+                continue
+            }
             // the photo goes to the battalion's folder so the deputies see it too
             let uploaded = await model.uploadReceipt(data)
             if let id = uploaded {
@@ -1041,6 +1046,10 @@ struct BuyFormView: View {
                                               serverSaid: model.error)
                 model.error = nil
             }
+        }
+        if unread > 0 {
+            let line = String(unread) + " صورة ما اتقريتش من المكتبة، وما اترفعتش. جرّب تختارها تاني."
+            uploadNote = uploadNote.isEmpty ? line : uploadNote + "\n" + line
         }
         picked = []
     }

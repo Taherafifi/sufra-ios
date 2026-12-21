@@ -11,6 +11,8 @@ struct SuggestView: View {
     @State private var days = ""
     @State private var from = ""
     @State private var types: Set<String> = ["b", "l", "d"]
+    /// ١٧٠: رد الكتابة — نجاح أو فشل — مكان الزرار نفسه.
+    @State private var planNote = ""
 
     private var head: Int { SuggestRules.people(people) }
     private var span: Int { SuggestRules.days(days) }
@@ -191,6 +193,13 @@ struct SuggestView: View {
                 Text("بيتكتب في الجدول اسم الأكلة بس — الحساب بيتم وقت ما تسجّل الوجبة بمكوناتها.")
                     .font(.system(size: 11)).foregroundColor(Theme.muted)
                     .listRowBackground(Theme.card)
+                if !planNote.isEmpty {
+                    Text(planNote)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.terra)
+                        .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("suggest.planNote")
+                }
             }
 
 
@@ -208,16 +217,23 @@ struct SuggestView: View {
         return ChefEngine.cook(recipe, &copy, people: 1).cost
     }
 
+    /// ١٧٠: الكتابة كانت بتحصل والنتيجة بتترمى، فمفيش أي رد. النتيجة بتتمسك والنص بيقول
+    /// اللي حصل — والمسار نفسه زي ما هو.
     private func commitPlan() async {
         let slots = result.slots.filter { $0.recipe != nil }
         guard !slots.isEmpty else { return }
-        _ = await model.writeDoc("حط الخطة في الجدول: \(slots.count) وجبة") { doc in
+        let written = await model.writeDoc("حط الخطة في الجدول: \(slots.count) وجبة") { doc in
             var plan = doc["plan"] as? [String: String] ?? [:]
             for slot in slots {
                 guard let recipe = slot.recipe else { continue }
                 plan[slot.date + "|" + slot.type] = recipe.name
             }
             doc["plan"] = plan
+        }
+        if written {
+            planNote = "اتحطت في الجدول: " + String(slots.count) + " وجبة."
+        } else {
+            planNote = model.error ?? "الخطة ما اتحطتش. جرّب تاني."
         }
     }
 }

@@ -149,11 +149,23 @@ struct OfficerPayView: View {
         return PaymentSendGate.blocked(sending: sending, amount: figure.value ?? 0, hasProof: !proof.isEmpty)
     }
 
+    /// ١٥٩: الفشل هنا كان بيرجع ساكت، فالمستخدم بيفضل شايف «ارفع صورة إثبات التحويل» والزرار
+    /// مقفول من غير سبب. كل خطوة ليها جملتها، والمسار نفسه ما اتغيرش.
     private func loadProof(_ item: PhotosPickerItem?) async {
-        guard let item, let data = try? await item.loadTransferable(type: Data.self),
-              let image = UIImage(data: data),
-              let url = PaymentProof.dataURL(image)
-        else { return }
+        guard let item else { return }
+        guard let data = try? await item.loadTransferable(type: Data.self) else {
+            failure = "الصورة ما اتقريتش من المكتبة. جرّب تختارها تاني."
+            return
+        }
+        guard let image = UIImage(data: data) else {
+            failure = "الملف ده مش صورة مقروءة. اختار صورة تانية."
+            return
+        }
+        guard let url = PaymentProof.dataURL(image) else {
+            failure = "الصورة ما اتحوّلتش. جرّب صورة تانية."
+            return
+        }
+        failure = ""
         proof = url
         nonce = PaymentsEngine.nonce()
     }
