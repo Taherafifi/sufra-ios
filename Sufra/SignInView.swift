@@ -277,6 +277,13 @@ struct SignInView: View {
             .padding(.vertical, 11)
             .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.hairline, lineWidth: 1))
+            if let why = emailShapeProblem {
+                Text(why)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("signin.emailShape")
+            }
         }
     }
 
@@ -524,9 +531,37 @@ struct SignInView: View {
         return step == 1 ? "التالي" : mode.submitTitle
     }
 
+    /// شكل الإيميل قبل الإرسال (١٧٧). السيرفر بيفحصه برضه، بس الزرار ما يوعدش بمحاولة
+    /// شكلها غلط من الأول: الرسالة عربي والتلميح تحت الخانة، وما بيتمنعش أي إيميل سليم.
+    /// شرط واحد لكل حالة: نص فيه @ واحدة، وحاجة قبلها، ونقطة بعدها في الدومين، ومن غير مسافات.
+    private var emailShapeProblem: String? {
+        let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if trimmed.contains(" ") || trimmed.contains("\u{00A0}") {
+            return "الإيميل ما فيهوش مسافات."
+        }
+        let parts = trimmed.components(separatedBy: "@")
+        guard parts.count == 2 else {
+            return "الإيميل لازم فيه علامة @ واحدة."
+        }
+        let local = parts[0]
+        let domain = parts[1]
+        guard !local.isEmpty else { return "مكتوب @ من غير اسم قبلها." }
+        guard !domain.isEmpty else { return "مكتوب @ من غير دومين بعدها." }
+        let labels = domain.components(separatedBy: ".")
+        guard labels.count >= 2, labels.allSatisfy({ !$0.isEmpty }) else {
+            return "الدومين ناقص: اكتبه زي example.com."
+        }
+        guard let tld = labels.last, tld.count >= 2 else {
+            return "آخر الدومين لازم يكون حرفين على الأقل."
+        }
+        return nil
+    }
+
     private var canSend: Bool {
         if mode == .signIn {
             return !email.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty
+                && emailShapeProblem == nil
         }
         if step == 1 {
             return !code.trimmingCharacters(in: .whitespaces).isEmpty && codeProblem == nil
@@ -534,11 +569,12 @@ struct SignInView: View {
         let base = !email.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty
             && !emailAgain.trimmingCharacters(in: .whitespaces).isEmpty && !passwordAgain.isEmpty
             && !emailAgainMismatch && !passwordAgainMismatch
+        let shaped = base && emailShapeProblem == nil
         if mode == .newBattalion {
-            return base && !battalionName.trimmingCharacters(in: .whitespaces).isEmpty
+            return shaped && !battalionName.trimmingCharacters(in: .whitespaces).isEmpty
                 && !myName.trimmingCharacters(in: .whitespaces).isEmpty
         }
-        return base
+        return shaped
     }
 
     private var footer: some View {
