@@ -175,46 +175,102 @@ final class Items44Batch3Tests: XCTestCase {
         }
         // the same field-focus race the helper was written for: tap, wait for the keyboard, write
         type(String(Int((before - 40).rounded())), into: count, in: app)
-        app.swipeUp()
-        sleep(1)
 
         // 40 is over the half-pound slack, so the close asks where the 40 goes before it will save
         //
-        // ران ٢٥٧: `enabled=false` على «اقفل اليوم» — يعني التوزيع ماحصلش. الكود كان بيدوس
-        // «وزّع بالتساوي» **بس لو** `reveal` نجح، ولو ماحصلش كان بيكمّل ويسيب الزر مقفول
-        // والتست يقرا الصف القديم. دلوقتي: بنفشل لو الزر مش موجود، وبنحاول الدوس بنُقطة العنصر
-        // لو `reveal` ماقدرش يطلّعه فوق الشريط، وبعدها بنتأكد إن «اقفل اليوم» بقى مفتوح.
+        // ران ٣٢٩ والناظر بإيده: المشّاية كانت بتدوس «وزّع بالتساوي» والكيبورد لسه مفتوح. الزر
+        // إطاره ١٤.٣pt (borderless على نص ١٢pt) ومركزه عند ٦٠١ من ٨٥٢ — يعني تحت لوحة الأرقام —
+        // فالدوسة بتقع على اللوحة مش على الزر، و`isHittable` بتقول `true` وهي كدّابة تحت أي طبقة
+        // عايمة (ران ٣٢٩: `splitHittable=true` والتوزيع ماحصلش). الناظر داس بإيده على المحاكي
+        // والتوزيع اتسجّل واليوم اتقفل، فالتطبيق سليم والعيب في المشّاية.
+        //
+        // دلوقتي: (١) الكيبورد ينزل ونتأكد إنه نزل فعلًا قبل أي دوسة، (٢) الزر يتطلّع لوسط
+        // الشاشة بسحب القايمة، (٣) الدوسة على العنصر نفسه `split.tap()` مش على نقطة محسوبة،
+        // (٤) التأكيد بتلات حقائق من الشاشة، وكل واحدة ليها رسالة باسمها لو مانفّذتش.
         let split = app.buttons["day.splitEven"]
         XCTAssertTrue(split.waitForExistence(timeout: 10),
                       "بلوك توزيع العجز ماظهرش — العدّ 40 ناقص، فالشاشة لازم تسأل الفرق يروح فين")
-        if reveal(split, in: app) {
-            split.tap()
-        } else {
-            split.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        }
 
-        // ران ٢٥٣: `keyboards=1` بعد ٨ سحبات — الكيبورد فضل مفتوح، والزر تحتيه (إطاره ٧٤٧ وده
-        // تحت الكيبورد)، فمستحيل يتلمس. `.scrollDismissesKeyboard(.immediately)` في الشاشة مش
-        // كفاية مع السحب الصناعي بتاع التست، فبنقفل الكيبورد صريح بدوسة على شريط التنقل
-        // (مش على أي خانة) وبنستنى لحد ما يختفي.
-        for _ in 0..<5 where app.keyboards.count > 0 {
+        // (١) الكيبورد: الزر ١٤pt ومركزه تحت اللوحة، فدوسة وهو مفتوح بتقع على اللوحة
+        let list = app.collectionViews.firstMatch
+        var dismissTries = 0
+        while app.keyboards.count > 0 && dismissTries < 6 {
             let done = app.buttons["day.countDone"]
-            if done.exists { done.tap() } else { app.navigationBars.firstMatch.tap() }
+            if done.exists && done.isHittable {
+                done.tap()
+            } else if list.exists {
+                list.swipeUp()
+            } else {
+                app.swipeUp()
+            }
+            dismissTries += 1
             sleep(1)
         }
-        let close = app.buttons["day.close"]
-        let allocationLine = app.staticTexts["day.allocRemaining"].exists
-            ? app.staticTexts["day.allocRemaining"].label : "-"
-        if !close.isEnabled {
-            XCTFail("«اقفل اليوم» مقفول بعد التوزيع — سطر الباقي: «\(allocationLine)» "
-                    + "splitHittable=\(split.isHittable) splitFrame=\(split.frame)")
+        if app.keyboards.count > 0 {
+            XCTFail("الكيبورد فضل مفتوح بعد \(dismissTries) محاولات — الزر إطاره \(split.frame) "
+                    + "ومركزه تحت اللوحة، فأي دوسة هتقع على الكيبورد مش على الزر")
             return
         }
+
+        // (٢) الزر لوسط الشاشة: فوق الحافة العلوية وفوق الشريط العايم اللي تحت
+        let window = app.windows.firstMatch.frame
+        func splitClear() -> Bool {
+            guard split.exists else { return false }
+            let f = split.frame
+            return f.minY > window.minY + 70 && f.maxY < window.maxY - 140
+        }
+        var scrollTries = 0
+        while scrollTries < 8 && !splitClear() {
+            if list.exists { list.swipeUp() } else { app.swipeUp() }
+            scrollTries += 1
+            sleep(1)
+        }
+        // القايمة بتفضل بتعمل coasting بعد السحب، ودوسة في النص بتتقرا «وقّف السحب» مش دوسة
+        Thread.sleep(forTimeInterval: 0.9)
+        print("ITEMS44-DC-SPLIT-FRAME height=\(split.frame.height) frame=\(split.frame) "
+              + "window=\(window) hittable=\(split.isHittable) keyboards=\(app.keyboards.count) "
+              + "swipes=\(scrollTries)")
+
+        let remaining = app.staticTexts["day.allocRemaining"]
+        let lineBefore = remaining.exists ? remaining.label : "-"
+        let close = app.buttons["day.close"]
+        let closeEnabledBefore = close.isEnabled
+        print("ITEMS44-DC-BEFORE-SPLIT remaining=\"\(lineBefore)\" closeEnabled=\(closeEnabledBefore) "
+              + "keyboards=\(app.keyboards.count) splitEnabled=\(split.isEnabled)")
+
+        // (٣) دوسة على العنصر نفسه
+        split.tap()
+
+        // (٤) تلات حقائق من الشاشة: أول سطر في `allocateEvenly` بيقفل الكيبورد وبيملا خانة كل
+        // اسم، وسطر الباقي بيقول «التوزيع مظبوط»، و«اقفل اليوم» بيفتح
+        var lineAfter = lineBefore
+        let deadline = Date().addingTimeInterval(6)
+        while Date() < deadline {
+            lineAfter = remaining.exists ? remaining.label : "-"
+            if lineAfter != lineBefore || close.isEnabled { break }
+            usleep(300_000)
+        }
+        let keyboardsAfter = app.keyboards.count
+        print("ITEMS44-DC-AFTER-SPLIT remaining=\"\(lineAfter)\" closeEnabled=\(close.isEnabled) "
+              + "keyboards=\(keyboardsAfter) changed=\(lineAfter != lineBefore)")
+
+        var missed: [String] = []
+        if keyboardsAfter != 0 { missed.append("keyboards=\(keyboardsAfter) مش ٠") }
+        if lineAfter == lineBefore { missed.append("سطر الباقي زي ما هو «\(lineAfter)»") }
+        if !close.isEnabled { missed.append("«اقفل اليوم» لسه مقفول") }
+        if !missed.isEmpty {
+            XCTFail("دوسة «وزّع بالتساوي» مانفّذتش التوزيع — " + missed.joined(separator: " · ")
+                    + " · الباقي قبل «\(lineBefore)» وبعد «\(lineAfter)»"
+                    + " · الإغلاق قبل=\(closeEnabledBefore) بعد=\(close.isEnabled)"
+                    + " · splitFrame=\(split.frame) hittable=\(split.isHittable)"
+                    + " · keyboards=\(keyboardsAfter) swipes=\(scrollTries)")
+            return
+        }
+        print("ITEMS44-DC-SPLIT-OK remaining «\(lineBefore)» → «\(lineAfter)»")
         // ران ٢٥٠: الزر كان `enabled=true` و`exists=true` وإطاره آخر الشاشة عند ٧٩٤ من ٨٥٢،
         // وثماني سحبات على الشاشة ماحركتهوش. سحبة على `app` بتبدأ من نص الشاشة، والكيبورد
         // بيقعد تحت النص: لو الكيبورد لسه مفتوح السحبة بتقع عليه ومابتوصلش للقايمة. بنسحب على
         // القايمة نفسها (SwiftUI List بتظهر كـcollectionView)، وبنقول في الرسالة لو لسه واقف.
-        let list = app.collectionViews.firstMatch
         var swipes = 0
         while swipes < 8 && !(close.exists && close.isHittable
                               && close.frame.maxY < app.windows.firstMatch.frame.maxY - 140) {
