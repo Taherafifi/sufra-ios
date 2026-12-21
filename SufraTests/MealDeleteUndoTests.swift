@@ -89,6 +89,19 @@ final class MealDeleteUndoTests: XCTestCase {
         meals[0]["gasCents"] = 9000
         meals[0]["gasCylinder"] = "c1"
         raw["meals"] = meals
+        // الأنبوبة في الديمو بتبدأ مليانة (remainingCents = costCents = 9000)، والغاز الراجع
+        // بيتحسب بـ`min(cost, held + cents)` فمفيش فرق يبان. بننزّلها لـ1000 عشان الرجوع يبان.
+        guard var cylinders = raw["gasCylinders"] as? [[String: Any]] else {
+            XCTFail("الديمو مفيش فيه أنابيب غاز")
+            return
+        }
+        guard let ci = cylinders.firstIndex(where: { ($0["id"] as? String) == "c1" }) else {
+            XCTFail("الأنبوبة c1 مش في الديمو")
+            return
+        }
+        cylinders[ci]["remainingCents"] = 1000
+        cylinders[ci]["percent"] = 11
+        raw["gasCylinders"] = cylinders
         m.applyDemo(raw)
         let meal = try XCTUnwrap(m.doc.meals.first { !$0.gasCylinder.isEmpty })
         XCTAssertEqual(meal.gasCents ?? 0, 9000)
