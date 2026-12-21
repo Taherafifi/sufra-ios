@@ -18,11 +18,11 @@ final class ZeroSettleTests: XCTestCase {
         raw["sp"] = [[String: Any]]()
         raw["settle"] = [[String: Any]]()
         raw["buys"] = [[String: Any]]()
-        raw["custodies"] = custody
-            ? [["id": "c1", "who": "سالم", "o": "o1", "amount": 200, "kind": "adv",
-                "d": "2026-12-05", "per": 3, "sg": ""]]
+        raw["cl"] = custody
+            ? [["id": "c1", "k": "adv", "who": "سالم", "to": "", "a": 200, "d": "2026-12-05",
+                "p": 3, "by": "", "note": "", "sg": "", "oid": "o1"]]
             : [[String: Any]]()
-        raw["shortages"] = [[String: Any]]()
+        raw["short"] = [[String: Any]]()
         m.applyDemo(raw)
         return m
     }
