@@ -61,8 +61,8 @@ final class OfficerExitTests: XCTestCase {
     func testAZeroOfficerWithACustodyCannotLeave() throws {
         let json = """
         {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o1","name":"سالم","req":0,"dep":0}],
-         "custodies":[{"id":"c1","who":"سالم","o":"o1","amount":200,"kind":"adv",
-                       "d":"2026-12-05","per":3,"sg":""}]}
+         "cl":[{"id":"c1","k":"adv","who":"سالم","to":"","a":200,"d":"2026-12-05","p":3,
+                "by":"","note":"","sg":"","oid":"o1"}]}
         """
         let problems = OfficerEngine.deleteProblems(try doc(json), officerID: "o1")
         XCTAssertFalse(problems.isEmpty, "عهدة في إيده وخرج")
@@ -74,7 +74,7 @@ final class OfficerExitTests: XCTestCase {
     func testAZeroOfficerWithAShortageCannotLeave() throws {
         let json = """
         {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o1","name":"سالم","req":0,"dep":0}],
-         "shortages":[{"from":"سالم","oid":"o1","total":150,"pays":[],"got":[]}]}
+         "short":[{"from":"سالم","oid":"o1","total":150,"pays":[],"got":[]}]}
         """
         let problems = OfficerEngine.deleteProblems(try doc(json), officerID: "o1")
         XCTAssertFalse(problems.isEmpty, "عجز استلام وخرج")
@@ -86,10 +86,10 @@ final class OfficerExitTests: XCTestCase {
     func testAReturnedCustodyWithAPaidSettleAllowsLeaving() throws {
         let json = """
         {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o1","name":"سالم","req":0,"dep":0}],
-         "custodies":[{"id":"c1","who":"سالم","o":"o1","amount":200,"kind":"adv",
-                       "d":"2026-12-05","per":3,"sg":""},
-                      {"id":"c2","who":"سالم","o":"o1","amount":200,"kind":"ret",
-                       "d":"2026-12-10","per":3,"sg":""}],
+         "cl":[{"id":"c1","k":"adv","who":"سالم","to":"","a":200,"d":"2026-12-05","p":3,
+                "by":"","note":"","sg":"","oid":"o1"},
+               {"id":"c2","k":"ret","who":"سالم","to":"","a":200,"d":"2026-12-10","p":3,
+                "by":"","note":"","sg":"","oid":"o1"}],
          "settle":[{"id":"s1","o":"o1","n":"سالم","net":0,"feePaid":0,"paid":true,
                     "d":"2026-12-15","why":"تصفية خروج"}]}
         """
