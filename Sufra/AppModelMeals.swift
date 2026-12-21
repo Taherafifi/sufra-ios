@@ -45,11 +45,6 @@ extension AppModel {
             error = problem
             return false
         }
-        // ٢٥٩ب: الصف المخزّن اللي سطوره مش متفقة مع إجماليه بيتغيّر مبلغه بمجرد فتحه وحفظه.
-        if let problem = MealEdit.totalMismatch(meal, draft: draft) {
-            error = problem
-            return false
-        }
         // more than the shelf holds is refused whole: nothing is written, and the form keeps what
         // he typed so he can fix the figure instead of starting again
         if let problem = MealWriter.stockProblem(doc, draft: draft) {
@@ -177,6 +172,11 @@ extension AppModel {
         // ومعاه تاريخ مشوّه وتكلفة صفر. دي **نفس** بوابة الإضافة (`MealWriter.problem`، سطر ٤٤)
         // بالحرف — نفس الدالة، مش نسخة تانية منها، ونفس `perStart` بتاع المستند.
         if let problem = MealWriter.problem(draft, periodStart: doc.perStart) {
+            error = problem
+            return false
+        }
+        // ٢٥٩ب: الصف المخزّن اللي سطوره مش متفقة مع إجماليه بيتغيّر مبلغه بمجرد فتحه وحفظه.
+        if let problem = MealEdit.totalMismatch(meal, draft: draft) {
             error = problem
             return false
         }
