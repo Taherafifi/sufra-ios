@@ -7,6 +7,8 @@ import SwiftUI
 /// every row at once.
 enum DepartedRoute: Hashable {
     case settle(String)
+    /// اللي مشيوا وعليهم رصيد: سطور `offGone` القديمة اللي كانت بتتحسب ومش بتتعرض
+    case gone
 }
 
 /// Where a departed officer's route lands. A modifier rather than a closure inside the screen's
@@ -16,9 +18,13 @@ private struct DepartedRoutes: ViewModifier {
 
     func body(content: Content) -> some View {
         content.navigationDestination(for: DepartedRoute.self) { route in
-            if case .settle(let id) = route,
-               let record = settles.first(where: { $0.id == id }) {
-                DepartedView(settle: record)
+            switch route {
+            case .settle(let id):
+                if let record = settles.first(where: { $0.id == id }) {
+                    DepartedView(settle: record)
+                }
+            case .gone:
+                GoneOfficersView()
             }
         }
     }
@@ -69,6 +75,7 @@ struct OfficersView: View {
                     }
                     leaves
                 }
+                goneRecords
                 departed
                 KitSection {
                     Text("اللي على الضابط = صافي حسابه + اللي ناقص من أساسي الميس. أقل من 0.5 جنيه مسدّد.")
@@ -217,6 +224,27 @@ struct OfficersView: View {
         case .settled: return Theme.green
         case .due: return Theme.red
         case .credit: return Theme.terra
+        }
+    }
+
+    /// الضباط اللي مشيوا وعليهم رصيد مسجّل (`offGone`): أرقامهم داخلة في إجمالي الميس ومكانها
+    /// ماكانش له شاشة. السطر بيفتح السجل كامل — ومفيش سطر بيتخفي منه.
+    @ViewBuilder private var goneRecords: some View {
+        let gone = model.rows("offGone")
+        if !gone.isEmpty {
+            Section("مشيوا وعليهم رصيد (\(gone.count))") {
+                NavigationLink(value: DepartedRoute.gone) {
+                    HStack {
+                        Text("افتح السجل")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.terra)
+                        Spacer()
+                        Text(NumberText.plain(BalanceEngine.departedOwed(model.doc)) + " جنيه")
+                            .font(.system(size: 12)).foregroundColor(Theme.muted)
+                    }
+                }
+                .listRowBackground(Theme.card)
+            }
         }
     }
 
