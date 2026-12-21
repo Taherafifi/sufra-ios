@@ -70,9 +70,12 @@ struct MealPlanView: View {
             }
             KitSection {
                 HStack {
+                    // borderless: جوّه صف ليستة الزرار الافتراضي بيتلمس مع الصف ومابيشغّلش عمله
+                    // — نفس اللي حصل في صفوف المزيد وأزرار الأعضاء. والخط ١٤ كان صغير على الدوس.
                     Button("الأسبوع اللي فات") { weekOffset = offset - 1 }
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(canGoBack ? Theme.terra : Theme.muted)
+                        .buttonStyle(.borderless)
                         .disabled(!canGoBack)
                         .accessibilityIdentifier("mealplan.weekBack")
                     Spacer()
@@ -80,8 +83,9 @@ struct MealPlanView: View {
                         .environment(\.layoutDirection, .leftToRight)
                     Spacer()
                     Button("الأسبوع الجاي") { weekOffset = offset + 1 }
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(canGoForward ? Theme.terra : Theme.muted)
+                        .buttonStyle(.borderless)
                         .disabled(!canGoForward)
                         .accessibilityIdentifier("mealplan.weekForward")
                 }
