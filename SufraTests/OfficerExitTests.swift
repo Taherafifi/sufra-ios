@@ -20,7 +20,7 @@ final class OfficerExitTests: XCTestCase {
     /// نفسه، ومعاه تصفية صفر **مدفوعة** — يعني الحساب اتسوّى واتقفل ولو ماكانش فيه فلوس.
     private let zeroOfficerSettled = """
     {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o1","name":"سالم","req":0,"dep":0}],
-     "settles":[{"id":"s1","o":"o1","n":"سالم","net":0,"feePaid":0,"paid":true,
+     "settle":[{"id":"s1","o":"o1","n":"سالم","net":0,"feePaid":0,"paid":true,
                  "d":"2026-12-15","why":"تصفية خروج"}]}
     """
 
@@ -61,7 +61,7 @@ final class OfficerExitTests: XCTestCase {
     func testAnUnpaidZeroSettleIsStillRefused() throws {
         let json = """
         {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o1","name":"سالم","req":0,"dep":0}],
-         "settles":[{"id":"s1","o":"o1","n":"سالم","net":0,"feePaid":0,"paid":false,
+         "settle":[{"id":"s1","o":"o1","n":"سالم","net":0,"feePaid":0,"paid":false,
                      "d":"2026-12-15","why":"تصفية خروج"}]}
         """
         let problems = OfficerEngine.deleteProblems(try doc(json), officerID: "o1")

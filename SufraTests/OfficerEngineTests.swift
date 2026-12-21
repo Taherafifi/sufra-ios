@@ -57,7 +57,7 @@ final class OfficerEngineTests: XCTestCase {
 
         let settled = try JSONDecoder().decode(BattalionData.self, from: Data("""
         {"per":3,"fee":100,"cash0":0,"officers":[{"id":"o9","name":"جديد","req":100}],
-         "settles":[{"id":"s1","o":"o9","n":"جديد","net":0,"feePaid":0,"paid":true,
+         "settle":[{"id":"s1","o":"o9","n":"جديد","net":0,"feePaid":0,"paid":true,
                      "d":"2026-12-15","why":"تصفية خروج"}]}
         """.utf8))
         XCTAssertTrue(OfficerEngine.deleteProblems(settled, officerID: "o9").isEmpty,
