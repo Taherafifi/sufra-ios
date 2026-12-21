@@ -183,6 +183,11 @@ enum NumberField: Equatable {
             if need == .optional || need == .countOptional { return nil }
             return "اكتب \(label) الأول، زي \(shape(need))"
         case .unreadable(let text):
+            // السالب رقم مفهوم، بس مش مقبول في الخانة دي. الرفض زي ما هو، والنص بس بيقول السبب
+            // بدل ما يقول «مش رقم مفهوم» لرقم مقروء.
+            if let signed = NumberField.signed(text), signed < 0 {
+                return "\(label): «\(text)» بالسالب. اكتبه بالموجب."
+            }
             return "\(label): «\(text)» مش رقم مفهوم. اكتبه زي \(shape(need))"
         }
     }
