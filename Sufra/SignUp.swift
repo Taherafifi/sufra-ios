@@ -214,7 +214,7 @@ extension AppModel {
             return "الإيميل ده مسجل قبل كده. جرّب تدخل بيه من «دخول»."
         }
         if text.contains("password should be at least") || text.contains("weak_password") {
-            return "كلمة السر قصيرة. خليها ٦ حروف على الأقل."
+            return "كلمة السر قصيرة. خليها 6 حروف على الأقل."
         }
         if text.contains("unable to validate email") || text.contains("invalid email")
             || text.contains("email_address_invalid") {

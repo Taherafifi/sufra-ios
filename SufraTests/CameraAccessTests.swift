@@ -36,8 +36,9 @@ final class CameraAccessTests: XCTestCase {
                       CameraAccess.unavailableNote)
     }
 
-    /// The limit is the picker's own: three photos for a receipt.
+    /// The limit is the picker's own: three photos for a receipt. The note shows it in Latin
+    /// digits like every other number on screen (his decision), so the test asks for "3".
     func testTheLimitIsThreePhotos() {
-        XCTAssertTrue(CameraAccess.limitNote.contains("٣"), CameraAccess.limitNote)
+        XCTAssertTrue(CameraAccess.limitNote.contains("3"), CameraAccess.limitNote)
     }
 }

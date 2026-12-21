@@ -17,7 +17,8 @@ enum StatementDocument {
     /// «17/12/2026 08:17 ص» — the date and the time of day, the way the web prints a stamp.
     static func stamp(_ date: Date = Date()) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ar_EG")
+        // أرقام لاتينية وأسماء عربية: قرار طاهر إن المعروض لاتيني، والـlocale لوحده بيطلّع ٠-٩
+        formatter.locale = Locale(identifier: "ar_EG@numbers=latn")
         formatter.dateFormat = "dd/MM/yyyy hh:mm a"
         return formatter.string(from: date)
     }
@@ -35,7 +36,7 @@ enum StatementDocument {
     static func clock(_ millis: Double?) -> String {
         guard let millis else { return "" }
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ar_EG")
+        formatter.locale = Locale(identifier: "ar_EG@numbers=latn")
         formatter.dateFormat = "hh:mm a"
         return formatter.string(from: Date(timeIntervalSince1970: millis / 1000))
     }

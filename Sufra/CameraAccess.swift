@@ -37,7 +37,7 @@ enum CameraAccess {
 
     static let deniedNote = "مفيش إذن للكاميرا. افتح إعدادات الجهاز واسمح لسُفرة بالكاميرا، وبعدها صوّر الفاتورة."
     static let unavailableNote = "الجهاز ده مفيهوش كاميرا، فمش هقدر أصوّر الفاتورة. استخدم «اختار صور الفاتورة» بدالها."
-    static let limitNote = "الحد ٣ صور للفاتورة. امسح صورة قبل ما تصوّر غيرها."
+    static let limitNote = "الحد 3 صور للفاتورة. امسح صورة قبل ما تصوّر غيرها."
     static let failedNote = "الصورة ما اتصوّرت. جرّب تاني."
 
     /// The sentence to show, or nil when the camera can open.

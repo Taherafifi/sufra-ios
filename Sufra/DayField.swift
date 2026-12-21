@@ -49,7 +49,7 @@ struct DayField: View {
             if picking {
                 DatePicker(label, selection: pick, displayedComponents: .date)
                     .datePickerStyle(.graphical)
-                    .environment(\.locale, Locale(identifier: "ar_EG"))
+                    .environment(\.locale, Locale(identifier: "ar_EG@numbers=latn"))
             }
         }
     }

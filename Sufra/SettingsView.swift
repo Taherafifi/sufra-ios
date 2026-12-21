@@ -280,7 +280,7 @@ struct BackupView: View {
     /// the last copy was taken instead of leaving him to guess why the step is red.
     private var backupLine: String {
         guard let at = MonthCloseEngine.backupAt(model.rawDoc) else {
-            return "لسه مفيش نسخة اتاخدت من التطبيق. قفل الشهر بيستنى نسخة في آخر ٦ ساعات."
+            return "لسه مفيش نسخة اتاخدت من التطبيق. قفل الشهر بيستنى نسخة في آخر 6 ساعات."
         }
         return "آخر نسخة اتاخدت من التطبيق: "
             + StatementDocument.stamp(Date(timeIntervalSince1970: at / 1000))

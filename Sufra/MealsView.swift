@@ -931,7 +931,7 @@ struct MealFormView: View {
                     HStack {
                         Text("غاز من الأنبوبة")
                         Spacer()
-                        TextField("٠", text: $draft.gasAmount)
+                        TextField("0", text: $draft.gasAmount)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 100)

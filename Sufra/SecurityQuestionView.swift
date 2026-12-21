@@ -69,7 +69,7 @@ struct SecurityQuestionView: View {
                             .foregroundColor(Theme.red)
                             .accessibilityIdentifier("security.answerProblem")
                     } else {
-                        Text("الجواب لازم ٨ حروف على الأقل. الجواب القصير بيتخمّن بسهولة، والباقي على السيرفر مجرد نص مشفّر.")
+                        Text("الجواب لازم 8 حروف على الأقل. الجواب القصير بيتخمّن بسهولة، والباقي على السيرفر مجرد نص مشفّر.")
                             .font(.system(size: 11))
                             .foregroundColor(Theme.muted)
                     }

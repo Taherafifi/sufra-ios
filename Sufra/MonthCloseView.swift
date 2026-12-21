@@ -137,7 +137,7 @@ struct MonthCloseView: View {
                             : "لسه في ضباط ما استلموش كشفهم. افتح إرسال الكشوف من تحت، أو علّم إنك هتتخطى الخطوة.")))
         out.append(Step(title: "نسخة احتياطية",
                         ok: backupFresh,
-                        detail: backupFresh ? "فيه نسخة في آخر ٦ ساعات." : "خد نسخة قبل القفل."))
+                        detail: backupFresh ? "فيه نسخة في آخر 6 ساعات." : "خد نسخة قبل القفل."))
         return out
     }
 

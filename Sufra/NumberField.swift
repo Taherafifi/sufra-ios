@@ -163,7 +163,7 @@ enum NumberField: Equatable {
 
     /// The shape the sentence shows when it teaches: a count is whole, an amount has a point.
     private func shape(_ need: Need) -> String {
-        need == .count || need == .countOptional ? "١٢" : "١٢٣٤.٥"
+        need == .count || need == .countOptional ? "12" : "1234.5"
     }
     /// True where a written zero is a mistake rather than a figure.
     private func zeroIsMistake(_ need: Need) -> Bool { need == .count || need == .countOptional }

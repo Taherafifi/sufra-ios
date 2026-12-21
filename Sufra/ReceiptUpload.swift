@@ -151,7 +151,7 @@ extension AppModel {
             buys[i]["ph"] = ph.filter { !removed.contains($0) }
         }
         docJSON["buys"] = buys
-        appendLog(&docJSON, "مسح \(removed.count) صورة فاتورة عدّت ٣٠ يوم")
+        appendLog(&docJSON, "مسح \(removed.count) صورة فاتورة عدّت 30 يوم")
         await push(docJSON, expectedVersion: version)
         return removed.count
     }

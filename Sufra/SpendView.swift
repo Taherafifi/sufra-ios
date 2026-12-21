@@ -97,7 +97,7 @@ struct SpendView: View {
                 .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.terra)
                 .listRowBackground(Theme.card)
                 DatePicker("التاريخ", selection: $date, displayedComponents: .date)
-                    .environment(\.locale, Locale(identifier: "ar_EG"))
+                    .environment(\.locale, Locale(identifier: "ar_EG@numbers=latn"))
                     .accessibilityIdentifier("spend.date")
                     .listRowBackground(Theme.card)
                 PrimaryButton(title: "سجّل المصروف", enabled: canSave) {

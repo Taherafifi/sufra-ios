@@ -332,7 +332,7 @@ struct PurchasesView: View {
     }
 
     private func title(forPhoto id: String) -> String {
-        "صورة فاتورة " + buyName(id) + " هتتمسح خلال ٢٤ ساعة"
+        "صورة فاتورة " + buyName(id) + " هتتمسح خلال 24 ساعة"
     }
 
     private func buyName(_ photoID: String) -> String {
@@ -515,7 +515,7 @@ private struct ExpiringPhotoRow: View {
     }
 
     private var hint: some View {
-        Text("عدّت ٣٠ يوم على رفعها. نزّلها على تليفونك لو محتاجها.")
+        Text("عدّت 30 يوم على رفعها. نزّلها على تليفونك لو محتاجها.")
             .font(.system(size: 11))
             .foregroundColor(Theme.muted)
     }
@@ -965,7 +965,7 @@ struct BuyFormView: View {
                             }
                         }
                     }
-                    Text("الحد ٣ صور للفاتورة، وبتتخزن على الموبايل زي ما الويب بيخزنها في المتصفح.")
+                    Text("الحد 3 صور للفاتورة، وبتتخزن على الموبايل زي ما الويب بيخزنها في المتصفح.")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                 }

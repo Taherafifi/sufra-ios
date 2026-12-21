@@ -95,7 +95,7 @@ struct RecoveryView: View {
                             Task { await open(row) }
                         }
                         if locked {
-                            Text("قفلنا الشاشة بعد ٥ محاولات. استنى ربع ساعة وجرّب تاني، أو كلّم مسؤول الكتيبة.")
+                            Text("قفلنا الشاشة بعد 5 محاولات. استنى ربع ساعة وجرّب تاني، أو كلّم مسؤول الكتيبة.")
                                 .font(.system(size: 12))
                                 .foregroundColor(Theme.red)
                         }

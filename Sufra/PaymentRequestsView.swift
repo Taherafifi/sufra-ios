@@ -200,7 +200,7 @@ struct PaymentRequestsView: View {
         .alert("الإيصال مش موجود", isPresented: $proofMissing) {
             Button("تمام", role: .cancel) { }
         } message: {
-            Text("الصورة اتمسحت (بتتمسح بعد ٧ أيام من رفعها)")
+            Text("الصورة اتمسحت (بتتمسح بعد 7 أيام من رفعها)")
         }
     }
 

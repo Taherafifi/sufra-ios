@@ -149,7 +149,7 @@ struct OpeningBalanceView: View {
             }
             .kitRow()
 
-            WhiteCard("١. الكاش") {
+            WhiteCard("1. الكاش") {
                 LabeledField(label: "الكاش اللي في الخزنة دلوقتي", text: $cash,
                              placeholder: Theme.number(model.doc.cash0), keyboard: .decimalPad,
                              hint: NumberField.read(cash).typedRefusal("الكاش اللي في الخزنة"))
@@ -176,7 +176,7 @@ struct OpeningBalanceView: View {
             }
             .kitRow()
 
-            WhiteCard("٢. بضاعة في المخزن (\(openingStock.count))") {
+            WhiteCard("2. بضاعة في المخزن (\(openingStock.count))") {
                 ForEach(Array(openingStock.enumerated()), id: \.offset) { index, row in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -217,7 +217,7 @@ struct OpeningBalanceView: View {
             }
             .kitRow()
 
-            WhiteCard("٣. فلوس في إيد ناس (\(inHands.count))") {
+            WhiteCard("3. فلوس في إيد ناس (\(inHands.count))") {
                 ForEach(Array(inHands.enumerated()), id: \.offset) { _, row in
                     AmountRow(label: row.who, figure: Theme.number(row.amount), unit: "جنيه")
                 }
@@ -231,7 +231,7 @@ struct OpeningBalanceView: View {
             }
             .kitRow()
 
-            WhiteCard("٤. عجز موجود من قبل (\(shortages.count))") {
+            WhiteCard("4. عجز موجود من قبل (\(shortages.count))") {
                 ForEach(Array(shortages.enumerated()), id: \.offset) { _, row in
                     AmountRow(label: row.from, figure: Theme.number(row.total), unit: "جنيه")
                 }
@@ -243,7 +243,7 @@ struct OpeningBalanceView: View {
             }
             .kitRow()
 
-            WhiteCard("٥. ديون للموردين من قبل (\(supplierDebts.count))") {
+            WhiteCard("5. ديون للموردين من قبل (\(supplierDebts.count))") {
                 ForEach(Array(supplierDebts.enumerated()), id: \.offset) { index, row in
                     HStack {
                         Text(row.who)
@@ -271,7 +271,7 @@ struct OpeningBalanceView: View {
             }
             .kitRow()
 
-            WhiteCard("٦. فلوس على ضباط من قبل (\(officerDues.count))") {
+            WhiteCard("6. فلوس على ضباط من قبل (\(officerDues.count))") {
                 ForEach(Array(officerDues.enumerated()), id: \.offset) { _, row in
                     AmountRow(label: officerName(row.officer), figure: Theme.number(row.amount),
                               unit: "جنيه")

@@ -30,7 +30,7 @@ final class NumberFieldTests: XCTestCase {
         XCTAssertEqual(NumberField.read("   "), .blank)
         let nothing: String? = nil
         XCTAssertEqual(NumberField.read(nothing), .blank)
-        XCTAssertEqual(NumberField.read("").refusal("الجرد"), "اكتب الجرد الأول، زي ١٢٣٤.٥")
+        XCTAssertEqual(NumberField.read("").refusal("الجرد"), "اكتب الجرد الأول، زي 1234.5")
     }
 
     func testTextThatIsNotAFigureIsRefusedAndNeverBecomesZero() {
@@ -38,7 +38,7 @@ final class NumberFieldTests: XCTestCase {
         XCTAssertEqual(field, .unreadable("مفيش"))
         XCTAssertNil(field.value, "text is not a figure, and it is certainly not zero")
         XCTAssertEqual(field.refusal("الجرد"),
-                       "الجرد: «مفيش» مش رقم مفهوم. اكتبه زي ١٢٣٤.٥")
+                       "الجرد: «مفيش» مش رقم مفهوم. اكتبه زي 1234.5")
         XCTAssertEqual(NumberField.read("12abc"), .unreadable("12abc"))
         XCTAssertEqual(NumberField.read("1.2.3"), .unreadable("1.2.3"))
     }
@@ -54,7 +54,7 @@ final class NumberFieldTests: XCTestCase {
     /// never written, and a written zero there is a mistake, not a count.
     func testWhatAWriteNeedsFromTheBox() {
         XCTAssertEqual(NumberField.read("").take("المبلغ", .figure),
-                       .refused("اكتب المبلغ الأول، زي ١٢٣٤.٥"))
+                       .refused("اكتب المبلغ الأول، زي 1234.5"))
         XCTAssertEqual(NumberField.read("  ").take("العدّ", .count),
                        .refused("اكتب العدّ الأول، زي ١٢"))
         XCTAssertEqual(NumberField.read("").take("الاسم", .optional), .empty)
@@ -64,7 +64,7 @@ final class NumberFieldTests: XCTestCase {
         XCTAssertEqual(NumberField.read("٠").take("جرد الخزنة", .count),
                        .refused("جرد الخزنة: الصفر علامة غلط، مش عدّ. اكتب العدّ الحقيقي، زي ١٢"))
         XCTAssertEqual(NumberField.read("1.234,5").take("المبلغ", .figure),
-                       .refused("المبلغ: «1.234,5» مش رقم مفهوم. اكتبه زي ١٢٣٤.٥"))
+                       .refused("المبلغ: «1.234,5» مش رقم مفهوم. اكتبه زي 1234.5"))
         XCTAssertEqual(NumberField.read("مفيش").take("العدّ", .count),
                        .refused("العدّ: «مفيش» مش رقم مفهوم. اكتبه زي ١٢"))
     }
