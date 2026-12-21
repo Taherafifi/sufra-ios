@@ -136,17 +136,16 @@ final class SufraShotsCoverageTests: XCTestCase {
         return id.isEmpty ? "row" : id
     }
 
-    /// Taps a row where it is clear of the two bars: near its bottom when it sits under the
-    /// navigation bar, near its top when it sits under the tab bar, its centre otherwise.
+    /// Taps a row **بالقاعدة المشتركة بس**: نص الشاشة، برّه الشريطين، و`hittable` — والدوسة على
+    /// العنصر نفسه. مفيش نُقطة محسوبة بديلة هنا: لو الصف ماقبلش القاعدة، مفيش دوسة، والفشل
+    /// بيقول إطاره بدل ما يدوس في الفراغ (ران ٣٣٣: دوسة على ٧٦٧ والشريط على ٧٥٢).
     private func tapRow(_ element: XCUIElement, in app: XCUIApplication) {
         guard element.exists else { return }
-        guard let target = app.moreRowTarget(element, id: name(of: element), tries: 0) else {
-            // مفيش إطار مقبول أصلًا: ندوس إطاره زي ما هو، بنُقطة بتعدّي الشريطين
+        // محاولة تانية قصيرة بالقاعدة نفسها: الصف ممكن يكون اتحرك بعد `reveal`
+        guard let target = app.moreRowTarget(element, id: name(of: element), tries: 4) else {
             let frame = element.frame
-            let spot = app.moreSpot(frame: frame, window: app.frame)
-            print("UITEST-ROW-TAP id=\(name(of: element)) spot=\(spot.label) fallback=noframe "
-                  + "frame=\(frame) window=\(app.frame) tabbar=\(app.moreTabBarFrame)")
-            element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: spot.dy)).tap()
+            print("UITEST-ROW-NOTAP id=\(name(of: element)) rule=not-met frame=\(frame) "
+                  + "hittable=\(element.isHittable) window=\(app.frame) tabbar=\(app.moreTabBarFrame)")
             return
         }
         app.tapMoreRow(target)
