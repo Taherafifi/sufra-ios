@@ -46,6 +46,17 @@ struct CashBookView: View {
                 .listRowBackground(Theme.card)
             }
 
+            // ١٣٨: الشاشة ما كانتش بتقول فين تتكتب الحركة، فاللي بيدوّر على زرار «إضافة حركة»
+            // ما كانش بيلاقيه. السطور دي بتسمّي كل مصدر زي ما `FinanceEngine.ledgerRows` بيقراه.
+            KitSection {
+                Text("الدفتر ده للقراءة — مفيش حركة بتتكتب منه. كل سطر جايب من الشاشة اللي حصلت فيها: التحصيل (دفعة من ضابط)، إيداع أساسي الميس وتكملته، كاش ضيف، عهدة ورجوع عهدة، شراء بضاعة، المصروف وسداد المورد، تصفية ضابط، وتحصيل عجز استلام. الرصيد الافتتاحي من رصيد البداية.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+                Text("العدّ اللي بتكتبه تحت بيتسجل للمقارنة بس، ومش بيحرّك الدفتر ولا بيضيف سطر في الدفتر.")
+                    .font(.system(size: 11)).foregroundColor(Theme.muted)
+                    .listRowBackground(Theme.card)
+            }
+
 
             KitSection("مقارنة بالعدّ") {
                 FieldRow(label: "العدّ الفعلي (اختياري)", text: $countText, keyboard: .decimalPad, latin: true,
