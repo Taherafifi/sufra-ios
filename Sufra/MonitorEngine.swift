@@ -52,11 +52,20 @@ enum MonitorEngine {
         }
     }
 
+    /// أول أنبوبة لكل معرّف، بترتيب المستند: البناء ده ما بيكسرش على معرّف مكرر، والاختيار ثابت —
+    /// نفس المستند بيطلع نفس النتيجة كل مرة، مش على حسب ترتيب قاموس عشوائي. الأنبوبة التانية
+    /// بالمعرّف نفسه مش داخلة في أي حساب، والبند «cylid» تحت هو اللي بيقول كده.
+    static func firstByID(_ cylinders: [GasCylinder]) -> [String: GasCylinder] {
+        var out: [String: GasCylinder] = [:]
+        for c in cylinders where out[c.id] == nil { out[c.id] = c }
+        return out
+    }
+
     static func findings(_ doc: BattalionData, today: String) -> [Finding] {
         var out: [Finding] = overPaymentFindings(doc)
 
         // 1. meals still carrying a gas cylinder that is closed or gone
-        let cylinders = Dictionary(uniqueKeysWithValues: doc.gasCylinders.map { ($0.id, $0) })
+        let cylinders = firstByID(doc.gasCylinders)
         var byCylinder: [String: [Meal]] = [:]
         for m in doc.meals where !m.gasCylinder.isEmpty && m.gasCents == nil {
             let closed = cylinders[m.gasCylinder]?.closed ?? false
@@ -87,6 +96,26 @@ enum MonitorEngine {
                                why: item.text + " قيمتها مش داخلة في غاز الأنبوبة ولا في المرحّل،"
                                    + " فالحساب ناقص بقيمتها.",
                                fix: item.fix,
+                               place: "غاز الأنبوبة"))
+        }
+
+        // معرّف أنبوبة مكرر: السجل نفسه مش مظبوط، والمراقبة تقول كده بدل ما تفترض إنه مستحيل.
+        // النص بيقول الحقيقتين مع بعض: المراقبة والوجبات بيقروا أول أنبوبة بالمعرّف، ورصيد الغاز
+        // (BalanceEngine.gasBalance) بيجمع كل الأنابيب المفتوحة فالمكررة بتزوّده — يعني الرصيد
+        // المعروض ممكن يبقى منفوخ. عشان كده bad مش warn. نصيحة بس: مفيش حذف ولا دمج من هنا،
+        // وBalanceEngine نفسه ما بيتلمسش — ده غاز وفلوس وقراره مش هنا.
+        var idCounts: [String: Int] = [:]
+        for c in doc.gasCylinders { idCounts[c.id, default: 0] += 1 }
+        for (id, count) in idCounts.sorted(by: { $0.key < $1.key }) where count > 1 {
+            let tail = String(id.suffix(4))
+            out.append(Finding(id: "cylid:" + id,
+                               severity: "bad",
+                               title: "\(count) أنبوبة بنفس المعرّف #\(tail)",
+                               why: "سجل الغاز فيه \(count) أنبوبة بالمعرّف #\(tail). المراقبة والوجبات"
+                                   + " بيقروا أول واحدة بالمعرّف ده، ورصيد الغاز بيجمع كل الأنابيب المفتوحة"
+                                   + " فالمكررة بتزوّده — يعني الرصيد المعروض ممكن يبقى أكبر من الحقيقة،"
+                                   + " والمراقبة ما تقدرش تقول أنهي واحدة الصح.",
+                               fix: "راجع سجل الغاز: واحدة منهم بس هي الأنبوبة الحقيقية. مفيش حذف ولا دمج من هنا.",
                                place: "غاز الأنبوبة"))
         }
 

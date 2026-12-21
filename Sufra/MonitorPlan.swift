@@ -25,7 +25,7 @@ extension MonitorEngine {
         var out: [String: MonitorPlan] = [:]
 
         // 1. clear a gas tag that belongs to a closed or missing cylinder
-        let cylinders = Dictionary(uniqueKeysWithValues: doc.gasCylinders.map { ($0.id, $0) })
+        let cylinders = MonitorEngine.firstByID(doc.gasCylinders)
         var byCylinder: [String: [Meal]] = [:]
         for m in doc.meals where !m.gasCylinder.isEmpty && m.gasCents == nil {
             let closed = cylinders[m.gasCylinder]?.closed ?? false

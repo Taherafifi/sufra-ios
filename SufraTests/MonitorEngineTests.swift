@@ -224,4 +224,85 @@ final class MonitorEngineTests: XCTestCase {
         XCTAssertEqual(findings.first?.severity, "bad")
         XCTAssertEqual(findings.last?.severity, "warn")
     }
+
+    // MARK: a duplicated cylinder id (item 70)
+
+    /// Two cylinders with one id used to trap the screen: `Dictionary(uniqueKeysWithValues:)`
+    /// refuses a repeated key, so المراقبة crashed on a document it was meant to describe.
+    func testADuplicatedCylinderIdIsAFindingNotACrash() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "gasCylinders":[{"id":"cyl-1234","closed":false,"remainingCents":12000},
+                         {"id":"cyl-1234","closed":true,"remainingCents":5000}]}
+        """)
+        let findings = MonitorEngine.findings(d, today: today)
+        let hit = try XCTUnwrap(findings.first { $0.id == "cylid:cyl-1234" })
+        XCTAssertEqual(findings.filter { $0.id == "cylid:cyl-1234" }.count, 1,
+                       "one finding for the id, not one for every cylinder carrying it")
+        XCTAssertEqual(hit.severity, "bad", "the gas balance counts both, so the money on screen is wrong")
+        XCTAssertTrue(hit.title.contains("2"), hit.title)
+        XCTAssertTrue(hit.title.contains("1234"), "the id is named by its last four, like the tag finding")
+        XCTAssertTrue(hit.why.contains("رصيد الغاز"), hit.why)
+        XCTAssertEqual(hit.place, "غاز الأنبوبة")
+        XCTAssertNil(MonitorEngine.plans(d)["cylid:cyl-1234"], "advice only: no automatic delete or merge")
+    }
+
+    /// One finding per duplicated id: three of one id and two of another is two findings, not five.
+    func testOneFindingPerDuplicatedId() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "gasCylinders":[{"id":"a","closed":false,"remainingCents":100},
+                         {"id":"a","closed":false,"remainingCents":100},
+                         {"id":"a","closed":false,"remainingCents":100},
+                         {"id":"b","closed":false,"remainingCents":100},
+                         {"id":"b","closed":false,"remainingCents":100}]}
+        """)
+        let hits = MonitorEngine.findings(d, today: today).filter { $0.id.hasPrefix("cylid:") }
+        XCTAssertEqual(hits.map { $0.id }, ["cylid:a", "cylid:b"])
+    }
+
+    /// A meal tagged to the duplicated id still says its own sentence, once: the new finding adds a
+    /// row, it does not take the tag's place or repeat it.
+    func testTheTagFindingSurvivesADuplicatedId() throws {
+        let d = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "gasCylinders":[{"id":"c1","closed":true,"remainingCents":0},
+                         {"id":"c1","closed":false,"remainingCents":9000}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":300,"eaters":["o1"],
+                   "gasCylinder":"c1","ings":[{"n":"لحمة","s":"b","q":2,"p":150}]}]}
+        """)
+        let findings = MonitorEngine.findings(d, today: today)
+        XCTAssertEqual(findings.filter { $0.id == "tag:c1" }.count, 1)
+        XCTAssertEqual(findings.filter { $0.id == "cylid:c1" }.count, 1)
+    }
+
+    /// A clean document says nothing new, and the same document read twice says the same thing in
+    /// the same order: the cylinder that stands for an id is fixed, not a dictionary's order.
+    func testACleanDocumentSaysNothingAndTheSameDocumentSaysItTwice() throws {
+        let clean = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "gasCylinders":[{"id":"x","closed":false,"remainingCents":100},
+                         {"id":"y","closed":false,"remainingCents":100}]}
+        """)
+        XCTAssertTrue(MonitorEngine.findings(clean, today: today).filter { $0.id.hasPrefix("cylid:") }.isEmpty)
+
+        let twice = try doc("""
+        {"per":3,"perStart":"2026-12-15",
+         "officers":[{"id":"o1","name":"محمود","ph":"0100","req":100,"dep":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "gasCylinders":[{"id":"d","closed":false,"remainingCents":100},
+                         {"id":"d","closed":false,"remainingCents":100},
+                         {"id":"e","closed":false,"remainingCents":100}]}
+        """)
+        XCTAssertEqual(MonitorEngine.findings(twice, today: today).map { $0.id },
+                       MonitorEngine.findings(twice, today: today).map { $0.id })
+    }
 }
