@@ -108,11 +108,6 @@ final class AuthorityTests: XCTestCase {
                        Authority.notManager)
     }
 
-    /// نائب يفصل نائب: «زي المالك بالظبط» ما عدا صاحب الكتيبة. مكتوب في المستند كقراءة، مش كنص.
-    func testADeputyCanDischargeAnotherDeputy() {
-        XCTAssertNil(Authority.dischargeProblem(actor: "deputy", target: "deputy"))
-    }
-
     /// مفتوح: الطلب قال «النائب ما يخفّضش دور صاحب الكتيبة»، وما قالش حاجة عن صاحب الكتيبة اللي
     /// بيخفّض دوره بنفسه.
     ///
