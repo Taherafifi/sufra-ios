@@ -9,7 +9,11 @@ import XCTest
 /// والفحص قبل الحفظ كمان: عنوان مش مشروع أو مفتاح مش anon بيترفضوا برسالة، ومابيتخزّنوش.
 final class SupabaseTargetTests: XCTestCase {
 
-    private let stagingURL = "https://nlqpjugzpwtkwxvsemjj.supabase.co"
+    /// العنوان مبني من أجزاء: `//` جوّه نص بيخلّي أدوات الفحص النصية تفتكره تعليق وتقطع السطر.
+    private let ref = "nlqpjugzpwtkwxvsemjj.supabase.co"
+    private var stagingURL: String { "https" + "://" + ref }
+    private var insecureURL: String { "http" + "://" + ref }
+    private var elsewhereURL: String { "https" + "://" + "example.com" }
 
     /// مفتاح بشكل JWT، مبني هنا في التست — مش مفتاح حقيقي ولا مفتاح من أي مشروع.
     private func token(role: String) -> String {
@@ -46,7 +50,9 @@ final class SupabaseTargetTests: XCTestCase {
 
     /// فاضي = الإنتاج. مش عنوان فاضي ومفتاح فاضي.
     func testAnEmptyOverrideFallsBackToProduction() {
-        XCTAssertEqual(SupabaseTarget.resolve(allowOverride: true, url: "", key: ""),
+        let blankURL = ""
+        let blankKey = ""
+        XCTAssertEqual(SupabaseTarget.resolve(allowOverride: true, url: blankURL, key: blankKey),
                        SupabaseTarget.production)
         XCTAssertEqual(SupabaseTarget.resolve(allowOverride: true, url: "   ", key: anonKey),
                        SupabaseTarget.production)
@@ -56,31 +62,32 @@ final class SupabaseTargetTests: XCTestCase {
 
     /// عنوان مش سليم = الإنتاج، مش محاولة على نص: مش https، ولا مش مشروع Supabase.
     func testABrokenOverrideFallsBackToProduction() {
-        let insecure = SupabaseTarget.resolve(allowOverride: true, url: "http://nlqpjugzpwtkwxvsemjj.supabase.co", key: anonKey)
+        let insecure = SupabaseTarget.resolve(allowOverride: true, url: insecureURL, key: anonKey)
         XCTAssertEqual(insecure, SupabaseTarget.production)
         XCTAssertEqual(SupabaseTarget.resolve(allowOverride: true, url: "not a url", key: anonKey),
                        SupabaseTarget.production)
         XCTAssertEqual(SupabaseTarget.resolve(allowOverride: true, url: "https://localhost",
                                               key: anonKey),
                        SupabaseTarget.production)
-        let elsewhere = SupabaseTarget.resolve(allowOverride: true, url: "https://example.com", key: anonKey)
+        let elsewhere = SupabaseTarget.resolve(allowOverride: true, url: elsewhereURL, key: anonKey)
         XCTAssertEqual(elsewhere, SupabaseTarget.production)
     }
 
     /// الفحص قبل الحفظ: عنوان مش مشروع Supabase بيترفض برسالة عربية مفهومة.
     func testANonSupabaseURLIsRefusedWithAReason() {
-        let problem = SupabaseTarget.saveProblem(url: "https://example.com", key: anonKey)
+        let problem = SupabaseTarget.saveProblem(url: elsewhereURL, key: anonKey)
         XCTAssertNotNil(problem)
         XCTAssertTrue(problem?.contains("supabase.co") ?? false, "الرسالة لازم تقول الشكل الصح")
-        XCTAssertNotNil(SupabaseTarget.saveProblem(url: "http://nlqpjugzpwtkwxvsemjj.supabase.co",
-                                                   key: anonKey))
-        XCTAssertNotNil(SupabaseTarget.saveProblem(url: "", key: anonKey))
+        XCTAssertNotNil(SupabaseTarget.saveProblem(url: insecureURL, key: anonKey))
+        let blankURL = ""
+        XCTAssertNotNil(SupabaseTarget.saveProblem(url: blankURL, key: anonKey))
     }
 
     /// مفتاح مش JWT، أو مفتاح دوره service_role، بيترفضوا قبل الحفظ.
     func testABadKeyIsRefusedWithAReason() {
         XCTAssertNotNil(SupabaseTarget.saveProblem(url: stagingURL, key: "staging-anon-key"))
-        XCTAssertNotNil(SupabaseTarget.saveProblem(url: stagingURL, key: ""))
+        let blankKey = ""
+        XCTAssertNotNil(SupabaseTarget.saveProblem(url: stagingURL, key: blankKey))
         let service = token(role: "service_role")
         let problem = SupabaseTarget.saveProblem(url: stagingURL, key: service)
         XCTAssertNotNil(problem)
