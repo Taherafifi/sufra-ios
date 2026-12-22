@@ -91,8 +91,11 @@ enum MonthCorrection {
             }
             var doc = raw
             var gone = DocRows.read(raw, "offGone").rows
-            // دين باسمه، بلا توزيع: صف واحد على اسمه هو، ومحدش بياخد نصيبه
-            gone.append(["dep": draft.departedName, "how": marker,
+            // دين باسمه، بلا توزيع: صف واحد على اسمه هو، ومحدش بياخد نصيبه.
+            // `dep` حقل **رقم** في `GoneOfficer` (رقم الضابط اللي مشي)، والاسم مكانه `who`
+            // (`GoneOfficersView` بيقرا منه). الاسم كان بيتكتب في `dep` فيضيع، والحقل الرقمي
+            // بيبقى نص (عيب ٢ في `#mhil55`).
+            gone.append(["dep": 0, "who": draft.departedName, "how": marker,
                          "a": draft.amount, "per": draft.month])
             doc["offGone"] = gone
             return .written(doc: doc, log: "تصحيح شهر مقفول: " + month + " — " + reason

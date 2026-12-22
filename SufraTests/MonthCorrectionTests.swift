@@ -110,11 +110,34 @@ final class MonthCorrectionTests: XCTestCase {
         guard let result = written(out) else { return XCTFail("ما اتكتبش") }
         let gone = (result.doc["offGone"] as? [[String: Any]]) ?? []
         XCTAssertEqual(gone.count, 1)
-        XCTAssertEqual(gone.first?["dep"] as? String, "سيد")
+        XCTAssertEqual(gone.first?["who"] as? String, "سيد", "الاسم في `who` مش في حقل رقم")
         XCTAssertEqual(gone.first?["a"] as? Double, 300)
         XCTAssertEqual(try standing(result.doc, "o1"), try standing(before, "o1"), accuracy: 0.001,
                        "مافيش توزيع على الضباط")
         XCTAssertEqual(try standing(result.doc, "o2"), try standing(before, "o2"), accuracy: 0.001)
+    }
+
+    // MARK: - عيب ٢ في `#mhil55`: الاسم في حقل رقم
+
+    /// `dep` حقل **رقم** (رقم الضابط اللي مشي)، والاسم مكانه `who` — اللي الشاشة بتقرا منه.
+    /// الاسم كان بيتكتب في `dep`، فالحقل الرقمي بيبقى نص والاسم بيضيع.
+    func testTheDepartedLineKeepsTheNameOutOfTheNumberField() throws {
+        let before = try closed()
+        var d = MonthCorrection.Draft()
+        d.month = 3
+        d.amount = 300
+        d.reason = "نصيب متصفّى"
+        d.departedName = "سيد"
+        guard let result = written(MonthCorrection.written(before, draft: d, isManager: true)) else {
+            return XCTFail("ما اتكتبش")
+        }
+        let row = ((result.doc["offGone"] as? [[String: Any]]) ?? []).last ?? [:]
+        XCTAssertEqual(row["who"] as? String, "سيد", "الاسم في `who`")
+        XCTAssertTrue(row["dep"] is Double || row["dep"] is Int,
+                      "`dep` حقل رقم، مش اسم")
+        let decoded = try decode(result.doc)
+        XCTAssertEqual(decoded.gone.count, 1, "السطر مايتشالش وهو بيتقرا")
+        XCTAssertEqual(decoded.gone.first?.amount ?? 0, 300, accuracy: 0.001)
     }
 
     // MARK: - الرفض بالاسم
