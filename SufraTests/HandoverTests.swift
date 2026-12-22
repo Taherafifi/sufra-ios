@@ -1,17 +1,19 @@
 import XCTest
 @testable import Sufra
 
-/// تسليم الميس: نداء واحد، ومين ينفع يستلم، والرفض بيتقال بالعربي.
+/// تسليم الميس: النداء اللي بينقل الدور، ومين ينفع يستلم، والرفض بيتقال بالعربي.
 ///
 /// القاعدة: التسليم فوري من غير قبول، المستلم حسابه نشط، النواب بيفضلوا نواب، والكل أو مفيش.
-/// «الكل أو مفيش» بتتحقق بإن النداء واحد — فالتست الأول هو ده.
+/// المستند بيتكتب من `push` **قبل** النداء، والنداء بينقل الدور بس — فالشكل اللي بيتحقق هنا هو
+/// شكل النداء نفسه (مفيش مفتاح للدور، والدور بيتنقل جوّه النداء).
 final class HandoverTransferTests: XCTestCase {
 
     private let me = "u-owner"
     private let them = "u-deputy"
 
-    /// نداء واحد: مفيش مفتاح للدور ولا نداء تاني للحفظ. لو الشكل ده اتغيّر، «الكل أو مفيش» بتبقى نية.
-    func testTheWholeHandoverIsOneCall() {
+    /// شكل النداء: مفيش مفتاح للدور — الدور بيتنقل جوّه `hand_over`، مش بإشارة من التطبيق.
+    /// (`p_data` بيفضل في التوقيع ومابيتقراش؛ المستند بيتكتب من `push` قبله.)
+    func testTheRoleMovesInsideTheCallAndThereIsNoRoleKey() {
         let body = HandoverTransfer.payload(to: them, base: 7, data: ["days": []])
         XCTAssertEqual(Set(body.keys), HandoverTransfer.keys)
         XCTAssertEqual(body["p_to"] as? String, them)

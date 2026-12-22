@@ -46,10 +46,18 @@ def md5(name):
         return hashlib.md5(fh.read()).hexdigest()
 
 
+README = 'README.md'
+
+
 def check():
     findings = []
+    # الفرع ده قبل تسجيل الميجريشن: مفيش حكم — لكن لو الـREADME (اللي بيسجل الترتيب) موجود،
+    # يبقى الميجريشن الجديد لازم يكون موجود كمان: مسح الملف لوحده ما بيوقفش الحارس.
+    if not os.path.exists(os.path.join(MIGRATIONS, README)):
+        return findings
     if not os.path.exists(os.path.join(MIGRATIONS, NEW)):
-        # الفرع ده قبل تسجيل الميجريشن: مفيش حكم
+        findings.append('%s: the current hand_over migration is missing while %s says it is the source'
+                        % (NEW, README))
         return findings
     new = sql_only(read(NEW))
     if not DEFINES.search(new):
@@ -62,6 +70,12 @@ def check():
     elif md5(OLD) != OLD_MD5:
         findings.append('%s: the superseded migration was edited (md5 %s, expected %s) — '
                         'the new body belongs in %s' % (OLD, md5(OLD), OLD_MD5, NEW))
+
+    readme = read(README)
+    if NEW not in readme:
+        findings.append('%s: does not name %s as the source of hand_over' % (README, NEW))
+    if 'متجاوَز' not in readme:
+        findings.append('%s: does not mark the superseded migration as superseded (متجاوَز)' % README)
 
     for name in sorted(os.listdir(MIGRATIONS)):
         if not name.endswith('.sql') or name == OLD or name == NEW:
