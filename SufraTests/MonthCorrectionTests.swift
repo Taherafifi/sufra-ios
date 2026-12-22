@@ -117,6 +117,45 @@ final class MonthCorrectionTests: XCTestCase {
         XCTAssertEqual(try standing(result.doc, "o2"), try standing(before, "o2"), accuracy: 0.001)
     }
 
+    // MARK: - عيب ١ في `#mhil55`: الدين ما كانش بيدخل الإجمالي
+
+    private func departedDraft(_ amount: Double = 300, reason: String = "نصيب متصفّى",
+                               name: String = "سيد") -> MonthCorrection.Draft {
+        var d = MonthCorrection.Draft()
+        d.month = 3
+        d.amount = amount
+        d.reason = reason
+        d.departedName = name
+        return d
+    }
+
+    /// دين المتصفّى لازم يدخل `BalanceEngine.departedOwed`. النوع اللي بيتعدّ هناك هو `debt` بس،
+    /// فسطر مكتوب بوسم تاني كان بيتكتب ومابيدخلش الرصيد أبدًا.
+    func testTheDepartedMansDebtIsCountedInDepartedOwed() throws {
+        let before = try closed()
+        guard let result = written(MonthCorrection.written(before, draft: departedDraft(),
+                                                           isManager: true)) else {
+            return XCTFail("ما اتكتبش")
+        }
+        let row = ((result.doc["offGone"] as? [[String: Any]]) ?? []).last ?? [:]
+        XCTAssertEqual(row["how"] as? String, "debt", "النوع اللي departedOwed بيعدّه")
+        let was = BalanceEngine.departedOwed(try decode(before))
+        let now = BalanceEngine.departedOwed(try decode(result.doc))
+        XCTAssertEqual(now - was, 300, accuracy: 0.001,
+                       "السطر لازم يزوّد «اللي على ضابط مشي» بالمبلغ")
+    }
+
+    /// والسطر لسه معروف عند بوابة الشهر المقفول كسطر تصحيح: وسمه بقى السبب (`why`) مش `how`.
+    func testTheDepartedLineIsStillACorrectionForTheClosedMonthGate() throws {
+        let before = try closed()
+        guard let result = written(MonthCorrection.written(before, draft: departedDraft(),
+                                                           isManager: true)) else {
+            return XCTFail("ما اتكتبش")
+        }
+        XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: result.doc),
+                     "سطر التصحيح بيمرّ بالاسم على بوابة الشهر المقفول")
+    }
+
     // MARK: - الرفض بالاسم
 
     /// أي محاولة تصحح كمية تترفض بالاسم، والمستند ما بيتغيّرش.
