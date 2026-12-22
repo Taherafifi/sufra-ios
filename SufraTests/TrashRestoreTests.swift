@@ -14,7 +14,7 @@ final class TrashRestoreTests: XCTestCase {
     private func mealRow(id: String, name: String = "وجبة", per: Double = 4,
                          gasCents: Double = 0, cylinder: String = "") -> [String: Any] {
         var row: [String: Any] = ["id": id, "date": "2026-12-20", "t": "l", "name": name,
-                                  "total": 200, "sub": false, "eaters": ["o1"], "p": per]
+                                  "total": 200.0, "sub": false, "eaters": ["o1"], "p": per]
         if gasCents > 0 {
             row["gasCents"] = gasCents
             row["gasCylinder"] = cylinder
