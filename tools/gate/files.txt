@@ -34,6 +34,7 @@ Sufra/DeficitSplit.swift
 Sufra/DemoSamples.swift
 Sufra/DeviceCheckFigures.swift
 Sufra/DocPrune.swift
+Sufra/PurchaseTrash.swift
 Sufra/DocRead.swift
 Sufra/DocSchema.swift
 Sufra/RestoreGuard.swift

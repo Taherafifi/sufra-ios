@@ -18,14 +18,16 @@ final class P7DocPruneTests: XCTestCase {
 
     // MARK: - ١٩٨ — صفوف السلة الأقدم من ٣٠ يوم بتفضل في المستند للأبد
 
-    /// ٣١ يوم يتمسح، ٢٩ يوم يفضل، والصف اللي مالوش وقت صالح يتمسح.
+    /// ٣١ يوم يتمسح، ٢٩ يوم يفضل، والصف اللي مالوش وقت حذف **يفضل**: الشاشة بتعرضه قابل
+    /// للاسترجاع، فمسحه من المستند كان بيمسحه للأبد من غير كلمة (F-BRK-07). التست ده كان
+    /// بيثبّت العيب نفسه قبل ما الناظر يسمّيه.
     func test198TrashRowsOutsideTheWindowAreDropped() {
         let doc: [String: Any] = ["trash": [trash("old", ageDays: 31),
                                             trash("live", ageDays: 29),
                                             ["id": "noat", "kind": "meal", "label": "noat"]]]
         let out = DocPrune.applied(doc, now: now)
         let ids = ((out["trash"] as? [[String: Any]]) ?? []).compactMap { $0["id"] as? String }
-        XCTAssertEqual(ids, ["live"], "السلة بتحتفظ باللي في النافذة وبس")
+        XCTAssertEqual(ids, ["live", "noat"], "السلة بتحتفظ باللي في النافذة وباللي مالوش وقت حذف")
     }
 
     /// النافذة بتتحسب من وقت الحذف: صف عمره ٣٠ يوم بالظبط خلص، وصف عمره ٣٠ يوم إلا ساعة لسه.

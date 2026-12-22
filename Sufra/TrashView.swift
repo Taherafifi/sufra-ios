@@ -145,8 +145,8 @@ struct TrashView: View {
     }
 
     private func restore(_ item: Item) async {
-        guard var trash = model.writableRows("trash") else { model.refuseRowsWrite(); return }
-        trash.removeAll { TrashView.key($0) == item.id }
+        // الخطة بتتبني الأول، والسلة مابتتشالش غير لما نبقى قادرين نرجّع الصف فعلاً: «استرجاع»
+        // بيمسح الصف ويكتب في السجل بلا رجوع أسوأ من رفض بالاسم (TRASH-08).
         var restored: [String: [[String: Any]]] = [:]
         switch item.kind {
         case "officer":
@@ -168,9 +168,19 @@ struct TrashView: View {
             guard var meals = model.writableRows("meals") else { model.refuseRowsWrite(); return }
             meals.append(item.row)
             restored["meals"] = meals
+        case "buy":
+            guard let buys = model.writableRows("buys") else { model.refuseRowsWrite(); return }
+            guard let back = PurchaseTrash.returned(item.row, into: buys) else {
+                model.error = PurchaseTrash.refusal(item.row)
+                    ?? "صف المشتريات ده مش هينفع يرجّع من السلة."
+                return
+            }
+            restored["buys"] = back
         default:
             break
         }
+        guard var trash = model.writableRows("trash") else { model.refuseRowsWrite(); return }
+        trash.removeAll { TrashView.key($0) == item.id }
         _ = await model.writeDoc("استرجاع \(item.label) من السلة") { doc in
             doc["trash"] = trash
             for (key, rows) in restored { doc[key] = rows }

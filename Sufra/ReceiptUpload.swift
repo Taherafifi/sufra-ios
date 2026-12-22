@@ -130,9 +130,13 @@ extension AppModel {
 
         // الصورة بتتشال من المستند لما السيرفر يأكد مسحها. المسح كان بيبلع النتيجة ويشيل
         // المعرّف على أي حال، فصورة رفض السيرفر مسحها كانت تختفي من الحساب وتفضل في الباكت.
+        // صورة مشتريات لسه في السلة مابتتمسحش: مسحها بيتأجل لما مهلة الـ٣٠ يوم تخلص (بند ٤).
+        // الحجز بيتحسب بساعة السيرفر لما تكون معروفة، عشان ساعة الجهاز ما تقدّمش مسح صورة.
+        let held = PurchaseTrash.heldPhotos(rawDoc, now: serverNow.timeIntervalSince1970 * 1000)
         let due = listing.photos
             .filter { ReceiptStorage.mustDelete(createdAt: $0.createdAt, serverNow: serverNow) }
             .map(\.id)
+            .filter { !held.contains($0) }
         var results: [String: Bool] = [:]
         for id in due { results[id] = await deleteReceipt(id) }
         let removed = ReceiptStorage.confirmedDeleted(due, results: results)

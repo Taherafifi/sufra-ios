@@ -86,8 +86,15 @@ extension AppModel {
         if !log.isEmpty { appendLog(&docJSON, log) }
         // كل كتابة بتنضّف المستند من الصفوف اللي نافذتها خلصت: الشاشات بتحجبها عن العرض،
         // لكن المستند كان بيفضل شايلها للأبد.
-        docJSON = DocPrune.applied(docJSON, now: Date().timeIntervalSince1970 * 1000)
+        let now = Date().timeIntervalSince1970 * 1000
+        // صور مشتريات خلصت مهلة السلة بتتمسح من الجهاز، بس بعد ما الحفظ ينجح: لو الكتابة
+        // فشلت، الصف لسه في المستند ومحتاج صوره.
+        let expiredPhotos = PurchaseTrash.expiredPhotos(docJSON, now: now)
+        docJSON = DocPrune.applied(docJSON, now: now)
         await push(docJSON, expectedVersion: version)
+        if error == nil {
+            for id in expiredPhotos { PhotoStore.delete(id) }
+        }
         return error == nil
     }
 

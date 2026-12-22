@@ -23,11 +23,14 @@ enum DocPrune {
     static let tombstoneKeys = ["id", "d", "total", "del", "p"]
 
     /// الصفوف اللي بتفضل من السلة: اللي لسه في النافذة، وآخر ٢٠٠ منهم.
-    /// الصف اللي مالوش وقت صالح بيتشال، زي ما `TrashView.kept` بتقول.
+    /// الصف اللي مالوش وقت حذف بيتساب: `TrashView.kept` بتعرضه قابل للاسترجاع، فمسحه من المستند
+    /// كان بيمسحه للأبد من غير كلمة — أي حفظ عادي كان بيقتل صف الشاشة بتقول إنه لسه راجع
+    /// (F-BRK-07). الصف بيعدّي نافذته بس لما يقول إمتى اتحذف.
     static func keptTrash(_ rows: [[String: Any]], now: Double) -> [[String: Any]] {
         let live = rows.filter { row in
             let at = (row["at"] as? Double) ?? 0
-            return at > 0 && now - at < trashWindow
+            guard at > 0 else { return true }
+            return now - at < trashWindow
         }
         return Array(live.suffix(trashKeep))
     }

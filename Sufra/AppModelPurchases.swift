@@ -174,16 +174,24 @@ extension AppModel {
         var docJSON = rawDoc
         guard var buys = DocRows.writable(docJSON["buys"]) else { refuseRowsWrite(); return }
         let stamp = (Date().timeIntervalSince1970 * 1000).rounded()
+        var removed: [String: Any]?
         if let i = buys.firstIndex(where: { ($0["id"] as? String) == buy.id }) {
+            // الصف الخام قبل علامة المسح: ده اللي بيرجع من السلة بالحرف، بصوره ومورده
+            removed = buys[i]
             buys[i]["del"] = stamp
         }
         docJSON["buys"] = buys
+        // والحذف بيدخل السلة زي أي حذف تاني: الصف كامل ٣٠ يوم، وبيرجع بصوره (بند ٤ في #b128xq).
+        if let removed {
+            guard var trash = DocRows.writable(docJSON["trash"]) else { refuseRowsWrite(); return }
+            trash.append(PurchaseTrash.entry(removed, at: stamp, id: UUID().uuidString))
+            docJSON["trash"] = trash
+        }
         appendLog(&docJSON, "مسح مشتريات " + buy.item + " " + Theme.number(buy.total)
                   + " — الاسم اتشال والحساب فضل")
         await push(docJSON, expectedVersion: version)
-        if error == nil {
-            for id in buy.ph { PhotoStore.delete(id) }
-        }
+        // صور الفواتير مابتتمسحش مع الحذف: بتفضل مع الصف في السلة، ومسحها بيتأجل لما مهلة الـ٣٠
+        // يوم تخلص (بند ٤ في #b128xq). بعد كده `pruneReceipts` بيمسح اللي السيرفر يأكد إنه عدّى.
     }
 
     /// Attaches receipt photos to a purchase. قرار طاهر: **صورتين بالكتير** لكل أمر شراء —
