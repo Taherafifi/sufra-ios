@@ -74,7 +74,7 @@ extension AppModel {
             // المستند اللي اتبعت هو اللي على السيرفر، والنسخة الجديدة جاية من نفس النداء:
             // الاتنين مع بعض، زي مسار الحفظ بالحرف (BRK-CON-12)
             SaveAdoption.adopt(docJSON, version: newVersion, into: &rawDoc, version: &version)
-            staleVersion = false
+            markFresh()
             await loadInventory()
             notice = HandoverTransfer.doneNotice
             await reloadMember()
@@ -83,6 +83,9 @@ extension AppModel {
             let api = error as? ApiError
             let text = [api?.reason, api?.serverText, api?.message]
                 .compactMap { $0 }.joined(separator: " ")
+            // نفس `version_conflict` اللي في الحفظ: الجملة بتقول «دوس حمّل الجديد»، فالزرار
+            // لازم يبان معاها (كان الرفض هنا بيسيب العلم مقفول، فالزرار ما كانش بيظهر)
+            markStale(code: api?.code, reason: text)
             self.error = HandoverTransfer.refusalMessage(text)
                 ?? (api?.message ?? error.localizedDescription)
             return false

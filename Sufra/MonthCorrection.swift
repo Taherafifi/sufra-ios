@@ -96,7 +96,6 @@ enum MonthCorrection {
             // مكتوب بوسم تاني كان بيتكتب ومابيدخلش الرصيد أبدًا (عيب ١ في `#mhil55`).
             // و`dep` حقل **رقم** في `GoneOfficer`، والاسم مكانه `who` اللي الشاشة بتقرا منه —
             // الاسم كان بيتكتب في `dep` فيضيع والحقل الرقمي يبقى نص (عيب ٢ في `#mhil55`).
-            // ووسم التصحيح بقى السبب نفسه (`why`)، زي سطر `odue` بالحرف.
             gone.append(["dep": 0, "who": draft.departedName, "how": "debt", "why": reason,
                          markKey: true,
                          "a": draft.amount, "per": draft.month])
