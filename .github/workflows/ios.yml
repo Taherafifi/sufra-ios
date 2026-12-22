@@ -34,8 +34,10 @@ on:
 jobs:
   build:
     runs-on: macos-15
-    # a full run measured 52 minutes on 2026-12-18 (run #53), which the old 50 would have cut off
-    timeout-minutes: 70
+    # a full run measured 52 minutes on 2026-12-18 (run #53), which the old 50 would have cut off.
+    # 100 بعد #346: كل خطواته نجحت واتقفل cancelled بسقف الـ70 في التنضيف (70:11)، و#338 كان 69:55
+    # يعني عدّى بـ5 ثواني. الواجهة لوحدها 55–57 دقيقة، فالسقف لازم يبقى فوقها بمسافة.
+    timeout-minutes: 100
     steps:
       # full history: the build number is the commit count, and a shallow clone would count 1
       - uses: actions/checkout@v4
