@@ -13,6 +13,22 @@ import Foundation
 /// MON-23 · MON-24 · MON-25 · MON-26 · MON-27.
 enum MonthCorrection {
 
+    /// وسم سطر التصحيح في المستند. البوابة (`MonthCloseGate`) بتقراه: السطر الموسوم هو الطريقة
+    /// المعتمدة الوحيدة للكتابة جوّه شهر مقفول، وغيره بيترفض.
+    static let marker = "تصحيح شهر مقفول"
+
+    /// السطر ده تصحيح معتمد في المصفوفة دي؟ — `odue` بيتوسم بالسبب (`why`)، و`offGone` بالوسم.
+    static func isCorrectionLine(key: String, row: [String: Any]) -> Bool {
+        switch key {
+        case "odue":
+            return !((row["why"] as? String) ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        case "offGone":
+            return ((row["how"] as? String) ?? "") == marker
+        default:
+            return false
+        }
+    }
+
     enum Outcome {
         case written(doc: [String: Any], log: String)
         case refused(String)
@@ -76,7 +92,7 @@ enum MonthCorrection {
             var doc = raw
             var gone = DocRows.read(raw, "offGone").rows
             // دين باسمه، بلا توزيع: صف واحد على اسمه هو، ومحدش بياخد نصيبه
-            gone.append(["dep": draft.departedName, "how": "تصحيح شهر مقفول",
+            gone.append(["dep": draft.departedName, "how": marker,
                          "a": draft.amount, "per": draft.month])
             doc["offGone"] = gone
             return .written(doc: doc, log: "تصحيح شهر مقفول: " + month + " — " + reason

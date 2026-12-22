@@ -6,8 +6,9 @@ import Foundation
 /// - العدّاد (`activity`) هو نفسه اللي `MonthCloseEngine.periodActivity` بيرجّعه، بس بالاسم
 ///   والمبلغ: الوجبات والتحصيلات والسدادات بتتفلتر بالفترة (`p`) واليوم (`perStart`) زي أخواتها،
 ///   فسطر يوم القفل لوحده ما بيبررش قفل تاني (F-BRK-29).
-/// - البوابة (`closedMonthWriteProblem`) بتقارن المستند قبل الكتابة وبعدها: أي صف **جديد** مؤرخ
-///   في الشهر المقفول بيترفض بالاسم قبل أي دفع.
+/// - البوابة (`closedMonthWriteProblem`) بتقارن المستند قبل الكتابة وبعدها: أي **تغيير** في صف
+///   مؤرخ في الشهر المقفول (جديد أو معدّل أو مشال) بيترفض بالاسم قبل أي دفع — والغلق نفسه برّه
+///   البوابة، لأنه هو اللي بيرحّل الشهر ويكتب فيه بالأمر (`arch` و`months`).
 ///
 /// المرجع: ورقة القرارات `#exkzxk` بند ٣ (المعتمد `#rrftal`)، وبريف التنفيذ `#ixen27`.
 enum MonthCloseGate {
@@ -86,16 +87,25 @@ enum MonthCloseGate {
         }
     }
 
-    /// الشهر اللي اتقفل، وفترته: أي **تغيير** في صف مؤرخ فيه بيترفض قبل الدفع — صف جديد أو صف
-    /// قائم اتعدّل، في أي مصفوفة مؤرخة.
+    /// الشهر اللي اتقفل، وفترته: أي **تغيير** في صف مؤرخ فيه بيترفض قبل الدفع — صف جديد، أو صف
+    /// قائم اتعدّل، أو صف اتشال — في **أي** مصفوفة صفوف في المستند، مش في قايمة أسماء ثابتة.
     ///
-    /// - الكتابة اللي **بتفك القفل** (فتح الشهر) مش داخلة هنا: الفتح هو اللي بيرجّع صفوف الشهر،
-    ///   ولو البوابة حكمت عليه كان الفتح نفسه اتمنع.
+    /// - **الغلق نفسه برّه البوابة** (`locked` بيتحول من false لـtrue): الغلق هو اللي بيرحّل الشهر،
+    ///   وبيكتب `arch` و`months` صفوف مؤرخة في الشهر المقفول **بالقصد**، ويفرّغ `meals` و`pays`
+    ///   و`settle` و`odue`. حكم البوابة على الغلق كان بيرفض الغلق نفسه — العيب المسجّل في `#zxt1cx`.
+    /// - **الفتح** (`locked` بيتشال) برضه برّه البوابة: هو اللي بيرجّع صفوف الشهر.
+    /// - **الصفوف اللي بلا `id`** (`deps` و`days` و`odue` و`offGone`): المطابقة كانت بالـ`id` بس،
+    ///   فكانت بتتحسب جديدة كل مرة — وكل دفع بعد القفل كان بيترفض، وزرار القفل كمان. دلوقتي:
+    ///   بالـ`id` لو موجود، وبمحتوى السطر بالحرف لو مش موجود.
+    /// - **سطر التصحيح** (`MonthCorrection`) هو الطريقة المعتمدة الوحيدة للكتابة في شهر مقفول،
+    ///   فبيعدّي بالاسم — مش لأن المصفوفة مش في القايمة.
     /// - **`perStart` فاضي:** صف مؤرخ بيوم ومالوش فترة ماينفعش نقول إنه مش من الشهر المقفول،
     ///   فبيترفض بالاسم — أحسن من إنه يعدّي من غير ما حد يشوفه.
     static func closedMonthWriteProblem(before: [String: Any], after: [String: Any]) -> String? {
         // الفتح بيفك القفل: مفيش بوابة على كتابة بتفكّه
         guard MonthCloseEngine.isLocked(after) else { return nil }
+        // الغلق نفسه: المستند كان مفتوح وبقى مقفول — ده اللي بيرحّل الشهر، مش كتابة جوّاه
+        guard MonthCloseEngine.isLocked(before) else { return nil }
         guard let closed = MonthCloseEngine.closedMonth(after) ?? MonthCloseEngine.closedMonth(before)
         else { return nil }
         let start = (after["perStart"] as? String) ?? (before["perStart"] as? String) ?? ""
@@ -109,23 +119,56 @@ enum MonthCloseGate {
             guard !start.isEmpty else { return true }
             return day < start
         }
-        // كل مصفوفة في المستند بتحمل تاريخ أو فترة
-        let lists = ["meals", "sp", "buys", "pays", "settle", "cl", "custodies",
-                     "iss", "waste", "days", "deps"]
-        for key in lists {
-            var old: [String: [String: Any]] = [:]
-            for row in DocRows.read(before, key).rows {
-                if let id = row["id"] as? String, !id.isEmpty { old[id] = row }
+        let refused = "الشهر المقفول قراءة فقط. افتح الشهر الأول لو لازم يتكتب."
+        // كل مصفوفة صفوف في المستند — من غير قايمة أسماء، فما فيش مصفوفة بتفلت
+        for key in rowKeys(before, after) {
+            let oldRows = DocRows.read(before, key).rows
+            let newRows = DocRows.read(after, key).rows
+            var oldByID: [String: [String: Any]] = [:]
+            var oldCount: [String: Int] = [:]
+            for row in oldRows {
+                if let id = row["id"] as? String, !id.isEmpty { oldByID[id] = row }
+                oldCount[shape(row), default: 0] += 1
             }
-            for row in DocRows.read(after, key).rows {
-                let id = (row["id"] as? String) ?? ""
-                if !id.isEmpty, let was = old[id], sameRow(was, row) { continue }
+            var kept: [String: Int] = [:]
+            for row in newRows {
+                let s = shape(row)
+                kept[s, default: 0] += 1
+                // صف قائم زي ما هو: بالـid لو موجود، وبمحتواه لو مش موجود
+                if let id = row["id"] as? String, !id.isEmpty,
+                   let was = oldByID[id], sameRow(was, row) { continue }
+                if (kept[s] ?? 0) <= (oldCount[s] ?? 0) { continue }
+                // سطر تصحيح معتمد هو الكتابة الوحيدة المسموحة جوّه الشهر المقفول
+                if MonthCorrection.isCorrectionLine(key: key, row: row) { continue }
                 guard closedPeriod(row) else { continue }
-                return "السطر ده مؤرخ في " + closed.label + " اللي اتقفل، والشهر المقفول قراءة فقط. "
-                    + "افتح الشهر الأول لو لازم يتكتب."
+                return "السطر ده مؤرخ في " + closed.label + " اللي اتقفل، و" + refused
+            }
+            // المحذوف: صف كان مؤرخ في الشهر المقفول واتشال من المستند
+            for row in oldRows {
+                let s = shape(row)
+                guard closedPeriod(row), (kept[s] ?? 0) < (oldCount[s] ?? 0) else { continue }
+                if MonthCorrection.isCorrectionLine(key: key, row: row) { continue }
+                return "السطر ده من " + closed.label + " اللي اتقفل واتشال، و" + refused
             }
         }
         return nil
+    }
+
+    /// كل المفاتيح اللي قيمتها مصفوفة صفوف في المستند — قبل وبعد. القايمة الثابتة كانت ١١ اسم
+    /// و`odue`/`offGone` برّاها، فكانت الكتابة فيهم بتعدّي من غير ما حد يشوفها.
+    private static func rowKeys(_ a: [String: Any], _ b: [String: Any]) -> [String] {
+        var keys = Set<String>()
+        for doc in [a, b] {
+            for (key, value) in doc where value is [Any] { keys.insert(key) }
+        }
+        return keys.sorted()
+    }
+
+    /// محتوى السطر بالحرف — مفتاح المطابقة للصفوف اللي بلا `id`.
+    private static func shape(_ row: [String: Any]) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: row, options: [.sortedKeys]),
+              let text = String(data: data, encoding: .utf8) else { return "" }
+        return text
     }
 
     /// الصف زي ما هو؟ (نفس المحتوى بالحرف) — عشان تعديل صف قائم ما يعدّيش من البوابة.

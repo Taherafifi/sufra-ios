@@ -161,6 +161,74 @@ final class MonthCloseGateTests: XCTestCase {
         XCTAssertNotNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after))
     }
 
+    // MARK: - العيبين المسجّلين (#zxt1cx)
+
+    /// الغلق نفسه ما بيترفضش: البوابة بتحكم على الكتابة **جوّه** شهر مقفول، مش على اللي بيقفله.
+    /// الغلق هو اللي بيرحّل الشهر وبيكتب `arch` و`months` صفوف مؤرخة في الشهر المقفول بالأمر.
+    func testTheCloseItselfIsNotRefused() throws {
+        let before = try raw("""
+        {"per":3, "perStart":"2026-11-01",
+         "meals":[{"id":"m1","date":"2026-11-20","name":"قديمة","total":100,"p":3}],
+         "deps":[{"who":"محمود","a":600,"d":"2026-11-02"}],
+         "days":[{"d":"2026-11-20","note":"يوم"}]}
+        """)
+        var after = before
+        after["locked"] = true
+        after["per"] = 4.0
+        after["perStart"] = "2026-12-01"
+        after["closeUndo"] = ["st": "{}", "per": 3, "label": "شهر 3", "at": 1]
+        after["months"] = [["per": 3.0, "label": "شهر 3", "approved": false]]
+        after["arch"] = [["id": "m1", "date": "2026-11-20", "name": "قديمة", "total": 100.0, "p": 3.0]]
+        after["meals"] = [[String: Any]]()
+        after["odue"] = [[String: Any]]()
+        after["deps"] = [["who": "محمود", "a": 600.0, "d": "2026-11-02", "folded": true]]
+        XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after),
+                     "الغلق بيرحّل الشهر ويكتب فيه بالأمر — مش كتابة جوّه شهر مقفول")
+    }
+
+    /// صفوف بلا `id` (`deps` و`days`) موجودة زي ما هي مابتوقّفش الدفع. المطابقة بالـ`id` لوحده
+    /// كانت بتعدّها جديدة كل مرة، فكل كتابة بعد القفل كانت بتترفض — وزرار القفل كمان.
+    func testIdlessRowsThatWereAlreadyThereDoNotTripTheGate() throws {
+        let before = try closedDoc("""
+        ,"deps":[{"who":"محمود","a":600,"d":"2026-11-02"}],
+         "days":[{"d":"2026-11-20","note":"يوم"}]
+        """)
+        var after = before
+        after["days"] = [["d": "2026-11-20", "note": "يوم"], ["d": "2026-12-10", "note": "يوم جديد"]]
+        XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after),
+                     "صف بلا id موجود زي ما هو مش تغيير")
+    }
+
+    /// الحذف ما بيفلتش: صف من الشهر المقفول اتشال من المستند بيترفض بالاسم.
+    func testDeletingAClosedMonthRowIsRefused() throws {
+        let before = try closedDoc("""
+        ,"days":[{"d":"2026-11-20","note":"يوم"}]
+        """)
+        var after = before
+        after["days"] = [[String: Any]]()
+        let problem = MonthCloseGate.closedMonthWriteProblem(before: before, after: after)
+        let text = try XCTUnwrap(problem, "حذف صف من شهر مقفول لازم يترفض")
+        XCTAssertTrue(text.contains("اتشال"), text)
+        XCTAssertTrue(text.contains("شهر 3"), "الرفض بيسمّي الشهر: \(text)")
+    }
+
+    /// سطر تصحيح الشهر المقفول هو الكتابة المسموحة الوحيدة جوّه الشهر، وبيمرّ باسمه.
+    func testACorrectionLineInTheClosedMonthPasses() throws {
+        let before = try closedDoc()
+        var after = before
+        after["odue"] = [["o": "o1", "a": 250.0, "why": "فاتورة كهربا", "per": 3.0]]
+        XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after))
+    }
+
+    /// `odue` و`offGone` كانوا برّه القايمة الثابتة (١١ اسم)، فكانت الكتابة فيهم بتعدّي — دلوقتي داخلة.
+    func testAListOutsideTheOldElevenNamesIsGuardedToo() throws {
+        let before = try closedDoc()
+        var after = before
+        after["offGone"] = [["dep": "سيد", "a": 300.0, "per": 3.0]]
+        XCTAssertNotNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after),
+                        "صف جديد في مصفوفة مش في القايمة القديمة لازم يترفض")
+    }
+
     /// مستند مفتوح (مفيش قفل) البوابة مابتلمسوش.
     func testAnOpenDocumentIsNeverBlocked() throws {
         let before = try raw("""
