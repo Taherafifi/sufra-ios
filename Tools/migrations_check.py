@@ -51,13 +51,12 @@ README = 'README.md'
 
 def check():
     findings = []
-    # الفرع ده قبل تسجيل الميجريشن: مفيش حكم — لكن لو الـREADME (اللي بيسجل الترتيب) موجود،
-    # يبقى الميجريشن الجديد لازم يكون موجود كمان: مسح الملف لوحده ما بيوقفش الحارس.
-    if not os.path.exists(os.path.join(MIGRATIONS, README)):
-        return findings
-    if not os.path.exists(os.path.join(MIGRATIONS, NEW)):
-        findings.append('%s: the current hand_over migration is missing while %s says it is the source'
-                        % (NEW, README))
+    # الحارس نفسه هو المرجع: الأسماء المتوقعة جوّه السكربت، مش وجود ملف تاني كدليل.
+    # (قبل كده كان بيسكت لو الملف والـREADME اتمسحوا مع بعض.)
+    for name in (OLD, NEW, README):
+        if not os.path.exists(os.path.join(MIGRATIONS, name)):
+            findings.append('%s: expected migration file is missing' % name)
+    if findings:
         return findings
     new = sql_only(read(NEW))
     if not DEFINES.search(new):
