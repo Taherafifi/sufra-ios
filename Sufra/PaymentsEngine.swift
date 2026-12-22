@@ -267,6 +267,46 @@ enum PaymentsEngine {
         return log.contains { (($0["a"] as? String) ?? "").contains(marker) }
     }
 
+    /// نتيجة قرار السداد: السيرفر قال آه، والمستند سجّل ولا لأ — الاتنين مش حاجة واحدة.
+    ///
+    /// قبل كده `decidePayment` كانت بترجّع `true` مهما حصل لكتابة المستند، فالشاشة كانت بتقول
+    /// «اتسجّل سداد …» والدفتر مالوش فيه سطر (F-PAY-01).
+    enum DecisionOutcome: Equatable {
+        /// القرار اتسجل على السيرفر، والسداد بقى سطر في `pays`.
+        case recorded
+        /// القرار اتسجل على السيرفر، والمستند ماسجّلش. الجملة بتقول كده وبتقول اللي بعده.
+        case confirmedOnly(String)
+        /// القرار ما اتسجلش على السيرفر، والجملة في `error`.
+        case refused
+    }
+
+    /// جملة «اتأكد على السيرفر ومستندش»: بتسمّي الاسم والمبلغ والسبب، وبتقول إن المتوقع إيه.
+    static func confirmedOnlySentence(name: String, amount: Double, why: String) -> String {
+        let who = name.trimmingCharacters(in: .whitespaces)
+        return "القرار اتسجل على السيرفر: سداد "
+            + NumberText.plain(amount) + " جنيه" + (who.isEmpty ? "" : " لـ " + who)
+            + ". بس المستند ماسجّلش السطر في الدفتر" + (why.isEmpty ? "" : " (" + why + ")")
+            + " — هيظهر في المراجعة أول ما الشبكة ترجع، ومتكررش القرار."
+    }
+
+    /// جملة نافذة الأربعين: الكشف بيشوف آخر ٤٠ طلب بس، واللي أقدم من كده بيتحسب مفقود بلا تسمية.
+    ///
+    /// البريف (F-PAY-02/03): «الخروج من الأربعين فقد صامت بلا تسمية» — فاللي بيتغيّر إنه بقى
+    /// **مسمّى**، مرة واحدة في السجل، بدل ما يفضل ساكت.
+    static func windowNote(pageSize: Int, limit: Int) -> String? {
+        guard limit > 0, pageSize >= limit else { return nil }
+        return "كشف طلبات السداد بيشوف آخر " + String(limit) + " طلب بس. أي سداد أتأكد قبل كده "
+            + "على جهاز تاني ومش مسجّل في الدفتر مش هيظهر في المراجعة دي — راجعه من جهاز المسؤول "
+            + "اللي أكّده، أو من الأرشيف لو الشهر اتقفل."
+    }
+
+    /// نفس `alreadyLogged` بس لماركر نصي، عشان سطر واحد يتكتب مرة واحدة.
+    static func alreadyLogged(_ raw: [String: Any], marker: String) -> Bool {
+        guard !marker.isEmpty else { return false }
+        let log = raw["log"] as? [[String: Any]] ?? []
+        return log.contains { (($0["a"] as? String) ?? "").contains(marker) }
+    }
+
     /// Why a collection cannot be recorded, or nil when it can.
     ///
     /// The cap is what he actually has standing between him and the mess: a payment larger than that

@@ -275,19 +275,26 @@ struct PaymentRequestsView: View {
         }
         busy = true
         defer { busy = false }
-        let ok = await model.decidePayment(request, approving: true, amount: amount, note: "")
-        if ok {
+        let outcome = await model.decidePayment(request, approving: true, amount: amount, note: "")
+        switch outcome {
+        case .recorded:
             await load()
             // النتيجة في نفس التنبيه، مش تنبيه تاني بعده
             result = "اتسجّل سداد " + Theme.number(amount) + " جنيه لـ " + name(request) + "."
+        case let .confirmedOnly(why):
+            // السيرفر قال آه والمستند لأ: نفس التنبيه بيقول الحقيقة بدل «اتسجّل»
+            await load()
+            result = why
+        case .refused:
+            break   // `model.error` بيحمل الجملة، والشاشة بتعرضها
         }
     }
 
     private func reject(_ request: PaymentRequest) async {
         busy = true
         defer { busy = false }
-        let ok = await model.decidePayment(request, approving: false, amount: 0, note: rejectNote)
-        if ok {
+        let outcome = await model.decidePayment(request, approving: false, amount: 0, note: rejectNote)
+        if outcome == .recorded {
             await load()
             // الإيصال اللي بيقول إن الرفض اتحفظ، بالاسم والمبلغ — في نفس التنبيه
             result = "الرفض اتحفظ: طلب " + name(request) + " بمبلغ "

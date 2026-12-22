@@ -5,6 +5,9 @@ import Foundation
 /// the strength of a submit — that is what stops a double charge.
 extension AppModel {
 
+    /// كم طلب سداد بيجيب الكشف في المرة: الحد اللي بيعمل نافذة، واللي بيتسمّى في السجل لما يتملي.
+    static let paymentPageSize = 40
+
     private func sendPayments(path: String, method: String, body: [String: Any]?,
                               token: String) async throws -> Data {
         if !WriteGate.allows(path: path, method: method,
@@ -48,7 +51,7 @@ extension AppModel {
             }
         }
         let path = "/rest/v1/payment_requests?select=id,user_id,officer_ref,officer_name,amount,note,"
-            + "status,created_at,decided_at,decided_by,confirmed_amount,decision_note&order=id.desc&limit=40"
+            + "status,created_at,decided_at,decided_by,confirmed_amount,decision_note&order=id.desc&limit=\(Self.paymentPageSize)"
         guard let data = try? await sendPayments(path: path, method: "GET", body: nil, token: s.access)
         else { return [] }
         let rows = (try? JSONDecoder().decode([PaymentRequest].self, from: data)) ?? []
@@ -103,8 +106,8 @@ extension AppModel {
     /// double tap cannot decide it twice; the document's own row is written after the server says
     /// yes, keyed by the request id, so it cannot be written twice either.
     func decidePayment(_ request: PaymentRequest, approving: Bool, amount: Double,
-                       note: String) async -> Bool {
-        guard let s = session else { return false }
+                       note: String) async -> PaymentsEngine.DecisionOutcome {
+        guard let s = session else { return .refused }
         error = nil
         let officerExists = doc.officers.contains { $0.id == request.officerRef }
         // a member whose role did not load is treated as an officer: the decision is the
@@ -118,7 +121,7 @@ extension AppModel {
                                                         approving: approving, amount: amount,
                                                         closed: closed) {
             error = problem
-            return false
+            return .refused
         }
         // the cap comes before the server is asked: a decision the server takes and the document
         // then refuses would leave the two saying different things
@@ -127,14 +130,14 @@ extension AppModel {
                 .first { $0.officerID == request.officerRef }?.standing ?? 0
             if let why = PaymentsEngine.collectProblem(standing: owed, amount: amount) {
                 error = why
-                return false
+                return .refused
             }
         }
         if s.access == "demo" {
             // the decision has to show on the screen: the demo's list is the only record there is
             // (٢٦١)
             demoDecided[request.id] = approving ? "confirmed" : "rejected"
-            return true
+            return .recorded
         }
         var payload: [String: Any] = ["p_id": request.id, "p_confirm": approving]
         if approving { payload["p_amount"] = amount } else { payload["p_amount"] = NSNull() }
@@ -144,14 +147,24 @@ extension AppModel {
                                        body: payload, token: s.access)
         } catch {
             self.error = (error as? ApiError)?.message ?? "القرار ما اتسجلش. جرّب تاني."
-            return false
+            return .refused
         }
-        if approving {
-            await writeConfirmedPayment(request, amount: amount)
-        } else {
+        guard approving else {
             await logRejection(request, note: note)
+            return .recorded
         }
-        return true
+        // **السيرفر قال آه، والمستند له رأي تاني**: قبل كده النتيجة كانت `true` مهما حصل
+        // للكتابة، والشاشة كانت تقول «اتسجّل سداد …» والدفتر مالوش فيه سطر (F-PAY-01).
+        let written = await writeConfirmedPayment(request, amount: amount)
+        guard written else {
+            let name = request.officerName.isEmpty
+                ? (doc.officers.first { $0.id == request.officerRef }?.name ?? "")
+                : request.officerName
+            let why = error ?? ""
+            return .confirmedOnly(PaymentsEngine.confirmedOnlySentence(name: name,
+                                                                      amount: amount, why: why))
+        }
+        return .recorded
     }
 
     /// The receipt image for one request, as a data URL, or nil when it has been cleaned up.
@@ -168,10 +181,11 @@ extension AppModel {
 
     /// Writes the confirmed payment into the document, once. The row carries the request id, so a
     /// second pass over the same request finds it already there and does nothing.
-    private func writeConfirmedPayment(_ request: PaymentRequest, amount: Double) async {
-        guard Config.mayWrite(battalionID: battalionID) else { return }
+    @discardableResult
+    private func writeConfirmedPayment(_ request: PaymentRequest, amount: Double) async -> Bool {
+        guard Config.mayWrite(battalionID: battalionID) else { return false }
         let already = PaymentsEngine.writtenRequestIDs(rawDoc)
-        guard !already.contains(request.id) else { return }
+        guard !already.contains(request.id) else { return true }
         // the same cap, on the write itself: a confirmation that arrived from anywhere else is not
         // a reason to record money he does not owe
         let owed = BalanceEngine.accounts(doc).rows
@@ -179,22 +193,22 @@ extension AppModel {
         if let why = PaymentsEngine.collectProblem(standing: owed, amount: amount) {
             error = why
             recordRefused(request: request, amount: amount, owed: owed, why: why)
-            return
+            return false
         }
         let day = today.isEmpty ? BooksTime.today() : today
         // سداد الطلب كتابة فيها يوم: يوم قبل بداية الفترة بيترفض بنفس جملة المصروف قبل الكتابة
         if let problem = SpendDates.problem(date: day, periodStart: doc.perStart) {
             error = problem
-            return
+            return false
         }
         let name = request.officerName.isEmpty
             ? (doc.officers.first { $0.id == request.officerRef }?.name ?? "")
             : request.officerName
-        _ = await appendRow("pays",
-                            row: PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
-                                                       amount: amount, day: day,
-                                                       id: UUID().uuidString, name: name),
-                            log: "سداد مؤكد من " + name + " " + Theme.number(amount) + " (إيصال تحويل)")
+        return await appendRow("pays",
+                               row: PaymentsEngine.payRow(requestID: request.id, officer: request.officerRef,
+                                                          amount: amount, day: day,
+                                                          id: UUID().uuidString, name: name),
+                               log: "سداد مؤكد من " + name + " " + Theme.number(amount) + " (إيصال تحويل)")
     }
 
     /// A confirmation refused for being more than he owes: kept on the document so المراقبة names
@@ -240,7 +254,12 @@ extension AppModel {
         let stuck = PaymentsEngine.unwritten(list, decidedBy: me, alreadyWritten: done,
                                              officers: roll, now: Date())
             .filter { !PaymentsEngine.alreadyLogged(rawDoc, id: $0.id) }
-        guard !pending.isEmpty || !stuck.isEmpty else { return }
+        // **نافذة الأربعين بتتسمّى**: الكشف بيجيب آخر ٤٠ طلب بس، وأي سداد أقدم من كده ما بيوصلش
+        // للمراجعة دي أصلًا — قبل كده كان بيضيع بلا كلمة (F-PAY-02/03).
+        let windowMarker = "كشف طلبات السداد بيشوف آخر"
+        let windowNote = PaymentsEngine.windowNote(pageSize: list.count, limit: Self.paymentPageSize)
+            .flatMap { PaymentsEngine.alreadyLogged(rawDoc, marker: windowMarker) ? nil : $0 }
+        guard !pending.isEmpty || !stuck.isEmpty || windowNote != nil else { return }
         let day = today.isEmpty ? DayText.today() : today
         // a payment confirmed on the server is money in the drawer: both lists are read whole
         // before anything is written, or the write is refused (item 77ب)
@@ -277,6 +296,7 @@ extension AppModel {
                 let name = list.first { $0.id == request.id }?.officerName ?? ""
                 appendLog(&doc, PaymentsEngine.unwrittenLogLine(request, name: name))
             }
+            if let windowNote { appendLog(&doc, windowNote) }
         }
     }
 }

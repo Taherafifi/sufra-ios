@@ -227,6 +227,7 @@ SufraTests/P7EngineTests.swift
 SufraTests/PayStatusSeenTests.swift
 SufraTests/PaymentErrorTextTests.swift
 SufraTests/PaymentsEngineTests.swift
+SufraTests/PaymentWindowTests.swift
 SufraTests/PeopleEngineTests.swift
 SufraTests/PurchasesEngineTests.swift
 SufraTests/ReaderTests.swift
