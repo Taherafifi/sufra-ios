@@ -37,13 +37,21 @@ enum TrashRestore {
             return .refused("الصف ده مش في السلة — يمكن اترجّع أو اتمسح خلاص.")
         }
         let payload = (entry["row"] as? [String: Any]) ?? [:]
-        switch (entry["kind"] as? String) ?? "" {
+        let kind = (entry["kind"] as? String) ?? ""
+        switch kind {
         case "meal":
             return meal(raw, payload: payload, trashKey: key)
         case PurchaseTrash.kind:
             return purchase(raw, payload: payload, trashKey: key)
+        case "spend":
+            return spend(raw, payload: payload, trashKey: key)
+        case "officer":
+            return officer(raw, payload: payload, trashKey: key)
         default:
-            return .refused("النوع ده مابيرجعش من السلة.")
+            // النوع الغريب بيترفض **قبل** أي مسح: الصف فضل مكانه، ومفيش سطر «استرجاع» بيتكتب
+            // على حاجة ما رجعتش (المخالفة #xspykq: صف الديمو نوعه sp والحقيقي spend).
+            return .refused("صف السلة نوعه «" + kind + "» مش معروف للتطبيق، فمش هقدر أرجّعه. "
+                + "الصف فضل مكانه زي ما هو.")
         }
     }
 
@@ -88,6 +96,48 @@ enum TrashRestore {
         guard per > 0, abs(per - open) > 0.001 else { return nil }
         let month = MonthCloseEngine.closedMonth(raw)?.label ?? "شهر مقفول"
         return "وجبة من شهر مقفول (" + month + ") — افتح الشهر الأول. القفل والاعتماد ما بيتغيّروش من باب السلة."
+    }
+
+    // MARK: - المصروف
+
+    private static func spend(_ raw: [String: Any], payload: [String: Any], trashKey: String) -> Outcome {
+        let id = (payload["id"] as? String) ?? ""
+        guard !payload.isEmpty, !id.isEmpty else {
+            return .refused("صف المصروف اللي في السلة مالوش نسخة محفوظة، فمش هينفع يرجّع.")
+        }
+        guard var spends = DocRows.writable(raw["sp"]) else { return .unreadable }
+        if spends.contains(where: { (($0["id"] as? String) ?? "") == id }) {
+            return .refused("المصروف ده في القايمة خلاص — مفيش سطر تاني بنفس المصروف.")
+        }
+        spends.append(payload)
+        var doc = raw
+        doc["sp"] = spends
+        guard var rows = DocRows.writable(doc["trash"]) else { return .unreadable }
+        rows.removeAll { TrashRestore.key($0) == trashKey }
+        doc["trash"] = rows
+        let who = (payload["who"] as? String) ?? ""
+        return .restored(doc: doc, log: "استرجاع مصروف " + (who.isEmpty ? "من السلة" : who))
+    }
+
+    // MARK: - الضابط
+
+    private static func officer(_ raw: [String: Any], payload: [String: Any], trashKey: String) -> Outcome {
+        let id = (payload["id"] as? String) ?? ""
+        guard !payload.isEmpty, !id.isEmpty else {
+            return .refused("صف الضابط اللي في السلة مالوش نسخة محفوظة، فمش هينفع يرجّع.")
+        }
+        guard var officers = DocRows.writable(raw["officers"]) else { return .unreadable }
+        if officers.contains(where: { (($0["id"] as? String) ?? "") == id }) {
+            return .refused("الضابط ده في الكشف خلاص — مفيش سطر تاني بنفس الاسم.")
+        }
+        officers.append(payload)
+        var doc = raw
+        doc["officers"] = officers
+        guard var rows = DocRows.writable(doc["trash"]) else { return .unreadable }
+        rows.removeAll { TrashRestore.key($0) == trashKey }
+        doc["trash"] = rows
+        let name = (payload["name"] as? String) ?? ""
+        return .restored(doc: doc, log: "استرجاع ضابط " + (name.isEmpty ? "من السلة" : name))
     }
 
     // MARK: - المشتريات

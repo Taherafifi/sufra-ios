@@ -141,42 +141,17 @@ struct TrashView: View {
     }
 
     private func restore(_ item: Item) async {
-        // الوجبات والمشتريات بترجع من محرّك واحد قابل للاختبار (`TrashRestore`): صف السلة
-        // بيستهلك مرة واحدة، الغاز بيرجع مع وجبته، ووجبة الشهر المقفول بتترفض بالاسم قبل أي
-        // كتابة (TRASH-12/24 · TRASH-25 · TRASH-03/19).
-        switch item.kind {
-        case "meal", "buy":   // نفس النوع اللي `PurchaseTrash.kind` بيكتبه
-            switch TrashRestore.restore(model.rawDoc, key: item.id) {
-            case .refused(let why):
-                model.error = why
-            case .unreadable:
-                model.refuseRowsWrite()
-            case .restored(let doc, let log):
-                _ = await model.writeDoc(log) { current in current = doc }
-            }
-            return
-        default:
-            break
-        }
-        // الضباط والسدادات: نفس المسار القديم — الصف بيرجع لجدوله والسلة بتتكتب معاه.
-        var restored: [String: [[String: Any]]] = [:]
-        switch item.kind {
-        case "officer":
-            guard var officers = model.writableRows("officers") else { model.refuseRowsWrite(); return }
-            officers.append(item.row)
-            restored["officers"] = officers
-        case "spend":
-            guard var spends = model.writableRows("sp") else { model.refuseRowsWrite(); return }
-            spends.append(item.row)
-            restored["sp"] = spends
-        default:
-            break
-        }
-        guard var trash = model.writableRows("trash") else { model.refuseRowsWrite(); return }
-        trash.removeAll { TrashView.key($0) == item.id }
-        _ = await model.writeDoc("استرجاع \(item.label) من السلة") { doc in
-            doc["trash"] = trash
-            for (key, rows) in restored { doc[key] = rows }
+        // كل الأنواع بترجع من محرّك واحد قابل للاختبار (`TrashRestore`): صف السلة بيستهلك مرة
+        // واحدة، الغاز بيرجع مع وجبته، ووجبة الشهر المقفول بتترفض بالاسم قبل أي كتابة.
+        // والنوع اللي التطبيق ما يعرفهوش بيترفض **قبل** أي مسح — الصف ما بيتشالش عشان ما يضيعش
+        // (المخالفة #xspykq: صف الديمو نوعه sp والحقيقي spend).
+        switch TrashRestore.restore(model.rawDoc, key: item.id) {
+        case .refused(let why):
+            model.error = why
+        case .unreadable:
+            model.refuseRowsWrite()
+        case .restored(let doc, let log):
+            _ = await model.writeDoc(log) { current in current = doc }
         }
     }
 

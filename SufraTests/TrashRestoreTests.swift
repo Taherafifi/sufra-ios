@@ -183,6 +183,46 @@ final class TrashRestoreTests: XCTestCase {
         XCTAssertTrue(binIDs(current).isEmpty)
     }
 
+    // MARK: - النوع الغريب والمصروف
+
+    /// استرجاع مصروف بيرجّعه لجدوله، وصف الجار في السلة بيفضل مكانه (المخالفة #xspykq).
+    func testASpendComesBackAndTheNeighbourRowStaysInTheBin() {
+        let spend: [String: Any] = ["id": "sp1", "who": "مورد الأرز", "a": 200.0,
+                                    "d": "2026-12-15", "p": 3.0]
+        let neighbour = binRow(mealRow(id: "m1"), at: now - day, id: "t2")
+        let entry: [String: Any] = ["id": "t1", "kind": "spend", "label": "مصروف تجريبي",
+                                    "at": now - day, "row": spend]
+        var d = doc(trash: [entry, neighbour])
+        d["sp"] = [[String: Any]]()
+
+        let out = TrashRestore.restore(d, key: "t1")
+        guard let result = restored(out) else { return XCTFail("المصروف ما رجعش") }
+        let back = ((result.doc["sp"] as? [[String: Any]]) ?? []).first ?? [:]
+        XCTAssertEqual(back["id"] as? String, "sp1")
+        XCTAssertEqual(back["who"] as? String, "مورد الأرز")
+        XCTAssertEqual(binIDs(result.doc), ["t2"], "صف الجار فضل في السلة")
+    }
+
+    /// النوع الغريب بيترفض بالاسم: الصف بيفضل في السلة، الجدول ما بيتغيّرش، والسجل ما يتكتبش
+    /// فيه سطر «استرجاع» على حاجة ما رجعتش.
+    func testAnUnknownKindIsRefusedAndNothingMoves() {
+        let spend: [String: Any] = ["id": "spdemo1", "who": "مورد الأرز", "a": 200.0]
+        let entry: [String: Any] = ["id": "trashdemo1", "kind": "sp", "label": "مصروف تجريبي",
+                                    "at": now - day, "row": spend]
+        var d = doc(trash: [entry])
+        d["sp"] = [[String: Any]]()
+        d["log"] = [["a": "سطر قبل", "t": now]]
+
+        let out = TrashRestore.restore(d, key: "trashdemo1")
+        let why = refusal(out)
+        XCTAssertNotNil(why, "النوع الغريب لازم يترفض بالاسم")
+        XCTAssertTrue((why ?? "").contains("sp"), "الرفض بيسمّي النوع: \(why ?? "")")
+        XCTAssertNil(restored(out))
+        XCTAssertEqual(binIDs(d), ["trashdemo1"], "الصف فضل مكانه")
+        XCTAssertEqual((d["sp"] as? [[String: Any]])?.count, 0, "الجدول ما اتغيّرش")
+        XCTAssertEqual((d["log"] as? [[String: Any]])?.count, 1, "السجل ما اتغيّرش")
+    }
+
     // MARK: - المشتريات
 
     /// الشراء بيرجع بصوره من السلة، وصف السلة بيستهلك (TRASH-08 · TRASH-13).

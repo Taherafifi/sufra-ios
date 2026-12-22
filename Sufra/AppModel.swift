@@ -164,7 +164,7 @@ final class AppModel: ObservableObject {
             var rows = (withBin["trash"] as? [[String: Any]]) ?? []
             rows.append([
                 "id": "trashdemo1",
-                "kind": "sp",
+                "kind": "spend",
                 "label": "مصروف تجريبي",
                 "at": (Date().timeIntervalSince1970 * 1000).rounded(),
                 "row": ["id": "spdemo1", "who": "مورد الأرز", "a": 200,
