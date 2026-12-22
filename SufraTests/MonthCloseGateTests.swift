@@ -229,6 +229,28 @@ final class MonthCloseGateTests: XCTestCase {
                         "صف جديد في مصفوفة مش في القايمة القديمة لازم يترفض")
     }
 
+    // MARK: - وسم التصحيح المستقل (نقطة لوحدها)
+
+    /// (١) سطر تصحيح موسوم في `odue` بيعدّي من البوابة — الوسم هو السبب (`why`).
+    func testAMarkedCorrectionLineInTheClosedMonthPasses() throws {
+        let before = try closedDoc()
+        var after = before
+        after["odue"] = [["o": "o1", "a": 250.0, "why": "فاتورة كهربا", "per": 3.0]]
+        XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after),
+                     "سطر التصحيح الموسوم هو الكتابة المسموحة الوحيدة")
+    }
+
+    /// (٢) وكتابة عادية على **نفس** المصفوفة (`odue` بلا سبب) بتترفض — الوسم هو الفرق، مش المصفوفة.
+    func testAnOrdinaryWriteOnTheSameArrayIsRefused() throws {
+        let before = try closedDoc()
+        var after = before
+        after["odue"] = [["o": "o1", "a": 250.0, "per": 3.0]]
+        let problem = MonthCloseGate.closedMonthWriteProblem(before: before, after: after)
+        let text = try XCTUnwrap(problem, "كتابة عادية في شهر مقفول لازم تترفض")
+        XCTAssertTrue(text.contains("شهر 3"), text)
+        XCTAssertTrue(text.contains("قراءة فقط"), text)
+    }
+
     /// مستند مفتوح (مفيش قفل) البوابة مابتلمسوش.
     func testAnOpenDocumentIsNeverBlocked() throws {
         let before = try raw("""
