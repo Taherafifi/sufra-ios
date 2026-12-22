@@ -143,11 +143,12 @@ enum MonthCloseGate {
                 guard closedPeriod(row) else { continue }
                 return "السطر ده مؤرخ في " + closed.label + " اللي اتقفل، و" + refused
             }
-            // المحذوف: صف كان مؤرخ في الشهر المقفول واتشال من المستند
+            // المحذوف: صف كان مؤرخ في الشهر المقفول واتشال من المستند — **ومفيش استثناء لسطر
+            // التصحيح**: الغلط بيترجع بسطر عكسي، مش بمسح. الحذف ممنوع على الكل، والتصحيح الموسوم
+            // ليه استثناء في **الإضافة** بس (فوق).
             for row in oldRows {
                 let s = shape(row)
                 guard closedPeriod(row), (kept[s] ?? 0) < (oldCount[s] ?? 0) else { continue }
-                if MonthCorrection.isCorrectionLine(key: key, row: row) { continue }
                 return "السطر ده من " + closed.label + " اللي اتقفل واتشال، و" + refused
             }
         }

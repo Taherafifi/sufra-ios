@@ -212,11 +212,12 @@ final class MonthCloseGateTests: XCTestCase {
         XCTAssertTrue(text.contains("شهر 3"), "الرفض بيسمّي الشهر: \(text)")
     }
 
-    /// سطر تصحيح الشهر المقفول هو الكتابة المسموحة الوحيدة جوّه الشهر، وبيمرّ باسمه.
+    /// سطر تصحيح الشهر المقفول هو الكتابة المسموحة الوحيدة جوّه الشهر، وبيمرّ بوسمه المستقل.
     func testACorrectionLineInTheClosedMonthPasses() throws {
         let before = try closedDoc()
         var after = before
-        after["odue"] = [["o": "o1", "a": 250.0, "why": "فاتورة كهربا", "per": 3.0]]
+        after["odue"] = [["o": "o1", "a": 250.0, "why": "فاتورة كهربا", "per": 3.0,
+                          MonthCorrection.markKey: true]]
         XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after))
     }
 
@@ -231,13 +232,35 @@ final class MonthCloseGateTests: XCTestCase {
 
     // MARK: - وسم التصحيح المستقل (نقطة لوحدها)
 
-    /// (١) سطر تصحيح موسوم في `odue` بيعدّي من البوابة — الوسم هو السبب (`why`).
+    /// (١) سطر تصحيح موسوم في `odue` بيعدّي من البوابة — الوسم حقل مستقل (`corr: true`).
     func testAMarkedCorrectionLineInTheClosedMonthPasses() throws {
         let before = try closedDoc()
         var after = before
-        after["odue"] = [["o": "o1", "a": 250.0, "why": "فاتورة كهربا", "per": 3.0]]
+        after["odue"] = [["o": "o1", "a": 250.0, "why": "فاتورة كهربا", "per": 3.0,
+                          MonthCorrection.markKey: true]]
         XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after),
                      "سطر التصحيح الموسوم هو الكتابة المسموحة الوحيدة")
+    }
+
+    /// وسبب مكتوب لوحده مش وسم: سطر فيه `why` بلا `corr` بيتعامل كتابة عادية وبيترفض.
+    func testARowWithAReasonButNoMarkerIsRefused() throws {
+        let before = try closedDoc()
+        var after = before
+        after["odue"] = [["o": "o1", "a": 250.0, "why": "فاتورة كهربا", "per": 3.0]]
+        XCTAssertNotNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after),
+                        "الوسم حقل مستقل، مش السبب")
+    }
+
+    /// وحذف سطر تصحيح ممنوع زي أي سطر تاني في الشهر المقفول: الغلط بيترجع بسطر عكسي مش بمسح.
+    func testDeletingACorrectionLineIsRefused() throws {
+        let before = try closedDoc("""
+        ,"odue":[{"o":"o1","a":250,"why":"فاتورة كهربا","per":3,"corr":true}]
+        """)
+        var after = before
+        after["odue"] = [[String: Any]]()
+        let problem = MonthCloseGate.closedMonthWriteProblem(before: before, after: after)
+        let text = try XCTUnwrap(problem, "حذف سطر التصحيح لازم يترفض")
+        XCTAssertTrue(text.contains("اتشال"), text)
     }
 
     /// (٢) وكتابة عادية على **نفس** المصفوفة (`odue` بلا سبب) بتترفض — الوسم هو الفرق، مش المصفوفة.
