@@ -11,6 +11,9 @@ gate that fails only on new ones is a gate that holds.
 A baseline is one finding per line in Tools/baselines/<checker>.txt. The line number is dropped
 before comparing, so an edit above a known finding does not turn it into a new one. Baselines only
 ever shrink: a finding that is fixed is removed from the file, and nothing is ever added by hand.
+
+Behaviour tests live in Tools/tests and run before the checkers. They are not findings: no baseline
+can swallow one, so a failing test fails the build, and a test file that is gone fails it too.
 """
 import os
 import re
@@ -23,6 +26,10 @@ BASELINES = os.path.join(HERE, 'baselines')
 CHECKERS = ['row_check', 'model_check', 'member_check', 'view_check', 'binding_check',
             'call_check', 'init_check', 'foreach_check', 'scope_check', 'shadow_check',
             'error_check', 'migrations_check']
+
+# امتحانات سلوك: بتتأكد إن الحارس نفسه بيقع في الحالة اللي المفروض يقع فيها.
+# دي مش findings ومابتتدفنش في baseline — لو وقعت، البوابة تقع.
+TESTS = ['tests/test_migrations_check.py']
 
 LINE_NO = re.compile(r':\d+:')
 
@@ -67,10 +74,30 @@ def findings_of(name, out):
     return lines
 
 
+def run_tests(failed):
+    """امتحانات السلوك: exit code، مش سطور findings. ملف ناقص أو امتحان واقع = البوابة تقع."""
+    for rel in TESTS:
+        path = os.path.join(HERE, rel)
+        if not os.path.exists(path):
+            print('--- %s: missing — the guard has no behaviour test' % rel)
+            failed.append(rel)
+            continue
+        proc = subprocess.run([sys.executable, path], capture_output=True, text=True)
+        out = (proc.stdout or '') + (proc.stderr or '')
+        if proc.returncode != 0:
+            print('--- %s: FAILED (behaviour test, no baseline)' % rel)
+            print(out.strip())
+            failed.append(rel)
+        else:
+            print('--- %s: ok' % rel)
+
+
 def main():
     writing = '--write-baseline' in sys.argv
     new_total = 0
     failed = []
+
+    run_tests(failed)
 
     for name in CHECKERS:
         path = os.path.join(HERE, name + '.py')
@@ -104,7 +131,7 @@ def main():
     if writing:
         return 0
     if new_total or failed:
-        print('--- %d new finding(s), %d checker(s) failed: the build fails on these'
+        print('--- %d new finding(s), %d checker(s)/test(s) failed: the build fails on these'
               % (new_total, len(failed)))
         return 1
     print('--- no new findings')
