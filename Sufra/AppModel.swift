@@ -671,6 +671,11 @@ final class AppModel: ObservableObject {
     /// اللي الشاشة بتقراه (RootView): نفس القيمة، للقراءة بس.
     var staleVersion: Bool { stale.isStale }
 
+    /// الكتابة على العلم من ملف تاني (`AppModelDoc`): الـsetter نفسه مقفول، واللي بيملك القيمة
+    /// هو `AppModel`، فالملفات التانية بتنده الطريقتين دول.
+    func markStale(code: String?, reason: String) { stale.refused(code: code, reason: reason) }
+    func markFresh() { stale.loaded() }
+
     /// The schema number of a document this build is too old to read (item 40). Non-nil means the
     /// load was refused before any screen was drawn: the shape is newer than this build knows, so
     /// every figure on screen would be missing whatever the newer build added, and the refusal
