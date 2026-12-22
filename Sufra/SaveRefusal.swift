@@ -58,8 +58,11 @@ struct StaleVersion: Equatable {
     private(set) var isStale = false
 
     /// رفض من أي كاتب: `save_data_v2` أو `hand_over`. نفس الكود ونفس السبب، نفس النتيجة.
+    ///
+    /// الرفض اللي **مش** تعارض نسخة مابينزّلش علم مفتوح: رفض تاني مش دليل إن المستند بقى حديث،
+    /// والبانر بيفضل لحد تحميل ناجح — مش لحد أول رفض تاني (`#u1423j` بند ٣).
     mutating func refused(code: String?, reason: String) {
-        isStale = SaveRefusal.isStale(code: code, reason: reason)
+        if SaveRefusal.isStale(code: code, reason: reason) { isStale = true }
     }
 
     /// المستند نزل: اللي كان قديم بقى هو المستند اللي في الإيد، فالبانر يقفل.

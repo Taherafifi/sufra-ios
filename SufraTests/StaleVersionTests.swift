@@ -38,7 +38,18 @@ final class StaleVersionTests: XCTestCase {
         XCTAssertFalse(flag.isStale, "المستند نزل، فمفيش حاجة تتحمّل تاني")
     }
 
-    /// رفض تاني (مش تعارض نسخة) مابيفتحش العلم.
+    /// رفض تاني (مش تعارض نسخة) مابينزّلش علم مفتوح: البانر بيفضل لحد تحميل ناجح.
+    func testAStaleFlagStaysUpThroughALaterRefusal() {
+        var flag = StaleVersion()
+        flag.refused(code: "PT409", reason: "")
+        XCTAssertTrue(flag.isStale)
+        flag.refused(code: "PT403", reason: "forbidden")
+        XCTAssertTrue(flag.isStale, "رفض تاني مش دليل إن المستند بقى حديث")
+        flag.loaded()
+        XCTAssertFalse(flag.isStale, "التحميل الناجح بس هو اللي بينزّله")
+    }
+
+    /// رفض تاني (مش تعارض نسخة) مابيفتحش العلم من الأصل.
     func testOtherRefusalsLeaveTheFlagDown() {
         var flag = StaleVersion()
         flag.refused(code: "PT403", reason: "forbidden")
