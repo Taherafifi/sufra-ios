@@ -129,6 +129,20 @@ extension AppModel {
         return error
     }
 
+    /// سطر «تصحيح شهر مقفول» — فلوس بس في الشهر الجديد، بوسمه واسم الشهر والسبب ومين عليه
+    /// (بريف #qyxkow). بيرجّع nil لما ينجح، أو جملة الرفض اللي الشاشة تعرضها.
+    func writeCorrection(_ draft: MonthCorrection.Draft) async -> String? {
+        guard session != nil, !battalionID.isEmpty else { return "مش متصل بالكتيبة." }
+        switch MonthCorrection.written(rawDoc, draft: draft,
+                                       isManager: Authority.isManager(member?.role)) {
+        case .refused(let why):
+            return why
+        case .written(let doc, let log):
+            let ok = await writeDoc(log) { current in current = doc }
+            return ok ? nil : (error ?? "الكتابة ما نجحتش.")
+        }
+    }
+
     /// استرجاع نسخة من النص — الحارس كله قبل أي كتابة (بريف #kd8vo6).
     ///
     /// بترجّع nil لما الاسترجاع ينجح، أو الجملة اللي الشاشة تعرضها. كل رفض بيرجع **قبل**

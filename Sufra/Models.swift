@@ -763,11 +763,17 @@ struct SupplierDebt: Decodable {
 struct OfficerDue: Decodable {
     let officer: String
     let amount: Double
-    private enum K: String, CodingKey { case o, a }
+    /// سبب السطر لما يبقى «تصحيح شهر مقفول» — الصفوف القديمة مالها سبب، وبتتقرا زي ما هي.
+    let why: String
+    /// الشهر اللي بيتصحح. صفر على الصفوف القديمة: مفيش شهر مكتوب.
+    let per: Double
+    private enum K: String, CodingKey { case o, a, why, per }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         officer = (try? c.decodeIfPresent(String.self, forKey: .o)) ?? ""
         amount = Loose.double(c, .a)
+        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+        per = Loose.double(c, .per)
     }
 }
 
