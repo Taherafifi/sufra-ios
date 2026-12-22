@@ -204,9 +204,18 @@ enum RestoreGuard {
     /// مفيهاش أي وقت مقروء: الجملة مابتقولش «وقت مش مسجل»، بتحذف الجزء بس.
     static func lastEditLine(_ doc: [String: Any]) -> String {
         guard let millis = newestInstant(doc) else { return "" }
-        let stamp = StatementDocument.stamp(Date(timeIntervalSince1970: millis / 1000))
-        return " النسخة اللي هترجع آخر تعديل فيها يوم " + stamp + "."
+        return " النسخة اللي هترجع آخر تعديل فيها يوم "
+            + stampFormatter.string(from: Date(timeIntervalSince1970: millis / 1000)) + "."
     }
+
+    /// نفس تنسيق `StatementDocument.stamp` بالحرف (dd/MM/yyyy hh:mm a بأرقام لاتينية)، ومكتوب
+    /// هنا لأن الحارس بيتبني في البوابة اللي مابتشوفش UIKit.
+    private static let stampFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ar_EG@numbers=latn")
+        f.dateFormat = "dd/MM/yyyy hh:mm a"
+        return f
+    }()
 
     /// أحدث `at` (بالملي ثانية) في المستند كله، من أي مصفوفة كانت — نفس مشي
     /// `AppModel.newestInstant`، بس نقي وقابل للتست.
