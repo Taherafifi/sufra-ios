@@ -34,7 +34,7 @@ final class MonthCloseGateTests: XCTestCase {
     func testAMealFromBeforeTheNewPeriodIsNotActivity() throws {
         let d = try decode(try closedDoc("""
         ,"meals":[{"id":"old","date":"2026-11-30","name":"قديمة","total":300,"p":3},
-                  {"id":"new","date":"2026-12-02","name":"جديدة","total":200,"p":3}]
+                  {"id":"new","date":"2026-12-02","name":"جديدة","total":200,"p":4}]
         """))
         let a = MonthCloseGate.activity(d)
         XCTAssertEqual(a.meals, 1, "وجبة يوم القفل ما بتتحسبش")
@@ -54,7 +54,7 @@ final class MonthCloseGateTests: XCTestCase {
     func testActivityAfterTheStartCounts() throws {
         let d = try decode(try closedDoc("""
         ,"pays":[{"id":"p1","o":"o1","n":"محمود","a":100,"d":"2026-12-05"}],
-         "settles":[{"id":"s1","o":"o2","n":"سيد","net":50,"d":"2026-12-06","paid":true}]
+         "settle":[{"id":"s1","o":"o2","n":"سيد","net":50,"d":"2026-12-06","paid":true}]
         """))
         let a = MonthCloseGate.activity(d)
         XCTAssertEqual(a.pays, 1)
