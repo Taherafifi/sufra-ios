@@ -22,7 +22,7 @@ BASELINES = os.path.join(HERE, 'baselines')
 
 CHECKERS = ['row_check', 'model_check', 'member_check', 'view_check', 'binding_check',
             'call_check', 'init_check', 'foreach_check', 'scope_check', 'shadow_check',
-            'error_check']
+            'error_check', 'migrations_check']
 
 LINE_NO = re.compile(r':\d+:')
 

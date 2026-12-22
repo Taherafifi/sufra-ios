@@ -87,7 +87,9 @@ final class HandoverTransferTests: XCTestCase {
             XCTAssertFalse(said.isEmpty, "\(refusal.rawValue) ملهاش جملة")
             XCTAssertNil(said.rangeOfCharacter(from: CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")),
                          "\(refusal.rawValue) جملتها فيها حروف لاتينية")
-            XCTAssertEqual(HandoverTransfer.refusalMessage(refusal.rawValue), said)
+            // الرفض اللي جاي من السيرفر بيجي بعد الحفظ، فجملته هي السبب + الحقيقة
+            XCTAssertEqual(HandoverTransfer.refusalMessage(refusal.rawValue),
+                           HandoverTransfer.afterSave(said))
         }
     }
 

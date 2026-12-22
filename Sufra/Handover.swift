@@ -36,11 +36,23 @@ enum HandoverTransfer {
     static let staleMessage = "حد تاني عدّل المستند قبل التسليم، فمفيش حاجة اتغيّرت. "
         + "حمّل الجديد وبصّ عليه، وبعدين سلّم."
 
-    /// الجسم الجديد: `push` بيكتب المستند الأول، وبعدها `hand_over` بيرجّع `version_conflict`
-    /// قبل ما الدور يتحرك. يعني المستند **اتسجل** والدور **ما اتنقلش** — والجملة لازم تقول كده،
-    /// «مفيش حاجة اتغيّرت» بقيت كذب.
-    static let roleNotMovedMessage = "المستند اتسجل، بس الدور ما اتنقلش: حد تاني عدّل بعد الحفظ "
-        + "وقبل نقل الدور. حمّل الجديد وشوف اللي اتغير، وبعدها جرّب التسليم تاني."
+    /// الحقيقة اللي بعد **أي** رفض من السيرفر: `push` خلص وكتب المستند، والـRPC ما نقلش الدور.
+    /// كل كود من التمانية بيطلع في اللحظة دي، فكل جملة لازم تقولها — مش `version_conflict` بس.
+    static let savedNotMoved = "المستند اتسجل، والدور ما اتنقلش."
+
+    /// اللي يعمله بعد الرفض.
+    static let afterSaveStep = "بصّ على اللي اتغير في المستند، وجرّب التسليم تاني."
+
+    /// سبب تعارض النسخة في مسار التسليم: الحفظ سبق، فالرفض بعد الحفظ.
+    static let staleRoleReason = "حد تاني عدّل بعد الحفظ وقبل نقل الدور."
+
+    /// جملة الرفض **بعد** الحفظ: السبب الأول، وبعده الحقيقة، وبعدها الخطوة.
+    static func afterSave(_ reason: String) -> String {
+        reason + " " + savedNotMoved + " " + afterSaveStep
+    }
+
+    /// تعارض النسخة بعد الحفظ — جملته كاملة وجاهزة.
+    static var roleNotMovedMessage: String { afterSave(staleRoleReason) }
 
     /// اللي التطبيق يقدر يرفضه **قبل** ما يبعت. نشاط الحساب مش هنا عن قصد: قايمة الأعضاء اللي
     /// التطبيق بيقراها مابترجّعش `status`، والفحص بتاعه على السيرفر. الحارس على السيرفر مش نسخة من
@@ -74,12 +86,11 @@ enum HandoverTransfer {
 
     /// جملة الرفض اللي وصلت من السيرفر، أو nil لو النص مش رفض تسليم — وساعتها اللي بينده بيستخدم
     /// جملته هو، فمفيش رفض بيتترجم بالغلط.
+    /// **كل** جملة من هنا بتيجي بعد الحفظ، فكلها بتقول الحقيقة: المستند اتسجل والدور ما اتنقلش.
     static func refusalMessage(_ text: String) -> String? {
         for refusal in Refusal.allCases where text.contains(refusal.rawValue) {
-            return message(for: refusal)
+            return afterSave(message(for: refusal))
         }
-        // التسليم نداءين: الحفظ بيسبق نقل الدور، فتعارض النسخة هنا معناه إن المستند اتسجل
-        // والدور لسه في مكانه — جملته غير جملة الحفظ
         if text.contains("version_conflict") || text.contains("PT409")
             || text.contains("stale_version") {
             return roleNotMovedMessage

@@ -60,7 +60,8 @@ final class HandoverStepsTests: XCTestCase {
     func testEveryServerRefusalHasItsOwnSentence() {
         for refusal in HandoverTransfer.Refusal.allCases {
             let text = HandoverTransfer.refusalMessage("error: " + refusal.rawValue)
-            XCTAssertEqual(text, HandoverTransfer.message(for: refusal), "\(refusal)")
+            XCTAssertEqual(text, HandoverTransfer.afterSave(HandoverTransfer.message(for: refusal)),
+                           "\(refusal): كل رفض بعد الحفظ بيقول إن المستند اتسجل والدور ما اتنقلش")
         }
         XCTAssertEqual(HandoverTransfer.refusalMessage("version_conflict"),
                        HandoverTransfer.roleNotMovedMessage)
