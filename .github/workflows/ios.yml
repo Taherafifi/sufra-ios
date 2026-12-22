@@ -33,11 +33,11 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
-    # macos-15 ← macos-26: تجربة بكلمة طاهر (٢٣ ديسمبر)، بعد ما runners ماك arm64 المستضافة
-    # وقعت ٣ رانات ورا بعض بمهلة استيلاء ١٥:٠١ بالظبط (صفر خطوات، BlobNotFound).
-    # macos-13 و macos-14 اتشالوا من GitHub — مش خيارين. الرجوع لـmacos-15 لو وقع بسبب
-    # الأدوات أو المحاكي.
+    runs-on: macos-15
+    # جرّبنا macos-26 في #380 (٢٣ ديسمبر): استلم الـrunner في ٥ ثواني بدل ما يموت على مهلة الاستيلاء،
+    # لكن Xcode 26.6 اللي جواه مفيش فيه iPhone 16 (فيه 16e و 17)، وخطوة الوحدة (سطر 189) بتطلب
+    # `name=iPhone 16`، فوقعت بـ«Unable to find a device matching the provided destination specifier».
+    # يعني السبب أدوات/محاكي مش كود، فرجعنا لـmacos-15. لو اترجع لـmacos-26، الـdestination لازم يتغيّر الأول.
     # a full run measured 52 minutes on 2026-12-18 (run #53), which the old 50 would have cut off.
     # 100 بعد #346: كل خطواته نجحت واتقفل cancelled بسقف الـ70 في التنضيف (70:11)، و#338 كان 69:55
     # يعني عدّى بـ5 ثواني. الواجهة لوحدها 55–57 دقيقة، فالسقف لازم يبقى فوقها بمسافة.
