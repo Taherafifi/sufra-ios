@@ -16,10 +16,15 @@ on:
         required: false
         default: ""
       device:
-        description: "Simulator for the UI tests: iPhone 16 is 393pt wide, iPhone SE is 320pt"
+        description: "Simulator for the UI tests: iPhone 16 is 393pt wide, iPhone SE is 320pt (ignored on macos-26)"
         type: choice
         options: ["iPhone 16", "iPhone SE (3rd generation)"]
         default: "iPhone 16"
+      runner:
+        description: "macos-15 = the base (iPhone 16). macos-26 = iPhone 16e, and its screenshots are not comparable"
+        type: choice
+        options: ["macos-15", "macos-26"]
+        default: "macos-15"
       writes:
         description: "May the packaged app write to the real battalion? false = read-only build"
         type: choice
@@ -33,11 +38,12 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
-    # جرّبنا macos-26 في #380 (٢٣ ديسمبر): استلم الـrunner في ٥ ثواني بدل ما يموت على مهلة الاستيلاء،
-    # لكن Xcode 26.6 اللي جواه مفيش فيه iPhone 16 (فيه 16e و 17)، وخطوة الوحدة (سطر 189) بتطلب
-    # `name=iPhone 16`، فوقعت بـ«Unable to find a device matching the provided destination specifier».
-    # يعني السبب أدوات/محاكي مش كود، فرجعنا لـmacos-15. لو اترجع لـmacos-26، الـdestination لازم يتغيّر الأول.
+    # الأساس macos-15. macos-26 بيتبعت بالمدخل `runner`، والوجهة بتتحوّل معاه لـiPhone 16e لوحدها
+    # (Xcode 26.6 مفيهوش iPhone 16 — #380). صور ران macos-26 مش داخلة المقارنة: 1170×2532 مش 1179×2556.
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    env:
+      # الوجهة بتتبع الـrunner: على macos-26 مفيش iPhone 16، فاللي بيتبعت هو iPhone 16e.
+      SIMULATOR: ${{ inputs.runner == 'macos-26' && 'iPhone 16e' || inputs.device || 'iPhone 16' }}
     # a full run measured 52 minutes on 2026-12-18 (run #53), which the old 50 would have cut off.
     # 100 بعد #346: كل خطواته نجحت واتقفل cancelled بسقف الـ70 في التنضيف (70:11)، و#338 كان 69:55
     # يعني عدّى بـ5 ثواني. الواجهة لوحدها 55–57 دقيقة، فالسقف لازم يبقى فوقها بمسافة.
@@ -53,6 +59,34 @@ jobs:
           xcodebuild -version
           echo "--- simulators ---"
           xcrun simctl list devices available | sed -n '1,40p'
+
+      # الوجهة بتتبع الـrunner مش العكس، والران بيتعلّم بنفسه إن صوره مش داخلة المقارنة.
+      # macos-26 + iPhone 16e: 390×844pt · 1170×2532px · safe area 47/34 · notch.
+      # الأساس macos-15 + iPhone 16: 393×852pt · 1179×2556px · 59/34.
+      - name: Runner and simulator
+        run: |
+          set -e
+          echo "runner=${{ inputs.runner || 'macos-15' }} simulator=$SIMULATOR"
+          if [ "${{ inputs.runner }}" = "macos-26" ]; then
+            [ "$SIMULATOR" = "iPhone 16e" ] || {
+              echo "macos-26 without iPhone 16e: Xcode 26.6 has no iPhone 16, so the destination has to follow the runner"
+              exit 1
+            }
+            echo "::warning::ران macos-26 على iPhone 16e: صوره مش داخلة المقارنة — مقاس مختلف، متتضافش لطقم الأساس"
+            {
+              echo "### ران macos-26 — الصور مش داخلة المقارنة"
+              echo ""
+              echo "| | |"
+              echo "|---|---|"
+              echo "| المحاكي | **$SIMULATOR** — 390×844pt · 1170×2532px · safe area 47/34 · notch |"
+              echo "| الأساس | iPhone 16 — 393×852pt · 1179×2556px · 59/34 |"
+              echo ""
+              echo "الـPNG مش بيتصدّر في الران ده أصلًا (خطوة تصدير اللقطات متخطاة)، وأي SHOT-COVERAGE في اللوج بيخص الران ده لوحده — مش دليل مقارنة مع الأساس."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::notice::الران على الأساس: macos-15 + iPhone 16 (393×852pt) — لقطاته بتتقارن عادي"
+            echo "runner macos-15 · simulator $SIMULATOR — this is the baseline set" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Generate Xcode project
         run: |
@@ -186,7 +220,7 @@ jobs:
           xcodebuild build-for-testing \
             -project Sufra.xcodeproj \
             -scheme Sufra \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" \
             -derivedDataPath compilecheck \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             > compile.log 2>&1 || { echo "COMPILE FAILED"; grep -m 60 -E "error:" compile.log || true; tail -n 40 compile.log; exit 1; }
@@ -281,7 +315,7 @@ jobs:
           xcodebuild test \
             -project Sufra.xcodeproj \
             -scheme Sufra \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" \
             -only-testing:SufraTests \
             -resultBundlePath Unit.xcresult \
             > unit.log 2>&1 || true
@@ -326,15 +360,17 @@ jobs:
           xcodebuild test \
             -project Sufra.xcodeproj \
             -scheme Sufra \
-            -destination 'platform=iOS Simulator,name=${{ inputs.device }}' \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" \
             $ONLY_ARGS \
             -resultBundlePath Test.xcresult \
             > test.log 2>&1 || true
           grep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true
           tail -n 30 test.log
 
+      # على macos-26 اللقطات مش بتتصدّر خالص: مقاسها مختلف (1170×2556 مش 1179×2556)، فوجودها في
+      # الـartifact بيدعو للمقارنة الغلط. الران نفسه بيتعلّم في الملخص (خطوة Runner and simulator).
       - name: Export screenshots
-        if: always() && inputs.shots == 'true' && inputs.suite != 'fast' && inputs.suite != 'build'
+        if: always() && inputs.shots == 'true' && inputs.suite != 'fast' && inputs.suite != 'build' && inputs.runner != 'macos-26'
         run: |
           mkdir -p shots
           xcrun xcresulttool export attachments --path Test.xcresult --output-path shots || true
