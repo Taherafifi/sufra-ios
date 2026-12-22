@@ -277,3 +277,4 @@ SufraTests/OpeningCorrectionTests.swift
 Sufra/SupabaseTarget.swift
 SufraTests/SupabaseTargetTests.swift
 SufraTests/StaleVersionTests.swift
+SufraTests/HandoverRefusalTests.swift

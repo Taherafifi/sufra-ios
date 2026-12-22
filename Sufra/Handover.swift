@@ -11,6 +11,7 @@ enum HandoverTransfer {
     /// أكواد الرفض اللي السيرفر بيرجّعها. متكررة بالحرف في `supabase/migrations/2026-12-19_hand_over.sql`؛
     /// أي تغيير في واحد لازم يتغيّر في التاني، وإلا الرفض هيوصل بالإنجليزي.
     enum Refusal: String, CaseIterable {
+        case notSignedIn = "hand_over_not_signed_in"
         case selfTarget = "hand_over_self"
         case recipientMissing = "hand_over_recipient_missing"
         case recipientInactive = "hand_over_recipient_inactive"
@@ -52,6 +53,8 @@ enum HandoverTransfer {
 
     static func message(for refusal: Refusal) -> String {
         switch refusal {
+        case .notSignedIn:
+            return "مش مسجّل دخول، فمفيش تسليم. سجّل دخول تاني وجرّب."
         case .selfTarget:
             return selfTargetMessage
         case .recipientMissing:
