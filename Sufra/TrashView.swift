@@ -39,11 +39,7 @@ struct TrashView: View {
     /// A trash row's own identity. Rows written before every entry carried an id are keyed by
     /// their kind and the instant they were deleted — what they do have — and never by a label,
     /// so restoring or purging one row cannot take every row that shares its name.
-    static func key(_ row: [String: Any]) -> String {
-        if let id = row["id"] as? String, !id.isEmpty { return id }
-        let at = Int((((row["at"] as? Double) ?? 0)).rounded())
-        return "t" + String(at) + ":" + ((row["kind"] as? String) ?? "")
-    }
+    static func key(_ row: [String: Any]) -> String { TrashRestore.key(row) }
 
     private var items: [Item] {
         let live = model.rows("trash").filter { TrashView.kept($0["at"] as? Double) }
@@ -145,8 +141,24 @@ struct TrashView: View {
     }
 
     private func restore(_ item: Item) async {
-        // الخطة بتتبني الأول، والسلة مابتتشالش غير لما نبقى قادرين نرجّع الصف فعلاً: «استرجاع»
-        // بيمسح الصف ويكتب في السجل بلا رجوع أسوأ من رفض بالاسم (TRASH-08).
+        // الوجبات والمشتريات بترجع من محرّك واحد قابل للاختبار (`TrashRestore`): صف السلة
+        // بيستهلك مرة واحدة، الغاز بيرجع مع وجبته، ووجبة الشهر المقفول بتترفض بالاسم قبل أي
+        // كتابة (TRASH-12/24 · TRASH-25 · TRASH-03/19).
+        switch item.kind {
+        case "meal", "buy":   // نفس النوع اللي `PurchaseTrash.kind` بيكتبه
+            switch TrashRestore.restore(model.rawDoc, key: item.id) {
+            case .refused(let why):
+                model.error = why
+            case .unreadable:
+                model.refuseRowsWrite()
+            case .restored(let doc, let log):
+                _ = await model.writeDoc(log) { current in current = doc }
+            }
+            return
+        default:
+            break
+        }
+        // الضباط والسدادات: نفس المسار القديم — الصف بيرجع لجدوله والسلة بتتكتب معاه.
         var restored: [String: [[String: Any]]] = [:]
         switch item.kind {
         case "officer":
@@ -157,25 +169,6 @@ struct TrashView: View {
             guard var spends = model.writableRows("sp") else { model.refuseRowsWrite(); return }
             spends.append(item.row)
             restored["sp"] = spends
-        case "meal":
-            // وجبة شايلة غاز: الغاز رجع للأنبوبة وقت الحذف، فردّها من هنا بيرجّع الوجبة والغاز
-            // مرتين. الطريق الصح ليها «تراجع» (بيرجّع المستند كله زي ما كان)، واللي مش شايلة
-            // غاز بترجع من السلة عادي.
-            if let cents = item.row["gasCents"] as? Double, cents > 0.5 {
-                model.error = "الوجبة دي كان عليها غاز، والغاز رجع للأنبوبة وقت الحذف. رجّعها من «تراجع» عشان الغاز يرجع معاها صح."
-                return
-            }
-            guard var meals = model.writableRows("meals") else { model.refuseRowsWrite(); return }
-            meals.append(item.row)
-            restored["meals"] = meals
-        case "buy":
-            guard let buys = model.writableRows("buys") else { model.refuseRowsWrite(); return }
-            guard let back = PurchaseTrash.returned(item.row, into: buys) else {
-                model.error = PurchaseTrash.refusal(item.row)
-                    ?? "صف المشتريات ده مش هينفع يرجّع من السلة."
-                return
-            }
-            restored["buys"] = back
         default:
             break
         }

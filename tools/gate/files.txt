@@ -35,6 +35,7 @@ Sufra/DemoSamples.swift
 Sufra/DeviceCheckFigures.swift
 Sufra/DocPrune.swift
 Sufra/PurchaseTrash.swift
+Sufra/TrashRestore.swift
 Sufra/DocRead.swift
 Sufra/DocSchema.swift
 Sufra/RestoreGuard.swift
@@ -231,6 +232,7 @@ SufraTests/PaymentsEngineTests.swift
 SufraTests/PaymentWindowTests.swift
 SufraTests/PeopleEngineTests.swift
 SufraTests/PurchaseTrashTests.swift
+SufraTests/TrashRestoreTests.swift
 SufraTests/PurchasesEngineTests.swift
 SufraTests/ReaderTests.swift
 SufraTests/ReceiptStorageTests.swift
