@@ -32,16 +32,17 @@ extension AppModel {
             if error == nil { notice = why }
             return error == nil
         case .transfer(let userID):
-            // الشكل المعتمد (قرار الناظر 8:02ص، وبريف #efhihn): **المستند بيتكتب من `push`** —
-            // بالختم والحرّاس وتحقق النسخة — وبعدها الـRPC بينقل الدور بس.
-            //
-            // **المخالفة المسجّلة بالاسم:** جسم `hand_over` على السيرفر لسه بيكتب المستند، ومفيش
-            // عندنا وصول لتعديله. فاللي بيحصل دلوقتي إن المستند بيتكتب مرتين بنفس المحتوى: مرة
-            // من `push` (ودي اللي عليها الختم والحرّاس)، ومرة جوه الـRPC اللي بياخد نفس المستند
-            // المكتوب. البند ما يتقفلش غير لما جسم الدالة يتراجع عند الناظر (شرط #x4iohy).
-            await push(docJSON, expectedVersion: version)
-            guard error == nil else { return false }
-            return await handOver(docJSON, to: userID)
+            // **نداء واحد** (قرار الناظر 8:02ص، وبريف #efhihn، ومخالفة #pcy2mh): المستند بيتكتب
+            // جوّه `hand_over` نفسه — بالختم والحرّاس وتحقق النسخة — ونفس النداء بينقل الدور.
+            // مفيش `push` قبله: كان بيكتب المستند بالختم، والـRPC كان بيكتبه تاني بالخام فيمسح
+            // `schema`/`bid` ويرجّع الأسطوانة الموقوفة، ورفض الـRPC كان بيسيب المستند متغيّر.
+            guard let payload = await preparedForWrite(docJSON) else { return false }
+            if session?.access == "demo" { return await handOver(payload, to: userID) }
+            guard Config.mayWrite(battalionID: battalionID) else {
+                error = Config.readOnlyNote
+                return false
+            }
+            return await handOver(payload, to: userID)
         }
     }
 
@@ -70,7 +71,11 @@ extension AppModel {
                     + "اسحب لتحديث الشاشة وشوف، ولو الدور مش اتنقل كلّم مسؤول الميس."
                 return false
             }
-            version = newVersion
+            // المستند اللي اتبعت هو اللي على السيرفر، والنسخة الجديدة جاية من نفس النداء:
+            // الاتنين مع بعض، زي مسار الحفظ بالحرف (BRK-CON-12)
+            SaveAdoption.adopt(docJSON, version: newVersion, into: &rawDoc, version: &version)
+            staleVersion = false
+            await loadInventory()
             notice = HandoverTransfer.doneNotice
             await reloadMember()
             return error == nil
