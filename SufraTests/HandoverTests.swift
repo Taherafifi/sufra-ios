@@ -68,10 +68,16 @@ final class HandoverTransferTests: XCTestCase {
         XCTAssertTrue(said!.contains("أكتر من كتيبة"))
     }
 
-    /// حد تاني عدّل المستند قبل التسليم: مفيش حاجة اتغيّرت، والجملة بتقول يعمل إيه.
-    func testAVersionConflictKeepsTheDocumentAndSaysSo() {
-        XCTAssertEqual(HandoverTransfer.refusalMessage("version_conflict"), HandoverTransfer.staleMessage)
-        XCTAssertEqual(HandoverTransfer.refusalMessage("PT409"), HandoverTransfer.staleMessage)
+    /// حد تاني عدّل بعد الحفظ وقبل نقل الدور: المستند **اتسجل** والدور **ما اتنقلش**، والجملة
+    /// بتقول كده وتقول يعمل إيه. (قبل جسم `hand_over` الجديد كان الحفظ جوّه الـRPC، فكانت
+    /// «مفيش حاجة اتغيّرت» صح — بقت غلط.)
+    func testAVersionConflictKeepsTheSavedDocumentAndSaysTheRoleDidNotMove() {
+        XCTAssertEqual(HandoverTransfer.refusalMessage("version_conflict"),
+                       HandoverTransfer.roleNotMovedMessage)
+        XCTAssertEqual(HandoverTransfer.refusalMessage("PT409"),
+                       HandoverTransfer.roleNotMovedMessage)
+        XCTAssertNotEqual(HandoverTransfer.refusalMessage("version_conflict"),
+                          HandoverTransfer.staleMessage)
     }
 
     /// كل كود رفض ليه جملة عربية، ومفيش حرف لاتيني فيها — الرسالة الخام ما توصلش للشاشة.

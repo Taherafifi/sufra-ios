@@ -63,7 +63,7 @@ final class HandoverStepsTests: XCTestCase {
             XCTAssertEqual(text, HandoverTransfer.message(for: refusal), "\(refusal)")
         }
         XCTAssertEqual(HandoverTransfer.refusalMessage("version_conflict"),
-                       HandoverTransfer.staleMessage)
+                       HandoverTransfer.roleNotMovedMessage)
         XCTAssertNil(HandoverTransfer.refusalMessage("something else entirely"))
     }
 }
