@@ -92,8 +92,10 @@ enum MonthCorrection {
             // دين باسمه، بلا توزيع: صف واحد على اسمه هو، ومحدش بياخد نصيبه.
             // `how` لازم تبقى `debt`: `BalanceEngine.departedOwed` بيعدّ النوع ده بس، فسطر تصحيح
             // مكتوب بوسم تاني كان بيتكتب ومابيدخلش الرصيد أبدًا (عيب ١ في `#mhil55`).
+            // و`dep` حقل **رقم** في `GoneOfficer`، والاسم مكانه `who` اللي الشاشة بتقرا منه —
+            // الاسم كان بيتكتب في `dep` فيضيع والحقل الرقمي يبقى نص (عيب ٢ في `#mhil55`).
             // ووسم التصحيح بقى السبب نفسه (`why`)، زي سطر `odue` بالحرف.
-            gone.append(["dep": draft.departedName, "how": "debt", "why": reason,
+            gone.append(["dep": 0, "who": draft.departedName, "how": "debt", "why": reason,
                          "a": draft.amount, "per": draft.month])
             doc["offGone"] = gone
             return .written(doc: doc, log: "تصحيح شهر مقفول: " + month + " — " + reason
