@@ -181,8 +181,6 @@ final class MonthCorrectionTests: XCTestCase {
         XCTAssertEqual(decoded.gone.first?.amount ?? 0, 300, accuracy: 0.001)
     }
 
-    }
-
     // MARK: - الرفض بالاسم
 
     /// أي محاولة تصحح كمية تترفض بالاسم، والمستند ما بيتغيّرش.
