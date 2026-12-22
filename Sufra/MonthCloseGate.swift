@@ -86,28 +86,53 @@ enum MonthCloseGate {
         }
     }
 
-    /// الشهر اللي اتقفل، وفترته: أي صف جديد مؤرخ فيه بيترفض قبل الدفع.
+    /// الشهر اللي اتقفل، وفترته: أي **تغيير** في صف مؤرخ فيه بيترفض قبل الدفع — صف جديد أو صف
+    /// قائم اتعدّل، في أي مصفوفة مؤرخة.
+    ///
+    /// - الكتابة اللي **بتفك القفل** (فتح الشهر) مش داخلة هنا: الفتح هو اللي بيرجّع صفوف الشهر،
+    ///   ولو البوابة حكمت عليه كان الفتح نفسه اتمنع.
+    /// - **`perStart` فاضي:** صف مؤرخ بيوم ومالوش فترة ماينفعش نقول إنه مش من الشهر المقفول،
+    ///   فبيترفض بالاسم — أحسن من إنه يعدّي من غير ما حد يشوفه.
     static func closedMonthWriteProblem(before: [String: Any], after: [String: Any]) -> String? {
-        guard MonthCloseEngine.isLocked(after) || MonthCloseEngine.isLocked(before),
-              let closed = MonthCloseEngine.closedMonth(after) ?? MonthCloseEngine.closedMonth(before)
+        // الفتح بيفك القفل: مفيش بوابة على كتابة بتفكّه
+        guard MonthCloseEngine.isLocked(after) else { return nil }
+        guard let closed = MonthCloseEngine.closedMonth(after) ?? MonthCloseEngine.closedMonth(before)
         else { return nil }
         let start = (after["perStart"] as? String) ?? (before["perStart"] as? String) ?? ""
-        func inClosedMonth(_ row: [String: Any]) -> Bool {
+        let open = (after["per"] as? Double) ?? (before["per"] as? Double) ?? 0
+        func closedPeriod(_ row: [String: Any]) -> Bool {
             let per = (row["p"] as? Double) ?? (row["per"] as? Double) ?? 0
-            if per > 0 { return abs(per - closed.per) < 0.001 }
+            if per > 0 { return abs(per - closed.per) < 0.001 && abs(per - open) > 0.001 }
             let day = (row["d"] as? String) ?? (row["date"] as? String) ?? ""
-            return !start.isEmpty && !day.isEmpty && day < start
+            guard !day.isEmpty else { return false }
+            // مفيش بداية فترة مسجّلة: اليوم لوحده مايثبتش حاجة، والسطر بيترفض
+            guard !start.isEmpty else { return true }
+            return day < start
         }
-        for key in ["meals", "sp", "buys", "pays", "settles"] {
-            let old = Set(DocRows.read(before, key).rows.compactMap { $0["id"] as? String })
+        // كل مصفوفة في المستند بتحمل تاريخ أو فترة
+        let lists = ["meals", "sp", "buys", "pays", "settle", "cl", "custodies",
+                     "iss", "waste", "days", "deps"]
+        for key in lists {
+            var old: [String: [String: Any]] = [:]
+            for row in DocRows.read(before, key).rows {
+                if let id = row["id"] as? String, !id.isEmpty { old[id] = row }
+            }
             for row in DocRows.read(after, key).rows {
                 let id = (row["id"] as? String) ?? ""
-                if !id.isEmpty && old.contains(id) { continue }
-                guard inClosedMonth(row) else { continue }
+                if !id.isEmpty, let was = old[id], sameRow(was, row) { continue }
+                guard closedPeriod(row) else { continue }
                 return "السطر ده مؤرخ في " + closed.label + " اللي اتقفل، والشهر المقفول قراءة فقط. "
                     + "افتح الشهر الأول لو لازم يتكتب."
             }
         }
         return nil
+    }
+
+    /// الصف زي ما هو؟ (نفس المحتوى بالحرف) — عشان تعديل صف قائم ما يعدّيش من البوابة.
+    private static func sameRow(_ a: [String: Any], _ b: [String: Any]) -> Bool {
+        guard let x = try? JSONSerialization.data(withJSONObject: a, options: [.sortedKeys]),
+              let y = try? JSONSerialization.data(withJSONObject: b, options: [.sortedKeys])
+        else { return false }
+        return x == y
     }
 }

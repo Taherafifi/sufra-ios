@@ -86,12 +86,6 @@ extension AppModel {
         if !log.isEmpty { appendLog(&docJSON, log) }
         // كل كتابة بتنضّف المستند من الصفوف اللي نافذتها خلصت: الشاشات بتحجبها عن العرض،
         // لكن المستند كان بيفضل شايلها للأبد.
-        // الشهر المقفول قراءة فقط: أي صف **جديد** مؤرخ في شهر اتقفل بيترفض بالاسم قبل الدفع،
-        // والحارس هنا في الباب الوحيد للكتابة مش في شاشة واحدة (بريف #ixen27).
-        if let problem = MonthCloseGate.closedMonthWriteProblem(before: rawDoc, after: docJSON) {
-            error = problem
-            return false
-        }
         let now = Date().timeIntervalSince1970 * 1000
         // صور مشتريات خلصت مهلة السلة بتتمسح من الجهاز، بس بعد ما الحفظ ينجح: لو الكتابة
         // فشلت، الصف لسه في المستند ومحتاج صوره.

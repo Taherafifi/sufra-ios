@@ -119,6 +119,48 @@ final class MonthCloseGateTests: XCTestCase {
         XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after))
     }
 
+
+    // MARK: - الثغرات الأربعة (#une6p3)
+
+    /// تعديل صف **قائم** في الشهر المقفول بيترفض زي الجديد — البوابة بتحكم على التغيير مش على الإضافة.
+    func testChangingAnExistingRowInTheClosedMonthIsRefused() throws {
+        let before = try closedDoc("""
+        ,"meals":[{"id":"old","date":"2026-11-20","name":"قديمة","total":100,"p":3}]
+        """)
+        var after = before
+        after["meals"] = [["id": "old", "date": "2026-11-20", "name": "قديمة", "total": 900.0, "p": 3.0]]
+        let problem = MonthCloseGate.closedMonthWriteProblem(before: before, after: after)
+        XCTAssertNotNil(problem, "تعديل صف قائم في شهر مقفول لازم يترفض")
+    }
+
+    /// الكتابة اللي بتفك القفل (فتح الشهر) مابتتحكمش: هي اللي بترجّع صفوف الشهر.
+    func testTheWriteThatUnlocksTheMonthIsNotBlocked() throws {
+        let before = try closedDoc("""
+        ,"meals":[{"id":"old","date":"2026-11-20","name":"قديمة","total":100,"p":3}]
+        """)
+        var after = before
+        after.removeValue(forKey: "locked")
+        after.removeValue(forKey: "closeUndo")
+        XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after))
+    }
+
+    /// `perStart` فاضي: صف مؤرخ بيوم ومالوش فترة ماينفعش نثبت إنه مش من الشهر المقفول، فيترفض.
+    func testADateOnlyRowIsRefusedWhenThePeriodStartIsMissing() throws {
+        var before = try closedDoc()
+        before.removeValue(forKey: "perStart")
+        var after = before
+        after["pays"] = [["id": "p1", "o": "o1", "n": "محمود", "a": 100.0, "d": "2026-11-05"]]
+        XCTAssertNotNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after))
+    }
+
+    /// مصفوفة تانية مؤرخة (السدادات والتحصيلات) داخلة البوابة زي الوجبات.
+    func testOtherDatedListsAreGuardedToo() throws {
+        let before = try closedDoc()
+        var after = before
+        after["settle"] = [["id": "s1", "o": "o2", "n": "سيد", "net": 50.0, "d": "2026-11-10"]]
+        XCTAssertNotNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after))
+    }
+
     /// مستند مفتوح (مفيش قفل) البوابة مابتلمسوش.
     func testAnOpenDocumentIsNeverBlocked() throws {
         let before = try raw("""
