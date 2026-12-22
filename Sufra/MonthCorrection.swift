@@ -13,15 +13,17 @@ import Foundation
 /// MON-23 · MON-24 · MON-25 · MON-26 · MON-27.
 enum MonthCorrection {
 
+    /// الحقل المستقل اللي بيوسم سطر التصحيح — `corr: true`. مش السبب (`why`) ومش النوع (`how`):
+    /// السبب بيتكتب في أي سطر، والنوع في `offGone` لازم يفضل `debt` عشان `BalanceEngine.departedOwed`
+    /// يعدّه. الوسم حقل لوحده عشان «سطر فيه سبب» ما يبقاش «سطر تصحيح» (`#u1423j` بند ١).
+    static let markKey = "corr"
+
     /// السطر ده تصحيح معتمد في المصفوفة دي؟ — البوابة (`MonthCloseGate`) بتقراه: السطر الموسوم
-    /// بالسبب هو الطريقة المعتمدة الوحيدة للكتابة جوّه شهر مقفول، وغيره بيترفض.
-    ///
-    /// الوسم هو **السبب** (`why`) في المصفوفتين. `offGone` ما بقتش تتوسم في `how` لأن `how` لازم
-    /// تفضل `debt` عشان `BalanceEngine.departedOwed` يعدّها (عيب ١ في `#mhil55`).
+    /// بـ`corr: true` هو الطريقة المعتمدة الوحيدة للكتابة جوّه شهر مقفول، وغيره بيترفض.
     static func isCorrectionLine(key: String, row: [String: Any]) -> Bool {
         switch key {
         case "odue", "offGone":
-            return !((row["why"] as? String) ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+            return (row[markKey] as? Bool) == true
         default:
             return false
         }
@@ -77,7 +79,7 @@ enum MonthCorrection {
             var doc = raw
             var dues = DocRows.read(raw, "odue").rows
             dues.append(["o": draft.officerID, "a": draft.amount,
-                         "why": reason, "per": draft.month])
+                         "why": reason, "per": draft.month, markKey: true])
             doc["odue"] = dues
             let name = officerName(raw, draft.officerID)
             return .written(doc: doc, log: "تصحيح شهر مقفول: " + month + " — " + reason
@@ -96,6 +98,7 @@ enum MonthCorrection {
             // الاسم كان بيتكتب في `dep` فيضيع والحقل الرقمي يبقى نص (عيب ٢ في `#mhil55`).
             // ووسم التصحيح بقى السبب نفسه (`why`)، زي سطر `odue` بالحرف.
             gone.append(["dep": 0, "who": draft.departedName, "how": "debt", "why": reason,
+                         markKey: true,
                          "a": draft.amount, "per": draft.month])
             doc["offGone"] = gone
             return .written(doc: doc, log: "تصحيح شهر مقفول: " + month + " — " + reason
