@@ -40,25 +40,25 @@ final class HandoverTransferTests: XCTestCase {
     /// المستلم المفصول: السيرفر بيرفضه، والتطبيق بيقول السبب بدل الرسالة الخام.
     func testADischargedRecipientIsRefusedWithItsOwnSentence() {
         let said = HandoverTransfer.refusalMessage("hand_over_recipient_inactive")
-        XCTAssertEqual(said, HandoverTransfer.message(for: .recipientInactive))
+        XCTAssertEqual(said, HandoverTransfer.afterSave(HandoverTransfer.message(for: .recipientInactive)))
         XCTAssertTrue(said!.contains("نشط"))
     }
 
     func testARecipientOutsideTheBattalionIsRefusedWithItsOwnSentence() {
         XCTAssertEqual(HandoverTransfer.refusalMessage("hand_over_recipient_missing"),
-                       HandoverTransfer.recipientMissingMessage)
+                       HandoverTransfer.afterSave(HandoverTransfer.recipientMissingMessage))
     }
 
     func testOnlyTheOwnerHandsOver() {
         XCTAssertEqual(HandoverTransfer.refusalMessage("hand_over_caller_not_owner"),
-                       HandoverTransfer.message(for: .callerNotOwner))
+                       HandoverTransfer.afterSave(HandoverTransfer.message(for: .callerNotOwner)))
     }
 
     /// اللي بيسلّم حسابه مش نشط: الدور `owner` لوحده مش دليل إنه لسه ماسك الكتيبة، والسيرفر
     /// بيرفض بـ`hand_over_caller_inactive` — والتطبيق بيقولها بعربي بدل الكود.
     func testAnInactiveCallerIsRefusedWithItsOwnSentence() {
         let said = HandoverTransfer.refusalMessage("hand_over_caller_inactive")
-        XCTAssertEqual(said, HandoverTransfer.message(for: .callerInactive))
+        XCTAssertEqual(said, HandoverTransfer.afterSave(HandoverTransfer.message(for: .callerInactive)))
         XCTAssertTrue(said!.contains("مش نشط"))
     }
 
@@ -66,7 +66,7 @@ final class HandoverTransferTests: XCTestCase {
     /// أول صف بالترتيب، والتطبيق بيقول السبب بعربي.
     func testAnOwnerOfTwoBattalionsIsRefusedWithItsOwnSentence() {
         let said = HandoverTransfer.refusalMessage("hand_over_caller_ambiguous")
-        XCTAssertEqual(said, HandoverTransfer.message(for: .callerAmbiguous))
+        XCTAssertEqual(said, HandoverTransfer.afterSave(HandoverTransfer.message(for: .callerAmbiguous)))
         XCTAssertTrue(said!.contains("أكتر من كتيبة"))
     }
 

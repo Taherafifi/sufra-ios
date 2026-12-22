@@ -22,6 +22,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MIGRATIONS = os.path.join(os.path.dirname(HERE), 'supabase', 'migrations')
 
 OLD = '2026-12-19_hand_over.sql'
+# القاعدة دي بنفس نصها في supabase/migrations/README.md — مفيش نسختين من قاعدة واحدة
+RULE = ('المصدر واحد: `hand_over` ليه ميجريشن ساري واحد، واسمه في `NEW` جوّه '
+        '`Tools/migrations_check.py`. لو الدالة اتغيّرت، الميجريشن الجديد بياخد الاسم ده '
+        'في الحارس والـREADME في نفس الكوميت، والقديم بيتوسم متجاوَز.')
 NEW = '2026-12-22_hand_over_roles_only.sql'
 # الخط البصمة للقديم: أي تعديل عليه بيخلّي «القديم» يبان نسخة حديثة، وده اللي بيمنعه الحارس
 OLD_MD5 = 'e9f752289410f10e57f5ac8cd7ac7f2b'
@@ -81,10 +85,10 @@ def check():
             continue
         text = sql_only(read(name))
         if DEFINES.search(text) and 'save_data_v2' in text:
-            findings.append('%s: redefines hand_over with the superseded body (save_data_v2) — '
-                            'the source is %s' % (name, NEW))
+            findings.append('%s: redefines hand_over with the superseded body (save_data_v2) — %s'
+                            % (name, RULE))
         elif DEFINES.search(text) and name > NEW:
-            findings.append('%s: redefines hand_over after %s — one source only' % (name, NEW))
+            findings.append('%s: redefines hand_over after %s — %s' % (name, NEW, RULE))
     return findings
 
 
