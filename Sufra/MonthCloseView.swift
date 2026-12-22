@@ -11,6 +11,7 @@ struct MonthCloseView: View {
     @State private var confirmReopen = false
     @State private var reopenNote = ""
     @State private var lockNote = ""
+    @State private var correcting = false
 
     private var wiz: [String: Any] { model.rawDoc["wiz"] as? [String: Any] ?? [:] }
     private var stockTicked: Bool { (wiz["s1"] as? Bool) ?? false }
@@ -340,6 +341,13 @@ struct MonthCloseView: View {
                             .font(.system(size: 12)).foregroundColor(Theme.red)
                             .listRowBackground(Theme.card)
                     }
+                    Button("تصحيح شهر مقفول") { correcting = true }
+                        .font(.system(size: 13, weight: .semibold))
+                        .accessibilityIdentifier("monthclose.correct")
+                        .listRowBackground(Theme.card)
+                        .sheet(isPresented: $correcting) {
+                            MonthCorrectionSheet(closed: closed).environmentObject(model)
+                        }
                     Button(confirmReopen ? "اضغط تاني وده هيفتح \(closed.label)" : "افتح الشهر اللي اتقفل") {
                         if !confirmReopen {
                             confirmReopen = true

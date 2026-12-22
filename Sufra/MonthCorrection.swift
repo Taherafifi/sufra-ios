@@ -1,0 +1,99 @@
+import Foundation
+
+/// سطر «تصحيح شهر مقفول»: الغلطة اللي بعد القفل بتتصلّح **فلوس بس** في الشهر الجديد، بوسمه واسم
+/// الشهر اللي بيتصحح والسبب ومين عليه — والرقم بيتحرك فعليًا في `AccountRow.standing`.
+///
+/// - **مصفوفة الرقم (معتمدة من الناظر 8:02ص):** `officerDues` (المفتاح الخام `odue`) — بيجمعها
+///   `BalanceEngine.officerDue` وتدخل `opening` في `BalanceEngine.accounts`، و`opening` بيدخل
+///   `total` ثم `balance` ثم `standing`. مش `pays` (دي كاش وصل الخزنة) ومش `open` (ده مرحّل القفل).
+/// - **المتصفّى:** نصيبه دين باسمه في «مشيوا وعليهم رصيد» — صف `offGone` — بلا توزيع على حد.
+/// - **الغلط بسطر عكسي** مش مسح: نفس السطر بمبلغ بالسالب، والسطران يفضلوا ظاهرين.
+///
+/// المرجع: ورقة `#exkzxk` بند ٣ (المعتمد `#rrftal`)، وبريف `#qyxkow`، ومتوقعات
+/// MON-23 · MON-24 · MON-25 · MON-26 · MON-27.
+enum MonthCorrection {
+
+    enum Outcome {
+        case written(doc: [String: Any], log: String)
+        case refused(String)
+    }
+
+    struct Draft {
+        /// الفترة اللي بيتصحح فيها (الشهر المقفول). لازم تكون قبل الفترة المفتوحة.
+        var month: Double = 0
+        /// المبلغ: موجب = عليه، سالب = له.
+        var amount: Double = 0
+        var reason: String = ""
+        /// ضابط لسه على الكشف.
+        var officerID: String = ""
+        /// أو واحد مشي (المتصفّى).
+        var departedName: String = ""
+        /// أي محاولة تصحح كمية بترفض بالاسم — التصحيح فلوس بس.
+        var quantity: String = ""
+    }
+
+    /// السطر بعد ما يتكتب، أو الرفض بجملة بالاسم. المستند ما بيتغيّرش في أي رفض.
+    static func written(_ raw: [String: Any], draft: Draft, isManager: Bool) -> Outcome {
+        guard isManager else { return .refused(Authority.notManager) }
+        let reason = draft.reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !draft.quantity.trimmingCharacters(in: .whitespaces).isEmpty {
+            return .refused("التصحيح ده فلوس بس مش كميات: الكمية (\(draft.quantity)) مابتتصححش من هنا. "
+                + "المخزون وأرقامه ما بيتغيّروش بسطر تصحيح.")
+        }
+        if reason.isEmpty {
+            return .refused("سطر التصحيح لازم يقول السبب — من غير سبب مفيش تصحيح.")
+        }
+        if abs(draft.amount) < 0.005 {
+            return .refused("سطر التصحيح بمبلغ صفر مابيغيّرش حاجة. اكتب المبلغ.")
+        }
+        let open = (raw["per"] as? Double) ?? 0
+        guard draft.month > 0, abs(draft.month - open) > 0.001 else {
+            return .refused("التصحيح بيتكتب على شهر مقفول. الشهر المفتوح بيتصلّح بسطوره العادية.")
+        }
+        guard MonthCloseEngine.isLocked(raw),
+              let closed = MonthCloseEngine.closedMonth(raw),
+              abs(draft.month - closed.per) < 0.001
+        else {
+            return .refused("الشهر ده مش شهر مقفول محفوظ عندنا، فمفيش حاجة تتصحح فيه من هنا.")
+        }
+        let month = closed.label
+        if !draft.officerID.isEmpty {
+            guard DocRows.writable(raw["officers"]) != nil else { return .refused(unreadable) }
+            guard DocRows.writable(raw["odue"]) != nil || raw["odue"] == nil else { return .refused(unreadable) }
+            var doc = raw
+            var dues = DocRows.read(raw, "odue").rows
+            dues.append(["o": draft.officerID, "a": draft.amount,
+                         "why": reason, "per": draft.month])
+            doc["odue"] = dues
+            let name = officerName(raw, draft.officerID)
+            return .written(doc: doc, log: "تصحيح شهر مقفول: " + month + " — " + reason
+                + " — على " + name + " — " + money(draft.amount) + " جنيه")
+        }
+        if !draft.departedName.trimmingCharacters(in: .whitespaces).isEmpty {
+            guard DocRows.writable(raw["offGone"]) != nil || raw["offGone"] == nil else {
+                return .refused(unreadable)
+            }
+            var doc = raw
+            var gone = DocRows.read(raw, "offGone").rows
+            // دين باسمه، بلا توزيع: صف واحد على اسمه هو، ومحدش بياخد نصيبه
+            gone.append(["dep": draft.departedName, "how": "تصحيح شهر مقفول",
+                         "a": draft.amount, "per": draft.month])
+            doc["offGone"] = gone
+            return .written(doc: doc, log: "تصحيح شهر مقفول: " + month + " — " + reason
+                + " — على " + draft.departedName + " (مشي) — " + money(draft.amount) + " جنيه")
+        }
+        return .refused("سطر التصحيح لازم يقول على مين: ضابط على الكشف أو واحد مشي.")
+    }
+
+    private static let unreadable = "القايمة اللي التصحيح هيكتب فيها فيها سطر مش مقروء، فمفيش كتابة."
+
+    private static func officerName(_ raw: [String: Any], _ id: String) -> String {
+        for row in DocRows.read(raw, "officers").rows where ((row["id"] as? String) ?? "") == id {
+            let name = (row["name"] as? String) ?? ""
+            if !name.isEmpty { return name }
+        }
+        return "ضابط " + id
+    }
+
+    private static func money(_ x: Double) -> String { NumberText.plain(abs(x)) }
+}

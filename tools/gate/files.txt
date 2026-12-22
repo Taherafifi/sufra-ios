@@ -71,6 +71,7 @@ Sufra/MonitorEngine.swift
 Sufra/MonitorPlan.swift
 Sufra/MonthCloseEngine.swift
 Sufra/MonthCloseGate.swift
+Sufra/MonthCorrection.swift
 Sufra/NumberField.swift
 Sufra/NumberInput.swift
 Sufra/NumberText.swift
@@ -234,6 +235,7 @@ SufraTests/PaymentWindowTests.swift
 SufraTests/PeopleEngineTests.swift
 SufraTests/PurchaseTrashTests.swift
 SufraTests/MonthCloseGateTests.swift
+SufraTests/MonthCorrectionTests.swift
 SufraTests/TrashRestoreTests.swift
 SufraTests/PurchasesEngineTests.swift
 SufraTests/ReaderTests.swift
