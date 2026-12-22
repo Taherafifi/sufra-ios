@@ -1004,6 +1004,13 @@ final class AppModel: ObservableObject {
             error = DocSchema.tooNewNote
             return
         }
+        // الشهر المقفول قراءة فقط: الحارس هنا في `push` — الباب اللي كل كتابة بتعدّي عليه، مش في
+        // `writeDoc` بس (كانت ٤٠ نداء `push` مباشر بتفلت منه). `stamp: false` هو مسار استرجاع
+        // النسخة، وله حارسه هو، فما بيتحكمش من هنا.
+        if stamp, let problem = MonthCloseGate.closedMonthWriteProblem(before: rawDoc, after: docJSON) {
+            error = problem
+            return
+        }
         let stamped = DocSchema.stamped(docJSON, battalionID: stamp ? battalionID : "")
         // The one-cylinder rule, satisfied here instead of left to the server. The screens let him
         // buy a second cylinder while one is still open, and the database refuses that document as

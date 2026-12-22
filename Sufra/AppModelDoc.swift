@@ -102,9 +102,12 @@ extension AppModel {
     /// period, meals, payments, counts and carried figures included. The closed state is
     /// snapshotted first, so the reopen can itself be taken back with «تراجع عن آخر عملية».
     /// Returns nil on success, or the reason it refused.
-    func reopenClosedMonth() async -> String? {
+    func reopenClosedMonth(confirmed: Bool = false) async -> String? {
         guard session != nil, !battalionID.isEmpty else { return "مش متصل بالكتيبة." }
         if let problem = MonthCloseEngine.reopenProblem(rawDoc) { return problem }
+        // الفتح بعد نشاط ما بيمرّش غير بموافقة على تحذير بيسمّي النشاط بالأعداد والمبالغ.
+        // من غير موافقة: الرفض هو نفس التحذير، والمستند ما بيتغيّرش (بريف #ixen27).
+        if !confirmed, let warning = MonthCloseGate.reopenWarning(doc) { return warning }
         guard let restored = MonthCloseEngine.reopened(rawDoc) else {
             return "النسخة المحفوظة مش مقروءة، فمش هقدر أرجّع الشهر."
         }
