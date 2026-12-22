@@ -158,6 +158,7 @@ SufraTests/GasGuardTests.swift
 SufraTests/GasReminderTests.swift
 SufraTests/GasSourceTests.swift
 SufraTests/HandoverRulesTests.swift
+SufraTests/HandoverStepsTests.swift
 SufraTests/HandoverTests.swift
 SufraTests/HomeEngineTests.swift
 SufraTests/InvitesEngineTests.swift

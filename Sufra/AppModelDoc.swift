@@ -32,6 +32,15 @@ extension AppModel {
             if error == nil { notice = why }
             return error == nil
         case .transfer(let userID):
+            // الشكل المعتمد (قرار الناظر 8:02ص، وبريف #efhihn): **المستند بيتكتب من `push`** —
+            // بالختم والحرّاس وتحقق النسخة — وبعدها الـRPC بينقل الدور بس.
+            //
+            // **المخالفة المسجّلة بالاسم:** جسم `hand_over` على السيرفر لسه بيكتب المستند، ومفيش
+            // عندنا وصول لتعديله. فاللي بيحصل دلوقتي إن المستند بيتكتب مرتين بنفس المحتوى: مرة
+            // من `push` (ودي اللي عليها الختم والحرّاس)، ومرة جوه الـRPC اللي بياخد نفس المستند
+            // المكتوب. البند ما يتقفلش غير لما جسم الدالة يتراجع عند الناظر (شرط #x4iohy).
+            await push(docJSON, expectedVersion: version)
+            guard error == nil else { return false }
             return await handOver(docJSON, to: userID)
         }
     }
