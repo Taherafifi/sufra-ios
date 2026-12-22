@@ -1068,7 +1068,11 @@ final class AppModel: ObservableObject {
                     + "اسحب لتحديث الشاشة وشوف، ولو المستند مش هناك تاني كلّم مسؤول الميس."
                 return
             }
-            version = newVersion
+            // **المحتوى والنسخة مع بعض** (BRK-CON-12): بين تحديث النسخة و`loadInventory()` كان
+            // المستند لسه قديم، فأي كتابة في النافذة دي بتبعت المحتوى القديم على أساس جديد،
+            // والسيرفر بيقبلها وتمسح اللي قبلها بلا تعارض. `payload` هو اللي اتبعت فعلًا، فهو
+            // مستند النسخة الجديدة.
+            SaveAdoption.adopt(payload, version: newVersion, into: &rawDoc, version: &version)
             staleVersion = false
             await loadInventory()
         } catch {
