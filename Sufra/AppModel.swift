@@ -629,7 +629,7 @@ final class AppModel: ObservableObject {
         today = ""
         lastLoaded = nil
         expiringReceipts = []
-        staleVersion = false
+        stale = StaleVersion()
         documentTooNew = nil
     }
 
@@ -663,7 +663,13 @@ final class AppModel: ObservableObject {
 
     /// Somebody else wrote the document after this app read it. The save refused rather than overwrote
     /// his work, and the screen offers the one thing that fixes it: load the new document.
-    @Published var staleVersion = false
+    ///
+    /// القيمة واحدة في `StaleVersion`: بتتفتح من **أي** كاتب (حفظ أو تسليم) وبتتقفل مع **أي** تحميل
+    /// ناجح للمستند — مش من زرار «حمّل الجديد» بس.
+    @Published private(set) var stale = StaleVersion()
+
+    /// اللي الشاشة بتقراه (RootView): نفس القيمة، للقراءة بس.
+    var staleVersion: Bool { stale.isStale }
 
     /// The schema number of a document this build is too old to read (item 40). Non-nil means the
     /// load was refused before any screen was drawn: the shape is newer than this build knows, so
@@ -673,7 +679,8 @@ final class AppModel: ObservableObject {
 
     /// The button behind a stale save: bring the document down and clear the offer.
     func reloadNow() async {
-        staleVersion = false
+        // التحميل الناجح هو اللي بيقفل البانر (تحت في `loadInventory`)، مش الضغط نفسه:
+        // ضغطة فاشلة ما تقفلش بانر بيقول الحقيقة
         await loadInventory()
     }
 
@@ -742,6 +749,8 @@ final class AppModel: ObservableObject {
             stock = StockEngine.compute(doc)
             today = Self.dayString(Date())
             lastLoaded = Date()
+            // المستند نزل: أي بانر «فيه تعديل جديد» بقى بيطلب حاجة في الإيد
+            stale.loaded()
         } catch {
             let api = error as? ApiError
             // A session the server has ended is not a network problem, and it must not leave the
@@ -1101,7 +1110,7 @@ final class AppModel: ObservableObject {
             // والسيرفر بيقبلها وتمسح اللي قبلها بلا تعارض. `payload` هو اللي اتبعت فعلًا، فهو
             // مستند النسخة الجديدة.
             SaveAdoption.adopt(payload, version: newVersion, into: &rawDoc, version: &version)
-            staleVersion = false
+            stale.loaded()
             await loadInventory()
             return payload
         } catch {
@@ -1115,7 +1124,7 @@ final class AppModel: ObservableObject {
                 self.error = refusal
                 return nil
             }
-            staleVersion = SaveRefusal.isStale(code: code, reason: reason)
+            stale.refused(code: code, reason: reason)
             self.error = SaveRefusal.message(code: code, reason: reason, fallback: fallback)
             return nil
         }
