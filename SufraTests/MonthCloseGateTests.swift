@@ -263,6 +263,19 @@ final class MonthCloseGateTests: XCTestCase {
         XCTAssertTrue(text.contains("قراءة فقط"), text)
     }
 
+    /// (٢) حذف سطر تصحيح ممنوع زي أي سطر تاني في الشهر المقفول: الغلط بيترجع بسطر عكسي مش بمسح.
+    func testDeletingACorrectionLineIsRefused() throws {
+        let before = try closedDoc("""
+        ,"odue":[{"o":"o1","a":250,"why":"فاتورة كهربا","per":3,"corr":true}]
+        """)
+        var after = before
+        after["odue"] = [[String: Any]]()
+        let problem = MonthCloseGate.closedMonthWriteProblem(before: before, after: after)
+        let text = try XCTUnwrap(problem, "حذف سطر التصحيح لازم يترفض")
+        XCTAssertTrue(text.contains("اتشال"), text)
+        XCTAssertTrue(text.contains("شهر 3"), text)
+    }
+
     /// مستند مفتوح (مفيش قفل) البوابة مابتلمسوش.
     func testAnOpenDocumentIsNeverBlocked() throws {
         let before = try raw("""
