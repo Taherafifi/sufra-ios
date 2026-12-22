@@ -188,7 +188,12 @@ final class RestoreGuardTests: XCTestCase {
             pasted: copy,
             current: ["per": 3, "officers": [], "meals": [["id": "m1"], ["id": "m2"]],
                       "pays": [], "sp": []])
-        let stamp = StatementDocument.stamp(Date(timeIntervalSince1970: millis / 1000))
+        // نفس التنسيق اللي الحارس بيطبعه: البوابة بتبني تستات Foundation بس، فمفيش
+        // `StatementDocument` هنا (بيستورد UIKit)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ar_EG@numbers=latn")
+        formatter.dateFormat = "dd/MM/yyyy hh:mm a"
+        let stamp = formatter.string(from: Date(timeIntervalSince1970: millis / 1000))
         XCTAssertEqual(line, "الاسترجاع هيشيل من الدفتر: وجبة. النسخة اللي هترجع آخر تعديل فيها يوم "
                        + stamp + ".")
     }
