@@ -986,7 +986,14 @@ final class AppModel: ObservableObject {
     /// `stamp` false means this write must not put the battalion stamp on the document: the
     /// restore path passes it, so a pasted old copy is never certified as this battalion's own
     /// (brief #kd8vo6 §٢ب). Every other caller keeps the default.
-    func push(_ docJSON: [String: Any], expectedVersion: Int, stamp: Bool = true) async {
+    /// اللي بيتكتب فعلًا بعد الحرّاس: اليوم بيتحسب من جديد، وتحذير الساعة بيتسجل، وبوابة الشهر
+    /// بتفحص، والختم بيتحط، والأسطوانة الزيادة بتتوقف — **من غير أي دفع**.
+    /// `nil` معناها الكتابة اترفضت، والجملة في `error`.
+    ///
+    /// التسليم بيستخدمها عشان المستند يتكتب **مرة واحدة** جوّه `hand_over`، بدل ما `push` يكتبه
+    /// بالختم والـRPC يكتبه تاني بالخام: الكتابة التانية كانت بتمسح `schema`/`bid` وترجّع الأسطوانة
+    /// الموقوفة، ورفض الـRPC كان بيسيب المستند متغيّر (المخالفة `#pcy2mh`).
+    func preparedForWrite(_ docJSON: [String: Any], stamp: Bool = true) async -> [String: Any]? {
         // the day is recomputed on the way into every write, so an app left open past midnight
         // cannot file today's rows under yesterday (decision 4)
         refreshToday()
@@ -997,19 +1004,19 @@ final class AppModel: ObservableObject {
             appendLog(&docJSON, clockWarning)
             notice = clockWarning
         }
-        guard let s = session else { return }
+        guard session != nil else { return nil }
         // a document written by a build that knows a shape this one does not is not ours to write
         // over, and the refusal says so in a sentence (item 40)
         guard !DocSchema.tooNew(docJSON) else {
             error = DocSchema.tooNewNote
-            return
+            return nil
         }
         // الشهر المقفول قراءة فقط: الحارس هنا في `push` — الباب اللي كل كتابة بتعدّي عليه، مش في
         // `writeDoc` بس (كانت ٤٠ نداء `push` مباشر بتفلت منه). `stamp: false` هو مسار استرجاع
         // النسخة، وله حارسه هو، فما بيتحكمش من هنا.
         if stamp, let problem = MonthCloseGate.closedMonthWriteProblem(before: rawDoc, after: docJSON) {
             error = problem
-            return
+            return nil
         }
         let stamped = DocSchema.stamped(docJSON, battalionID: stamp ? battalionID : "")
         // The one-cylinder rule, satisfied here instead of left to the server. The screens let him
@@ -1029,20 +1036,34 @@ final class AppModel: ObservableObject {
                 notice = GasGuard.parkedNote(park.ids)
             } else {
                 error = GasGuard.unsettled(payload)
-                return
+                return nil
             }
         }
+        return payload
+    }
+
+    /// `stamp` false means this write must not put the battalion stamp on the document: the
+    /// restore path passes it, so a pasted old copy is never certified as this battalion's own
+    /// (brief #kd8vo6 §٢ب). Every other caller keeps the default.
+    ///
+    /// بيرجّع المستند اللي اتبعت فعلًا (بالختم والحرّاس)، أو `nil` لو الكتابة اترفضت. التسليم
+    /// بيمرّر اللي رجع لـ`hand_over` عشان ما يبقاش فيه نسختين مختلفتين من نفس المستند.
+    @discardableResult
+    func push(_ docJSON: [String: Any], expectedVersion: Int, stamp: Bool = true) async -> [String: Any]? {
+        guard let s = session else { return nil }
+        let entered = docJSON
+        guard let payload = await preparedForWrite(docJSON, stamp: stamp) else { return nil }
         // a demo battalion is a real document, and a write to it lands exactly as it would on the
         // server: in the document the screens read, with the version moving under it. Nothing is
         // sent anywhere, and nothing is dropped — a write that cannot be read back says so.
         if s.access == "demo" {
             applyDemo(payload)
-            return
+            return payload
         }
         // the guard: a verification build must never write to his real document
         guard Config.mayWrite(battalionID: battalionID) else {
             error = Config.readOnlyNote
-            return
+            return nil
         }
         // the gas rule, checked here rather than left to the database: a cylinder whose cost is not
         // what is left in it plus what the meals took stops the write, with a sentence that names
@@ -1053,9 +1074,9 @@ final class AppModel: ObservableObject {
         // only when `closed` is not true AND `waiting` is not true, so a second cylinder parked as
         // waiting, a bought one and a stranded one reopened are all states it accepts. The cylinders
         // are written exactly as the screens left them.
-        if GasGuard.breaks(rawDoc).isEmpty, let broken = GasGuard.breaks(docJSON).first {
+        if GasGuard.breaks(rawDoc).isEmpty, let broken = GasGuard.breaks(entered).first {
             error = broken.text
-            return
+            return nil
         }
         // The write goes through save_data_v2, the way the web app writes it. battalion_data grants
         // the authenticated role SELECT only and RLS has a SELECT policy and nothing else, so a direct
@@ -1073,7 +1094,7 @@ final class AppModel: ObservableObject {
             guard let newVersion = Self.versionFromRPC(data) else {
                 error = "السيرفر رد على الحفظ بشكل مش متوقع (مش رقم نسخة)، فمش متأكد إنه اتسجل. "
                     + "اسحب لتحديث الشاشة وشوف، ولو المستند مش هناك تاني كلّم مسؤول الميس."
-                return
+                return nil
             }
             // **المحتوى والنسخة مع بعض** (BRK-CON-12): بين تحديث النسخة و`loadInventory()` كان
             // المستند لسه قديم، فأي كتابة في النافذة دي بتبعت المحتوى القديم على أساس جديد،
@@ -1082,6 +1103,7 @@ final class AppModel: ObservableObject {
             SaveAdoption.adopt(payload, version: newVersion, into: &rawDoc, version: &version)
             staleVersion = false
             await loadInventory()
+            return payload
         } catch {
             let api = error as? ApiError
             let reason = api?.reason ?? ""
@@ -1089,12 +1111,13 @@ final class AppModel: ObservableObject {
             let fallback = api?.message ?? error.localizedDescription
             // a gas refusal is answered with its own figures and the way out, never with the
             // database's own words
-            if let refusal = GasGuard.refusal(reason.isEmpty ? fallback : reason, raw: docJSON) {
+            if let refusal = GasGuard.refusal(reason.isEmpty ? fallback : reason, raw: entered) {
                 self.error = refusal
-                return
+                return nil
             }
             staleVersion = SaveRefusal.isStale(code: code, reason: reason)
             self.error = SaveRefusal.message(code: code, reason: reason, fallback: fallback)
+            return nil
         }
     }
 

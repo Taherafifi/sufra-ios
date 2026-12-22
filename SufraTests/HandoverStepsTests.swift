@@ -8,10 +8,24 @@ import XCTest
 /// بتقف عند الكتابة.
 final class HandoverStepsTests: XCTestCase {
 
-    /// نقل المسؤولية: كتابة المستند الأول، وبعدها نقل الدور — مش العكس.
-    func testATransferWritesTheDocumentBeforeItMovesTheRole() {
-        XCTAssertEqual(HandoverTransfer.steps(.transfer(recipient: "u2")),
-                       [.writeDocument, .moveRole])
+    /// نقل المسؤولية **نداء واحد** بيكتب المستند وينقل الدور مع بعض — مفيش كتابة قبله ولا بعده.
+    /// المخالفة `#pcy2mh`: الكتابة اللي قبله كانت بتمسح الختم، ورفض النداء كان بيسيب المستند متغيّر.
+    func testATransferIsOneCallThatCarriesTheDocument() {
+        XCTAssertEqual(HandoverTransfer.steps(.transfer(recipient: "u2")), [.moveRole])
+        XCTAssertFalse(HandoverTransfer.steps(.transfer(recipient: "u2")).contains(.writeDocument),
+                       "مفيش كتابة مستند برّه hand_over: الكتابة التانية كانت بتمسح الختم وترجّع الأسطوانة الموقوفة")
+    }
+
+    /// المستند اللي بيروح لـ`hand_over` هو نفسه اللي عليه الختم — `p_data` مابيتلمسش ومابيتعادش بناؤه.
+    func testThePayloadCarriesTheStampedDocumentVerbatim() throws {
+        let base: [String: Any] = ["per": 4]
+        let doc = DocSchema.stamped(base, battalionID: "b1")
+        let payload = HandoverTransfer.payload(to: "u2", base: 7, data: doc)
+        let sent = try XCTUnwrap(payload["p_data"] as? [String: Any])
+        XCTAssertEqual(sent["schema"] as? Int, doc["schema"] as? Int)
+        XCTAssertEqual(sent["bid"] as? String, "b1", "الختم لازم يوصل للنداء زي ما هو")
+        XCTAssertEqual(payload["p_base"] as? Int, 7)
+        XCTAssertEqual(payload["p_to"] as? String, "u2")
     }
 
     /// التسليم اللي مش نقل مسؤولية بيكتب المستند بس.

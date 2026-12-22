@@ -79,9 +79,11 @@ enum HandoverTransfer {
 
 extension HandoverTransfer {
 
-    /// الخطوات اللي التسليم بيمشي عليها، بالترتيب — الشكل المعتمد في بريف `#efhihn`:
-    /// **مفيش كتابة مستند من برّه `push`**. التسليم بيبدأ بكتابة المستند من الباب (الختم والحرّاس
-    /// وتحقق النسخة)، وبعدها نقل الدور. الحالات اللي مش نقل مسؤولية بتقف عند الكتابة.
+    /// الخطوات اللي التسليم بيمشي عليها — الشكل المعتمد في بريف `#efhihn`، ومصحّح بمخالفة
+    /// `#pcy2mh`: **نقل المسؤولية نداء واحد** (`hand_over`) بيكتب المستند بالختم والحرّاس
+    /// **وبينقل الدور** في نفس المعاملة. مفيش كتابة مستند قبله: الكتابة التانية كانت بتمسح
+    /// `schema`/`bid` وترجّع الأسطوانة الموقوفة، ورفض الـRPC كان بيسيب المستند متغيّر.
+    /// الحالات اللي مش نقل مسؤولية بتقف عند كتابة المستند.
     enum Step: Equatable {
         case writeDocument
         case moveRole
@@ -90,7 +92,7 @@ extension HandoverTransfer {
     static func steps(_ route: Route) -> [Step] {
         switch route {
         case .documentOnly: return [.writeDocument]
-        case .transfer: return [.writeDocument, .moveRole]
+        case .transfer: return [.moveRole]
         }
     }
 
