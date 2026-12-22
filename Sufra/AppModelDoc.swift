@@ -32,17 +32,19 @@ extension AppModel {
             if error == nil { notice = why }
             return error == nil
         case .transfer(let userID):
-            // **نداء واحد** (قرار الناظر 8:02ص، وبريف #efhihn، ومخالفة #pcy2mh): المستند بيتكتب
-            // جوّه `hand_over` نفسه — بالختم والحرّاس وتحقق النسخة — ونفس النداء بينقل الدور.
-            // مفيش `push` قبله: كان بيكتب المستند بالختم، والـRPC كان بيكتبه تاني بالخام فيمسح
-            // `schema`/`bid` ويرجّع الأسطوانة الموقوفة، ورفض الـRPC كان بيسيب المستند متغيّر.
-            guard let payload = await preparedForWrite(docJSON) else { return false }
-            if session?.access == "demo" { return await handOver(payload, to: userID) }
+            // **نداءين بالترتيب** على جسم `hand_over` الجديد:
+            // (١) `push` بيكتب المستند بالختم والحرّاس وتحقق النسخة — الـRPC مابيكتبش المستند
+            // خلاص (`p_data` معامل مهمَل)، فلو ما اتكتبش من هنا ما بيتكتبش خالص.
+            // (٢) `hand_over` بينقل الدور بس، و`p_base` بيرجّع تعارض النسخة **قبل** ما الدور يتحرك.
+            // يعني رفض الـRPC بيسيب المستند **مكتوب** والدور **في مكانه**، والجملة تقول كده
+            // (`HandoverTransfer.roleNotMovedMessage`) — مش «مفيش حاجة اتغيّرت».
+            guard let written = await push(docJSON, expectedVersion: version) else { return false }
+            if session?.access == "demo" { return await handOver(written, to: userID) }
             guard Config.mayWrite(battalionID: battalionID) else {
                 error = Config.readOnlyNote
                 return false
             }
-            return await handOver(payload, to: userID)
+            return await handOver(written, to: userID)
         }
     }
 

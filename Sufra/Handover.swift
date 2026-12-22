@@ -35,6 +35,12 @@ enum HandoverTransfer {
     static let staleMessage = "حد تاني عدّل المستند قبل التسليم، فمفيش حاجة اتغيّرت. "
         + "حمّل الجديد وبصّ عليه، وبعدين سلّم."
 
+    /// الجسم الجديد: `push` بيكتب المستند الأول، وبعدها `hand_over` بيرجّع `version_conflict`
+    /// قبل ما الدور يتحرك. يعني المستند **اتسجل** والدور **ما اتنقلش** — والجملة لازم تقول كده،
+    /// «مفيش حاجة اتغيّرت» بقيت كذب.
+    static let roleNotMovedMessage = "المستند اتسجل، بس الدور ما اتنقلش: حد تاني عدّل بعد الحفظ "
+        + "وقبل نقل الدور. حمّل الجديد وشوف اللي اتغير، وبعدها جرّب التسليم تاني."
+
     /// اللي التطبيق يقدر يرفضه **قبل** ما يبعت. نشاط الحساب مش هنا عن قصد: قايمة الأعضاء اللي
     /// التطبيق بيقراها مابترجّعش `status`، والفحص بتاعه على السيرفر. الحارس على السيرفر مش نسخة من
     /// التطبيق، والتطبيق ما بيدّعيش إنه بيفحصه.
@@ -69,9 +75,11 @@ enum HandoverTransfer {
         for refusal in Refusal.allCases where text.contains(refusal.rawValue) {
             return message(for: refusal)
         }
+        // التسليم نداءين: الحفظ بيسبق نقل الدور، فتعارض النسخة هنا معناه إن المستند اتسجل
+        // والدور لسه في مكانه — جملته غير جملة الحفظ
         if text.contains("version_conflict") || text.contains("PT409")
             || text.contains("stale_version") {
-            return staleMessage
+            return roleNotMovedMessage
         }
         return nil
     }
@@ -79,11 +87,15 @@ enum HandoverTransfer {
 
 extension HandoverTransfer {
 
-    /// الخطوات اللي التسليم بيمشي عليها — الشكل المعتمد في بريف `#efhihn`، ومصحّح بمخالفة
-    /// `#pcy2mh`: **نقل المسؤولية نداء واحد** (`hand_over`) بيكتب المستند بالختم والحرّاس
-    /// **وبينقل الدور** في نفس المعاملة. مفيش كتابة مستند قبله: الكتابة التانية كانت بتمسح
-    /// `schema`/`bid` وترجّع الأسطوانة الموقوفة، ورفض الـRPC كان بيسيب المستند متغيّر.
-    /// الحالات اللي مش نقل مسؤولية بتقف عند كتابة المستند.
+    /// الخطوات اللي التسليم بيمشي عليها — **نداءين بالترتيب**، على جسم `hand_over` الجديد:
+    ///
+    /// (١) `push` بيكتب المستند بالختم والحرّاس وتحقق النسخة — الـRPC مابيكتبش المستند خلاص
+    /// (`p_data` بقى معامل مهمَل)، فلو المستند ما اتكتبش من هنا ما بيتكتبش خالص.
+    /// (٢) `hand_over` بينقل الدور بس، و`p_base` بيرجّع `version_conflict` **قبل** ما الدور يتحرك.
+    ///
+    /// يعني لو الـRPC اترفض: المستند **مكتوب** والدور **ما اتنقلش** — والجملة بتقول كده بالحرف،
+    /// مش «مفيش حاجة اتغيّرت» زي ما كانت مع الجسم القديم. الحالات اللي مش نقل مسؤولية بتقف عند
+    /// كتابة المستند.
     enum Step: Equatable {
         case writeDocument
         case moveRole
@@ -92,7 +104,7 @@ extension HandoverTransfer {
     static func steps(_ route: Route) -> [Step] {
         switch route {
         case .documentOnly: return [.writeDocument]
-        case .transfer: return [.moveRole]
+        case .transfer: return [.writeDocument, .moveRole]
         }
     }
 

@@ -8,12 +8,22 @@ import XCTest
 /// بتقف عند الكتابة.
 final class HandoverStepsTests: XCTestCase {
 
-    /// نقل المسؤولية **نداء واحد** بيكتب المستند وينقل الدور مع بعض — مفيش كتابة قبله ولا بعده.
-    /// المخالفة `#pcy2mh`: الكتابة اللي قبله كانت بتمسح الختم، ورفض النداء كان بيسيب المستند متغيّر.
-    func testATransferIsOneCallThatCarriesTheDocument() {
-        XCTAssertEqual(HandoverTransfer.steps(.transfer(recipient: "u2")), [.moveRole])
-        XCTAssertFalse(HandoverTransfer.steps(.transfer(recipient: "u2")).contains(.writeDocument),
-                       "مفيش كتابة مستند برّه hand_over: الكتابة التانية كانت بتمسح الختم وترجّع الأسطوانة الموقوفة")
+    /// نقل المسؤولية **نداءين بالترتيب**: الحفظ الأول (هو اللي بيكتب المستند)، وبعده نقل الدور.
+    /// الجسم الجديد للـRPC مابيكتبش المستند خلاص، فالكتابة لازم تسبقه.
+    func testATransferIsTwoCallsAndTheWriteComesFirst() {
+        XCTAssertEqual(HandoverTransfer.steps(.transfer(recipient: "u2")),
+                       [.writeDocument, .moveRole],
+                       "الحفظ الأول وبعده نقل الدور")
+    }
+
+    /// لو نقل الدور اترفض: المستند مكتوب والدور ما اتنقلش — والجملة تقول كده بالحرف،
+    /// مش «مفيش حاجة اتغيّرت» (دي بقت كذب مع الجسم الجديد).
+    func testARefusedRoleMoveSaysTheDocumentWasSavedAndTheRoleDidNotMove() throws {
+        let text = try XCTUnwrap(HandoverTransfer.refusalMessage("version_conflict"))
+        XCTAssertEqual(text, HandoverTransfer.roleNotMovedMessage)
+        XCTAssertNotEqual(text, HandoverTransfer.staleMessage)
+        XCTAssertTrue(text.contains("اتسجل"), text)
+        XCTAssertTrue(text.contains("ما اتنقلش"), text)
     }
 
     /// المستند اللي بيروح لـ`hand_over` هو نفسه اللي عليه الختم — `p_data` مابيتلمسش ومابيتعادش بناؤه.

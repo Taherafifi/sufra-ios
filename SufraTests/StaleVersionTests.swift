@@ -25,8 +25,8 @@ final class StaleVersionTests: XCTestCase {
         flag.refused(code: nil, reason: "hand_over: version_conflict")
         XCTAssertTrue(flag.isStale, "رفض hand_over لازم يفتح الزرار زي الحفظ")
         XCTAssertEqual(HandoverTransfer.refusalMessage("version_conflict"),
-                       HandoverTransfer.staleMessage,
-                       "الجملة والزرار لازم يتكلموا عن نفس الحاجة")
+                       HandoverTransfer.roleNotMovedMessage,
+                       "التسليم نداءين: المستند اتسجل والدور ما اتنقلش — والزرار بيتفتح برضه")
     }
 
     /// تحميل ناجح للمستند بيقفل العلم — مش زرار «حمّل الجديد» بس.
