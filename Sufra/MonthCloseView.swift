@@ -348,7 +348,12 @@ struct MonthCloseView: View {
                         }
                         confirmReopen = false
                         Task {
-                            if let problem = await model.reopenClosedMonth() {
+                            // الدوسة الأولى بتعرض التحذير اللي بيسمّي النشاط، والدوسة التانية
+                            // هي الموافقة عليه — والفتح بيعدّي بـ`confirmed: true` بس.
+                            if let warning = MonthCloseGate.reopenWarning(model.doc) {
+                                reopenNote = warning
+                            }
+                            if let problem = await model.reopenClosedMonth(confirmed: true) {
                                 reopenNote = problem
                             }
                         }

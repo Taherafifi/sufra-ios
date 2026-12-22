@@ -86,6 +86,12 @@ extension AppModel {
         if !log.isEmpty { appendLog(&docJSON, log) }
         // كل كتابة بتنضّف المستند من الصفوف اللي نافذتها خلصت: الشاشات بتحجبها عن العرض،
         // لكن المستند كان بيفضل شايلها للأبد.
+        // الشهر المقفول قراءة فقط: أي صف **جديد** مؤرخ في شهر اتقفل بيترفض بالاسم قبل الدفع،
+        // والحارس هنا في الباب الوحيد للكتابة مش في شاشة واحدة (بريف #ixen27).
+        if let problem = MonthCloseGate.closedMonthWriteProblem(before: rawDoc, after: docJSON) {
+            error = problem
+            return false
+        }
         let now = Date().timeIntervalSince1970 * 1000
         // صور مشتريات خلصت مهلة السلة بتتمسح من الجهاز، بس بعد ما الحفظ ينجح: لو الكتابة
         // فشلت، الصف لسه في المستند ومحتاج صوره.
@@ -102,9 +108,12 @@ extension AppModel {
     /// period, meals, payments, counts and carried figures included. The closed state is
     /// snapshotted first, so the reopen can itself be taken back with «تراجع عن آخر عملية».
     /// Returns nil on success, or the reason it refused.
-    func reopenClosedMonth() async -> String? {
+    func reopenClosedMonth(confirmed: Bool = false) async -> String? {
         guard session != nil, !battalionID.isEmpty else { return "مش متصل بالكتيبة." }
         if let problem = MonthCloseEngine.reopenProblem(rawDoc) { return problem }
+        // الفتح بعد نشاط ما بيمرّش غير بموافقة على تحذير بيسمّي النشاط بالأعداد والمبالغ.
+        // من غير موافقة: الرفض هو نفس التحذير، والمستند ما بيتغيّرش (بريف #ixen27).
+        if !confirmed, let warning = MonthCloseGate.reopenWarning(doc) { return warning }
         guard let restored = MonthCloseEngine.reopened(rawDoc) else {
             return "النسخة المحفوظة مش مقروءة، فمش هقدر أرجّع الشهر."
         }

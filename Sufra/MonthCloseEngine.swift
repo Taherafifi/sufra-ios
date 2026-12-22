@@ -194,21 +194,11 @@ enum MonthCloseEngine {
 
     /// How many rows belong to the open period: the meals, the money that moved, and the stock that
     /// left the store. A month with none of them is not a month to close.
+    /// العدّاد كله في `MonthCloseGate.activity` — مكان واحد، والوجبات والتحصيلات والسدادات فيه
+    /// بتتفلتر بالفترة واليوم زي أخواتها. قبل كده كانوا بيتعدّوا **بلا فلتر**، فسطر من يوم القفل
+    /// كان بيتحسب نشاط للفترة الجديدة ويبرّر قفل تاني (F-BRK-29).
     static func periodActivity(_ doc: BattalionData) -> Int {
-        func inPeriod(_ per: Double) -> Bool { abs(per - doc.per) < 0.001 }
-        func afterStart(_ day: String) -> Bool { doc.perStart.isEmpty || day >= doc.perStart }
-        var n = 0
-        n += doc.meals.count
-        n += doc.pays.count
-        n += doc.settles.count
-        n += doc.deposits.filter { afterStart($0.d) }.count
-        n += doc.days.filter { afterStart($0.d) }.count
-        n += doc.custodies.filter { inPeriod($0.per) }.count
-        n += doc.spends.filter { inPeriod($0.per) }.count
-        n += doc.buys.filter { inPeriod($0.per) }.count
-        n += doc.issues.filter { inPeriod($0.per) }.count
-        n += doc.waste.filter { inPeriod($0.per) }.count
-        return n
+        MonthCloseGate.activity(doc).total
     }
 
     /// The refusals that need the document itself and not only its numbers: the month that closed
