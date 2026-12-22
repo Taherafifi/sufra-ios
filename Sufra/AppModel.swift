@@ -983,7 +983,10 @@ final class AppModel: ObservableObject {
         await push(docJSON, expectedVersion: version)
     }
 
-    func push(_ docJSON: [String: Any], expectedVersion: Int) async {
+    /// `stamp` false means this write must not put the battalion stamp on the document: the
+    /// restore path passes it, so a pasted old copy is never certified as this battalion's own
+    /// (brief #kd8vo6 §٢ب). Every other caller keeps the default.
+    func push(_ docJSON: [String: Any], expectedVersion: Int, stamp: Bool = true) async {
         // the day is recomputed on the way into every write, so an app left open past midnight
         // cannot file today's rows under yesterday (decision 4)
         refreshToday()
@@ -1001,7 +1004,7 @@ final class AppModel: ObservableObject {
             error = DocSchema.tooNewNote
             return
         }
-        let stamped = DocSchema.stamped(docJSON)
+        let stamped = DocSchema.stamped(docJSON, battalionID: stamp ? battalionID : "")
         // The one-cylinder rule, satisfied here instead of left to the server. The screens let him
         // buy a second cylinder while one is still open, and the database refuses that document as
         // `gas_multiple_open` with nothing on the screen that caused it to fix. Parking the extras

@@ -113,6 +113,31 @@ extension AppModel {
         return error
     }
 
+    /// استرجاع نسخة من النص — الحارس كله قبل أي كتابة (بريف #kd8vo6).
+    ///
+    /// بترجّع nil لما الاسترجاع ينجح، أو الجملة اللي الشاشة تعرضها. كل رفض بيرجع **قبل**
+    /// `push`، فالمستند والنسخة على السيرفر ما بيتلمسوش، و`rawDoc`/`version` زي ما هما.
+    func restoreBackup(_ text: String) async -> String? {
+        guard session != nil, !battalionID.isEmpty else { return "مش متصل بالكتيبة." }
+        switch RestoreGuard.check(pasted: text, current: rawDoc, battalionID: battalionID) {
+        case let .refused(why):
+            return why
+        case let .accepted(pastedDoc, _):
+            // لقطة تراجع قبل الاستبدال، زي فتح الشهر: «تراجع» بعدها يرجّع الدفتر زي ما كان
+            guard let snapshotted = UndoStack.push(rawDoc, label: "استرجاع نسخة احتياطية",
+                                                   at: Date().timeIntervalSince1970 * 1000) else {
+                return "قايمة التراجع فيها سطر مش مقروء، فمش هرجّع النسخة. الدفتر زي ما هو."
+            }
+            var docJSON = pastedDoc
+            // قايمة التراجع اللي جوه النسخة الملزوقة بتتشال، وقايمتنا هي اللي تفضل
+            docJSON["undo"] = snapshotted["undo"]
+            error = nil
+            // بلا ختم: النسخة الملزوقة ما بتاخدش ختم الكتيبة دي
+            await push(docJSON, expectedVersion: version, stamp: false)
+            return error
+        }
+    }
+
     /// Reads and writes a named array inside the document, which is how most of the small
     /// screens keep their rows.
     ///

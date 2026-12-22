@@ -36,6 +36,7 @@ Sufra/DeviceCheckFigures.swift
 Sufra/DocPrune.swift
 Sufra/DocRead.swift
 Sufra/DocSchema.swift
+Sufra/RestoreGuard.swift
 Sufra/DocumentLoad.swift
 Sufra/EmailChange.swift
 Sufra/FinanceEngine.swift
@@ -167,6 +168,7 @@ SufraTests/IssuedStoreTransferTests.swift
 SufraTests/IssuedStoreValueTests.swift
 SufraTests/ItemNamesTests.swift
 SufraTests/JoinDateTests.swift
+SufraTests/RestoreGuardTests.swift
 SufraTests/JoinShareTests.swift
 SufraTests/ListStateTests.swift
 SufraTests/LogEngineTests.swift

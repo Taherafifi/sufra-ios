@@ -28,9 +28,16 @@ enum DocSchema {
     }
 
     /// The document as this build writes it: the number is set, and never lowered.
-    static func stamped(_ doc: [String: Any]) -> [String: Any] {
+    ///
+    /// الختم (`bid`) بيتحط **مرة واحدة وبس**: مستند مختم ما بيتغيّرش ختمه، ومستند من غير ختم
+    /// بيتختم بالكتيبة اللي بيكتب. الاسترجاع بينادي بـ`battalionID` فاضي، فمايختمش نسخة قديمة
+    /// بختم الكتيبة الحالية — الختم كان هيبقى شهادة زور عن مصدر النسخة (بريف #kd8vo6 §٢ب).
+    static func stamped(_ doc: [String: Any], battalionID: String = "") -> [String: Any] {
         var out = doc
         out["schema"] = max(of(doc), current)
+        if (out["bid"] as? String ?? "").isEmpty, !battalionID.isEmpty {
+            out["bid"] = battalionID
+        }
         return out
     }
 

@@ -273,6 +273,8 @@ struct BackupView: View {
     @State private var pasted = ""
     @State private var confirmRestore = false
     @State private var sharing = false
+    /// سطر التأكيد: اللي هيتشال بالاسم والعدد، بيتحسب لحظة الدوس (بريف #kd8vo6 §٤)
+    @State private var lossLine = ""
 
     private var json: String {
         guard let data = try? JSONSerialization.data(withJSONObject: model.rawDoc,
@@ -324,12 +326,14 @@ struct BackupView: View {
                     .environment(\.layoutDirection, .leftToRight)
                     .listRowBackground(Theme.card)
                 Button(role: .destructive) {
+                    lossLine = RestoreGuard.lossLine(pasted: pasted, current: model.rawDoc)
                     confirmRestore = true
                 } label: {
                     Text("استرجاع من النص").font(.system(size: 14, weight: .semibold))
                 }
                 .listRowBackground(Theme.card)
-                .confirmationDialog("الاسترجاع بيستبدل بيانات الشهر الحالية",
+                .confirmationDialog(lossLine.isEmpty
+                                    ? "الاسترجاع بيستبدل بيانات الشهر الحالية" : lossLine,
                                     isPresented: $confirmRestore, titleVisibility: .visible) {
                     Button("استرجع", role: .destructive) { Task { await restore() } }
                     Button("إلغاء", role: .cancel) { }
@@ -356,13 +360,12 @@ struct BackupView: View {
     }
 
     private func restore() async {
-        guard let data = pasted.data(using: .utf8),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            model.error = "النص مش نسخة صالحة"
+        // الحارس كله جوه الموديل، والجملة الراجعة بتتعرض فوق عند عين اللي بيدوس (بريف #kd8vo6)
+        if let why = await model.restoreBackup(pasted) {
+            model.error = why
             return
         }
-        _ = await model.writeDoc("استرجاع نسخة احتياطية") { doc in
-            doc = object
-        }
+        model.error = nil
+        pasted = ""
     }
 }
