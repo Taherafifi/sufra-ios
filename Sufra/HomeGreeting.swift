@@ -28,6 +28,11 @@ enum HomeGreeting {
         line(hour: calendar.component(.hour, from: date), name: name)
     }
 
+    /// شمس الصبح وقمر المساء: نفس ساعة التحية بالظبط، وأيقونات النظام بس.
+    static func symbol(hour: Int) -> String {
+        morningHours.contains(hour) ? "sun.max.fill" : "moon.stars.fill"
+    }
+
     /// يوم الهيدر «yyyy-MM-dd» من ساعة التليفون، بتوقيت الجهاز.
     ///
     /// مش يوم الدفتر (آخر يوم مسجّل، وفي الديمو يوم ثابت)، فكان بيعرض ١٥ ديسمبر والنهاردة ٢٣.

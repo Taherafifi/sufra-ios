@@ -45,6 +45,15 @@ final class HomeGreetingTests: XCTestCase {
         XCTAssertEqual(HomeGreeting.greeting(at: earlyMorning, calendar: cairo), "صباح الخير")
     }
 
+    func testTheSunShinesInTheMorningAndTheMoonAfterIt() {
+        for hour in 5...11 {
+            XCTAssertEqual(HomeGreeting.symbol(hour: hour), "sun.max.fill", "الساعة \(hour)")
+        }
+        for hour in [0, 1, 4, 12, 15, 20, 23] {
+            XCTAssertEqual(HomeGreeting.symbol(hour: hour), "moon.stars.fill", "الساعة \(hour)")
+        }
+    }
+
     // MARK: الاسم
 
     func testTheNameIsAddedAfterYa() {

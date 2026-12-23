@@ -69,7 +69,7 @@ struct HomeView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
-                headerSection
+                headerSection(s)
                 heroSection(s)
                 // «تقفيل اليوم» هنا مش في الشبكة: مكانه بيعتمد على كارت الخزنة بس، مش على طول
                 // المحتوى اللي تحته. في الشبكة كان بيتحدد بكل اللي فوقه (بند ٣٦٤).
@@ -121,38 +121,49 @@ struct HomeView: View {
 
     // MARK: header
 
-    /// هيدر الرئيسية: تحية بالتوقيت المحلي للتليفون، اسم الضابط اللي داخل بحسابه، التاريخ،
-    /// وعلامة الحساب وعلامة الإشعارات — بهوية سُفرة نفسها.
+    /// هيدر الرئيسية: أفاتار بإطار دهبي، تحية ومعاها شمس أو قمر، اسم الضابط تحتها، التاريخ تحتها،
+    /// وجرس وشات كل واحد بعدّاده على الطرف التاني — بهوية سُفرة نفسها.
     ///
-    /// عرض بس: مابيقراش ولا بيحسب ولا بيرسم أي رقم فلوس.
+    /// عرض بس: مابيقراش ولا بيحسب ولا بيرسم أي رقم فلوس. الجرس بعدّاد الملاحظات اللي محتاجة مراجعة
+    /// (نفس رقم سطر المراجعة)، والشات بعدّاد الرسائل اللي ما اتقريتش.
     ///
-    /// الصورة: التطبيق مابيخزّنش صورة مستخدم (مفيش حقل صورة في العضو ولا في الجلسة)، فعلامة
-    /// الحساب هي اللي موجودة فعلًا — دايرة بأول حرف من الاسم، نفس اللي في شاشة «حسابي»
-    /// (AccountView.swift:22). أول ما يبقى في صورة مخزّنة، مكانها هنا.
-    private var headerSection: some View {
+    /// الصورة: التطبيق مابيخزّنش صورة مستخدم (مفيش حقل صورة في العضو ولا في الجلسة)، فالمكان ده
+    /// شايل صورة ثابتة من اللي التطبيق فيه أصلًا (شعار Logo) لحد ما تيجي صورة المستخدم.
+    private func headerSection(_ s: HomeSnapshot) -> some View {
         HStack(spacing: 10) {
             Button {
                 path.append(.account)
             } label: {
-                ZStack {
-                    Circle().fill(Theme.card).frame(width: 40, height: 40)
-                        .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
-                    Text(String((model.member?.displayName ?? "—").prefix(1)))
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(Theme.terra)
-                }
-                .contentShape(Circle())
+                Image("Logo")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 40, height: 40)
+                    .clipShape(Circle())
+                    .overlay(Circle().stroke(Theme.gold, lineWidth: 2))
+                    .contentShape(Circle())
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("home.profile")
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(greetingLine)
-                    .font(.system(size: 15, weight: .semibold))
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 4) {
+                    Text(greetingLine)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(Theme.label)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .accessibilityIdentifier("home.greeting")
+                    Image(systemName: HomeGreeting.symbol(hour: currentHour))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(isMorning ? Theme.gold : Theme.terra)
+                        .accessibilityIdentifier("home.mood")
+                }
+                Text(nameLine)
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundColor(Theme.label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                    .accessibilityIdentifier("home.greeting")
+                    .accessibilityIdentifier("home.name")
                 // تاريخ النهاردة من ساعة التليفون، زي التحية — مش يوم الدفتر (model.today)
                 Text(HomeEngine.dayHeading(HomeGreeting.todayKey()))
                     .font(.system(size: 11))
@@ -163,39 +174,62 @@ struct HomeView: View {
             }
             Spacer(minLength: 0)
 
-            // علامة الإشعارات: نفس اللي كان زرار الشات في الـtoolbar بيفتحه، وبادج نفس العدّاد
-            Button {
-                showChat = true
-            } label: {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: "bell")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(Theme.terra)
-                        .frame(width: 34, height: 34)
-                        .background(Circle().fill(Theme.card))
-                        .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
-                    if unread > 0 {
-                        Text("\(min(unread, 99))")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 4).padding(.vertical, 1)
-                            .background(Theme.red)
-                            .clipShape(Capsule())
-                            .offset(x: 4, y: -3)
-                    }
-                }
-                .contentShape(Circle())
+            // الجرس: عدّاد الملاحظات اللي محتاجة مراجعة، وبيفتح المراقبة — نفس اللي سطر المراجعة بيقوله
+            mark("bell", count: s.noteCount, id: "home.notifications") {
+                path.append(.monitor)
             }
-            .buttonStyle(.borderless)
-            .accessibilityIdentifier("home.notifications")
+            // الشات: عدّاد اللي ما اتقراش، وبيفتح الشات
+            mark("bubble.left.and.bubble.right", count: unread, id: "home.chat") {
+                showChat = true
+            }
         }
         .kitRow()
     }
 
+    /// علامة في الهيدر: دايرة بأيقونة نظام وعدّاد فوقها. العدّاد بيختفي لما يبقى صفر.
+    private func mark(_ symbol: String, count: Int, id: String,
+                      action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(Theme.terra)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Theme.card))
+                    .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
+                if count > 0 {
+                    Text("\(min(count, 99))")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 4).padding(.vertical, 1)
+                        .background(Theme.red)
+                        .clipShape(Capsule())
+                        .offset(x: 4, y: -3)
+                }
+            }
+            .contentShape(Circle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier(id)
+    }
+
     /// التحية من ساعة التليفون دلوقتي، مش من ساعة السيرفر.
     private var greetingLine: String {
-        HomeGreeting.line(hour: Calendar.current.component(.hour, from: Date()),
-                          name: model.member?.displayName ?? "")
+        HomeGreeting.greeting(hour: currentHour)
+    }
+
+    /// اسم الضابط المسجّل، سطر لوحده تحت التحية.
+    private var nameLine: String {
+        let name = (model.member?.displayName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "—" : name
+    }
+
+    private var currentHour: Int {
+        Calendar.current.component(.hour, from: Date())
+    }
+
+    private var isMorning: Bool {
+        HomeGreeting.morningHours.contains(currentHour)
     }
 
     // MARK: hero
