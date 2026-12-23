@@ -1,7 +1,7 @@
 import XCTest
 
-/// مسار الحذف كامل: يفتح الصف، يحذفه، يتأكد إنه خرج من المشتريات، يلاقيه في السلة، يرجّعه،
-/// ويتأكد إنه رجع بنفس قيمه. الديمو فيه صف «شاي» غير مدفوع ومفيش عليه سداد، فالحارس بيسمح بحذفه.
+/// مسار الحذف كامل من غير ما نلمس ديمو التطبيق: التست بيعمل الشراء بنفسه من الفورم (آجل، غير
+/// مدفوع، على مورد مفيش عليه أي سداد)، وبعدين يحذفه ويتأكد إنه في السلة ويرجّعه.
 final class PurchasesDeleteUITests: XCTestCase {
 
     override func setUpWithError() throws {
@@ -18,9 +18,11 @@ final class PurchasesDeleteUITests: XCTestCase {
         return app
     }
 
-    /// الصف اللي بيتحذف: «شاي» — ٢ كيلو بـ١٥٠، غير مدفوع، ومفيش عليه أي سداد.
-    private func teaRow(_ app: XCUIApplication) -> XCUIElement {
-        app.staticTexts["شاي"].firstMatch
+    /// يكتب في حقل فاضي في الفورم. الفورم بيفتح على حقول فاضية، فالكتابة على طول.
+    private func fill(_ field: XCUIElement, _ text: String) {
+        guard field.waitForExistence(timeout: 20) else { return }
+        field.tap()
+        field.typeText(text)
     }
 
     func testAPurchaseGoesToTheTrashAndComesBack() throws {
@@ -31,24 +33,48 @@ final class PurchasesDeleteUITests: XCTestCase {
         guard app.tapTab("المشتريات") else {
             XCTFail("تاب المشتريات مش ظاهر"); return
         }
-        let tea = teaRow(app)
-        XCTAssertTrue(tea.waitForExistence(timeout: 40), "صف «شاي» مش في السجل")
+        let add = app.buttons["buy.add"]
+        guard add.waitForExistence(timeout: 30) else {
+            XCTFail("زر الإضافة مش في المشتريات"); return
+        }
+        add.tap()
 
-        // ١) الحذف من الزر الظاهر على الكارت
+        // ١) شراء آجل غير مدفوع من الفورم
+        fill(app.textFields["buy.item"], "شاي")
+        fill(app.textFields["buy.qty"], "2")
+        fill(app.textFields["buy.totalField"], "150")
+
+        // الدفع: «آجل» — من غير كده الصف مدفوع والحارس بيرفض حذفه
+        let payRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "الدفع")).firstMatch
+        if payRow.waitForExistence(timeout: 10) {
+            payRow.tap()
+            let deferred = app.buttons["آجل"].firstMatch
+            if deferred.waitForExistence(timeout: 10) { deferred.tap() }
+        }
+        fill(app.textFields["buy.who"], "تاجر الخضار")
+
+        let save = app.buttons["buy.save"]
+        guard save.waitForExistence(timeout: 20) else {
+            XCTFail("زر الحفظ مش في الفورم"); return
+        }
+        save.tap()
+
+        let tea = app.staticTexts["شاي"].firstMatch
+        XCTAssertTrue(tea.waitForExistence(timeout: 40), "الشراء اللي اتسجل مش ظاهر في السجل")
+
+        // ٢) الحذف من الزر الظاهر على الكارت (شاي هو أول كارت: النهاردة)
         let trash = app.buttons["buy.row.delete"].firstMatch
-        guard trash.waitForExistence(timeout: 30) else {
+        guard trash.waitForExistence(timeout: 20) else {
             XCTFail("زر الحذف الظاهر مش على الكارت"); return
         }
         XCTAssertTrue(trash.isHittable, "زر الحذف مش بيتلمس")
         trash.tap()
-
         let confirm = app.buttons["احذف"].firstMatch
         guard confirm.waitForExistence(timeout: 20) else {
             XCTFail("تأكيد الحذف ماطلعش"); return
         }
         confirm.tap()
 
-        // لو الحارس رفض، تنبيه بيقول السبب — والحذف ما اتنفذش
         let alert = app.alerts.firstMatch
         if alert.waitForExistence(timeout: 5) {
             let said = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " ")
@@ -58,7 +84,7 @@ final class PurchasesDeleteUITests: XCTestCase {
         XCTAssertTrue(tea.waitForNonExistence(timeout: 20),
                       "الصف لسه في المشتريات بعد التأكيد — الحذف ما اتنفذش")
 
-        // ٢) الصف في السلة
+        // ٣) الصف في السلة
         guard app.tapTab("الرئيسية") else {
             XCTFail("تاب الرئيسية مش ظاهر"); return
         }
@@ -79,12 +105,12 @@ final class PurchasesDeleteUITests: XCTestCase {
         }
         restore.tap()
 
-        // ٣) رجع في المشتريات بنفس قيمه
+        // ٤) رجع في المشتريات بنفس قيمته
         guard app.tapTab("المشتريات") else {
             XCTFail("تاب المشتريات مش ظاهر"); return
         }
-        let back = teaRow(app)
-        XCTAssertTrue(back.waitForExistence(timeout: 30), "الصف مارجعش للمشتريات بعد الاسترجاع")
+        XCTAssertTrue(app.staticTexts["شاي"].firstMatch.waitForExistence(timeout: 30),
+                      "الصف مارجعش للمشتريات بعد الاسترجاع")
         XCTAssertTrue(app.staticTexts["150"].firstMatch.exists
                         || app.staticTexts["١٥٠"].firstMatch.exists,
                       "الصف رجع من غير قيمته (١٥٠)")
