@@ -166,6 +166,9 @@ workflows:
         script: |
           set -e
           rm -rf testbuild Sufra-simulator.app.zip Sufra-xctestrun.zip
+          # set +e around xcodebuild: with set -e the script would leave on a failed build and the
+          # compile errors below would never be printed. rc is what the message hangs on.
+          set +e
           xcodebuild build-for-testing \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
@@ -177,6 +180,7 @@ workflows:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             > build-for-testing.log 2>&1
           rc=$?
+          set -e
           if [ $rc -ne 0 ]; then
             echo "=== COMPILE ERRORS, one per line ==="
             grep -E "error: " build-for-testing.log | sed 's|.*/Sufra/|Sufra/|' | sort -u | head -60
