@@ -37,6 +37,10 @@ begin
     raise exception 'hand_over_self';
   end if;
 
+  -- `members_user_id_key` قيد unique على `(user_id)`: الحساب مالوش أكتر من صف في الجدول كله،
+  -- فمستحيل يكون صاحب كتيبتين. الفرع ده حماية دفاعية للنهار اللي القيد يتشال فيه — مفيش سيناريو
+  -- ليه في `supabase/fixtures/2026-12-22_hand_over_scenarios.sql` لأنه مش قابل للحصول تحت القيد،
+  -- و`س١١` في نفس الملف بتتأكد إن القيد موجود.
   select count(*) into my_owner_rows
     from public.members m
    where m.user_id = auth.uid() and m.role = 'owner';
