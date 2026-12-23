@@ -492,8 +492,15 @@ final class AppModel: ObservableObject {
             return problem
         }
         do {
-            _ = try await send(path: "/rest/v1/rpc/redeem_recovery_code", method: "POST",
-                               body: ["p_code": c, "p_new_password": password], token: nil)
+            let data = try await send(path: "/rest/v1/rpc/redeem_recovery_code", method: "POST",
+                                      body: ["p_code": c, "p_new_password": password], token: nil)
+            // ٢٨٨: الرفض بقى **رد** مش استثناء، عشان المحاولة تفضل مسجّلة بعد المعاملة.
+            // `ok` غايبة = نسخة سيرفر قديمة بترمي استثناء — بنعتبرها نجاح زي الأول.
+            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let ok = obj["ok"] as? Bool, ok == false {
+                let reason = (obj["reason"] as? String) ?? ""
+                return RecoveryCode.serverMessage(reason) ?? "مش عارفين نغيّر كلمة السر دلوقتي. جرّب تاني."
+            }
             return nil
         } catch {
             let m = (error as? ApiError)?.message ?? ""

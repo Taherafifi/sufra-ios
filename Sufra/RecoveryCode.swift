@@ -37,7 +37,10 @@ enum RecoveryCode {
             ("too_many_tries", "جرّبت كتير. استنى ساعة وجرّب تاني."),
             ("password_too_short", "كلمة السر الجديدة قصيرة."),
             ("user_not_found", "الحساب مش موجود. كلّم مسؤول الكتيبة."),
-            ("code_required", "اكتب الكود.")
+            ("code_required", "اكتب الكود."),
+            // ٢٩٢: العضوية مش نشطة، فالكود ما بيتقبلش
+            ("member_discharged", "الحساب ده مش نشط (اتفصل). كلّم مسؤول الكتيبة."),
+            ("member_not_found", "الحساب ده مش عضو في أي كتيبة. كلّم مسؤول الكتيبة.")
         ]
         for (code, sentence) in known where raw.contains(code) { return sentence }
         return nil
