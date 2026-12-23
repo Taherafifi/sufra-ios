@@ -1,8 +1,22 @@
 import XCTest
 @testable import Sufra
 
-/// تحية الرئيسية: القاعدة اللي التطبيق بيرسمها، والساعات اللي على حدودها.
+/// تحية الرئيسية وتاريخه: القاعدة اللي التطبيق بيرسمها، والساعات اللي على حدودها،
+/// وإن التاريخ من ساعة التليفون مش من يوم الدفتر.
 final class HomeGreetingTests: XCTestCase {
+
+    private func calendar(_ zone: String) -> Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: zone)!
+        return c
+    }
+
+    private func moment(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int,
+                        zone: String) -> Date {
+        calendar(zone).date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!
+    }
+
+    // MARK: التحية
 
     func testMorningRunsFromFiveToEleven() {
         for hour in 5...11 {
@@ -23,6 +37,16 @@ final class HomeGreetingTests: XCTestCase {
         XCTAssertEqual(HomeGreeting.greeting(hour: 12), "مساء الخير", "١٢ بالضهر")
     }
 
+    func testTheGreetingReadsTheCalendarsHour() {
+        let cairo = calendar("Africa/Cairo")
+        let afternoon = moment(2026, 12, 23, 13, 37, zone: "Africa/Cairo")
+        XCTAssertEqual(HomeGreeting.greeting(at: afternoon, calendar: cairo), "مساء الخير")
+        let earlyMorning = moment(2026, 12, 23, 7, 5, zone: "Africa/Cairo")
+        XCTAssertEqual(HomeGreeting.greeting(at: earlyMorning, calendar: cairo), "صباح الخير")
+    }
+
+    // MARK: الاسم
+
     func testTheNameIsAddedAfterYa() {
         XCTAssertEqual(HomeGreeting.line(hour: 8, name: "طاهر"), "صباح الخير يا طاهر")
         XCTAssertEqual(HomeGreeting.line(hour: 19, name: "محمود"), "مساء الخير يا محمود")
@@ -38,13 +62,25 @@ final class HomeGreetingTests: XCTestCase {
         XCTAssertEqual(HomeGreeting.line(hour: 8, name: "  طاهر  "), "صباح الخير يا طاهر")
     }
 
-    func testTheDateUsesTheCalendarsHour() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Africa/Cairo")!
-        // لحظة ثابتة؛ الساعة بتتقرا من التقويم اللي بيتاخد في الاعتبار المنطقة الزمنية
-        let morning = Date(timeIntervalSince1970: 1_795_000_200)
-        let hour = calendar.component(.hour, from: morning)
-        XCTAssertEqual(HomeGreeting.line(at: morning, name: "طاهر", calendar: calendar),
-                       HomeGreeting.greeting(hour: hour) + " يا طاهر")
+    // MARK: التاريخ
+
+    func testTodayKeyIsTheDaysOwnDate() {
+        let cairo = calendar("Africa/Cairo")
+        let afternoon = moment(2026, 12, 23, 13, 37, zone: "Africa/Cairo")
+        XCTAssertEqual(HomeGreeting.todayKey(afternoon, calendar: cairo), "2026-12-23")
+    }
+
+    func testTodayKeyFollowsTheDevicesZoneNotUTC() {
+        // ٢٢:٣٠ UTC = ٠٠:٣٠ تاني يوم في القاهرة
+        let lateEvening = moment(2026, 12, 23, 22, 30, zone: "UTC")
+        XCTAssertEqual(HomeGreeting.todayKey(lateEvening, calendar: calendar("UTC")), "2026-12-23")
+        XCTAssertEqual(HomeGreeting.todayKey(lateEvening, calendar: calendar("Africa/Cairo")),
+                       "2026-12-24")
+    }
+
+    func testTodayKeyPadsTheMonthAndTheDay() {
+        let cairo = calendar("Africa/Cairo")
+        XCTAssertEqual(HomeGreeting.todayKey(moment(2026, 1, 5, 9, 0, zone: "Africa/Cairo"),
+                                             calendar: cairo), "2026-01-05")
     }
 }

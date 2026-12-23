@@ -27,4 +27,14 @@ enum HomeGreeting {
     static func line(at date: Date, name: String, calendar: Calendar = .current) -> String {
         line(hour: calendar.component(.hour, from: date), name: name)
     }
+
+    /// يوم الهيدر «yyyy-MM-dd» من ساعة التليفون، بتوقيت الجهاز.
+    ///
+    /// مش يوم الدفتر (آخر يوم مسجّل، وفي الديمو يوم ثابت)، فكان بيعرض ١٥ ديسمبر والنهاردة ٢٣.
+    /// الهيدر بيعرض النهاردة، والتحية والتاريخ من نفس الساعة.
+    static func todayKey(_ date: Date = Date(), calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d",
+                      parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
 }

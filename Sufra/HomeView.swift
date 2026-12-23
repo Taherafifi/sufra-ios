@@ -153,8 +153,8 @@ struct HomeView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("home.greeting")
-                // نفس سطر التاريخ اللي كان لوحده تحت الجولة، مكانه بقى هنا
-                Text(HomeEngine.dayHeading(model.today))
+                // تاريخ النهاردة من ساعة التليفون، زي التحية — مش يوم الدفتر (model.today)
+                Text(HomeEngine.dayHeading(HomeGreeting.todayKey()))
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
                     .lineLimit(1)
