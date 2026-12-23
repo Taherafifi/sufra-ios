@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 /// الرئيسية: where the app opens, the same way the web app opens on it. The
 /// numbers come from the engines the other screens use; anything the web app has
@@ -24,6 +25,10 @@ struct HomeView: View {
     @State private var undoAsk = false
     @State private var showChat = false
     @State private var unread = 0
+    /// الساعة اللي الهيدر بيقرا منها. `Date()` جوه body بتتحسب وقت الرسم بس، فالتطبيق اللي
+    /// فاضل مفتوح عبر نص الليل كان بيفضل شايل تاريخ أمس لحد ما حاجة تخلّيه يرسم تاني — وده اللي
+    /// خلّى الهيدر يقول ٢٣ و«تقفيل اليوم» يفتح على ٢٤. الدقيقة اللي بتمشي بترسم من جديد.
+    @State private var now = Date()
     /// the tour is offered on الرئيسية until he finishes it or skips it
     @AppStorage(TourEngine.storeKey) private var tourDone = false
 
@@ -102,6 +107,12 @@ struct HomeView: View {
             ChatView()
         }
         .task { unread = await model.chatUnreadCount() }
+        // دقيقة بدقيقة: التاريخ والتحية بيتابعوا ساعة التليفون، ولو عدّى نص الليل وهما مفتوحين
+        // بيتغيّروا معاه. ونفس الدوسة بتراجع يوم الدفتر عشان «تقفيل اليوم» يبقى على نفس اليوم.
+        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { tick in
+            now = tick
+            if BooksTime.today() != model.today { model.refreshToday() }
+        }
         // الشات بيتفتح كـsheet والرئيسية ما بتختفيش، فـtask مش بتتكرر: من غير السطر ده العدّاد بيفضل
         // على رقمه القديم بعد ما الشات يتقري، والبادج ما بيتصفّرش.
         .onChange(of: showChat) { open in
@@ -173,7 +184,7 @@ struct HomeView: View {
                     .accessibilityIdentifier("home.name")
                 HStack(spacing: 4) {
                     // التاريخ من ساعة التليفون، مش يوم الدفتر — والتقويم على شماله
-                    Text(HomeEngine.dayLabel(HomeGreeting.todayKey()))
+                    Text(HomeEngine.dayLabel(HomeGreeting.todayKey(now)))
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .lineLimit(1)
@@ -241,7 +252,7 @@ struct HomeView: View {
     private var dayLine: some View {
         HStack {
             Spacer(minLength: 0)
-            Text(HomeEngine.dayHeading(HomeGreeting.todayKey()))
+            Text(HomeEngine.dayHeading(HomeGreeting.todayKey(now)))
                 .font(.system(size: 11))
                 .foregroundColor(Theme.muted)
                 .accessibilityIdentifier("home.dayline")
@@ -261,7 +272,7 @@ struct HomeView: View {
     }
 
     private var currentHour: Int {
-        Calendar.current.component(.hour, from: Date())
+        Calendar.current.component(.hour, from: now)
     }
 
     private var isMorning: Bool {

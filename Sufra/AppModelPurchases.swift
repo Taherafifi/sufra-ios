@@ -151,7 +151,11 @@ extension AppModel {
             error = "حركة أنبوبة الغاز مرتبطة بتوزيع التكلفة. التصحيح يحتاج مراجعة."
             return
         }
-        guard session != nil, !battalionID.isEmpty else { return }
+        // كان return ساكت: من غير جلسة أو كتيبة، الدوسة على «احذف» ما كانتش بتعمل ولا بتقول حاجة
+        guard session != nil, !battalionID.isEmpty else {
+            error = "مفيش جلسة أو كتيبة مفتوحة، فالحذف ما اتنفذش. سجّل الدخول تاني وجرّب."
+            return
+        }
         error = nil
         // A purchase from a closed period is not deleted from here. The stock counts every buy
         // whatever its period while the drawer counts the open one, so removing a closed-month row

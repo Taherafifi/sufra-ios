@@ -84,7 +84,11 @@ struct DailyCloseView: View {
     /// inside the first card, which read as a key rather than a day.
     private var dayLine: some View {
         HStack(spacing: 0) {
-            Text(model.today.isEmpty ? "اليوم" : HomeEngine.dayLabel(model.today))
+            // السطر بيقول بوضوح هو بيقفل أنهي يوم: «بتقفل يوم الأربعاء ٢٤ ديسمبر». يوم الدفتر
+            // بيتحدّث مع ساعة التليفون، ولو اختلف عن تاريخ الهيدر (ساعة الجهاز في منطقة تانية)
+            // الكلام هنا هو اللي بيحسم اليوم اللي بيتقفل.
+            Text(model.today.isEmpty ? "بتقفل يوم اليوم"
+                                     : "بتقفل يوم " + HomeEngine.dayLabel(model.today))
                 .font(.system(size: 12))
                 .foregroundColor(Theme.muted)
             Spacer(minLength: 0)

@@ -157,6 +157,8 @@ struct SupplierDetailView: View {
             }
             .sheet(item: $detail) { buy in
                 BuyDetailView(buy: buy)
+                    // الشاشة بقت بتحذف، والحذف بيقرا الموديل — من غير السطر ده الشيت بيفتح فاضي
+                    .environmentObject(model)
             }
         }
     }

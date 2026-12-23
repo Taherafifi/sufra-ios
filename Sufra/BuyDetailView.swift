@@ -4,7 +4,12 @@ import SwiftUI
 /// against it, and the receipt itself. Tapping the row used to do nothing.
 struct BuyDetailView: View {
     let buy: Buy
+    @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    /// الحذف من هنا، بعد تأكيد. الشاشة كانت بتقول «الحذف بالسحب على السطر» والسطر مالهاش
+    /// swipe action أصلًا، فالجملة كانت بتوعد بحاجة مش موجودة والحذف ما بيتنفذش.
+    @State private var askDelete = false
+    @State private var refusal = ""
     /// الفاتورة الأصلية بالحجم الكامل: السطر فوق كان بيقول «بتتفتح بالدوس على صورتها» والصورة
     /// مالهاش دوسة (١٨٠)
     @State private var showingReceipt = false
@@ -17,10 +22,23 @@ struct BuyDetailView: View {
                     photos
                 }
                 KitSection {
-                    Text("الحذف بالسحب على السطر في «المشتريات». الفاتورة الأصلية بتتفتح بالدوس على صورتها.")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.muted)
-                        .listRowBackground(Color.clear)
+                    Button(role: .destructive) {
+                        refusal = ""
+                        askDelete = true
+                    } label: {
+                        Label("احذف المشتريات دي", systemImage: "trash")
+                            .font(.system(size: 14, weight: .semibold))
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("buy.detail.delete")
+                    .listRowBackground(Theme.card)
+                    if !refusal.isEmpty {
+                        Text(refusal)
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.red)
+                            .listRowBackground(Theme.card)
+                            .accessibilityIdentifier("buy.detail.refusal")
+                    }
                 }
 
             }
@@ -37,6 +55,25 @@ struct BuyDetailView: View {
                     Button("تم") { dismiss() }
                         .foregroundColor(Theme.terra)
                 }
+            }
+            .confirmationDialog("تحذف المشتريات دي؟", isPresented: $askDelete, titleVisibility: .visible) {
+                Button("احذف", role: .destructive) { delete() }
+                Button("إلغاء", role: .cancel) {}
+            } message: {
+                Text("الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.")
+            }
+        }
+    }
+
+    /// الحذف بيمر على نفس الحارس اللي في السطر (فلوس اتدفعت / بضاعة اتاكلت / فترة مقفولة).
+    /// لو اترفض، الشاشة بتفضل مفتوحة والسبب بيتكتب تحتها — مش رجوع ساكت.
+    private func delete() {
+        Task {
+            await model.deleteBuy(buy)
+            if let why = model.error, !why.isEmpty {
+                refusal = why
+            } else {
+                dismiss()
             }
         }
     }
