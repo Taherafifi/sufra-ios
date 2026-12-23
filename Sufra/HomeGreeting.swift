@@ -1,0 +1,30 @@
+import Foundation
+
+/// تحية الرئيسية: بالتوقيت المحلي للتليفون، وباسم الضابط اللي داخل بحسابه.
+///
+/// المنطق هنا في ملف Foundation بس (مش في الـView) عشان البوابة تختبره من غير محاكي:
+/// «صباح الخير» من ٥ الصبح لـ١٢ الضهر، و«مساء الخير» غير كده. التوقيت بيتقري من ساعة
+/// التليفون نفسها، مش من ساعة السيرفر ولا من يوم دفتر الحسابات.
+enum HomeGreeting {
+    /// أول ساعة من الصبح وآخر ساعة قبل الضهر. ٠–٤ ليل، فبتتحسب مساء.
+    static let morningHours = 5..<12
+
+    static func greeting(hour: Int) -> String {
+        morningHours.contains(hour) ? "صباح الخير" : "مساء الخير"
+    }
+
+    static func greeting(at date: Date, calendar: Calendar = .current) -> String {
+        greeting(hour: calendar.component(.hour, from: date))
+    }
+
+    /// «صباح الخير يا طاهر». الاسم لو فاضي (لسه مفيش عضو متسجل) التحية بتفضل لوحدها،
+    /// ومابيتكتبش «يا» وراها فاضية.
+    static func line(hour: Int, name: String) -> String {
+        let who = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return who.isEmpty ? greeting(hour: hour) : greeting(hour: hour) + " يا " + who
+    }
+
+    static func line(at date: Date, name: String, calendar: Calendar = .current) -> String {
+        line(hour: calendar.component(.hour, from: date), name: name)
+    }
+}

@@ -89,7 +89,7 @@ jobs:
               echo "| المحاكي | **$SIMULATOR** — 390×844pt · 1170×2532px · safe area 47/34 · notch |"
               echo "| الأساس | iPhone 16 — 393×852pt · 1179×2556px · 59/34 |"
               echo ""
-              echo "الـPNG مش بيتصدّر في الران ده أصلًا (خطوة تصدير اللقطات متخطاة)، وأي SHOT-COVERAGE في اللوج بيخص الران ده لوحده — مش دليل مقارنة مع الأساس."
+              echo "الـPNG بيتصدّر في ران مستهدف بس (only غير فاضي) كدليل للتست اللي اتعمل، وأي SHOT-COVERAGE في اللوج بيخص الران ده لوحده — مش دليل مقارنة مع الأساس."
             } >> "$GITHUB_STEP_SUMMARY"
           else
             # 16e على macos-15 موجود على 18.5 و18.6 بس، مش على 26.x
@@ -385,7 +385,9 @@ jobs:
       # على macos-26 اللقطات مش بتتصدّر خالص: مقاسها مختلف (1170×2556 مش 1179×2556)، فوجودها في
       # الـartifact بيدعو للمقارنة الغلط. الران نفسه بيتعلّم في الملخص (خطوة Runner and simulator).
       - name: Export screenshots
-        if: always() && inputs.shots == 'true' && inputs.suite != 'fast' && inputs.suite != 'build' && inputs.runner != 'macos-26'
+        # على macos-26 الصور متصدّرش في الران الكامل (مش للمقارنة)، لكن في ران مستهدف
+        # (only غير فاضي) بتتصدّر كدليل للتست اللي اتعمل — والران معلّم إن صوره مش للمقارنة.
+        if: always() && inputs.shots == 'true' && inputs.suite != 'fast' && inputs.suite != 'build' && (inputs.runner != 'macos-26' || inputs.only != '')
         run: |
           mkdir -p shots
           xcrun xcresulttool export attachments --path Test.xcresult --output-path shots || true

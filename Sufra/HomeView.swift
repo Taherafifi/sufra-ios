@@ -7,6 +7,8 @@ import SwiftUI
 enum HomeRoute: Hashable {
     case dayClose, officers, accounts, collection, cashbook, suppliers, audit, monthClose, trash
     case tour, monitor, priceHistory
+    /// علامة الحساب في الهيدر
+    case account
 }
 
 struct HomeView: View {
@@ -67,12 +69,12 @@ struct HomeView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             List {
+                headerSection
                 heroSection(s)
                 // «تقفيل اليوم» هنا مش في الشبكة: مكانه بيعتمد على كارت الخزنة بس، مش على طول
                 // المحتوى اللي تحته. في الشبكة كان بيتحدد بكل اللي فوقه (بند ٣٦٤).
                 dayCloseAction
                 tourSection
-                dayLine
                 MealSegments(selected: $mealType, recorded: recordedTypes)
                     .kitRow()
                 openMealCard
@@ -92,27 +94,6 @@ struct HomeView: View {
             .navigationDestination(for: HomeRoute.self) { route($0) }
         }
         .navigationTitle("الرئيسية")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showChat = true } label: {
-                    ZStack(alignment: .topTrailing) {
-                        Image(systemName: "bubble.left.and.bubble.right")
-                            .font(.system(size: 16))
-                            .foregroundColor(Theme.terra)
-                        if unread > 0 {
-                            Text("\(min(unread, 99))")
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 4).padding(.vertical, 1)
-                                .background(Theme.red)
-                                .clipShape(Capsule())
-                                .offset(x: 8, y: -8)
-                        }
-                    }
-                }
-                .accessibilityIdentifier("home.chat")
-            }
-        }
         .sheet(isPresented: $showChat) {
             ChatView()
         }
@@ -136,6 +117,85 @@ struct HomeView: View {
         } message: {
             Text("هيرجع المستند لحالته قبل آخر عملية، والرجوع نفسه بيتسجل في السجل.")
         }
+    }
+
+    // MARK: header
+
+    /// هيدر الرئيسية: تحية بالتوقيت المحلي للتليفون، اسم الضابط اللي داخل بحسابه، التاريخ،
+    /// وعلامة الحساب وعلامة الإشعارات — بهوية سُفرة نفسها.
+    ///
+    /// عرض بس: مابيقراش ولا بيحسب ولا بيرسم أي رقم فلوس.
+    ///
+    /// الصورة: التطبيق مابيخزّنش صورة مستخدم (مفيش حقل صورة في العضو ولا في الجلسة)، فعلامة
+    /// الحساب هي اللي موجودة فعلًا — دايرة بأول حرف من الاسم، نفس اللي في شاشة «حسابي»
+    /// (AccountView.swift:22). أول ما يبقى في صورة مخزّنة، مكانها هنا.
+    private var headerSection: some View {
+        HStack(spacing: 10) {
+            Button {
+                path.append(.account)
+            } label: {
+                ZStack {
+                    Circle().fill(Theme.card).frame(width: 40, height: 40)
+                        .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
+                    Text(String((model.member?.displayName ?? "—").prefix(1)))
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(Theme.terra)
+                }
+                .contentShape(Circle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("home.profile")
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(greetingLine)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Theme.label)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityIdentifier("home.greeting")
+                // نفس سطر التاريخ اللي كان لوحده تحت الجولة، مكانه بقى هنا
+                Text(HomeEngine.dayHeading(model.today))
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.9)
+                    .accessibilityIdentifier("home.date")
+            }
+            Spacer(minLength: 0)
+
+            // علامة الإشعارات: نفس اللي كان زرار الشات في الـtoolbar بيفتحه، وبادج نفس العدّاد
+            Button {
+                showChat = true
+            } label: {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: "bell")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(Theme.terra)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(Theme.card))
+                        .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
+                    if unread > 0 {
+                        Text("\(min(unread, 99))")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 4).padding(.vertical, 1)
+                            .background(Theme.red)
+                            .clipShape(Capsule())
+                            .offset(x: 4, y: -3)
+                    }
+                }
+                .contentShape(Circle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("home.notifications")
+        }
+        .kitRow()
+    }
+
+    /// التحية من ساعة التليفون دلوقتي، مش من ساعة السيرفر.
+    private var greetingLine: String {
+        HomeGreeting.line(hour: Calendar.current.component(.hour, from: Date()),
+                          name: model.member?.displayName ?? "")
     }
 
     // MARK: hero
@@ -208,19 +268,6 @@ struct HomeView: View {
     }
 
     // MARK: the day
-
-    /// «النهارده · الخميس ١٧ ديسمبر»: a quiet line, the way the panel writes it. It used to be a
-    /// section head with a bar and the date in bold, which read as a title for the card below it.
-    private var dayLine: some View {
-        HStack(spacing: 0) {
-            Text(HomeEngine.dayHeading(model.today))
-                .font(.system(size: 12))
-                .foregroundColor(Theme.muted)
-            Spacer(minLength: 0)
-        }
-        .kitRow()
-        .accessibilityIdentifier("home.dayline")
-    }
 
     /// The amber card that names the meal nobody has written down yet, with the one button that
     /// writes it. It sits on the page like the panel's, not inside the white card.
@@ -472,6 +519,7 @@ struct HomeView: View {
         // `NavigationStack` for the sheet, and a push that carries a second stack loses the back
         // button. `PriceHistoryList` is the screen; the wrapper is only for showing it in a sheet.
         case .priceHistory: PriceHistoryList()
+        case .account: AccountView()
         }
     }
 

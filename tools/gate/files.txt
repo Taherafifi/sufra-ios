@@ -278,3 +278,5 @@ Sufra/SupabaseTarget.swift
 SufraTests/SupabaseTargetTests.swift
 SufraTests/StaleVersionTests.swift
 SufraTests/HandoverRefusalTests.swift
+Sufra/HomeGreeting.swift
+SufraTests/HomeGreetingTests.swift
