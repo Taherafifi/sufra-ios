@@ -2,6 +2,10 @@
 # Produces an unsigned .ipa (signed later on Windows with a free Apple ID), a
 # simulator .app for Revyl, and runs the tests.
 #
+# The test bundle comes before the UI tests: build-for-testing packages the simulator app
+# and the .xctestrun first, so Revyl has its bundle even when the UI pass stalls, and the UI
+# pass itself runs from that bundle under a 10-minute cap.
+#
 # The screenshot pass is off on purpose: it costs five-plus minutes a run and is not needed
 # every build. scripts/export-shots.py and the SufraShotsTests target are kept so the step can
 # go back on for the one final verification build. To turn it on, copy the step back from git
@@ -155,51 +159,92 @@ workflows:
           echo "=== END OF UNIT TEST RESULTS ==="
           echo "unit tests passed"
 
-      - name: UI tests (non-blocking, needs the test account)
-        ignore_failure: true
+      # The test bundle first, the UI run second. build-for-testing leaves the simulator app and
+      # the .xctestrun in one place, so the package Revyl needs is on the build before any UI test
+      # starts, and a stalled UI pass can no longer take it down with it.
+      - name: Build for testing and package the test bundle
         script: |
-          set -o pipefail
-          rm -rf ui.xcresult
-          TEST_RUNNER_SUFRA_TEST_EMAIL="${SUFRA_TEST_EMAIL:-}" \
-          TEST_RUNNER_SUFRA_TEST_PASSWORD="${SUFRA_TEST_PASSWORD:-}" \
-          xcodebuild test \
+          set -e
+          rm -rf testbuild Sufra-simulator.app.zip Sufra-xctestrun.zip
+          # set +e around xcodebuild: with set -e the script would leave on a failed build and the
+          # compile errors below would never be printed. rc is what the message hangs on.
+          set +e
+          xcodebuild build-for-testing \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
+            -configuration Debug \
+            -sdk iphonesimulator \
             -destination "id=$SIM" \
-            -only-testing:SufraUITests \
-            -resultBundlePath ui.xcresult \
-            -derivedDataPath uitbuild \
+            -derivedDataPath testbuild \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            2>&1 | tee ui-test.log || true
-          grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)" ui-test.log | tail -40 || true
-
-      - name: Package the simulator app for Revyl (non-blocking)
-        ignore_failure: true
-        script: |
-          APP=simbuild/Build/Products/Debug-iphonesimulator/Sufra.app
-          if [ ! -d "$APP" ]; then
-            echo "no simulator build yet, building one"
-            xcodebuild build \
-              -project "$PROJECT" \
-              -scheme "$SCHEME" \
-              -configuration Debug \
-              -sdk iphonesimulator \
-              -destination 'generic/platform=iOS Simulator' \
-              -derivedDataPath simbuild \
-              ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-              > simbuild.log 2>&1 || { echo "simulator build failed"; tail -40 simbuild.log; exit 1; }
+            > build-for-testing.log 2>&1
+          rc=$?
+          set -e
+          if [ $rc -ne 0 ]; then
+            echo "=== COMPILE ERRORS, one per line ==="
+            grep -E "error: " build-for-testing.log | sed 's|.*/Sufra/|Sufra/|' | sort -u | head -60
+            echo "=== END OF LOG (rc=$rc) ==="
+            tail -30 build-for-testing.log
+            exit $rc
           fi
-          test -d "$APP" || { echo "no .app at $APP"; exit 1; }
+
+          APP=testbuild/Build/Products/Debug-iphonesimulator/Sufra.app
+          test -d "$APP" || { echo "no simulator .app at $APP"; exit 1; }
           echo "--- architectures (must include arm64 for Revyl) ---"
           lipo -archs "$APP/Sufra" || true
           echo "--- bundle id ---"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" || true
-          rm -f Sufra-simulator.app.zip
+          # Revyl's bundle: Sufra.app at the root of the zip, the same shape it has always had
           ditto -c -k --sequesterRsrc --keepParent "$APP" Sufra-simulator.app.zip
-          echo "--- zip contents (Sufra.app must sit at the root) ---"
-          unzip -l Sufra-simulator.app.zip | head -12
+          unzip -l Sufra-simulator.app.zip | head -8
           ls -l Sufra-simulator.app.zip
+
+          # the .xctestrun the UI step runs from, plus the runner app it points at
+          XCTESTRUN=$(ls testbuild/Build/Products/*.xctestrun 2>/dev/null | head -1)
+          test -n "$XCTESTRUN" || { echo "no .xctestrun under testbuild/Build/Products"; exit 1; }
+          echo "--- xctestrun: $XCTESTRUN ---"
+          mkdir -p testbundle
+          cp "$XCTESTRUN" testbundle/
+          cp -R testbuild/Build/Products/*.app testbundle/ 2>/dev/null || true
+          ditto -c -k --sequesterRsrc --keepParent testbundle Sufra-xctestrun.zip
+          unzip -l Sufra-xctestrun.zip | head -12
+          ls -l Sufra-xctestrun.zip
+          echo "TEST_BUNDLE=$PWD/testbundle" >> "$CM_ENV"
+          echo "XCTESTRUN=$XCTESTRUN" >> "$CM_ENV"
+
+      # Separate step with its own cap: the UI pass needs an account and can sit waiting for one,
+      # so it gets 10 minutes and then it is killed. It cannot hold the build or the bundle.
+      - name: UI tests from the packaged bundle (10-minute cap, non-blocking, needs the test account)
+        ignore_failure: true
+        script: |
+          set -e
+          rm -rf ui.xcresult
+          XCTESTRUN=${XCTESTRUN:-$(ls testbuild/Build/Products/*.xctestrun 2>/dev/null | head -1)}
+          if [ -z "${XCTESTRUN:-}" ] || [ ! -f "$XCTESTRUN" ]; then
+            echo "no .xctestrun from the bundle step, nothing to run"; exit 0
+          fi
+          TEST_RUNNER_SUFRA_TEST_EMAIL="${SUFRA_TEST_EMAIL:-}" \
+          TEST_RUNNER_SUFRA_TEST_PASSWORD="${SUFRA_TEST_PASSWORD:-}" \
+          xcodebuild test-without-building \
+            -xctestrun "$XCTESTRUN" \
+            -destination "id=$SIM" \
+            -only-testing:SufraUITests \
+            -resultBundlePath ui.xcresult \
+            > ui-test.log 2>&1 &
+          pid=$!
+          ( while kill -0 "$pid" 2>/dev/null; do echo "ui tests running $(date +%T)"; sleep 30; done ) &
+          beat=$!
+          # hard cap: 10 minutes. A hung UI pass must not eat the build or the bundle.
+          ( sleep 600; echo "ui tests passed 10 minutes, stopping them"; kill -9 "$pid" 2>/dev/null ) &
+          guard=$!
+          rc=0
+          wait "$pid" || rc=$?
+          kill "$beat" "$guard" >/dev/null 2>&1 || true
+          grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)" ui-test.log | tail -40 || true
+          if [ $rc -ne 0 ]; then
+            echo "ui tests did not finish clean (rc=$rc) - non-blocking, the bundle is already packaged"
+          fi
 
       # leave nothing booted behind, so the next run starts clean
       - name: Shut the simulators down (non-blocking)
@@ -221,7 +266,8 @@ workflows:
       - Sufra-unsigned.ipa
       - shots/*.png
       - Sufra-simulator.app.zip
-      - simbuild.log
+      - Sufra-xctestrun.zip
+      - build-for-testing.log
       - unit.xcresult
       - test.log
       - ui-test.log
