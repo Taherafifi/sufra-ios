@@ -25,6 +25,7 @@
 | ٢٨٨ | `2026-12-24_288_recovery_attempts_persist.sql` | الرفض في الاسترجاع بقى **رد** (`{"ok":…}`) مش استثناء، فمحاولة الكود الغلط بتفضل مسجّلة والعدّاد بيمشي لحد ٢٠/ساعة | **الأول** |
 | ٢٩٢ | `2026-12-24_292_redeem_refuses_discharged.sql` | نفس الدالة + رفض العضو المفصول/الموقوف قبل أي تغيير باسورد (`member_discharged`) | بعد ٢٨٨ |
 | ٢٨٩ب | `2026-12-24_289b_register_battalion_bumps_version.sql` | `register_battalion` بتقدّم النسخة في الـ`update` بتاعها (بتقرا التعريف الحقيقي وتزوّد السطر، مش نسخة مكتوبة من دماغنا) | **قبل** ٢٨٩/٢٩٠ |
+| ٢٨٩ج | `2026-12-24_289c_force_respects_version.sql` | إكراه + `p_base` قديم = `version_conflict` — الشرط محقون في أول جسم `save_data`/`save_data_v2` | بعد ٢٨٩ب |
 | ٢٨٩ + ٢٩٠ | `2026-12-24_289_290_version_guard.sql` | trigger على `battalion_data`: كتابة ما بتقدّمش النسخة مرفوضة (`version_not_advanced`)، وقفزة أكتر من خطوة مرفوضة (`version_conflict`) — بدل الضياع الصامت | بعد ٢٨٩ب |
 | ٢٩١ | `2026-12-24_291_discharge_batch_atomic.sql` | `discharge_members(uuid[])` — الدفعة كلها في جملة واحدة، ولو اسم مش نشط مفيش كتابة خالص | مستقل |
 
