@@ -91,6 +91,9 @@ struct PurchasesView: View {
     @State private var showForm = false
     @State private var showPrices = false
     @State private var pendingDelete: Buy?
+    /// سبب رفض الحذف. كان بيتكتب في كارت الخطأ فوق أول الصفحة، واللي واقف على صف تحت ما بيشوفهوش،
+    /// فالحذف كان بيبان كأنه «ما اتنفذش» وهو مرفوض بسبب مكتوب في مكان تاني خالص.
+    @State private var refusalMessage = ""
     @State private var opened: Buy?
     @State private var gallery: Buy?
     /// the segments over the register: 0 is «الكل», 1 «نقدي», 2 «آجل»
@@ -133,6 +136,12 @@ struct PurchasesView: View {
         }
         .confirmationDialog("تحذف المشتريات دي؟", isPresented: deleteAsk, titleVisibility: .visible) {
             deleteButtons
+        }
+        .alert("الحذف ما اتنفذش", isPresented: Binding(get: { !refusalMessage.isEmpty },
+                                                   set: { if !$0 { refusalMessage = "" } })) {
+            Button("تمام", role: .cancel) { refusalMessage = "" }
+        } message: {
+            Text(refusalMessage)
         }
     }
 
@@ -257,7 +266,11 @@ struct PurchasesView: View {
 
     private func confirmDelete(_ buy: Buy) {
         pendingDelete = nil
-        Task { await model.deleteBuy(buy) }
+        Task {
+            await model.deleteBuy(buy)
+            // الرفض بيتقال هنا، على نفس الشاشة اللي اتداس فيها — مش في كارت فوق
+            if let why = model.error, !why.isEmpty { refusalMessage = why }
+        }
     }
 
     // MARK: the figures
@@ -650,6 +663,16 @@ private struct PurchaseCard: View {
                 Text("جنيه")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
+                // زر حذف ظاهر: السحب مابيشتغلش على كارت جوّه صف List، والضغط الطويل مش واضح
+                Button { onDelete(buy) } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.muted)
+                        .frame(width: 30, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("buy.row.delete")
             }
 
             if let due {
