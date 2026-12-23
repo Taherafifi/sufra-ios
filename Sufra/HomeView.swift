@@ -187,23 +187,27 @@ struct HomeView: View {
             }
             Spacer(minLength: 0)
 
-            // الشات بعدّاد رقمي
-            mark("bubble.left.and.bubble.right", count: unread, id: "home.chat", numbered: true) {
-                showChat = true
-            }
-            // الجرس بنقطة حمرا، وبيفتح المراقبة (اللي سطر المراجعة بيقول عليه)
-            mark("bell", count: s.noteCount, id: "home.notifications", numbered: false) {
+            // الجرس بنقطة حمرا على يمينه، وبيفتح المراقبة (اللي سطر المراجعة بيقول عليه).
+            // ترتيبه الأول عشان يبقى جوّه، والشات يبقى أقصى الشمال — زي الصورة.
+            mark("bell", count: s.noteCount, id: "home.notifications", numbered: false,
+                 badge: .topLeading) {
                 path.append(.monitor)
+            }
+            // الشات بعدّاد رقمي على شماله، وأقصى الشمال
+            mark("bubble.left.and.bubble.right", count: unread, id: "home.chat", numbered: true,
+                 badge: .topTrailing) {
+                showChat = true
             }
         }
         .kitRow()
     }
 
     /// علامة في الهيدر: دايرة فاتحة بحدود رفيعة. `numbered` بتخلّي العدّاد رقم، وغير كده نقطة حمرا.
+    /// `badge` هو ركن العلامة اللي العدّاد يقعد فيه — في واجهة RTL الـleading هو اليمين.
     private func mark(_ symbol: String, count: Int, id: String, numbered: Bool,
-                      action: @escaping () -> Void) -> some View {
+                      badge: Alignment, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            ZStack(alignment: .topTrailing) {
+            ZStack(alignment: badge) {
                 Image(systemName: symbol)
                     .font(.system(size: 16, weight: .medium))
                     .foregroundColor(Theme.terra)
