@@ -95,7 +95,9 @@ struct HomeView: View {
             .accessibilityIdentifier("home.root")
             .navigationDestination(for: HomeRoute.self) { route($0) }
         }
-        .navigationTitle("الرئيسية")
+        // الصورة المعتمدة مفيهاش عنوان فوق الهيدر: شريط التنقل مخفي في الرئيسية بس.
+        // الشاشات اللي بتتفتح منها بتحتفظ بشريطها وعنوانها وزرار الرجوع.
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showChat) {
             ChatView()
         }
@@ -105,7 +107,6 @@ struct HomeView: View {
         .onChange(of: showChat) { open in
             if !open { Task { unread = await model.chatUnreadCount() } }
         }
-        .navigationBarTitleDisplayMode(.inline)
         .onAppear { mealType = HomeEngine.nextMealType(model.doc, today: model.today) }
         .sheet(isPresented: $showMealForm) {
             MealFormView(type: mealFormType).environmentObject(model)
