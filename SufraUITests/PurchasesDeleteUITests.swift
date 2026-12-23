@@ -44,12 +44,13 @@ final class PurchasesDeleteUITests: XCTestCase {
         fill(app.textFields["buy.qty"], "2")
         fill(app.textFields["buy.totalField"], "150")
 
-        // الدفع: «آجل» — من غير كده الصف مدفوع والحارس بيرفض حذفه
-        let payRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "الدفع")).firstMatch
-        if payRow.waitForExistence(timeout: 10) {
-            payRow.tap()
-            let deferred = app.buttons["آجل"].firstMatch
-            if deferred.waitForExistence(timeout: 10) { deferred.tap() }
+        // الدفع: «آجل» — من غير كده الصف مدفوع والحارس بيرفض حذفه.
+        // «آجل» موجود كمان في فلتر السجل ورا الشيت، فبندوس على اللي بيتلمس بس.
+        let payPicker = app.descendants(matching: .any).matching(identifier: "buy.payMode").firstMatch
+        if payPicker.waitForExistence(timeout: 10) {
+            payPicker.tap()
+            let options = app.buttons.matching(identifier: "آجل").allElementsBoundByIndex
+            if let hittable = options.first(where: { $0.isHittable }) { hittable.tap() }
         }
         fill(app.textFields["buy.who"], "تاجر الخضار")
 

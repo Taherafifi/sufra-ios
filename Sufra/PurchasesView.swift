@@ -917,6 +917,9 @@ struct BuyFormView: View {
                     Picker("الدفع", selection: $draft.mode) {
                         ForEach(modes) { Text($0.label).tag($0.id) }
                     }
+                    // الـpicker بيتداس من التست، ومحتاج اسمه: «آجل» في القايمة المنسدلة نفسها
+                    // موجود في فلتر السجل برضه، فمن غير اسم هنا التست بيدوس على الفلتر اللي ورا الشيت
+                    .accessibilityIdentifier("buy.payMode")
                     if draft.mode == "p" {
                         TextField("المبلغ المدفوع", text: $draft.paidPart)
                             .keyboardType(.decimalPad)
