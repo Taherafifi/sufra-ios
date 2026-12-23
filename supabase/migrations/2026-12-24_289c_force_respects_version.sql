@@ -25,7 +25,7 @@
 -- بيغطي `save_data` و`save_data_v2` — أي واحدة منهم بتاخد `p_force`.
 -- مفيش تنفيذ على أي قاعدة بيانات من هنا.
 
-do $$
+do $mig$
 declare
   fn text;
   def text;
@@ -106,7 +106,7 @@ begin
     execute patched;
     raise notice '%: الشرط اتحقن', fn;
   end loop;
-end $$;
+end $mig$;
 
 -- إثبات بعد التطبيق (بند ٢٨٩):
 --   • select public.save_data(p_base => <v-1>, p_data => '{}'::jsonb, p_force => true);
