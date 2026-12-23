@@ -30,7 +30,7 @@ enum HomeGreeting {
 
     /// شمس الصبح وقمر المساء: نفس ساعة التحية بالظبط، وأيقونات النظام بس.
     static func symbol(hour: Int) -> String {
-        morningHours.contains(hour) ? "sun.max.fill" : "moon.stars.fill"
+        morningHours.contains(hour) ? "sun.max.fill" : "moon.fill"
     }
 
     /// يوم الهيدر «yyyy-MM-dd» من ساعة التليفون، بتوقيت الجهاز.

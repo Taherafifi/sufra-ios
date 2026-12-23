@@ -47,10 +47,33 @@ final class HomeHeaderTests: XCTestCase {
         // شمس الصبح وقمر المساء
         XCTAssertTrue(app.images["home.mood"].exists, "أيقونة الوقت (شمس/قمر) مش في الهيدر")
 
+        // التاريخ في الهيدر = يوم التليفون نفسه، من غير كلمة «النهارده» (زي الصورة)
         let date = app.staticTexts["home.date"]
         XCTAssertTrue(date.exists, "التاريخ مش في الهيدر")
-        XCTAssertTrue(date.label.contains("النهارده"), "سطر التاريخ مش هو: «\(date.label)»")
-        print("HEADER: greeting=«\(label)» name=«\(name.label)» date=«\(date.label)»")
+        XCTAssertTrue(app.images["home.dateicon"].exists, "أيقونة التقويم مش جنب التاريخ")
+        let today = Date()
+        let weekday = DateFormatter()
+        weekday.locale = Locale(identifier: "ar_EG")
+        weekday.dateFormat = "EEEE"
+        let month = DateFormatter()
+        month.locale = Locale(identifier: "ar_EG")
+        month.dateFormat = "MMMM"
+        let dayNumber = Calendar.current.component(.day, from: today)
+        XCTAssertFalse(date.label.contains("النهارده"),
+                       "التاريخ في الهيدر مالوش كلمة النهارده: «\(date.label)»")
+        XCTAssertTrue(date.label.contains(weekday.string(from: today)),
+                      "يوم الأسبوع مش يوم النهاردة: «\(date.label)» والمتوقع «\(weekday.string(from: today))»")
+        XCTAssertTrue(date.label.contains(month.string(from: today)),
+                      "الشهر مش شهر النهاردة: «\(date.label)»")
+        XCTAssertTrue(date.label.contains("\(dayNumber)"),
+                      "رقم اليوم مش رقم النهاردة (\(dayNumber)): «\(date.label)»")
+
+        // سطر الصفحة تحت «جولة سريعة» بيكرّر نفس اليوم بكلمة «النهارده»
+        let page = app.staticTexts["home.dayline"]
+        XCTAssertTrue(page.exists, "سطر تاريخ الصفحة مش موجود")
+        XCTAssertTrue(page.label.contains("النهارده"), "سطر الصفحة مش هو: «\(page.label)»")
+
+        print("HEADER: greeting=«\(label)» name=«\(name.label)» date=«\(date.label)» page=«\(page.label)»")
     }
 
     func test02_TheProfileMarkOpensTheAccountScreen() throws {

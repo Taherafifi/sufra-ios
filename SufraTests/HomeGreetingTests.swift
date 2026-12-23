@@ -50,7 +50,7 @@ final class HomeGreetingTests: XCTestCase {
             XCTAssertEqual(HomeGreeting.symbol(hour: hour), "sun.max.fill", "الساعة \(hour)")
         }
         for hour in [0, 1, 4, 12, 15, 20, 23] {
-            XCTAssertEqual(HomeGreeting.symbol(hour: hour), "moon.stars.fill", "الساعة \(hour)")
+            XCTAssertEqual(HomeGreeting.symbol(hour: hour), "moon.fill", "الساعة \(hour)")
         }
     }
 

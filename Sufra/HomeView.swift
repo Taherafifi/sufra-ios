@@ -75,6 +75,8 @@ struct HomeView: View {
                 // المحتوى اللي تحته. في الشبكة كان بيتحدد بكل اللي فوقه (بند ٣٦٤).
                 dayCloseAction
                 tourSection
+                // سطر تاريخ الصفحة تحت «جولة سريعة» زي الصورة: نفس تاريخ الهيدر بالظبط
+                dayLine
                 MealSegments(selected: $mealType, recorded: recordedTypes)
                     .kitRow()
                 openMealCard
@@ -121,96 +123,125 @@ struct HomeView: View {
 
     // MARK: header
 
-    /// هيدر الرئيسية: أفاتار بإطار دهبي، تحية ومعاها شمس أو قمر، اسم الضابط تحتها، التاريخ تحتها،
-    /// وجرس وشات كل واحد بعدّاده على الطرف التاني — بهوية سُفرة نفسها.
+    /// هيدر الرئيسية زي الصورة اللي طاهر باعتها: أفاتار بإطار دهبي على اليمين، تحية عريضة
+    /// وأيقونة هلال/شمس على يمينها، اسم الضابط سطر لوحده، التاريخ وأيقونة تقويم على شماله،
+    /// وعلى أقصى الشمال فقاعة شات بعدّاد رقمي وجرس بنقطة حمرا.
     ///
-    /// عرض بس: مابيقراش ولا بيحسب ولا بيرسم أي رقم فلوس. الجرس بعدّاد الملاحظات اللي محتاجة مراجعة
-    /// (نفس رقم سطر المراجعة)، والشات بعدّاد الرسائل اللي ما اتقريتش.
+    /// عرض بس: مابيقراش ولا بيحسب ولا بيرسم أي رقم فلوس. الشات بعدّاد الرسائل اللي ما اتقريتش،
+    /// والجرس بنقطة لما يبقى في ملاحظات محتاجة مراجعة (نفس رقم سطر المراجعة).
     ///
-    /// الصورة: التطبيق مابيخزّنش صورة مستخدم (مفيش حقل صورة في العضو ولا في الجلسة)، فالمكان ده
-    /// شايل صورة ثابتة من اللي التطبيق فيه أصلًا (شعار Logo) لحد ما تيجي صورة المستخدم.
+    /// الصورة: التطبيق مابيخزّنش صورة مستخدم (مفيش حقل صورة في العضو ولا في الجلسة)، ومفيش أصل
+    /// صورة شخص في المشروع — فالمكان ده شايل أيقونة الحساب من النظام (person.fill) جوه الإطار
+    /// الدهبي، ومكانها جاهز لأول صورة ثابتة تتحط في الأصول.
     private func headerSection(_ s: HomeSnapshot) -> some View {
         HStack(spacing: 10) {
             Button {
                 path.append(.account)
             } label: {
-                Image("Logo")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 40, height: 40)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(Theme.gold, lineWidth: 2))
-                    .contentShape(Circle())
+                ZStack {
+                    Circle().fill(Theme.card).frame(width: 44, height: 44)
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundColor(Theme.muted)
+                }
+                .overlay(Circle().stroke(Theme.gold, lineWidth: 2))
+                .contentShape(Circle())
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("home.profile")
 
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    // الأيقونة على يمين النص: أول عنصر في HStack في واجهة RTL هو الأيمن
+                    Image(systemName: HomeGreeting.symbol(hour: currentHour))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(isMorning ? Theme.gold : Theme.terra)
+                        .accessibilityIdentifier("home.mood")
                     Text(greetingLine)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 17, weight: .bold))
                         .foregroundColor(Theme.label)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .accessibilityIdentifier("home.greeting")
-                    Image(systemName: HomeGreeting.symbol(hour: currentHour))
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(isMorning ? Theme.gold : Theme.terra)
-                        .accessibilityIdentifier("home.mood")
                 }
                 Text(nameLine)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 13))
                     .foregroundColor(Theme.label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("home.name")
-                // تاريخ النهاردة من ساعة التليفون، زي التحية — مش يوم الدفتر (model.today)
-                Text(HomeEngine.dayHeading(HomeGreeting.todayKey()))
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.muted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.9)
-                    .accessibilityIdentifier("home.date")
+                HStack(spacing: 4) {
+                    // التاريخ من ساعة التليفون، مش يوم الدفتر — والتقويم على شماله
+                    Text(HomeEngine.dayLabel(HomeGreeting.todayKey()))
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.9)
+                        .accessibilityIdentifier("home.date")
+                    Image(systemName: "calendar")
+                        .font(.system(size: 10))
+                        .foregroundColor(Theme.muted)
+                        .accessibilityIdentifier("home.dateicon")
+                }
             }
             Spacer(minLength: 0)
 
-            // الجرس: عدّاد الملاحظات اللي محتاجة مراجعة، وبيفتح المراقبة — نفس اللي سطر المراجعة بيقوله
-            mark("bell", count: s.noteCount, id: "home.notifications") {
-                path.append(.monitor)
-            }
-            // الشات: عدّاد اللي ما اتقراش، وبيفتح الشات
-            mark("bubble.left.and.bubble.right", count: unread, id: "home.chat") {
+            // الشات بعدّاد رقمي
+            mark("bubble.left.and.bubble.right", count: unread, id: "home.chat", numbered: true) {
                 showChat = true
+            }
+            // الجرس بنقطة حمرا، وبيفتح المراقبة (اللي سطر المراجعة بيقول عليه)
+            mark("bell", count: s.noteCount, id: "home.notifications", numbered: false) {
+                path.append(.monitor)
             }
         }
         .kitRow()
     }
 
-    /// علامة في الهيدر: دايرة بأيقونة نظام وعدّاد فوقها. العدّاد بيختفي لما يبقى صفر.
-    private func mark(_ symbol: String, count: Int, id: String,
+    /// علامة في الهيدر: دايرة فاتحة بحدود رفيعة. `numbered` بتخلّي العدّاد رقم، وغير كده نقطة حمرا.
+    private func mark(_ symbol: String, count: Int, id: String, numbered: Bool,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: symbol)
                     .font(.system(size: 16, weight: .medium))
                     .foregroundColor(Theme.terra)
-                    .frame(width: 34, height: 34)
+                    .frame(width: 36, height: 36)
                     .background(Circle().fill(Theme.card))
                     .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
                 if count > 0 {
-                    Text("\(min(count, 99))")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 4).padding(.vertical, 1)
-                        .background(Theme.red)
-                        .clipShape(Capsule())
-                        .offset(x: 4, y: -3)
+                    if numbered {
+                        Text("\(min(count, 99))")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 4).padding(.vertical, 1)
+                            .background(Theme.red)
+                            .clipShape(Capsule())
+                            .offset(x: 4, y: -3)
+                    } else {
+                        Circle().fill(Theme.red)
+                            .frame(width: 8, height: 8)
+                            .offset(x: 1, y: -1)
+                    }
                 }
             }
             .contentShape(Circle())
         }
         .buttonStyle(.borderless)
         .accessibilityIdentifier(id)
+    }
+
+    /// سطر تاريخ الصفحة: «النهاردة · الأربعاء 23 ديسمبر» تحت «جولة سريعة»، من ساعة التليفون
+    /// زي الهيدر — عشان السطرين ما يقولوش تاريخين مختلفين.
+    private var dayLine: some View {
+        HStack {
+            Spacer(minLength: 0)
+            Text(HomeEngine.dayHeading(HomeGreeting.todayKey()))
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+                .accessibilityIdentifier("home.dayline")
+        }
+        .kitRow()
     }
 
     /// التحية من ساعة التليفون دلوقتي، مش من ساعة السيرفر.
