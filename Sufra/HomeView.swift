@@ -68,6 +68,9 @@ struct HomeView: View {
             Theme.bg.ignoresSafeArea()
             List {
                 heroSection(s)
+                // «تقفيل اليوم» هنا مش في الشبكة: مكانه بيعتمد على كارت الخزنة بس، مش على طول
+                // المحتوى اللي تحته. في الشبكة كان بيتحدد بكل اللي فوقه (بند ٣٦٤).
+                dayCloseAction
                 tourSection
                 dayLine
                 MealSegments(selected: $mealType, recorded: recordedTypes)
@@ -359,7 +362,9 @@ struct HomeView: View {
                 }
                 HStack(spacing: 8) {
                     routeTile(.officers, "الضباط", icon: "person.2", id: "home.officers")
-                    routeTile(.dayClose, "تقفيل اليوم", icon: "checkmark.seal", id: "home.dayclose")
+                    // «تقفيل اليوم» طلع من الشبكة لصف تحت كارت الخزنة (dayCloseAction): مكانه في
+                    // الشبكة كان بيتحدد بطول المحتوى فوقه، وعلى ٣٩٠ دخل جوّه الشريط (#389).
+                    Color.clear.frame(maxWidth: .infinity)
                 }
                 HStack(spacing: 8) {
                     routeTile(.collection, "تحصيل", icon: "tray.and.arrow.down", id: "home.collection")
@@ -432,6 +437,21 @@ struct HomeView: View {
         // فالزرار يبان hittable ومابيعملش حاجة (٢٥٩/٢٦٢)
         .buttonStyle(.borderless)
         .accessibilityIdentifier(id)
+    }
+
+    /// «تقفيل اليوم»: إجراء بعرض الصفحة تحت كارت الخزنة مباشرة، مش مربع في الشبكة.
+    ///
+    /// بند ٣٦٤: في الشبكة كان مكانه بيتحدد بطول كل اللي فوقه، واللي بيتغيّر مع عرض الشاشة.
+    /// قياس الرانين: على ٣٩٣×٨٥٢ (#370) التايل كان maxY ٧٤٩ والشريط بيبدأ ٧٥٢.٦٧ — فوقه بـ٣.٦٧ بس؛
+    /// وعلى ٣٩٠×٨٤٤ (#389) المحتوى فوقه كبر ٤٠.٣٣ نقطة (سطرين لفّوا)، فالـnotch رجّع ١٢ بس،
+    /// والتايل بقى maxY ٧٧٧.٣٣ جوّه الشريط بـ٣٢.٦٧.
+    ///
+    /// مكانه هنا بيعتمد على كارت الخزنة لوحده (ارتفاعه ثابت: الأرقام `lineLimit(1)` والكابشنات
+    /// سطر واحد)، مش على طول اللي تحته. فأي سطر يتضاف في الصفحة مابيحركوش، والشبكة بقت ٨ مربعات
+    /// متساوية من غير خلية ناقصة.
+    private var dayCloseAction: some View {
+        routeTile(.dayClose, "تقفيل اليوم", icon: "checkmark.seal", id: "home.dayclose")
+            .kitRow()
     }
 
     /// Where each row goes. One case per row, so a row cannot land on another row's screen.
