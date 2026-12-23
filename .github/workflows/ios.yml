@@ -44,6 +44,9 @@ jobs:
     env:
       # الوجهة بتتبع الـrunner: على macos-26 مفيش iPhone 16، فاللي بيتبعت هو iPhone 16e.
       SIMULATOR: ${{ inputs.runner == 'macos-26' && 'iPhone 16e' || inputs.device || 'iPhone 16' }}
+      # وxcodebuild بيكمّل الوجهة بـ`OS:latest` لوحده، والـ16e موجود على 26.2 بس — مش على 26.5.
+      # فـ«16e + latest» مفيش لها جهاز (#387)، والـOS بيتكتب معاها.
+      SIMULATOR_OS: ${{ inputs.runner == 'macos-26' && ',OS=26.2' || '' }}
     # a full run measured 52 minutes on 2026-12-18 (run #53), which the old 50 would have cut off.
     # 100 بعد #346: كل خطواته نجحت واتقفل cancelled بسقف الـ70 في التنضيف (70:11)، و#338 كان 69:55
     # يعني عدّى بـ5 ثواني. الواجهة لوحدها 55–57 دقيقة، فالسقف لازم يبقى فوقها بمسافة.
@@ -66,10 +69,15 @@ jobs:
       - name: Runner and simulator
         run: |
           set -e
-          echo "runner=${{ inputs.runner || 'macos-15' }} simulator=$SIMULATOR"
+          echo "runner=${{ inputs.runner || 'macos-15' }} simulator=$SIMULATOR destination=platform=iOS Simulator,name=$SIMULATOR$SIMULATOR_OS"
           if [ "${{ inputs.runner }}" = "macos-26" ]; then
             [ "$SIMULATOR" = "iPhone 16e" ] || {
               echo "macos-26 without iPhone 16e: Xcode 26.6 has no iPhone 16, so the destination has to follow the runner"
+              exit 1
+            }
+            # من غير الـOS، xcodebuild بيسأل على 16e على آخر runtime (26.5) وما يلاقيهاش — موجودة على 26.2 بس.
+            [ "$SIMULATOR_OS" = ",OS=26.2" ] || {
+              echo "macos-26 without a pinned OS: iPhone 16e exists on 26.2 only, and OS:latest finds nothing"
               exit 1
             }
             echo "::warning::ران macos-26 على iPhone 16e: صوره مش داخلة المقارنة — مقاس مختلف، متتضافش لطقم الأساس"
@@ -220,7 +228,7 @@ jobs:
           xcodebuild build-for-testing \
             -project Sufra.xcodeproj \
             -scheme Sufra \
-            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR$SIMULATOR_OS" \
             -derivedDataPath compilecheck \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             > compile.log 2>&1 || { echo "COMPILE FAILED"; grep -m 60 -E "error:" compile.log || true; tail -n 40 compile.log; exit 1; }
@@ -315,7 +323,7 @@ jobs:
           xcodebuild test \
             -project Sufra.xcodeproj \
             -scheme Sufra \
-            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR$SIMULATOR_OS" \
             -only-testing:SufraTests \
             -resultBundlePath Unit.xcresult \
             > unit.log 2>&1 || true
@@ -360,7 +368,7 @@ jobs:
           xcodebuild test \
             -project Sufra.xcodeproj \
             -scheme Sufra \
-            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR$SIMULATOR_OS" \
             $ONLY_ARGS \
             -resultBundlePath Test.xcresult \
             > test.log 2>&1 || true
