@@ -1,4 +1,5 @@
 import XCTest
+@testable import Sufra
 
 /// تحية الرئيسية: القاعدة اللي التطبيق بيرسمها، والساعات اللي على حدودها.
 final class HomeGreetingTests: XCTestCase {
