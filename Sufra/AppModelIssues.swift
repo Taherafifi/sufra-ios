@@ -105,13 +105,29 @@ extension AppModel {
     func deleteIssue(id: String) async {
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
-        var docJSON = rawDoc
-        guard var issues = DocRows.writable(docJSON["iss"]) else { refuseRowsWrite(); return }
+        guard var issues = DocRows.writable(rawDoc["iss"]) else { refuseRowsWrite(); return }
         guard let index = issues.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
         let item = (issues[index]["item"] as? String) ?? ""
+        let label = "حذف صرف \(item)"
+        // بند ٧٣ب: الحذف من المراقبة كان نهائي بصمت — ولا سطر في السلة ولا طريق للرجوع.
+        // دلوقتي بيدخل السلة بنفس السطر زي أي نوع تاني، والتراجع بيتسجّل معاه (بند ٢٥٨).
+        guard var docJSON = UndoStack.push(rawDoc, label: label,
+                                           at: Date().timeIntervalSince1970 * 1000) else {
+            refuseRowsWrite()
+            return
+        }
+        guard var trash = DocRows.writable(docJSON["trash"]) else { refuseRowsWrite(); return }
+        trash.append([
+            "id": UUID().uuidString,
+            "kind": "issue",
+            "label": item.isEmpty ? label : item,
+            "at": Date().timeIntervalSince1970 * 1000,
+            "row": issues[index],
+        ])
+        docJSON["trash"] = trash
         issues.remove(at: index)
         docJSON["iss"] = issues
-        appendLog(&docJSON, "حذف صرف \(item)")
+        appendLog(&docJSON, label)
         await push(docJSON, expectedVersion: version)
     }
 }

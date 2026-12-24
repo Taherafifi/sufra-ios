@@ -28,6 +28,7 @@
 | ٢٨٩ج | `2026-12-24_289c_force_respects_version.sql` | إكراه + `p_base` قديم = `version_conflict` — الشرط محقون في أول جسم `save_data`/`save_data_v2` | بعد ٢٨٩ب |
 | ٢٨٩ + ٢٩٠ | `2026-12-24_289_290_version_guard.sql` | trigger على `battalion_data`: كتابة ما بتقدّمش النسخة مرفوضة (`version_not_advanced`)، وقفزة أكتر من خطوة مرفوضة (`version_conflict`) — بدل الضياع الصامت | بعد ٢٨٩ب |
 | ٢٩١ | `2026-12-24_291_discharge_batch_atomic.sql` | `discharge_members(uuid[])` — الدفعة كلها في جملة واحدة، ولو اسم مش نشط مفيش كتابة خالص | مستقل |
+| ٢٨٦ | `2026-12-24_286_hand_over_requires_document.sql` | التسليم ما بيمشيش لو مفيش صف `battalion_data` للكتيبة: استثناء `hand_over_no_document` **قبل** أي تحديث دور، مش `null` بعد ما الدور اتنقل | مستقل |
 
 **التطبيق:** `AppModel.redeemRecoveryCode` بيقرا `ok` من الرد؛ `RecoveryCode.serverMessage` فيه جملة `member_discharged`. **مفيش تنفيذ على أي قاعدة بيانات من هنا** — التجريبي والإنتاج بإيد طاهر / وكيل التجريبي.
 

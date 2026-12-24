@@ -47,6 +47,8 @@ enum TrashRestore {
             return spend(raw, payload: payload, trashKey: key)
         case "officer":
             return officer(raw, payload: payload, trashKey: key)
+        case "issue":
+            return issue(raw, payload: payload, trashKey: key)
         default:
             // النوع الغريب بيترفض **قبل** أي مسح: الصف فضل مكانه، ومفيش سطر «استرجاع» بيتكتب
             // على حاجة ما رجعتش (المخالفة #xspykq: صف الديمو نوعه sp والحقيقي spend).
@@ -138,6 +140,29 @@ enum TrashRestore {
         doc["trash"] = rows
         let name = (payload["name"] as? String) ?? ""
         return .restored(doc: doc, log: "استرجاع ضابط " + (name.isEmpty ? "من السلة" : name))
+    }
+
+    // MARK: - صرف المراقبة
+
+    /// صرف اتشال من شاشة المراقبة بيرجع بنفس السطره. الحذف هناك كان نهائي بصمت والسلة ما
+    /// بتشوفهوش (بند ٧٣ب)، والسلة بقت بتحمله زي أي نوع تاني (بند ٩).
+    private static func issue(_ raw: [String: Any], payload: [String: Any], trashKey: String) -> Outcome {
+        let id = (payload["id"] as? String) ?? ""
+        guard !payload.isEmpty, !id.isEmpty else {
+            return .refused("صف الصرف اللي في السلة مالوش نسخة محفوظة، فمش هينفع يرجّع.")
+        }
+        guard var issues = DocRows.writable(raw["iss"]) else { return .unreadable }
+        if issues.contains(where: { (($0["id"] as? String) ?? "") == id }) {
+            return .refused("الصرف ده في القايمة خلاص — مفيش سطر تاني بنفس الصرف.")
+        }
+        issues.append(payload)
+        var doc = raw
+        doc["iss"] = issues
+        guard var rows = DocRows.writable(doc["trash"]) else { return .unreadable }
+        rows.removeAll { TrashRestore.key($0) == trashKey }
+        doc["trash"] = rows
+        let item = (payload["item"] as? String) ?? ""
+        return .restored(doc: doc, log: "استرجاع صرف " + (item.isEmpty ? "من السلة" : item))
     }
 
     // MARK: - المشتريات

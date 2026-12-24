@@ -244,4 +244,42 @@ final class TrashRestoreTests: XCTestCase {
         XCTAssertNil(back["del"], "رجع حي")
         XCTAssertTrue(binIDs(result.doc).isEmpty)
     }
+
+    // MARK: - صرف المراقبة (بند ٧٣ب)
+
+    /// الصرف اللي اتحذف من المراقبة بيرجع بنفس السطر، وصف السلة بيستهلك مرة واحدة.
+    func testAnIssueComesBackWithItsOwnRowAndTheBinRowIsConsumed() {
+        let row: [String: Any] = ["id": "i1", "k": "f", "item": "رز", "unit": "كيس",
+                                 "qty": 2.0, "d": "2026-12-20", "p": 4.0]
+        var d = doc(trash: [binRow(row, kind: "issue", at: now - day)])
+        d["iss"] = [[String: Any]]()
+
+        let out = TrashRestore.restore(d, key: "t1")
+        guard let result = restored(out) else { return XCTFail("الصرف ما رجعش") }
+        let iss = (result.doc["iss"] as? [[String: Any]]) ?? []
+        XCTAssertEqual(iss.compactMap { $0["id"] as? String }, ["i1"])
+        XCTAssertEqual(iss.first?["item"] as? String, "رز")
+        XCTAssertEqual(iss.first?["qty"] as? Double, 2)
+        XCTAssertTrue(binIDs(result.doc).isEmpty, "صف السلة بيستهلك مرة واحدة")
+    }
+
+    /// الصف الموجود خلاص ما بيترجعش تاني، والسلة ما بتتمسحش عشان المحاولة.
+    func testAnIssueAlreadyInTheListIsRefusedAndTheBinRowStays() {
+        let row: [String: Any] = ["id": "i1", "item": "رز"]
+        var d = doc(trash: [binRow(row, kind: "issue", at: now - day)])
+        d["iss"] = [row]
+
+        let out = TrashRestore.restore(d, key: "t1")
+        XCTAssertNotNil(refusal(out), "الصف كان المفروض يترفض")
+        XCTAssertEqual(binIDs(d), ["t1"], "السلة ما بتتمسحش مع الرفض")
+    }
+
+    /// صف سلة بلا نسخة محفوظة بيرفض بالاسم.
+    func testAnIssueBinRowWithNoPayloadIsRefusedByName() {
+        let d: [String: Any] = ["trash": [["id": "t1", "kind": "issue", "at": now - day]]]
+        let out = TrashRestore.restore(d, key: "t1")
+        let why = refusal(out)
+        XCTAssertNotNil(why, "السطر بلا نسخة كان المفروض يترفض")
+        XCTAssertTrue((why ?? "").contains("السلة"), "الجملة: \(why ?? "")")
+    }
 }

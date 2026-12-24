@@ -265,7 +265,7 @@ extension AppModel {
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
         var docJSON = rawDoc
-        guard var pays = DocRows.writable(docJSON["pays"]) else { refuseRowsWrite(); return }
+        guard let pays = DocRows.writable(docJSON["pays"]) else { refuseRowsWrite(); return }
         guard index >= 0, index < pays.count else { return }
         // A settle writes its movement under its own id. Deleting it from a list would move the money
         // and leave the man closed: the till drops, his account stays at zero, the card opens a gap
@@ -277,9 +277,18 @@ extension AppModel {
         }
         let officerID = (pays[index]["o"] as? String) ?? ""
         let amount = (pays[index]["a"] as? Double) ?? 0
-        pays.remove(at: index)
-        docJSON["pays"] = pays
         let name = doc.officers.first { $0.id == officerID }?.name ?? officerID
+        // بند ٢٥٨: الحذف بيسجّل نسخة على ستاك «تراجع» قبل ما يشيل السطر.
+        guard let snapshotted = UndoStack.push(docJSON, label: "حذف دفعة \(name) \(Theme.number(amount)) جنيه",
+                                               at: Date().timeIntervalSince1970 * 1000) else {
+            refuseRowsWrite()
+            return
+        }
+        docJSON = snapshotted
+        guard var paysNow = DocRows.writable(docJSON["pays"]) else { refuseRowsWrite(); return }
+        guard index >= 0, index < paysNow.count else { return }
+        paysNow.remove(at: index)
+        docJSON["pays"] = paysNow
         appendLog(&docJSON, "حذف دفعة \(name) \(Theme.number(amount)) جنيه")
         await push(docJSON, expectedVersion: version)
     }

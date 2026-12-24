@@ -176,6 +176,15 @@ extension AppModel {
         // القراءة بتستخدم `BattalionData.buys` اللي بيتخطى الممسوح، فالصف ما بيدخلش في أي مجموع،
         // وبيفضل مقروء للتاريخ من `allBuys`.
         var docJSON = rawDoc
+        // بند ٢٥٨: نسخة على ستاك «تراجع» قبل المسح، زي حذف الوجبة بالحرف.
+        guard let snapshotted = UndoStack.push(docJSON,
+                                               label: "مسح مشتريات " + buy.item + " "
+                                                   + Theme.number(buy.total),
+                                               at: Date().timeIntervalSince1970 * 1000) else {
+            refuseRowsWrite()
+            return
+        }
+        docJSON = snapshotted
         guard var buys = DocRows.writable(docJSON["buys"]) else { refuseRowsWrite(); return }
         let stamp = (Date().timeIntervalSince1970 * 1000).rounded()
         var removed: [String: Any]?
@@ -291,7 +300,14 @@ extension AppModel {
             error = why
             return false
         }
-        guard let next = SupplierEngine.deleted(rawDoc, name: name) else {
+        // بند ٢٥٨: مسح اسم المورد بيسجّل نسخة على ستاك «تراجع» كمان. النسخة بتتاخد الأول،
+        // والمسح بيتنفذ على المستند اللي فيه النسخة — وإلا النسخة بتضيع مع `next`.
+        guard let snapshotted = UndoStack.push(rawDoc, label: "مسح مورد: «\(name)»",
+                                               at: Date().timeIntervalSince1970 * 1000) else {
+            refuseRowsWrite()
+            return false
+        }
+        guard let next = SupplierEngine.deleted(snapshotted, name: name) else {
             error = "ما اتمسحش. جرّب تاني."
             return false
         }

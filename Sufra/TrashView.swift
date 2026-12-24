@@ -136,6 +136,7 @@ struct TrashView: View {
         case "meal": return "وجبة"
         case "buy": return "مشتريات"
         case "spend": return "سداد"
+        case "issue": return "صرف"
         default: return "سطر"
         }
     }

@@ -105,8 +105,7 @@ extension AppModel {
     func deleteOfficer(id: String) async {
         guard session != nil, !battalionID.isEmpty else { return }
         error = nil
-        var docJSON = rawDoc
-        guard var officers = DocRows.writable(docJSON["officers"]) else { refuseRowsWrite(); return }
+        guard var officers = DocRows.writable(rawDoc["officers"]) else { refuseRowsWrite(); return }
         guard let index = officers.firstIndex(where: { ($0["id"] as? String) == id }) else { return }
         let name = (officers[index]["name"] as? String) ?? ""
         // every block at once, each with its figure: the meals, an unpaid settle, the fee he paid
@@ -114,6 +113,13 @@ extension AppModel {
         let problems = OfficerEngine.deleteProblems(doc, officerID: id)
         if !problems.isEmpty {
             error = problems.joined(separator: "\n")
+            return
+        }
+        // بند ٢٥٨: الحذف بيسجّل نسخة على ستاك «تراجع» كمان، مش سطر سلة بس — وإلا كارت
+        // التراجع ما بيظهرش والحذف ما بيتاخدش назад غير من السلة.
+        guard var docJSON = UndoStack.push(rawDoc, label: "حذف ضابط " + name,
+                                           at: Date().timeIntervalSince1970 * 1000) else {
+            refuseRowsWrite()
             return
         }
         guard var trash = DocRows.writable(docJSON["trash"]) else { refuseRowsWrite(); return }
