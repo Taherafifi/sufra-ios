@@ -406,7 +406,7 @@ struct MealsView: View {
             return
         }
         var merged = snapshotted
-        if let tpl = next["tpl"] { merged["tpl"] = tpl }
+        if let rows = next["tmpl"] { merged["tmpl"] = rows }
         _ = await model.writeDoc("مسح قالب: " + template.name) { doc in
             doc = merged
         }
