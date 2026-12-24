@@ -80,7 +80,7 @@ struct OpenBooksView: View {
     /// fresh battalion nothing has an asset line yet, so the fee in the drawer shows here as a
     /// difference to account for rather than as a fault in a book nobody has written in.
     private var gapLabel: String {
-        abs(gap) < 0.5 ? "الطرفين متساويين" : "فرق لسه: يا بند أصول ناقص، يا دين لمورد ما اتسجلش"
+        abs(gap) < 0.5 ? "الطرفين متساويين" : "يا بند أصول ناقص، يا دين لمورد ما اتسجلش"
     }
     private var gapTint: Color { abs(gap) < 0.5 ? Theme.green : Theme.red }
 
@@ -104,6 +104,15 @@ struct OpenBooksView: View {
                 heroRow("على الناس", Theme.number(onPeople))
                 heroRow("اللي دخل الميس", Theme.number(intoMays))
                 heroRow("صافي", Theme.number(equity), gold: true)
+                // الرقم ظاهر على الكارت، مش مستخبي في جملة: اللي بيفتح الحساب لازم يشوف الفرق
+                // كام قبل ما يقرر، والتست بيقراه من هنا (`books.gapFigure`).
+                if abs(gap) >= 0.5 {
+                    Text("فرق لسه " + Theme.number(abs(gap)) + " جنيه")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.onPanel)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("books.gapFigure")
+                }
                 Text(gapLabel)
                     .font(.system(size: 11))
                     .foregroundColor(Theme.onPanel.opacity(0.85))

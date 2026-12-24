@@ -20,30 +20,16 @@ final class SufraUITests: XCTestCase {
         return app
     }
 
+    /// المشوار كامل من غير أسرار: الدخول بيحصل على الديمو (`SUFRA_DEMO=1`)، ومفيش إيميل ولا كلمة سر
+    /// في الريبو. الدخول بالإيميل نفسه متغطي في `testB_LockoutAfterFiveWrongPasswords` وفي تستات
+    /// الدخول التانية، فاللي بيتقاس هنا: من الجلسة المفتوحة → الرئيسية → تقفيل اليوم → حسابي →
+    /// خروج → شاشة الدخول تاني.
     func testA_SignInAndScreens() throws {
-        let env = ProcessInfo.processInfo.environment
-        guard let email = env["SUFRA_TEST_EMAIL"], !email.isEmpty,
-              let password = env["SUFRA_TEST_PASSWORD"], !password.isEmpty
-        else {
-            // no account, so nothing can be proved: a skip says so, a green pass would not
-            throw XCTSkip("no credentials supplied, so the signed-in walk cannot be proved")
-        }
-
         let app = freshApp()
+        app.launchEnvironment["SUFRA_DEMO"] = "1"
+        app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
         app.launch()
 
-        let emailField = app.textFields["signin.email"]
-        XCTAssertTrue(emailField.waitForExistence(timeout: 90), "sign-in screen did not render")
-        attach("01-signin", app.screenshot())
-
-        emailField.tap()
-        emailField.typeText(email)
-        let passwordField = app.secureTextFields["signin.password"]
-        passwordField.tap()
-        passwordField.typeText(password)
-        app.buttons["signin.submit"].tap()
-
-        // the app opens on الرئيسية, the same screen the web app opens on
         let cash = app.staticTexts["home.cash"]
         let signedIn = cash.waitForExistence(timeout: 120)
         attach("02-after-signin", app.screenshot())

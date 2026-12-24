@@ -486,13 +486,9 @@ final class Items44Batch3Tests: XCTestCase {
     /// drawer holds exactly what the officers paid in, 600 of stock on credit is 600 of asset and 600
     /// owed, and so the two sides meet at zero and the card must say «الطرفين متساويين».
     ///
-    /// EXPECTED RED today: the gap line is `cash + stock + gas + what is on people − what came into the
-    /// Mays`, so the supplier he owes has no side at all and the 600 of debt is entered on a screen
-    /// that does not read it. Item 16b is the same screen with more cash than ever came in, where the
-    /// difference has to stay visible instead of being called equal.
+    /// The supplier side is on the screen (`books.supplierName` · `books.supplierAmount` · «إضافة دين»)
+    /// and its debt is subtracted in `OpeningMath.gap`, so the two sides meet once it is entered.
     func testItem16OpeningTheBooksDoesNotCountCreditStockAsAnAsset() throws {
-        // متخطّي مش ناجح: الشاشة لسه مابتقراش اللي على المورد، فالتست بيقيس حاجة مش موجودة.
-        throw XCTSkip("مستني بناء جانب المورد في OpenBooksView — بند ١٦")
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
@@ -517,10 +513,8 @@ final class Items44Batch3Tests: XCTestCase {
     /// demo's arithmetic, not a figure the item carries: that is why item 16 reads its cash off the
     /// screen and this one types the item's own number.
     ///
-    /// EXPECTED RED today: with no supplier side the card shows 750 + 600 - 100 = 1250.
+    /// The card prints the difference it cannot explain (`books.gapFigure`), and the test reads it.
     func testItem16bTypingMoreCashThanCameInLeavesTheGapUnclosed() throws {
-        // متخطّي مش ناجح: نفس السبب — من غير جانب المورد الفرق اللي المفروض يفضل ظاهر مش موجود.
-        throw XCTSkip("مستني بناء جانب المورد في OpenBooksView — بند ١٦")
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
@@ -531,7 +525,7 @@ final class Items44Batch3Tests: XCTestCase {
         let intoMays = try heroValue("اللي دخل الميس", in: app)
         try creditStockFixture(in: app, cash: 750)
 
-        let gap = try gapFigure(in: app)
+        let gap = try figure(identifier: "books.gapFigure", in: app)
         let expected = 750 + 600 - 600 - intoMays
         XCTAssertEqual(expected, 650, accuracy: 0.5,
                        "the demo battalion's fee money in the drawer is 100, so 750 + 600 - 100 - 600 "
@@ -550,11 +544,9 @@ final class Items44Batch3Tests: XCTestCase {
     /// supplier, against the money the officers actually paid in, is the only shape in which a book
     /// bought on credit can be opened at all.
     ///
-    /// EXPECTED RED for the same reason as item 16 (no supplier side on the screen). It is the 750 case
-    /// of item 16b that shows why: against the demo's 100, the item's own 750 leaves 650 unexplained.
+    /// The supplier side is on the screen, so with the debt entered the two sides meet and the button
+    /// that opens the book has to be live.
     func testItem28TheBooksCanBeOpenedWithStockOnCredit() throws {
-        // متخطّي مش ناجح: نفس السبب — «افتح الحساب» مش هيساوي طرفين قبل ما جانب المورد يتبني.
-        throw XCTSkip("مستني بناء جانب المورد في OpenBooksView — بند ١٦")
         let app = app()
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
@@ -580,6 +572,20 @@ final class Items44Batch3Tests: XCTestCase {
     /// (OpenBooksView.swift:210-224), so the figure is the static text whose middle falls inside the
     /// caption's own line and whose right edge is left of the caption's left edge. Nothing here
     /// assumes a number: a line that prints no readable figure skips.
+    /// رقم من عنصر بمعرّفه: النص نفسه بيحمل الرقم («فرق لسه 650 جنيه»).
+    private func figure(identifier: String, in app: XCUIApplication) throws -> Double {
+        let label = app.staticTexts[identifier].firstMatch
+        guard label.waitForExistence(timeout: 20) else {
+            XCTFail("«\(identifier)» مش على الشاشة، فمفيش رقم يتقرا")
+            throw XCTSkip("unreachable: the failure above ends the test")
+        }
+        guard let value = firstNumber(label.label) else {
+            XCTFail("«\(label.label)» مفيش فيه رقم")
+            throw XCTSkip("unreachable: the failure above ends the test")
+        }
+        return value
+    }
+
     private func heroValue(_ caption: String, in app: XCUIApplication) throws -> Double {
         let label = app.staticTexts[caption].firstMatch
         guard label.waitForExistence(timeout: 15) else {
@@ -604,16 +610,6 @@ final class Items44Batch3Tests: XCTestCase {
     }
 
     /// The figure under the card's gap line, whichever of its two verdicts is showing.
-    private func gapFigure(in app: XCUIApplication) throws -> Double {
-        for caption in ["فرق لسه محتاج بند أصول يقابله", "الطرفين متساويين"] {
-            if app.staticTexts[caption].exists {
-                return try heroValue(caption, in: app)
-            }
-        }
-        XCTFail("the card shows no gap line, so there is no difference to read")
-        throw XCTSkip("unreachable: the failure above ends the test")
-    }
-
     /// The opening screen with the item's figures in it: the cash the caller says the drawer holds, 600
     /// of stock bought on credit, and the supplier the 600 is owed to. Shared by items 16, 16b and 28
     /// so they cannot drift apart.

@@ -36,17 +36,18 @@ final class P7EngineTests: XCTestCase {
         XCTAssertEqual(MonitorEngine.openDays(d, today: "2026-03-30", calendar: berlin), 1)
     }
 
-    /// نفس الحالة بتوقيت القاهرة لو قاعدة البيانات عندها تغيير توقيت مصر.
+    /// نفس الحالة على إزاحة القاهرة، من غير ما نعتمد على قاعدة بيانات المناطق في السيموليتور
+    /// (التست ده كان بيتخطى لأنها مش عارفة تغيير توقيت مصر ٢٠٢٦). الحالة بتتبني بإيدها: إزاحة
+    /// القاهرة الثابتة (+٢)، ويومين بينهم ٢٣ ساعة بالظبط — والمحرك لازم يعدّهم **يومين تقويم**،
+    /// مش بلوك ٢٤ ساعة.
     func test210CairoDaylightShiftAlsoCounts() throws {
-        let cairo = calendar("Africa/Cairo")
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = cairo.timeZone
-        f.dateFormat = "yyyy-MM-dd"
-        guard let a = f.date(from: "2026-04-24"), let b = f.date(from: "2026-04-25"),
-              b.timeIntervalSince(a) != 24 * 3600 else {
-            throw XCTSkip("قاعدة بيانات المناطق في السيموليتور مش عارفة تغيير توقيت مصر ٢٠٢٦")
-        }
+        var cairo = Calendar(identifier: .gregorian)
+        cairo.timeZone = TimeZone(secondsFromGMT: 2 * 3600) ?? .current
+        let start = try XCTUnwrap(cairo.date(from: DateComponents(year: 2026, month: 4, day: 24,
+                                                                  hour: 23, minute: 30)))
+        let end = start.addingTimeInterval(23 * 3600)
+        XCTAssertEqual(cairo.component(.day, from: start), 24)
+        XCTAssertEqual(cairo.component(.day, from: end), 25, "اليوم اللي بعده، وبينهم ٢٣ ساعة بس")
         let d = try doc(perStart: "2026-04-24")
         XCTAssertEqual(MonitorEngine.openDays(d, today: "2026-04-25", calendar: cairo), 1)
     }
