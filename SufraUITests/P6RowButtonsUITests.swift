@@ -41,6 +41,19 @@ final class P6RowButtonsUITests: XCTestCase {
             field.tap()
             field.typeText(text)
         }
+        // «الدفع» لازم يبقى «آجل». الفورم بيفتح على «مدفوع كله» (`BuyDraft.mode = "c"`)، والمشتريات
+        // اللي اتدفع عليها فلوس **ما بتتمسحش بالتصميم** — `PurchaseDeleteGuard.refusal` بيرفض بجملة
+        // والسطر بيفضل. ده اللي كان بيفشّل التست: كان بيعمل صف مدفوع ويستنى الحذف ينفّذ.
+        let pay = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "الدفع")).firstMatch
+        guard pay.waitForExistence(timeout: 20) else {
+            XCTFail("صف «الدفع» مش في فورم الشراء"); return
+        }
+        pay.tap()
+        let credit = app.buttons["آجل"]
+        guard credit.waitForExistence(timeout: 10) else {
+            XCTFail("خيار «آجل» مافتحش من صف «الدفع»"); return
+        }
+        credit.tap()
         let save = app.buttons["buy.save"]
         guard save.waitForExistence(timeout: 20) else { XCTFail("زر الحفظ مش في الفورم"); return }
         save.tap()
