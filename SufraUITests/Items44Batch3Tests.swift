@@ -578,11 +578,13 @@ final class Items44Batch3Tests: XCTestCase {
         let intoMays = try heroValue("اللي دخل الميس", in: app)
         creditStockFixture(in: app, cash: intoMays)
 
-        let openButton = app.buttons["افتح الحساب"].firstMatch
-        guard reveal(openButton, in: app) else { XCTFail("«افتح الحساب» never became tappable"); return }
+        // التعادل بيتقرا **قبل** التمرير للزرار: كارت اللوحة فوق الشاشة، و`reveal` بيسحب القايمة
+        // لفوق فيخرج الكارت من شجرة الوصول — ران #437 وقف هنا والتوزيع كان مظبوط.
         XCTAssertTrue(app.staticTexts["الطرفين متساويين"].exists,
                       "cash of \(intoMays) that came into the Mays plus 600 of stock on credit needs "
                       + "the 600 owed to the supplier on the other side")
+        let openButton = app.buttons["افتح الحساب"].firstMatch
+        guard reveal(openButton, in: app) else { XCTFail("«افتح الحساب» never became tappable"); return }
         XCTAssertTrue(openButton.isEnabled,
                       "and with the two sides equal, the button that opens the book must be live")
     }
@@ -602,6 +604,11 @@ final class Items44Batch3Tests: XCTestCase {
         }
         try open("more.openbooks", title: "بداية الحساب", in: app)
 
+        // المستند بيوصل بعد فتح الشاشة: قبل ما يوصل، `odebt` فاضي و«اللي دخل الميس» صفر، فالفرق
+        // بيطلع صفر والشاشة تقول «الطرفين متساويين» ومفيش `books.gapFigure` أصلًا (ران #437).
+        // صف «مورد اللحوم» هو الدليل إن المستند وصل.
+        XCTAssertTrue(app.staticTexts["مورد اللحوم"].waitForExistence(timeout: 30),
+                      "دين الديمو («مورد اللحوم» ٦٠٠) مش على الكارت، فالمستند لسه ماحلّش أو الكارت مش بيقرا odebt")
         let intoMays = try heroValue("اللي دخل الميس", in: app)
         let before = try figure(identifier: "books.gapFigure", in: app)
         XCTAssertEqual(before, intoMays + 600, accuracy: 0.5,
