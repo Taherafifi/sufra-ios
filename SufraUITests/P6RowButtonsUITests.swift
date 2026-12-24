@@ -54,6 +54,14 @@ final class P6RowButtonsUITests: XCTestCase {
             XCTFail("خيار «آجل» مافتحش من صف «الدفع»"); return
         }
         credit.tap()
+        // «آجل» بلا مورد بيترفض: `AppModelPurchases.swift:79` — `paid < total && who.isEmpty`
+        // بيرجّع «اختار المورد (آجل) أو اكتب اسمه» والصفحة ما بتتقفلش.
+        let supplier = app.textFields["buy.who"]
+        guard supplier.waitForExistence(timeout: 20) else {
+            XCTFail("خانة المورد ماظهرتش بعد اختيار «آجل»"); return
+        }
+        supplier.tap()
+        supplier.typeText("مورد ديمو")
         let save = app.buttons["buy.save"]
         guard save.waitForExistence(timeout: 20) else { XCTFail("زر الحفظ مش في الفورم"); return }
         save.tap()

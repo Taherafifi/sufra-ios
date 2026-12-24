@@ -957,6 +957,7 @@ struct BuyFormView: View {
                     if draft.mode != "c" || !draft.who.isEmpty {
                         TextField("اشتريناها من / اللي دفع", text: $draft.who)
                             .accessibilityIdentifier("buy.who")
+                            .accessibilityIdentifier("buy.who")
                     }
                 }
 

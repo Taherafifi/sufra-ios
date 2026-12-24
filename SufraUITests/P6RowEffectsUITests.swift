@@ -105,12 +105,14 @@ final class P6RowEffectsUITests: XCTestCase {
         guard split.waitForExistence(timeout: 20) else {
             XCTFail("عدّ 1 جنيه والدرج فيه فلوس: الفرق المفروض يظهر و«وزّع بالتساوي» معاه"); return
         }
-        let gapBefore = app.staticTexts["day.gap"].firstMatch.label
+        let gapValue = app.staticTexts["day.gapValue"].firstMatch
+        XCTAssertTrue(gapValue.waitForExistence(timeout: 20), "رقم الفرق مش على الشاشة")
+        let gapBefore = gapValue.label
         split.tap()
         let changed = expectation(for: NSPredicate(format: "label != %@", gapBefore),
-                                  evaluatedWith: app.staticTexts["day.gap"].firstMatch)
+                                  evaluatedWith: gapValue)
         wait(for: [changed], timeout: 20)
-        XCTAssertNotEqual(app.staticTexts["day.gap"].firstMatch.label, gapBefore,
+        XCTAssertNotEqual(gapValue.label, gapBefore,
                           "«وزّع بالتساوي» اتداس والفرق زي ما هو")
         XCTAssertTrue(app.otherElements["day.balanced"].waitForExistence(timeout: 15),
                       "الفرق اتوزّع على الشاشة بس الشاشة لسه مش متوازنة")
