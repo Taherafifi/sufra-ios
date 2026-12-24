@@ -247,9 +247,26 @@ workflows:
           wait "$pid" || rc=$?
           kill "$beat" "$guard" >/dev/null 2>&1 || true
           echo "=== UI TEST RESULTS ==="
-          grep -E "Test Suite '[^']*' (passed|failed)|Executed [0-9]+ tests?|TEST (SUCCEEDED|FAILED)" ui-test.log || true
+          # The counts come from the result bundle, not the log: with parallel clones
+          # xcodebuild writes "Test case '...' failed on 'Clone N ...'" (lowercase) and
+          # prints no "Executed N tests" summary when the run ends in failure, so a
+          # case-sensitive grep of ui-test.log finds nothing even though rc=65.
+          if [ -f ui.xcresult/Info.plist ]; then
+            xcrun xcresulttool get test-results summary --path ui.xcresult || true
+          else
+            echo "no complete ui.xcresult, falling back to the log"
+          fi
+          grep -iE "Test Suite '[^']*' (passed|failed)|Executed [0-9]+ tests?|TEST (SUCCEEDED|FAILED)" ui-test.log || true
           echo "=== FAILED UI TEST CASES ==="
-          grep -E "Test Case .* failed" ui-test.log || echo "none"
+          if [ -f ui.xcresult/Info.plist ]; then
+            xcrun xcresulttool get test-results tests --path ui.xcresult 2>/dev/null \
+              | grep -B2 -A2 '"result" : "Failed"' || true
+          fi
+          grep -iE "Test case .* failed" ui-test.log || echo "none in log"
+          if [ $rc -ne 0 ]; then
+            echo "=== UI LOG TAIL (rc=$rc) ==="
+            tail -40 ui-test.log
+          fi
           echo "=== END OF UI TEST RESULTS (rc=$rc) ==="
           if [ $rc -ne 0 ]; then
             echo "ui tests did not finish clean (rc=$rc) - non-blocking, the bundle is already packaged"
@@ -284,6 +301,7 @@ workflows:
       - unit.xcresult
       - test.log
       - ui-test.log
+      - ui.xcresult
       - build.log
 
   # UI-only workflow: same UI step, without the device build, IPA packaging and unit tests
@@ -403,9 +421,26 @@ workflows:
           wait "$pid" || rc=$?
           kill "$beat" "$guard" >/dev/null 2>&1 || true
           echo "=== UI TEST RESULTS ==="
-          grep -E "Test Suite '[^']*' (passed|failed)|Executed [0-9]+ tests?|TEST (SUCCEEDED|FAILED)" ui-test.log || true
+          # The counts come from the result bundle, not the log: with parallel clones
+          # xcodebuild writes "Test case '...' failed on 'Clone N ...'" (lowercase) and
+          # prints no "Executed N tests" summary when the run ends in failure, so a
+          # case-sensitive grep of ui-test.log finds nothing even though rc=65.
+          if [ -f ui.xcresult/Info.plist ]; then
+            xcrun xcresulttool get test-results summary --path ui.xcresult || true
+          else
+            echo "no complete ui.xcresult, falling back to the log"
+          fi
+          grep -iE "Test Suite '[^']*' (passed|failed)|Executed [0-9]+ tests?|TEST (SUCCEEDED|FAILED)" ui-test.log || true
           echo "=== FAILED UI TEST CASES ==="
-          grep -E "Test Case .* failed" ui-test.log || echo "none"
+          if [ -f ui.xcresult/Info.plist ]; then
+            xcrun xcresulttool get test-results tests --path ui.xcresult 2>/dev/null \
+              | grep -B2 -A2 '"result" : "Failed"' || true
+          fi
+          grep -iE "Test case .* failed" ui-test.log || echo "none in log"
+          if [ $rc -ne 0 ]; then
+            echo "=== UI LOG TAIL (rc=$rc) ==="
+            tail -40 ui-test.log
+          fi
           echo "=== END OF UI TEST RESULTS (rc=$rc) ==="
           if [ $rc -ne 0 ]; then
             echo "ui tests did not finish clean (rc=$rc) - non-blocking, the bundle is already packaged"
@@ -437,3 +472,4 @@ workflows:
       - Sufra-xctestrun.zip
       - build-for-testing.log
       - ui-test.log
+      - ui.xcresult
