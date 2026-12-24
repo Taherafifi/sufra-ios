@@ -405,9 +405,10 @@ struct MealsView: View {
             model.refuseRowsWrite()
             return
         }
+        var merged = snapshotted
+        if let tpl = next["tpl"] { merged["tpl"] = tpl }
         _ = await model.writeDoc("مسح قالب: " + template.name) { doc in
-            doc = snapshotted
-            doc["tpl"] = next["tpl"] ?? doc["tpl"] ?? []
+            doc = merged
         }
     }
 }
