@@ -313,10 +313,9 @@ extension AppModel {
                 + String(meal.gasCylinder.suffix(4)) + " كأصل في الشهر المفتوح — التصحيح على " + from
         }
         guard var meals = DocRows.writable(docJSON["meals"]) else { refuseRowsWrite(); return }
-        // الصف الخام زي ما هو في المستند، مش معاد بناؤه من `Meal`: ده اللي بيخلي اللي راجع من
-        // السلة هو السطر نفسه بالحرف.
-        let raw = meals.first { ($0["id"] as? String) == meal.id }
-        meals.removeAll { ($0["id"] as? String) == meal.id }
+        // بند ١: الحذف بيشيل صف واحد. الصف اللي مالوش معرّف بيتحدد بشكله — `removeAll` بمعرّف
+        // فاضي كان بيمسح كل الصفوف اللي من غير معرّف مع بعض.
+        let raw = MealEdit.takeOutRow(&meals, meal: meal)
         docJSON["meals"] = meals
         // والحذف بيتسجّل في السلة زي كل حذف تاني، وإلا الوجبة بتختفي من غير أثر (بند ٢٥٨)
         if let raw {

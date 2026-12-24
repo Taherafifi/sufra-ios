@@ -8,6 +8,27 @@ import Foundation
 /// what is wrong and what to do first, and the document is not touched.
 enum MealEdit {
 
+    /// بند ١: الحذف بيشيل **صف واحد**. الصف اللي مالوش معرّف بيتحدد بشكله (الاسم والتاريخ
+    /// والوقت والإجمالي)، مش بمعرّف فاضي — `removeAll` بمعرّف فاضي كان بيمسح كل الصفوف اللي من
+    /// غير معرّف مع بعض. بيرجّع الصف الخام اللي اتشال (للسلة)، أو nil لو مفيش صف مطابق.
+    static func takeOutRow(_ rows: inout [[String: Any]], meal: Meal) -> [String: Any]? {
+        let index: Int?
+        if meal.id.isEmpty {
+            index = rows.firstIndex { row in
+                let id = (row["id"] as? String) ?? ""
+                guard id.isEmpty else { return false }
+                return (row["name"] as? String) == meal.name
+                    && (row["date"] as? String) == meal.date
+                    && (row["t"] as? String) == meal.t
+                    && abs(((row["total"] as? Double) ?? 0) - meal.total) < 0.005
+            }
+        } else {
+            index = rows.firstIndex { ($0["id"] as? String) == meal.id }
+        }
+        guard let found = index else { return nil }
+        return rows.remove(at: found)
+    }
+
     /// Why this edit cannot be made, or nil when it can.
     /// - Parameters:
     ///   - existing: the meal as the document holds it.

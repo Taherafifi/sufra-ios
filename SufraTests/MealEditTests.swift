@@ -318,4 +318,58 @@ final class MealEditTests: XCTestCase {
         XCTAssertEqual((mealsAfter[1]["total"] as? NSNumber)?.doubleValue ?? 0, 300, accuracy: 0.001)
         XCTAssertEqual((after["officers"] as? [[String: Any]])?.count, 3)
     }
+
+    // MARK: - بند ١: صف بلا معرّف
+
+    private func meal(_ json: String) throws -> Meal {
+        try JSONDecoder().decode(Meal.self, from: Data(json.utf8))
+    }
+
+    /// حذف وجبة بلا معرّف بيشيل **صف واحد** — مش كل الصفوف اللي من غير معرّف مع بعض.
+    func testTakingOutAMealWithNoIdRemovesOneRowOnly() throws {
+        var rows: [[String: Any]] = [
+            ["name": "كبسة", "date": "2026-12-20", "t": "l", "total": 200.0],
+            ["name": "فول", "date": "2026-12-20", "t": "b", "total": 50.0],
+            ["name": "كبسة", "date": "2026-12-20", "t": "l", "total": 200.0],
+        ]
+        let target = try meal("""
+        {"date":"2026-12-20","t":"l","name":"كبسة","total":200}
+        """)
+
+        let taken = MealEdit.takeOutRow(&rows, meal: target)
+
+        XCTAssertNotNil(taken, "الصف ما اتشالش")
+        XCTAssertEqual(rows.count, 2, "الحذف مسح أكتر من صف")
+        XCTAssertEqual(rows.compactMap { $0["name"] as? String }, ["فول", "كبسة"],
+                       "الصف اللي اتشال هو الأول المطابق بس")
+    }
+
+    /// وجبة بمعرّف بتتشال بمعرّفها، حتى لو فيه صف تاني بنفس الاسم والرقم.
+    func testTakingOutAMealWithAnIdUsesTheIdOnly() throws {
+        var rows: [[String: Any]] = [
+            ["id": "m1", "name": "كبسة", "date": "2026-12-20", "t": "l", "total": 200.0],
+            ["id": "m2", "name": "كبسة", "date": "2026-12-20", "t": "l", "total": 200.0],
+        ]
+        let target = try meal("""
+        {"id":"m2","date":"2026-12-20","t":"l","name":"كبسة","total":200}
+        """)
+
+        let taken = MealEdit.takeOutRow(&rows, meal: target)
+
+        XCTAssertEqual(taken?["id"] as? String, "m2")
+        XCTAssertEqual(rows.compactMap { $0["id"] as? String }, ["m1"])
+    }
+
+    /// مفيش صف مطابق: مفيش حذف ومفيش nil وهمي — السطور زي ما هي.
+    func testTakingOutAMealThatIsNotThereChangesNothing() throws {
+        var rows: [[String: Any]] = [
+            ["name": "فول", "date": "2026-12-20", "t": "b", "total": 50.0],
+        ]
+        let target = try meal("""
+        {"date":"2026-12-20","t":"l","name":"كبسة","total":200}
+        """)
+
+        XCTAssertNil(MealEdit.takeOutRow(&rows, meal: target))
+        XCTAssertEqual(rows.count, 1)
+    }
 }
