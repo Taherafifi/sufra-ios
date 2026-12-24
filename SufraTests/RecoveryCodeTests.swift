@@ -57,7 +57,7 @@ final class RecoveryCodeTests: XCTestCase {
     /// `ok: true` = نجاح، ورد مش معروف السبب بياخد الجملة العامة.
     func testASuccessAndAnUnknownReason() {
         XCTAssertNil(reply(#"{"ok":true}"#), "ok:true معناه نجاح مش رفض")
-        XCTAssertEqual(reply(#"{"ok":false,"reason":"something_new"}"),
+        XCTAssertEqual(reply(#"{"ok":false,"reason":"something_new"}"#),
                        "مش عارفين نغيّر كلمة السر دلوقتي. جرّب تاني.")
         XCTAssertEqual(reply(#"{"ok":false}"#),
                        "مش عارفين نغيّر كلمة السر دلوقتي. جرّب تاني.")
