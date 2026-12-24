@@ -16,12 +16,15 @@ final class Items44Batch3Tests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func app() -> XCUIApplication {
+    /// `bookClosed`: الديمو بيبدأ وحسابه مفتوح (`openDemoBooks`)، والخانات بتتقفل بعد الفتح.
+    /// التستات اللي بتكتب أرصدة افتتاحية بتحتاج حساب لسه مفتحش.
+    private func app(bookClosed: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
         app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
         app.launchEnvironment["SUFRA_DEMO"] = "1"
         app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        if bookClosed { app.launchEnvironment["SUFRA_DEMO_BOOK_CLOSED"] = "1" }
         return app
     }
 
@@ -489,7 +492,7 @@ final class Items44Batch3Tests: XCTestCase {
     /// The supplier side is on the screen (`books.supplierName` · `books.supplierAmount` · «إضافة دين»)
     /// and its debt is subtracted in `OpeningMath.gap`, so the two sides meet once it is entered.
     func testItem16OpeningTheBooksDoesNotCountCreditStockAsAnAsset() throws {
-        let app = app()
+        let app = app(bookClosed: true)
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
             XCTFail("الرئيسية did not render in demo mode"); return
@@ -515,7 +518,7 @@ final class Items44Batch3Tests: XCTestCase {
     ///
     /// The card prints the difference it cannot explain (`books.gapFigure`), and the test reads it.
     func testItem16bTypingMoreCashThanCameInLeavesTheGapUnclosed() throws {
-        let app = app()
+        let app = app(bookClosed: true)
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
             XCTFail("الرئيسية did not render in demo mode"); return
@@ -547,7 +550,7 @@ final class Items44Batch3Tests: XCTestCase {
     /// The supplier side is on the screen, so with the debt entered the two sides meet and the button
     /// that opens the book has to be live.
     func testItem28TheBooksCanBeOpenedWithStockOnCredit() throws {
-        let app = app()
+        let app = app(bookClosed: true)
         app.launch()
         guard waitFor(app.staticTexts["home.cash"]) else {
             XCTFail("الرئيسية did not render in demo mode"); return

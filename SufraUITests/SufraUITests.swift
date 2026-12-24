@@ -44,7 +44,14 @@ final class SufraUITests: XCTestCase {
         let dayClose = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
         if dayClose.waitForExistence(timeout: 20) {
             dayClose.tap()
-            if app.staticTexts["day.net"].waitForExistence(timeout: 40) {
+            // الشاشة نفسها (`day.root`) هي الدليل إنها فتحت؛ `day.net` نص في نصّها وList ما بتبنيش
+            // صفوف برّه الشاشة، فبنمرّر له بعدها.
+            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
+                            .waitForExistence(timeout: 40),
+                          "تقفيل اليوم did not open at all")
+            let net = app.descendants(matching: .any).matching(identifier: "day.net").firstMatch
+            for _ in 0..<6 where !net.exists { app.swipeUp(); sleep(1) }
+            if net.waitForExistence(timeout: 20) {
                 attach("03-day", app.screenshot())
                 print("SHOTS: day screen rendered")
                 for i in 1...3 {

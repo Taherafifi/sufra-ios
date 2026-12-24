@@ -191,6 +191,9 @@ final class AppModel: ObservableObject {
     /// nothing here runs when the session is not the demo.
     private func openDemoBooks() {
         guard session?.access == "demo" else { return }
+        // حالة «حساب لسه مفتحش»: الشاشة بتقفل خاناتها بعد الفتح بالتصميم، فالتستات اللي بتكتب
+        // أرصدة افتتاحية محتاجة ديمو مفتوحش. المتغير ده ديمو بس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_BOOK_CLOSED"] == "1" { return }
         var raw = rawDoc
         var books = raw["books"] as? [String: Any] ?? [:]
         for (key, value) in DemoBooks.opening(doc) { books[key] = value }

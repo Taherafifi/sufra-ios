@@ -100,12 +100,16 @@ struct TrashView: View {
                             Text(kindLabel(item.kind))
                                 .font(.system(size: 11)).foregroundColor(Theme.muted)
                             HStack(spacing: 10) {
+                                // borderless: زرار افتراضي جوّه صف List مابيشغّلش عمله — اللمسة
+                                // بتروح على الصف، و«حذف نهائي» كان بيبان ويتلمس ومابيسألش (#430).
                                 if item.canRestore {
                                     Button("استرجاع") { Task { await restore(item) } }
+                                        .buttonStyle(.borderless)
                                         .accessibilityIdentifier("trash.restore")
                                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
                                 }
                                 Button("حذف نهائي") { confirmingPurge = item }
+                                    .buttonStyle(.borderless)
                                     .accessibilityIdentifier("trash.purge")
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
                             }
