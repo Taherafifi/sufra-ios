@@ -529,6 +529,13 @@ final class AppModel: ObservableObject {
         guard let s = session else { return false }
         error = nil
         if s.access == "demo" {
+            // `balance_not_zero`: الديمو بيرد بنفس رفض السيرفر عشان الشاشة اللي بتعرض الجملة
+            // تتثبت بتست واجهة — من غير سيرفر ومن غير أي بيانات حقيقية.
+            if let raw = ProcessInfo.processInfo.environment["SUFRA_DEMO_BALANCE_NOT_ZERO"],
+               let money = AccountDeletion.balanceRefusal(in: "balance_not_zero:" + raw) {
+                self.error = money
+                return false
+            }
             signOut()
             return true
         }
