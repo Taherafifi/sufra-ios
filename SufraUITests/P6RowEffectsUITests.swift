@@ -88,7 +88,12 @@ final class P6RowEffectsUITests: XCTestCase {
 
         // الديمو بيفتح بعدّ مطابق للدفتر، فمفيش فرق يتوزّع. التست بيعمل الفرق بنفسه: بيكتب
         // عدّ أقل من الدرج، والفرق بيظهر قبل التقفيل — وبعدها «وزّع بالتساوي» بيبقى ليه معنى.
+        // خانة العدّ تحت الشاشة بعدة مرات تمرير (`closeSection` آخر الليست)، وList في SwiftUI
+        // ما بتعملش صفوف برّه الشاشة — فالعنصر مش موجود في الشجرة قبل التمرير.
         let count = app.textFields["day.count"]
+        for _ in 0..<8 where !(count.exists && count.isHittable) {
+            app.swipeUp()
+        }
         XCTAssertTrue(count.waitForExistence(timeout: 20), "خانة العدّ مش على شاشة التقفيل")
         count.tap()
         count.typeText("1")
