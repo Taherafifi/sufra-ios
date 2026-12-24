@@ -33,6 +33,73 @@ NEW = '2026-12-22_hand_over_roles_only.sql'
 OLD_MD5 = 'e9f752289410f10e57f5ac8cd7ac7f2b'
 
 DEFINES = re.compile(r'create\s+or\s+replace\s+function\s+public\.hand_over\b', re.I)
+DOLLAR = re.compile(r'\$([A-Za-z_][A-Za-z_0-9]*)?\$')
+
+
+def unbalanced_dollar_quote(text):
+    """None لو كل بلوك `$tag$` مقفول بنفس الوسم وفي مكانه، أو جملة بتقول المشكلة وفين.
+
+    `$$` جوه تعليق `--` بيقفل البلوك برضه: Postgres بيقرا الـdollar-quote حرفيًا وما بيشوفش
+    التعليق جواه. ميجريشن ٢٨٩ج كان فيه `AS $$` جوه تعليق، فجسم الـDO اتقفل في نص التعليق
+    والملف وقع على `42601 syntax error`. الفحص ده بيلقطها قبل ما حد يشغّل الملف.
+    """
+    i, n, line = 0, len(text), 1
+    open_tag, open_line = None, 0
+    while i < n:
+        ch = text[i]
+        if ch == '\n':
+            line += 1
+            i += 1
+            continue
+        if text.startswith('--', i):
+            j = text.find('\n', i)
+            end = n if j < 0 else j
+            if open_tag and open_tag in text[i:end]:
+                return ('a `%s` inside a `--` comment on line %d closes the block that opened '
+                        'on line %d' % (open_tag, line, open_line))
+            i = end
+            continue
+        if text.startswith('/*', i):
+            j = text.find('*/', i)
+            if j < 0:
+                return 'a `/*` on line %d is never closed' % line
+            if open_tag and open_tag in text[i:j]:
+                return ('a `%s` inside a `/* */` comment on line %d closes the block that opened '
+                        'on line %d' % (open_tag, line, open_line))
+            line += text[i:j].count('\n')
+            i = j + 2
+            continue
+        if ch == "'":
+            j = i + 1
+            while j < n:
+                if text[j] == "'":
+                    if j + 1 < n and text[j + 1] == "'":
+                        j += 2
+                        continue
+                    break
+                j += 1
+            line += text[i:j].count('\n')
+            i = j + 1
+            continue
+        if ch == '$':
+            m = DOLLAR.match(text, i)
+            if m:
+                tag = m.group(0)
+                if open_tag is None:
+                    open_tag, open_line = tag, line
+                    i = m.end()
+                    continue
+                if tag == open_tag:
+                    open_tag = None
+                    i = m.end()
+                    continue
+                # وسم تاني جوه بلوك مفتوح: بلوك متداخل مش مسموح في نفس الملف
+                return ('a `%s` on line %d opens inside the `%s` block that opened on line %d'
+                        % (tag, line, open_tag, open_line))
+        i += 1
+    if open_tag:
+        return 'the `%s` block opened on line %d is never closed' % (open_tag, open_line)
+    return None
 
 
 def read(name, where=None):
@@ -93,6 +160,14 @@ def check(where=None, old=OLD, new=NEW, readme=README):
                             % (name, RULE))
         elif DEFINES.search(body) and name > new:
             findings.append('%s: redefines hand_over after %s — %s' % (name, new, RULE))
+
+    # كل ملف: أي `$tag$` ما اتقفلش = الملف مش هيتنفّذ، والمشكلة بتظهر وقت التطبيق مش هنا
+    for name in sorted(os.listdir(where)):
+        if not name.endswith('.sql'):
+            continue
+        bad = unbalanced_dollar_quote(read(name, where))
+        if bad is not None:
+            findings.append('%s: %s — the file will not run as written' % (name, bad))
     return findings
 
 

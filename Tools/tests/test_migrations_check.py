@@ -88,5 +88,34 @@ class MigrationsGuardTests(unittest.TestCase):
         self.assertTrue(any(NEXT in line and 'missing' in line for line in findings), findings)
 
 
+class DollarQuote(unittest.TestCase):
+    """ميجريشن ٢٨٩ج: `AS $$` جوه تعليق `--` قفل جسم الـDO في نص التعليق، والملف وقع على
+    `42601`. الحارس بيلقط الحالة دي قبل التطبيق — مش بعد ما وكيل التجريبي يشغّلها."""
+
+    def setUp(self):
+        self.guard = load_guard()
+
+    def testATagInsideALineCommentIsCaught(self):
+        text = "do $$ begin\n  -- the tag is `AS $$` here\n  null;\nend $$;\n"
+        why = self.guard.unbalanced_dollar_quote(text)
+        self.assertIsNotNone(why, 'الوسم جوه التعليق لازم يتلقط')
+        self.assertIn('line 2', why)
+
+    def testATagInsideABlockCommentIsCaught(self):
+        text = "do $$ begin\n  /* AS $$ */\n  null;\nend $$;\n"
+        self.assertIsNotNone(self.guard.unbalanced_dollar_quote(text))
+
+    def testACleanFileWithACustomTagPasses(self):
+        text = "do $mig$ begin\n  -- AS $$ is fine here\n  null;\nend $mig$;\n"
+        self.assertIsNone(self.guard.unbalanced_dollar_quote(text))
+
+    def testAnUnclosedBlockIsCaught(self):
+        self.assertIsNotNone(self.guard.unbalanced_dollar_quote("do $mig$ begin\n  null;\n"))
+
+    def testTheRealMigrationFolderIsClean(self):
+        findings = self.guard.check()
+        self.assertEqual(findings, [], findings)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
