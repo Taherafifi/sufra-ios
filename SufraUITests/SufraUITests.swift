@@ -71,21 +71,32 @@ final class SufraUITests: XCTestCase {
             XCTFail("the تقفيل اليوم shortcut is not on الرئيسية, so 03-day is missing")
         }
 
-        // sign out lives in حسابي, reached from المزيد
-        if app.tapTab("المزيد", timeout: 20) {
-            let account = app.staticTexts["حسابي"]
-            if account.waitForExistence(timeout: 20) {
-                account.tap()
-                let signOut = app.buttons["account.signOut"]
-                if signOut.waitForExistence(timeout: 20) {
-                    signOut.tap()
-                    let confirm = app.buttons["خروج"]
-                    if confirm.waitForExistence(timeout: 10) { confirm.tap() }
-                }
-            }
+        // sign out lives in حسابي, reached from المزيد. The row is `more.account`, not the text
+        // «حسابي»: it sits deep in المزيد's list, and a SwiftUI List keeps off-screen rows out of the
+        // accessibility tree — `staticTexts["حسابي"]` waited 20s and found nothing in run #431, so
+        // nothing after it ever ran. `openMoreRow` scrolls to the row and names the frame it used.
+        XCTAssertTrue(app.tapTab("المزيد", timeout: 20), "تاب المزيد مافتحش، فحسابي مش هيتوصل")
+        do {
+            try app.openMoreRow("more.account", title: "حسابي")
+        } catch {
+            XCTFail("صف «حسابي» (more.account) مافتحش من المزيد")
+            return
         }
+        let signOut = app.buttons["account.signOut"]
+        XCTAssertTrue(signOut.waitForExistence(timeout: 20),
+                      "زرار «خروج من الحساب» مش على شاشة حسابي")
+        // A `.plain` button inside a List row can exist and still take no tap (the trash buttons in
+        // #430). Asserting hittable is what separates «الزرار ميّت» from «الزرار مالوش أثر».
+        XCTAssertTrue(signOut.isHittable,
+                      "زرار «خروج من الحساب» موجود بس مش بيتداس — إطاره \(signOut.frame)")
+        signOut.tap()
+        let confirm = app.buttons["خروج"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10),
+                      "«خروج من الحساب» ماسألش الأول — الديالوج ماظهرش")
+        confirm.tap()
         sleep(2)
-        XCTAssertTrue(app.textFields["signin.email"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.textFields["signin.email"].waitForExistence(timeout: 30),
+                      "الخروج رجع من غير شاشة الدخول: signin.email مش موجود")
     }
 
     func testB_LockoutAfterFiveWrongPasswords() throws {
