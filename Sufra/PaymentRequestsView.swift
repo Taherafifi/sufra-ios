@@ -106,6 +106,10 @@ struct PaymentRequestsView: View {
                             .disabled(busy)
                         }
                         .listRowBackground(Theme.card)
+                        // `contain` بيخلي الصف يتعرّف بمعرّفه والأزرار التلاتة جوّاه يفضلوا
+                        // معرّفين لوحدهم — من غيره الصف بيبقى عنصر وصول واحد وبيبلع «الإيصال»
+                        // و«تأكيد» و«رفض». نفس اللي في `PurchasesView` (buy.row.<id>).
+                        .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("preq.row.\(request.id)")
                     }
                 }
