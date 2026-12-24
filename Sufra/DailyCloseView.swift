@@ -206,18 +206,12 @@ struct DailyCloseView: View {
                     Text("فرق \(Theme.number(abs(model.balance.gap))) جنيه")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(Theme.red)
-                        // الرقم لوحده بمعرّف: `day.gap` على الحاوية، والحاوية مش StaticText،
-                        // فالتست اللي بيقرا الرقم كان بيدوّر على نوع مش موجود.
-                        .accessibilityIdentifier("day.gapValue")
                     Text("الفرق بين اللي في الإيد واللي المفروض يكون — بيظهر لما العهد أو الهالك مش مسجلين كاملين")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                 }
                 Spacer(minLength: 0)
             }
-            // `contain` بيخلي الحاوية تتعرّف بـ`day.gap` والرقم جوّاها يفضل بمعرّفه — من غيره
-            // معرّف الحاوية بيغطّي معرّفات العيال (`day.gapValue` مش بيتلقط).
-            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("day.gap")
         }
     }

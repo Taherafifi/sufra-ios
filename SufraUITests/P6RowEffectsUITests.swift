@@ -105,15 +105,18 @@ final class P6RowEffectsUITests: XCTestCase {
         guard split.waitForExistence(timeout: 20) else {
             XCTFail("عدّ 1 جنيه والدرج فيه فلوس: الفرق المفروض يظهر و«وزّع بالتساوي» معاه"); return
         }
-        let gapValue = app.staticTexts["day.gapValue"].firstMatch
-        XCTAssertTrue(gapValue.waitForExistence(timeout: 20), "رقم الفرق مش على الشاشة")
-        let gapBefore = gapValue.label
+        // اللي «وزّع بالتساوي» بيغيّره هو سطر «الباقي … جنيه» جوّه بلوك التوزيع
+        // (`day.allocRemaining`) — مش فرق الميزان (`day.gap`): الديمو متوازن، ففرق الميزان
+        // ما بيظهرش أصلًا، وكان التست بيستنى عنصر مش موجود.
+        let remaining = app.staticTexts["day.allocRemaining"].firstMatch
+        XCTAssertTrue(remaining.waitForExistence(timeout: 20), "سطر الباقي مش في بلوك التوزيع")
+        let before = remaining.label
         split.tap()
-        let changed = expectation(for: NSPredicate(format: "label != %@", gapBefore),
-                                  evaluatedWith: gapValue)
+        let changed = expectation(for: NSPredicate(format: "label != %@", before),
+                                  evaluatedWith: remaining)
         wait(for: [changed], timeout: 20)
-        XCTAssertNotEqual(gapValue.label, gapBefore,
-                          "«وزّع بالتساوي» اتداس والفرق زي ما هو")
+        XCTAssertNotEqual(remaining.label, before,
+                          "«وزّع بالتساوي» اتداس والباقي زي ما هو")
         XCTAssertTrue(app.otherElements["day.balanced"].waitForExistence(timeout: 15),
                       "الفرق اتوزّع على الشاشة بس الشاشة لسه مش متوازنة")
     }

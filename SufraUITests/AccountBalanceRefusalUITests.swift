@@ -48,7 +48,11 @@ final class AccountBalanceRefusalUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10), "التأكيد فتح من غير خانة كلمة «حذف»")
         field.tap()
         field.typeText("حذف")
-        alert.buttons["احذف حسابي"].tap()
+        // الكيبورد بيقعد فوق زراير التنبيه، والدوسة كانت بتروح عليه من غير ما الهاندلر يشتغل.
+        if app.keyboards.count > 0 { app.typeText("\n") }
+        let submit = alert.buttons["احذف حسابي"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 10), "زرار التنبيه مش موجود بعد الكتابة")
+        submit.tap()
 
         // الرفض بيوصل بجملة فيها المبلغ، مش بالمفتاح الخام
         let refusal = app.staticTexts.matching(
