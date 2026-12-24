@@ -921,7 +921,10 @@ struct BuyFormView: View {
                     // الصف: الـlabel هو الزرار نفسه، فأي دوسة جواه بتفتح القايمة.
                     Menu {
                         ForEach(modes) { mode in
+                            // معرّف فريد: «آجل» و«مدفوع كله» أسماء بتتكرر (فلتر السجل فوق)،
+                            // والدوسة بالنص بتلاقي أكتر من عنصر (#422).
                             Button(mode.label) { draft.mode = mode.id }
+                                .accessibilityIdentifier("buy.mode." + mode.id)
                         }
                     } label: {
                         HStack(spacing: 6) {

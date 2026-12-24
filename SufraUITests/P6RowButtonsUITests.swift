@@ -49,7 +49,7 @@ final class P6RowButtonsUITests: XCTestCase {
             XCTFail("صف «الدفع» مش في فورم الشراء"); return
         }
         pay.tap()
-        let credit = app.buttons["آجل"]
+        let credit = app.buttons["buy.mode.d"]
         guard credit.waitForExistence(timeout: 10) else {
             XCTFail("خيار «آجل» مافتحش من صف «الدفع»"); return
         }
