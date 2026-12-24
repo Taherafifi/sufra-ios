@@ -215,6 +215,9 @@ struct DailyCloseView: View {
                 }
                 Spacer(minLength: 0)
             }
+            // `contain` بيخلي الحاوية تتعرّف بـ`day.gap` والرقم جوّاها يفضل بمعرّفه — من غيره
+            // معرّف الحاوية بيغطّي معرّفات العيال (`day.gapValue` مش بيتلقط).
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("day.gap")
         }
     }
