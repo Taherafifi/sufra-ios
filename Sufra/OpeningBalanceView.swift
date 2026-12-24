@@ -446,7 +446,16 @@ struct OpeningBalanceView: View {
     private func removeStock(_ index: Int) async {
         guard var rows = model.writableRows("ost") else { model.refuseRowsWrite(); return }
         if rows.indices.contains(index) { rows.remove(at: index) }
-        _ = await model.writeDoc("رصيد البداية: حذف بضاعة") { doc in doc["ost"] = rows }
+        // بند ٢٥٨: الحذف بيسجّل نسخة على ستاك «تراجع» قبل ما يكتب.
+        guard let snapshotted = UndoStack.push(model.rawDoc, label: "رصيد البداية: حذف بضاعة",
+                                               at: Date().timeIntervalSince1970 * 1000) else {
+            model.refuseRowsWrite()
+            return
+        }
+        _ = await model.writeDoc("رصيد البداية: حذف بضاعة") { doc in
+            doc = snapshotted
+            doc["ost"] = rows
+        }
     }
 
     private func addInHands() async {
@@ -501,7 +510,16 @@ struct OpeningBalanceView: View {
     private func removeDebt(_ index: Int) async {
         guard var rows = model.writableRows("odebt") else { model.refuseRowsWrite(); return }
         if rows.indices.contains(index) { rows.remove(at: index) }
-        _ = await model.writeDoc("رصيد البداية: حذف دين") { doc in doc["odebt"] = rows }
+        // بند ٢٥٨: نسخة على ستاك «تراجع» قبل المسح.
+        guard let snapshotted = UndoStack.push(model.rawDoc, label: "رصيد البداية: حذف دين",
+                                               at: Date().timeIntervalSince1970 * 1000) else {
+            model.refuseRowsWrite()
+            return
+        }
+        _ = await model.writeDoc("رصيد البداية: حذف دين") { doc in
+            doc = snapshotted
+            doc["odebt"] = rows
+        }
     }
 
     private func addOfficerDue() async {

@@ -218,7 +218,14 @@ struct SpendView: View {
             return
         }
         var gone = false
+        // بند ٢٥٨: نسخة على ستاك «تراجع» قبل المسح، زي حذف الوجبة.
+        guard let snapshotted = UndoStack.push(model.rawDoc, label: label,
+                                               at: Date().timeIntervalSince1970 * 1000) else {
+            model.refuseRowsWrite()
+            return
+        }
         _ = await model.writeDoc("") { doc in
+            doc = snapshotted
             let outcome = SpendEngine.removal(doc, id: row.id, label: label,
                                               at: Date().timeIntervalSince1970 * 1000)
             gone = outcome.removed

@@ -399,8 +399,15 @@ struct MealsView: View {
             model.refuseRowsWrite()
             return
         }
+        // بند ٢٥٨: مسح القالب بيسجّل نسخة على ستاك «تراجع» كمان.
+        guard let snapshotted = UndoStack.push(model.rawDoc, label: "مسح قالب: " + template.name,
+                                               at: Date().timeIntervalSince1970 * 1000) else {
+            model.refuseRowsWrite()
+            return
+        }
         _ = await model.writeDoc("مسح قالب: " + template.name) { doc in
-            doc = next
+            doc = snapshotted
+            doc["tpl"] = next["tpl"] ?? doc["tpl"] ?? []
         }
     }
 }
