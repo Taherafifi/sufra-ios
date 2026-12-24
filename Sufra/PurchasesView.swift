@@ -917,6 +917,11 @@ struct BuyFormView: View {
                     Picker("الدفع", selection: $draft.mode) {
                         ForEach(modes) { Text($0.label).tag($0.id) }
                     }
+                    // ٢٨٩د — الصف كله بيتداس: في #413 الـAX frame كان ٣٠٢ نقطة بس القيمة قاعدة
+                    // في أول ٨٦ نقطة منه، ودوسة في النص ما فتحتش القايمة (٨ فريمات فيديو متطابقة
+                    // وصفر عنصر قايمة في الـhierarchy). فالفاضي حوالين القيمة ما كانش بيداس.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                     // الـpicker بيتداس من التست، ومحتاج اسمه: «آجل» في القايمة المنسدلة نفسها
                     // موجود في فلتر السجل برضه، فمن غير اسم هنا التست بيدوس على الفلتر اللي ورا الشيت
                     .accessibilityIdentifier("buy.payMode")
@@ -929,6 +934,8 @@ struct BuyFormView: View {
                             Text("الخزنة").tag("")
                             ForEach(model.custodyNames, id: \.self) { Text("عهدة \($0)").tag($0) }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
                     if draft.mode != "c" || !draft.who.isEmpty {
                         TextField("اشتريناها من / اللي دفع", text: $draft.who)
@@ -941,6 +948,8 @@ struct BuyFormView: View {
                     Picker("النوع", selection: $draft.kind) {
                         ForEach(kinds) { Text($0.label).tag($0.id) }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                     DayField(label: "التاريخ", day: $draft.d, id: "buy.date")
                     if draft.kind == "gas" {
                         NavigationLink { GasView() } label: {

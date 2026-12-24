@@ -48,15 +48,16 @@ final class PurchasesDeleteUITests: XCTestCase {
 
         // الدفع: «آجل» — من غير كده الصف مدفوع والحارس بيرفض حذفه.
         // القايمة المنسدلة بتعرض الخيارات بـlabel مش بـidentifier، وفلتر السجل ورا الشيت لابس
-        // نفس الـlabel «آجل» — فبنستثنيه بالـidentifier. «اللي بيتلمس» ما كانش كفاية: في #411
-        // الدوسة قفلت القايمة على الفلتر والـpicker فضل «مدفوع كله»، والصف اتسجل مدفوع.
+        // نفس الـlabel «آجل» — فبنستثنيه بالـidentifier.
         let payPicker = app.buttons["buy.payMode"].firstMatch
         XCTAssertTrue(payPicker.waitForExistence(timeout: 20), "picker الدفع مش في الفورم")
+        // ٢٨٩د: التطبيق بقى بيخلي الصف كله يتداس، فالتست بيدوس في **نص الصف** بالظبط زي ما
+        // كان في #411/#413. لو الصف رجع يتداس من القيمة بس، التست يفشل هنا بدل ما يلف على العيب.
         payPicker.tap()
         let dueOption = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@",
                                                          "آجل", "buy.period")).firstMatch
         XCTAssertTrue(dueOption.waitForExistence(timeout: 10),
-                      "قايمة الدفع مافتحتش — الـpicker لسه «\(payPicker.label)»")
+                      "قايمة الدفع مافتحتش من نص الصف — الـpicker لسه «\(payPicker.label)»")
         dueOption.tap()
         let switchBy = Date().addingTimeInterval(10)
         while Date() < switchBy && !payPicker.label.contains("آجل") {
