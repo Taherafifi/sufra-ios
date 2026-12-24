@@ -31,7 +31,12 @@ final class P6RowEffectsUITests: XCTestCase {
 
         let reject = app.buttons["payreq.reject"].firstMatch
         guard reject.waitForExistence(timeout: 30) else {
-            throw XCTSkip("مفيش طلب سداد مستني في الديمو")
+            // الديمو فيه طلب مستني (`DemoData.paymentRequests` رقم 9001)، والشاشة مالهاش شرط دور،
+            // و`.task` بينادي `load()`. فظهور قايمة فاضية هنا **عيب**، مش سبب للتخطي.
+            let seen = app.staticTexts.allElementsBoundByIndex.prefix(12).map(\.label)
+                .joined(separator: " | ")
+            XCTFail("طلب السداد المستني مش على الشاشة. اللي ظاهر: «\(seen)»")
+            return
         }
         let before = app.buttons.matching(identifier: "payreq.reject").count
         reject.tap()
@@ -81,9 +86,19 @@ final class P6RowEffectsUITests: XCTestCase {
         }
         tile.tap()
 
+        // الديمو بيفتح بعدّ مطابق للدفتر، فمفيش فرق يتوزّع. التست بيعمل الفرق بنفسه: بيكتب
+        // عدّ أقل من الدرج، والفرق بيظهر قبل التقفيل — وبعدها «وزّع بالتساوي» بيبقى ليه معنى.
+        let count = app.textFields["day.count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 20), "خانة العدّ مش على شاشة التقفيل")
+        count.tap()
+        count.typeText("1")
+        if app.buttons["day.countDone"].waitForExistence(timeout: 5) {
+            app.buttons["day.countDone"].tap()
+        }
+
         let split = app.buttons["day.splitEven"]
         guard split.waitForExistence(timeout: 20) else {
-            throw XCTSkip("مفيش فرق في عدّ الخزنة في الديمو، فمفيش توزيع")
+            XCTFail("عدّ 1 جنيه والدرج فيه فلوس: الفرق المفروض يظهر و«وزّع بالتساوي» معاه"); return
         }
         let gapBefore = app.staticTexts["day.gap"].firstMatch.label
         split.tap()

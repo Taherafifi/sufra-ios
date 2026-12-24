@@ -26,10 +26,45 @@ final class P6RowButtonsUITests: XCTestCase {
         return app
     }
 
+    /// السلة في الديمو بتبقى فاضية، فالتست كان بيتخطى (السبب بالحرف في لوج #418: «السلة فاضية
+    /// في الديمو، فمفيش صف يتمسح نهائي»). دلوقتي بيعمل الصف بنفسه: شراء مدفوع من الفورم، وحذفه
+    /// من الكارت — الحذف بيكتب سطر في السلة، وبعد كده بيتشال نهائي. مفيش تخطي تاني.
+    private func makeATrashRow(_ app: XCUIApplication) {
+        guard app.tapTab("المشتريات") else { XCTFail("تاب المشتريات مش ظاهر"); return }
+        let add = app.buttons["buy.add"]
+        guard add.waitForExistence(timeout: 30) else { XCTFail("زر الإضافة مش في المشتريات"); return }
+        add.tap()
+        for (id, text) in [("buy.item", "سكر"), ("buy.qty", "1"), ("buy.totalField", "40")] {
+            let field = app.textFields[id]
+            XCTAssertTrue(field.waitForExistence(timeout: 20), "الحقل \(id) ماظهرش في الفورم")
+            guard field.exists else { return }
+            field.tap()
+            field.typeText(text)
+        }
+        let save = app.buttons["buy.save"]
+        guard save.waitForExistence(timeout: 20) else { XCTFail("زر الحفظ مش في الفورم"); return }
+        save.tap()
+        XCTAssertTrue(app.staticTexts["سكر"].firstMatch.waitForExistence(timeout: 40),
+                      "الشراء اللي اتسجل مش ظاهر في السجل")
+        let del = app.buttons["buy.row.delete"].firstMatch
+        guard del.waitForExistence(timeout: 20) else { XCTFail("زر الحذف مش على الكارت"); return }
+        del.tap()
+        let confirm = app.buttons["احذف"].firstMatch
+        guard confirm.waitForExistence(timeout: 20) else { XCTFail("تأكيد الحذف ماطلعش"); return }
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["سكر"].firstMatch.waitForNonExistence(timeout: 20),
+                      "الصف فضل في المشتريات — الحذف ما اتنفذش")
+        guard app.tapTab("الرئيسية") else { XCTFail("تاب الرئيسية مش ظاهر"); return }
+    }
+
     func testTrashPurgeTakesTheRowOut() throws {
         let app = try launch()
+        makeATrashRow(app)
         // السلة مش صف في المزيد: زرار في الرئيسية (home.trash)
         let trash = app.buttons["home.trash"]
+        for _ in 0..<8 where !(trash.exists && trash.isHittable) {
+            app.swipeUp()
+        }
         guard trash.waitForExistence(timeout: 30) else {
             XCTFail("زرار سلة المحذوفات مش على الرئيسية"); return
         }
@@ -37,7 +72,7 @@ final class P6RowButtonsUITests: XCTestCase {
 
         let purge = app.buttons["trash.purge"].firstMatch
         guard purge.waitForExistence(timeout: 30) else {
-            throw XCTSkip("السلة فاضية في الديمو، فمفيش صف يتمسح نهائي")
+            XCTFail("الحذف ماكتبش سطر في السلة — الصف اللي عملناه مش في السلة"); return
         }
         let before = app.buttons.matching(identifier: "trash.purge").count
         XCTAssertTrue(purge.isHittable, "«حذف نهائي» ظاهر ومش بيتلمس")
