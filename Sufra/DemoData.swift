@@ -7,7 +7,13 @@ import UIKit
 /// demo mode. It never talks to the server: every write is ignored.
 enum DemoData {
 
-    static let today = "2026-12-15"
+    /// يوم الديمو الأساسي اللي التواريخ المزروعة مكتوبة عليه.
+    static let baseDay = "2026-12-15"
+
+    /// يوم الدفتر في الديمو = يوم القاهرة النهاردة، زي الهيدر والتقفيل — عشان الهيدر والتقفيل
+    /// والصفوف المزروعة يتفقوا أي يوم الديمو يشتغل فيه. الشكل والحقول زي ما هي؛ التواريخ بس بتتزح.
+    static var today: String { BooksTime.today() }
+
     static let battalionID = "demo-battalion"
 
     static let ownerMember = """
@@ -107,12 +113,55 @@ enum DemoData {
         (try? JSONDecoder().decode([T].self, from: Data(json.utf8))) ?? []
     }
 
+    /// الإزاحة بالأيام بين `baseDay` ويوم القاهرة النهاردة.
+    static var dayShift: Int {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = BooksTime.zone
+        guard let base = DayText.date(baseDay, zone: BooksTime.zone) else { return 0 }
+        return cal.dateComponents([.day], from: cal.startOfDay(for: base),
+                                  to: cal.startOfDay(for: Date())).day ?? 0
+    }
+
+    /// نص ديمو بتواريخه متزحّة ليوم القاهرة: كل `yyyy-MM-dd` وكل `"at":<ملي ثانية>` بيتزح بنفس
+    /// عدد الأيام، فالتباعد بين الصفوف ما بيتغيّرش والبيانات تفضل متسقة مع بعضها.
+    static func shifted(_ text: String) -> String {
+        let days = dayShift
+        guard days != 0 else { return text }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = BooksTime.zone
+        let out = NSMutableString(string: text)
+        // الملي ثانية الأول: أرقام جوّه `"at"` بس، ومش بتتلخبط مع التواريخ
+        if let re = try? NSRegularExpression(pattern: "\"at\":\\s*(\\d{12,16})") {
+            let source = text as NSString
+            let matches = re.matches(in: text, range: NSRange(location: 0, length: source.length))
+            for m in matches.reversed() {
+                guard let value = Double(source.substring(with: m.range(at: 1))) else { continue }
+                out.replaceCharacters(in: m.range(at: 1),
+                                      with: String(Int64(value) + Int64(days) * 86_400_000))
+            }
+        }
+        // بعدها التواريخ المكتوبة، على النص بعد الزح الأول
+        if let re = try? NSRegularExpression(pattern: "\\d{4}-\\d{2}-\\d{2}") {
+            let current = out as String
+            let source = current as NSString
+            let matches = re.matches(in: current, range: NSRange(location: 0, length: source.length))
+            for m in matches.reversed() {
+                let day = source.substring(with: m.range)
+                guard let date = DayText.date(day, zone: BooksTime.zone),
+                      let moved = cal.date(byAdding: .day, value: days, to: date) else { continue }
+                out.replaceCharacters(in: m.range, with: DayText.day(moved, zone: BooksTime.zone))
+            }
+        }
+        return out as String
+    }
+
     static func doc() -> BattalionData {
-        (try? JSONDecoder().decode(BattalionData.self, from: Data(document.utf8))) ?? BattalionData()
+        (try? JSONDecoder().decode(BattalionData.self,
+                                   from: Data(shifted(document).utf8))) ?? BattalionData()
     }
 
     static func raw() -> [String: Any] {
-        ((try? JSONSerialization.jsonObject(with: Data(document.utf8))) as? [String: Any]) ?? [:]
+        ((try? JSONSerialization.jsonObject(with: Data(shifted(document).utf8))) as? [String: Any]) ?? [:]
     }
 
     /// `discharged` بيحط `status` مختلف عشان شاشة المفصول تفتح في بناء الاختبار. الحالة بتتحدد من
@@ -161,7 +210,7 @@ enum DemoData {
 
     static var paymentRequests: [PaymentRequest] {
         (try? JSONDecoder().decode([PaymentRequest].self,
-                                   from: Data(paymentRequestsJSON.utf8))) ?? []
+                                   from: Data(shifted(paymentRequestsJSON).utf8))) ?? []
     }
 
     static func member(role: String) -> Member? {

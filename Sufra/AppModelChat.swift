@@ -7,7 +7,7 @@ extension AppModel {
     func chatMessage(id: Double) async -> ChatMessage? {
         guard let s = session else { return nil }
         if s.access == "demo" {
-            return ((try? JSONDecoder().decode([ChatMessage].self, from: Data(Self.demoChat.utf8))) ?? [])
+            return ((try? JSONDecoder().decode([ChatMessage].self, from: Data(DemoData.shifted(Self.demoChat).utf8))) ?? [])
                 .first { $0.id == id }
         }
         guard let data = try? await sendChat(
@@ -30,7 +30,7 @@ extension AppModel {
     func chatFetch() async -> ChatFetch {
         guard let s = session else { return .failed }
         if s.access == "demo" {
-            let list = (try? JSONDecoder().decode([ChatMessage].self, from: Data(Self.demoChat.utf8))) ?? []
+            let list = (try? JSONDecoder().decode([ChatMessage].self, from: Data(DemoData.shifted(Self.demoChat).utf8))) ?? []
             return .answered(list)
         }
         do {

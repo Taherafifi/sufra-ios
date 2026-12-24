@@ -87,6 +87,15 @@ final class HomeGreetingTests: XCTestCase {
                        "2026-12-24")
     }
 
+    /// الهيدر بياخد يوم الدفتر مش يوم الجهاز: ٢٢:٣٠ UTC = ٠٠:٣٠ تاني يوم في القاهرة، والدفتر
+    /// بيكتب ٢٤ — فالهيدر لازم يقول ٢٤ كمان، وإلا يبقى هيدر ٢٣ وتقفيل ٢٤ في نفس الجلسة.
+    func testTheHeaderDayIsTheBooksDayNotTheDevices() {
+        let lateEvening = moment(2026, 12, 23, 22, 30, zone: "UTC")
+        XCTAssertEqual(HomeGreeting.bookKey(lateEvening), "2026-12-24")
+        XCTAssertEqual(HomeGreeting.todayKey(lateEvening, calendar: calendar("UTC")), "2026-12-23",
+                       "ساعة الجهاز تفضل زي ما هي — التحية عليها")
+    }
+
     func testTodayKeyPadsTheMonthAndTheDay() {
         let cairo = calendar("Africa/Cairo")
         XCTAssertEqual(HomeGreeting.todayKey(moment(2026, 1, 5, 9, 0, zone: "Africa/Cairo"),

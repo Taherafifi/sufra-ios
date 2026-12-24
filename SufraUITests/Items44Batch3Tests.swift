@@ -44,6 +44,9 @@ final class Items44Batch3Tests: XCTestCase {
             let window = app.frame
             return row.minY > window.minY + 70 && row.maxY < window.maxY - 140
         }
+        // الكيبورد لازم ينزل الأول: وهو مفتوح، السحب بيمرّر القايمة والحقل اللي تحته بيفضل
+        // مستخبي تحته، فبعد ٨ سحبات الحقل بيطلع فوق الحافة بدل ما يتلمس (ران #431).
+        closeKeyboard(in: app)
         for _ in 0..<tries {
             if reachable() { break }
             app.swipeUp()
@@ -74,6 +77,21 @@ final class Items44Batch3Tests: XCTestCase {
             _ = app.keyboards.element.waitForExistence(timeout: 5)
         }
         field.typeText(text)
+        // كل حقل بيسيب الكيبورد مفتوح، واللي بعده تحته — فبنقفله بعد كل كتابة.
+        closeKeyboard(in: app)
+    }
+
+    /// The number pad has no return key, and بداية الحساب scrolls `.interactively` (ScreenKit), so a
+    /// swipe does not reliably put it away. Every ScreenList screen carries a «تم» in the keyboard
+    /// toolbar, so that is what closes it. Run #431: cash was typed, «بضاعة في المخزن» never became
+    /// tappable after 8 swipes, and in 16b the supplier name below it did not either.
+    private func closeKeyboard(in app: XCUIApplication) {
+        guard app.keyboards.count > 0 else { return }
+        for _ in 0..<3 where app.keyboards.count > 0 {
+            let done = app.buttons["تم"]
+            if done.exists && done.isHittable { done.tap() } else { app.swipeUp() }
+            sleep(1)
+        }
     }
 
     /// المزيد's row for a screen, then the screen's own navigation bar.
@@ -634,22 +652,31 @@ final class Items44Batch3Tests: XCTestCase {
         // only puts the ones on screen in the accessibility tree, so counting `app.textFields` read
         // 7 of the 9 and skipped (run #40). Each field now carries its own name (OpenBooksView).
         let cashField = app.textFields["books.cash"]
-        guard reveal(cashField, in: app) else { XCTFail("the cash field never became tappable"); return }
+        guard reveal(cashField, in: app) else {
+            XCTFail("the cash field never became tappable — frame=\(cashField.frame) "
+                    + "hittable=\(cashField.isHittable) keyboards=\(app.keyboards.count)"); return
+        }
         type(typed(amount), into: cashField, in: app)
 
         let stockField = app.textFields["books.stock"]
-        guard reveal(stockField, in: app) else { XCTFail("the stock field never became tappable"); return }
+        guard reveal(stockField, in: app) else {
+            XCTFail("the stock field never became tappable — frame=\(stockField.frame) "
+                    + "hittable=\(stockField.isHittable) keyboards=\(app.keyboards.count)"); return
+        }
         type("600", into: stockField, in: app)
 
         let supplierName = app.textFields["books.supplierName"]
         guard reveal(supplierName, in: app) else {
-            XCTFail("«مدين لمين» never came on screen, so the 600 owed cannot be typed"); return
+            XCTFail("«مدين لمين» never came on screen, so the 600 owed cannot be typed — "
+                    + "frame=\(supplierName.frame) hittable=\(supplierName.isHittable) "
+                    + "keyboards=\(app.keyboards.count)"); return
         }
         type("مورد", into: supplierName, in: app)
 
         let supplierAmount = app.textFields["books.supplierAmount"]
         guard reveal(supplierAmount, in: app) else {
-            XCTFail("the supplier's amount field never became tappable"); return
+            XCTFail("the supplier's amount field never became tappable — frame=\(supplierAmount.frame) "
+                    + "hittable=\(supplierAmount.isHittable) keyboards=\(app.keyboards.count)"); return
         }
         type("600", into: supplierAmount, in: app)
 

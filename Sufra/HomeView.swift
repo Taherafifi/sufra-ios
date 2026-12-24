@@ -183,8 +183,8 @@ struct HomeView: View {
                     .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("home.name")
                 HStack(spacing: 4) {
-                    // التاريخ من ساعة التليفون، مش يوم الدفتر — والتقويم على شماله
-                    Text(HomeEngine.dayLabel(HomeGreeting.todayKey(now)))
+                    // التاريخ بيوم الدفتر (القاهرة)، زي شاشة التقفيل — والتقويم على شماله
+                    Text(HomeEngine.dayLabel(HomeGreeting.bookKey(now)))
                         .font(.system(size: 11))
                         .foregroundColor(Theme.muted)
                         .lineLimit(1)
@@ -252,7 +252,7 @@ struct HomeView: View {
     private var dayLine: some View {
         HStack {
             Spacer(minLength: 0)
-            Text(HomeEngine.dayHeading(HomeGreeting.todayKey(now)))
+            Text(HomeEngine.dayHeading(HomeGreeting.bookKey(now)))
                 .font(.system(size: 11))
                 .foregroundColor(Theme.muted)
                 .accessibilityIdentifier("home.dayline")

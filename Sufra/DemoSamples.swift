@@ -16,6 +16,7 @@ enum DemoChat {
     """)
 
     private static func decode<T: Decodable>(_ json: String) -> [T] {
-        (try? JSONDecoder().decode([T].self, from: Data(json.utf8))) ?? []
+        // تواريخ الأمثلة بتتزح مع يوم الدفتر، عشان الشات التجريبي يبان في نفس اليوم
+        (try? JSONDecoder().decode([T].self, from: Data(DemoData.shifted(json).utf8))) ?? []
     }
 }

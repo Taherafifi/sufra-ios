@@ -51,14 +51,21 @@ final class HomeHeaderTests: XCTestCase {
         let date = app.staticTexts["home.date"]
         XCTAssertTrue(date.exists, "التاريخ مش في الهيدر")
         XCTAssertTrue(app.images["home.dateicon"].exists, "أيقونة التقويم مش جنب التاريخ")
+        // الهيدر بيقول يوم الدفتر (القاهرة) مش يوم الجهاز: على جهاز UTC بين ٠٠:٠٠ و٠١:٥٩ القاهرة
+        // التاريخين بيختلفوا، فالمتوقع بيتحسب بتوقيت القاهرة زي التطبيق.
+        let cairo = TimeZone(identifier: "Africa/Cairo") ?? .current
+        var cairoCalendar = Calendar(identifier: .gregorian)
+        cairoCalendar.timeZone = cairo
         let today = Date()
         let weekday = DateFormatter()
         weekday.locale = Locale(identifier: "ar_EG")
+        weekday.timeZone = cairo
         weekday.dateFormat = "EEEE"
         let month = DateFormatter()
         month.locale = Locale(identifier: "ar_EG")
+        month.timeZone = cairo
         month.dateFormat = "MMMM"
-        let dayNumber = Calendar.current.component(.day, from: today)
+        let dayNumber = cairoCalendar.component(.day, from: today)
         XCTAssertFalse(date.label.contains("النهارده"),
                        "التاريخ في الهيدر مالوش كلمة النهارده: «\(date.label)»")
         XCTAssertTrue(date.label.contains(weekday.string(from: today)),
@@ -73,6 +80,9 @@ final class HomeHeaderTests: XCTestCase {
         XCTAssertTrue(page.exists, "سطر تاريخ الصفحة مش موجود")
         XCTAssertTrue(page.label.contains("النهارده"), "سطر الصفحة مش هو: «\(page.label)»")
 
+        // منطقة الجهاز الزمنية بالاسم: الهيدر بياخد يوم الدفتر، والتحية على ساعة الجهاز — فالرقم
+        // ده هو اللي بيفسّر أي فرق بين الاتنين في أي ران.
+        print("TZ: \(TimeZone.current.identifier)")
         print("HEADER: greeting=«\(label)» name=«\(name.label)» date=«\(date.label)» page=«\(page.label)»")
     }
 

@@ -33,13 +33,22 @@ enum HomeGreeting {
         morningHours.contains(hour) ? "sun.max.fill" : "moon.fill"
     }
 
-    /// يوم الهيدر «yyyy-MM-dd» من ساعة التليفون، بتوقيت الجهاز.
+    /// يوم «yyyy-MM-dd» بتوقيت الجهاز.
     ///
-    /// مش يوم الدفتر (آخر يوم مسجّل، وفي الديمو يوم ثابت)، فكان بيعرض ١٥ ديسمبر والنهاردة ٢٣.
-    /// الهيدر بيعرض النهاردة، والتحية والتاريخ من نفس الساعة.
+    /// الهيدر **مش** بيستخدمها: الهيدر بياخد يوم الدفتر من `bookKey`. سايبينها لأن التحية وساعة
+    /// اليوم لسه على ساعة التليفون، والتستات بتثبت الفرق.
     static func todayKey(_ date: Date = Date(), calendar: Calendar = .current) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d",
                       parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// يوم الهيدر بتوقيت **الدفتر** (القاهرة)، زي `BooksTime.zone` — عشان الهيدر وشاشة التقفيل
+    /// ما يقولوش تاريخين في نفس الجلسة. التحية تفضل على ساعة الجهاز (`Calendar.current`)،
+    /// لأنها بتاعة الشخص مش بتاعة الدفتر.
+    static func bookKey(_ date: Date = Date()) -> String {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = BooksTime.zone
+        return todayKey(date, calendar: c)
     }
 }

@@ -59,6 +59,10 @@ struct DailyCloseView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
+            // اليوم بيتحسب من جديد أول ما الشاشة تفتح: سطر «بتقفل يوم» بيتّرسم من `model.today`،
+            // و`closeDay` بيحدّثه في لحظة الضغط — فمن غير السطر ده السطر يقدر يقول ٢٤ والكتابة
+            // تقفل ٢٥ (تطبيق مفتوح عبر نص الليل، أو أول دقيقة في الديمو).
+            .task { model.refreshToday() }
             .accessibilityIdentifier("day.root")
         }
         .navigationTitle("تقفيل اليوم")

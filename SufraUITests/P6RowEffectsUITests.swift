@@ -120,7 +120,16 @@ final class P6RowEffectsUITests: XCTestCase {
         // كارت «الأصول والمصادر متساويين» معرّفه على حاوية، ونوعه في الشجرة مش مضمون —
         // بنسأل بالمعرّف على أي نوع بدل `otherElements` (اللي كان بيرجع صفر).
         let balanced = app.descendants(matching: .any).matching(identifier: "day.balanced").firstMatch
+        // الكارت ده فوق شاشة التقفيل (balanceSection قبل closeSection)، والتست وصّل لحد خانة العدّ
+        // تحت خالص — فالكارت برّه الشاشة وList مابتبنيهوش غير وهو قريب. ران #430 طلع بسحبة،
+        // وران #431 طلع بسحبتين فالكارت مكانش في الشجرة أصلًا والفرق كان متوزّع فعلًا.
+        for _ in 0..<2 where !balanced.exists {
+            app.swipeDown()
+            sleep(1)
+        }
+        let gapCard = app.descendants(matching: .any).matching(identifier: "day.gap").firstMatch
         XCTAssertTrue(balanced.waitForExistence(timeout: 15),
-                      "الفرق اتوزّع على الشاشة بس الشاشة لسه مش متوازنة")
+                      "الفرق اتوزّع على الشاشة بس الشاشة لسه مش متوازنة — الباقي: «\(remaining.label)» "
+                      + "· كارت الفرق (day.gap) \(gapCard.exists ? "ظاهر" : "مش ظاهر")")
     }
 }

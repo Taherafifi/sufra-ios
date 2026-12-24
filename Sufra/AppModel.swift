@@ -168,7 +168,7 @@ final class AppModel: ObservableObject {
                 "label": "مصروف تجريبي",
                 "at": (Date().timeIntervalSince1970 * 1000).rounded(),
                 "row": ["id": "spdemo1", "who": "مورد الأرز", "a": 200,
-                        "d": "2026-12-15", "p": 3],
+                        "d": DemoData.today, "p": 3],
             ])
             withBin["trash"] = rows
             applyDemo(withBin)
