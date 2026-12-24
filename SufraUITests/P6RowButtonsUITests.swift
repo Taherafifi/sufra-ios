@@ -99,7 +99,8 @@ final class P6RowButtonsUITests: XCTestCase {
         XCTAssertTrue(purge.isHittable, "«حذف نهائي» ظاهر ومش بيتلمس")
         purge.tap()
 
-        let confirm = app.buttons["امسح"]
+        // «حذف نهائي» موجود مرتين (زرار الصف وزرار التنبيه)، فالدوسة بالمعرّف
+        let confirm = app.buttons["trash.purgeConfirm"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 10), "«حذف نهائي» ماسألش الأول")
         confirm.tap()
 

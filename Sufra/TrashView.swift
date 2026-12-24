@@ -6,6 +6,9 @@ struct TrashView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var confirmingEmpty = false
+    /// الصف اللي بيتسأل عن مسحه النهائي. المسح النهائي بيسأل الأول، والسؤال بيسمّي اللي وراه
+    /// والمبلغ (بند ٧٨) — «متأكد؟» لوحدها مش تأكيد.
+    @State private var confirmingPurge: Item?
 
     private struct Item: Identifiable {
         let id: String
@@ -102,7 +105,7 @@ struct TrashView: View {
                                         .accessibilityIdentifier("trash.restore")
                                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.terra)
                                 }
-                                Button("حذف نهائي") { Task { await purge(item) } }
+                                Button("حذف نهائي") { confirmingPurge = item }
                                     .accessibilityIdentifier("trash.purge")
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.red)
                             }
@@ -122,6 +125,22 @@ struct TrashView: View {
                                         isPresented: $confirmingEmpty, titleVisibility: .visible) {
                         Button("فرّغها", role: .destructive) { Task { await empty() } }
                         Button("إلغاء", role: .cancel) { }
+                    }
+                    // سؤال «حذف نهائي» لصف واحد: عنوانه بيسمّي الصف، ونصه بيسمّي اللي وراه
+                    // والمبلغ. المعرّف على زرار التنبيه لأن «حذف نهائي» موجود مرتين.
+                    .confirmationDialog(purgeTitle, isPresented: Binding(
+                        get: { confirmingPurge != nil },
+                        set: { if !$0 { confirmingPurge = nil } }
+                    ), titleVisibility: .visible) {
+                        Button("احذف نهائي", role: .destructive) {
+                            let item = confirmingPurge
+                            confirmingPurge = nil
+                            if let item { Task { await purge(item) } }
+                        }
+                        .accessibilityIdentifier("trash.purgeConfirm")
+                        Button("إلغاء", role: .cancel) { confirmingPurge = nil }
+                    } message: {
+                        Text(purgeAsk)
                     }
                 }
             }
@@ -163,6 +182,23 @@ struct TrashView: View {
         case .restored(let doc, let log):
             _ = await model.writeDoc(log) { current in current = doc }
         }
+    }
+
+    private var purgeTitle: String {
+        guard let item = confirmingPurge else { return "" }
+        return "احذف «" + item.label + "» نهائي؟"
+    }
+
+    /// اللي وراه والمبلغ من الصف نفسه، ومن غير اختراع: صف مالوش مورد أو مبلغ بيتسأل من غيرهم.
+    private var purgeAsk: String {
+        guard let item = confirmingPurge else { return "" }
+        let who = ((item.row["who"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
+        let amount = (item.row["total"] as? Double) ?? (item.row["a"] as? Double) ?? 0
+        var parts: [String] = []
+        if !who.isEmpty { parts.append(who) }
+        if amount > 0 { parts.append(Theme.number(amount) + " جنيه") }
+        let detail = parts.isEmpty ? "" : parts.joined(separator: " · ") + ". "
+        return detail + "المسح نهائي، والصف مش هيرجع تاني، والاسترجاع بيتشال معاه."
     }
 
     private func purge(_ item: Item) async {
