@@ -40,4 +40,34 @@ final class RecoveryCodeTests: XCTestCase {
         XCTAssertNil(RecoveryCode.issueMessage("other"))
         XCTAssertTrue(RecoveryCode.issueNote("سيد").contains("سيد"))
     }
+
+    // MARK: - ٢٨٨: الرد الجديد `{ok, reason}` بدل الاستثناء
+
+    private func reply(_ json: String) -> String? {
+        RecoveryCode.refusal(fromReply: Data(json.utf8))
+    }
+
+    /// العضو المفصول بيرجع بجملته العربية، والكود المستعمل كمان.
+    func testTheNewReplyIsReadAsARefusal() {
+        XCTAssertEqual(reply(#"{"ok":false,"reason":"member_discharged"}"#),
+                       "الحساب ده مش نشط (اتفصل). كلّم مسؤول الكتيبة.")
+        XCTAssertTrue((reply(#"{"ok":false,"reason":"code_used"}"#) ?? "").contains("مرة واحدة"))
+    }
+
+    /// `ok: true` = نجاح، ورد مش معروف السبب بياخد الجملة العامة.
+    func testASuccessAndAnUnknownReason() {
+        XCTAssertNil(reply(#"{"ok":true}"#), "ok:true معناه نجاح مش رفض")
+        XCTAssertEqual(reply(#"{"ok":false,"reason":"something_new"}"),
+                       "مش عارفين نغيّر كلمة السر دلوقتي. جرّب تاني.")
+        XCTAssertEqual(reply(#"{"ok":false}"#),
+                       "مش عارفين نغيّر كلمة السر دلوقتي. جرّب تاني.")
+    }
+
+    /// نسخة سيرفر قديمة بترمي استثناء: الرد مش JSON، والـclient القديم كان بيقراها من الـcatch
+    /// ويعتبرها نجاح. ما يتقلبش رفض دلوقتي.
+    func testAnOldServerReplyIsNotReadAsARefusal() {
+        XCTAssertNil(reply("{\"code\":\"P0001\",\"message\":\"code_not_found\"}"),
+                     "الرد ده جاي من نسخة قديمة — الشاشة بتقراه من الـcatch")
+        XCTAssertNil(reply(""), "رد فاضي مش رفض")
+    }
 }

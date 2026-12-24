@@ -496,11 +496,8 @@ final class AppModel: ObservableObject {
                                       body: ["p_code": c, "p_new_password": password], token: nil)
             // ٢٨٨: الرفض بقى **رد** مش استثناء، عشان المحاولة تفضل مسجّلة بعد المعاملة.
             // `ok` غايبة = نسخة سيرفر قديمة بترمي استثناء — بنعتبرها نجاح زي الأول.
-            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let ok = obj["ok"] as? Bool, ok == false {
-                let reason = (obj["reason"] as? String) ?? ""
-                return RecoveryCode.serverMessage(reason) ?? "مش عارفين نغيّر كلمة السر دلوقتي. جرّب تاني."
-            }
+            // القراءة نفسها في `RecoveryCode.refusal(fromReply:)` عشان تتثبت بتست من غير سيرفر.
+            if let refused = RecoveryCode.refusal(fromReply: data) { return refused }
             return nil
         } catch {
             let m = (error as? ApiError)?.message ?? ""

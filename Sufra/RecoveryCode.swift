@@ -48,6 +48,16 @@ enum RecoveryCode {
 
     static let success = "كلمة السر اتغيرت. سجّل دخول بالإيميل وكلمة السر الجديدة."
 
+    /// رد `redeem_recovery_code` بعد ٢٨٨: بقى **رد** `{ok, reason}` بدل ما يرمي استثناء.
+    /// بيرجّع جملة الرفض، أو nil لو الرد معناه نجاح. رد مش JSON (نسخة سيرفر قديمة بترمي
+    /// استثناء والـclient القديم كان بيقراها من الـcatch) = نجاح زي الأول.
+    static func refusal(fromReply data: Data) -> String? {
+        guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let ok = obj["ok"] as? Bool, ok == false else { return nil }
+        let reason = (obj["reason"] as? String) ?? ""
+        return serverMessage(reason) ?? "مش عارفين نغيّر كلمة السر دلوقتي. جرّب تاني."
+    }
+
     /// رفض الإصدار من جهة المسؤول.
     static func issueMessage(_ raw: String) -> String? {
         if raw.contains("not_manager") { return "إصدار الكود ده لمسؤول الكتيبة بس." }
