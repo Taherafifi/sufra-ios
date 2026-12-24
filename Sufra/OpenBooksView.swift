@@ -25,14 +25,23 @@ struct OpenBooksView: View {
     /// D4: الرقم الغلط بعد الفتح بيتصحح من شيت، مش بالكتابة في خانة مقفولة
     @State private var correcting = false
 
-    private var books: [String: Any] { model.rawDoc["books"] as? [String: Any] ?? [:] }
     /// The journal reads `books.open`; the screen used to write `books.opened`, so a book it had
     /// just opened stayed closed to حركة جديدة. One key, read through BooksEngine so a book opened
     /// by an older build still counts as open.
     private var opened: Bool { BooksEngine.isOpen(model.rawDoc) }
-    private var custody: [[String: Any]] { DocRows.read(books, "custody").rows }
-    private var shortages: [[String: Any]] { DocRows.read(books, "shortage").rows }
-    private var suppliers: [[String: Any]] { DocRows.read(books, "supplier").rows }
+    /// القوايم التلاتة دي بتتكتب في **جذر** المستند، مش جوّه `books`: `OpeningEngine.added`
+    /// (سطور ١٠٣–١١٦) و`OpeningBalanceView` بيكتبوا في `cl` (بـ`k == "oadv"`) و`short` (بـ`op`)
+    /// و`odebt`، و`SupplierEngine` و`BalanceEngine` بيقروا من هناك. الشاشة كانت بتقرا
+    /// `books.custody` / `books.shortage` / `books.supplier` — مفاتيح محدش بيكتب فيها — فالكروت
+    /// التلاتة فضلت فاضية، والفرق ما شافش لا عهد ولا عجز ولا ديون موردين (د30a7de نقل الكتابة
+    /// وساب القراءة على المفاتيح القديمة).
+    private var custody: [[String: Any]] {
+        DocRows.read(model.rawDoc, "cl").rows.filter { ($0["k"] as? String) == "oadv" }
+    }
+    private var shortages: [[String: Any]] {
+        DocRows.read(model.rawDoc, "short").rows.filter { ($0["op"] as? Bool) == true }
+    }
+    private var suppliers: [[String: Any]] { DocRows.read(model.rawDoc, "odebt").rows }
 
     /// الخانات التلاتة بالقارئ الواحد: الفاضي صفر (مفيش رصيد قديم)، والمش مفهوم مالهوش قيمة،
     /// فالحساب ما يفتحش على أصفار مخترعة.
@@ -57,15 +66,16 @@ struct OpenBooksView: View {
         return OpeningEngine.openConfirmation(cash: figures.cash, stock: figures.stock,
                                               gas: figures.gas, equity: equity)
     }
+    /// نفس صفوف الكروت اللي فوق بالظبط: `cl` بيحمل `a`، و`short` بيحمل `total`.
     private var onPeople: Double {
-        custody.reduce(0.0) { $0 + ((($1["amount"] as? Double) ?? 0)) }
-            + shortages.reduce(0.0) { $0 + ((($1["amount"] as? Double) ?? 0)) }
+        custody.reduce(0.0) { $0 + ((($1["a"] as? Double) ?? 0)) }
+            + shortages.reduce(0.0) { $0 + ((($1["total"] as? Double) ?? 0)) }
     }
     private var lost: Double { 0 }
     private var intoMays: Double { FinanceEngine.depositsCash(model.doc) }
     /// اللي على الميس للموردين، من كارت «مدين لمين» اللي على الشاشة دي نفسها.
     private var supplierDebt: Double {
-        suppliers.reduce(0.0) { $0 + ((($1["amount"] as? Double) ?? 0)) }
+        suppliers.reduce(0.0) { $0 + ((($1["a"] as? Double) ?? 0)) }
     }
     /// الطرفين بيتساووا لما الدين اللي للموردين يتخصم: البضاعة اللي على الحساب عليها دين بيقابلها.
     private var equity: Double {
@@ -149,8 +159,8 @@ struct OpenBooksView: View {
 
             WhiteCard("عهدة مع مين") {
                 ForEach(Array(custody.enumerated()), id: \.offset) { _, row in
-                    AmountRow(label: (row["name"] as? String) ?? "",
-                              figure: Theme.number((row["amount"] as? Double) ?? 0))
+                    AmountRow(label: (row["who"] as? String) ?? "",
+                              figure: Theme.number((row["a"] as? Double) ?? 0), unit: "جنيه")
                 }
                 LabeledField(label: "عهدة مع", text: $custodyName, id: "books.custodyName")
                 LabeledField(label: "المبلغ", text: $custodyAmount, keyboard: .decimalPad, id: "books.custodyAmount",
@@ -166,8 +176,8 @@ struct OpenBooksView: View {
 
             WhiteCard("عجز على مين") {
                 ForEach(Array(shortages.enumerated()), id: \.offset) { _, row in
-                    AmountRow(label: (row["name"] as? String) ?? "",
-                              figure: Theme.number((row["amount"] as? Double) ?? 0))
+                    AmountRow(label: (row["from"] as? String) ?? "",
+                              figure: Theme.number((row["total"] as? Double) ?? 0), unit: "جنيه")
                 }
                 LabeledField(label: "عجز على", text: $shortageName, id: "books.shortName")
                 LabeledField(label: "المبلغ", text: $shortageAmount, keyboard: .decimalPad, id: "books.shortAmount",
@@ -183,8 +193,8 @@ struct OpenBooksView: View {
 
             WhiteCard("مدين لمين") {
                 ForEach(Array(suppliers.enumerated()), id: \.offset) { _, row in
-                    AmountRow(label: (row["name"] as? String) ?? "",
-                              figure: Theme.number((row["amount"] as? Double) ?? 0))
+                    AmountRow(label: (row["who"] as? String) ?? "",
+                              figure: Theme.number((row["a"] as? Double) ?? 0), unit: "جنيه")
                 }
                 LabeledField(label: "مدين لـ", text: $supplierName, id: "books.supplierName")
                 LabeledField(label: "المبلغ", text: $supplierAmount, keyboard: .decimalPad, id: "books.supplierAmount",

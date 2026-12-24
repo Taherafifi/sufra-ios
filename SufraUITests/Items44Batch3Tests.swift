@@ -518,7 +518,7 @@ final class Items44Batch3Tests: XCTestCase {
         try open("more.openbooks", title: "بداية الحساب", in: app)
 
         let intoMays = try heroValue("اللي دخل الميس", in: app)
-        try creditStockFixture(in: app, cash: intoMays)
+        creditStockFixture(in: app, cash: intoMays)
 
         XCTAssertTrue(app.staticTexts["الطرفين متساويين"].exists,
                       "cash of \(intoMays) that came into the Mays plus 600 of stock on credit needs "
@@ -544,7 +544,7 @@ final class Items44Batch3Tests: XCTestCase {
         try open("more.openbooks", title: "بداية الحساب", in: app)
 
         let intoMays = try heroValue("اللي دخل الميس", in: app)
-        try creditStockFixture(in: app, cash: 750)
+        creditStockFixture(in: app, cash: 750)
 
         let gap = try figure(identifier: "books.gapFigure", in: app)
         let expected = 750 + 600 - 600 - intoMays
@@ -576,7 +576,7 @@ final class Items44Batch3Tests: XCTestCase {
         try open("more.openbooks", title: "بداية الحساب", in: app)
 
         let intoMays = try heroValue("اللي دخل الميس", in: app)
-        try creditStockFixture(in: app, cash: intoMays)
+        creditStockFixture(in: app, cash: intoMays)
 
         let openButton = app.buttons["افتح الحساب"].firstMatch
         guard reveal(openButton, in: app) else { XCTFail("«افتح الحساب» never became tappable"); return }
@@ -585,6 +585,53 @@ final class Items44Batch3Tests: XCTestCase {
                       + "the 600 owed to the supplier on the other side")
         XCTAssertTrue(openButton.isEnabled,
                       "and with the two sides equal, the button that opens the book must be live")
+    }
+
+    /// 16c | «إضافة دين» puts the row on the card. The screen used to read `books.supplier` and nothing
+    /// writes that key, so the debt was recorded in the document and the card stayed empty — the same
+    /// fault made the two sides of بداية الحساب unable to meet (run #433).
+    ///
+    /// Nothing here is a fixed figure: the demo's own debt is read off the card first (600 for
+    /// «مورد اللحوم»), the gap before the press says so, and after the press it has to grow by exactly
+    /// the 600 that was typed.
+    func testItem16cAddingASupplierDebtPutsItOnTheCard() throws {
+        let app = app(bookClosed: true)
+        app.launch()
+        guard waitFor(app.staticTexts["home.cash"]) else {
+            XCTFail("الرئيسية did not render in demo mode"); return
+        }
+        try open("more.openbooks", title: "بداية الحساب", in: app)
+
+        let intoMays = try heroValue("اللي دخل الميس", in: app)
+        let before = try figure(identifier: "books.gapFigure", in: app)
+        XCTAssertEqual(before, intoMays + 600, accuracy: 0.5,
+                       "الدين اللي الديمو شايله (٦٠٠) لازم يكون على الكارت ومتخصم من الفرق")
+
+        let supplierName = app.textFields["books.supplierName"]
+        guard reveal(supplierName, in: app) else {
+            XCTFail("«مدين لمين» never came on screen — frame=\(supplierName.frame) "
+                    + "hittable=\(supplierName.isHittable) keyboards=\(app.keyboards.count)"); return
+        }
+        type("مورد", into: supplierName, in: app)
+
+        let supplierAmount = app.textFields["books.supplierAmount"]
+        guard reveal(supplierAmount, in: app) else {
+            XCTFail("the supplier's amount field never became tappable — frame=\(supplierAmount.frame) "
+                    + "hittable=\(supplierAmount.isHittable) keyboards=\(app.keyboards.count)"); return
+        }
+        type("600", into: supplierAmount, in: app)
+
+        let addDebt = app.buttons["إضافة دين"].firstMatch
+        guard reveal(addDebt, in: app) else { XCTFail("«إضافة دين» never became tappable"); return }
+        addDebt.tap()
+
+        XCTAssertTrue(app.staticTexts["مورد"].waitForExistence(timeout: 20),
+                      "«إضافة دين» put no supplier on the card, so the 600 owed was never entered")
+        XCTAssertTrue(app.staticTexts["مورد اللحوم"].exists,
+                      "الدين اللي كان في الديمو اختفى من الكارت بعد إضافة دين جديد")
+        let after = try figure(identifier: "books.gapFigure", in: app)
+        XCTAssertEqual(after, intoMays + 1200, accuracy: 0.5,
+                       "الدين الجديد لازم يزيد الفرق ٦٠٠ فوق اللي كان")
     }
 
     /// The figure on a caption's own line on the opening card, read off the screen.
@@ -631,23 +678,19 @@ final class Items44Batch3Tests: XCTestCase {
     }
 
     /// The figure under the card's gap line, whichever of its two verdicts is showing.
-    /// The opening screen with the item's figures in it: the cash the caller says the drawer holds, 600
-    /// of stock bought on credit, and the supplier the 600 is owed to. Shared by items 16, 16b and 28
-    /// so they cannot drift apart.
+    /// The opening screen with the item's figures in it: the cash the caller says the drawer holds,
+    /// and 600 of stock bought on credit. Shared by items 16, 16b and 28 so they cannot drift apart.
     ///
     /// The cash is passed in rather than fixed here, because the figure that closes the gap depends on
     /// what came into the Mays: items 16 and 28 pass the card's own «اللي دخل الميس», and 16b passes
     /// the item's 750 to show the 650 that stays unexplained against the demo's 100.
     ///
-    /// The debt goes in through «مدين لمين», because 600 of stock on credit is 600 of asset *and* 600
-    /// owed: the gap only closes when both sides are typed.
-    ///
-    /// The fields are addressed in the order `OpenBooksView` lays them out: cash, stock, gas, then
-    /// custody (name, amount), shortage (name, amount) and the supplier (name, amount), nine in all,
-    /// so the supplier's name is the eighth and his amount the ninth. If the debt row does not appear
-    /// after «إضافة دين» the helper skips rather than leaving the items testing a fixture that was
-    /// never entered: the button returns silently when the name is empty.
-    private func creditStockFixture(in app: XCUIApplication, cash amount: Double) throws {
+    /// **The supplier debt is not typed here.** The demo carries it — `DemoData`'s `odebt` holds 600
+    /// for «مورد اللحوم» — and since `OpenBooksView` reads the card from `odebt` (it used to read
+    /// `books.supplier`, which nothing writes, run #433) that 600 is on the card before anything is
+    /// typed. Entering a second 600 would make 1200 owed against 600 of stock and the two sides could
+    /// never meet. «إضافة دين» has its own test below (`testItem16c`), so the button stays covered.
+    private func creditStockFixture(in app: XCUIApplication, cash amount: Double) {
         // By identifier, not by position: the screen lays its fields out on four cards and SwiftUI
         // only puts the ones on screen in the accessibility tree, so counting `app.textFields` read
         // 7 of the 9 and skipped (run #40). Each field now carries its own name (OpenBooksView).
@@ -664,28 +707,6 @@ final class Items44Batch3Tests: XCTestCase {
                     + "hittable=\(stockField.isHittable) keyboards=\(app.keyboards.count)"); return
         }
         type("600", into: stockField, in: app)
-
-        let supplierName = app.textFields["books.supplierName"]
-        guard reveal(supplierName, in: app) else {
-            XCTFail("«مدين لمين» never came on screen, so the 600 owed cannot be typed — "
-                    + "frame=\(supplierName.frame) hittable=\(supplierName.isHittable) "
-                    + "keyboards=\(app.keyboards.count)"); return
-        }
-        type("مورد", into: supplierName, in: app)
-
-        let supplierAmount = app.textFields["books.supplierAmount"]
-        guard reveal(supplierAmount, in: app) else {
-            XCTFail("the supplier's amount field never became tappable — frame=\(supplierAmount.frame) "
-                    + "hittable=\(supplierAmount.isHittable) keyboards=\(app.keyboards.count)"); return
-        }
-        type("600", into: supplierAmount, in: app)
-
-        let addDebt = app.buttons["إضافة دين"].firstMatch
-        guard reveal(addDebt, in: app) else { XCTFail("«إضافة دين» never became tappable"); return }
-        addDebt.tap()
-        guard app.staticTexts["مورد"].waitForExistence(timeout: 10) else {
-            XCTFail("«إضافة دين» put no supplier on the card, so the 600 owed was never entered"); return
-        }
     }
 
     /// A figure typed into a field: whole pounds, no grouping, so the decimal pad takes it as it is.
