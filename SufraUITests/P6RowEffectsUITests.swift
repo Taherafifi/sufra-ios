@@ -41,8 +41,8 @@ final class P6RowEffectsUITests: XCTestCase {
         let before = app.buttons.matching(identifier: "payreq.reject").count
         reject.tap()
 
-        let confirm = app.buttons["ارفض"].exists ? app.buttons["ارفض"] : app.buttons["رفض"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "«رفض» ماسألش الأول")
+        let confirm = app.alerts.buttons["رفض الطلب"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "«رفض الطلب» ماسألش الأول")
         confirm.tap()
 
         // الأثر الحقيقي: الطلب بيظهر في «آخر القرارات» بحالة «مرفوض». عدد الأزرار بيقلّ لو
