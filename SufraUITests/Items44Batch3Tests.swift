@@ -604,21 +604,16 @@ final class Items44Batch3Tests: XCTestCase {
         }
         try open("more.openbooks", title: "بداية الحساب", in: app)
 
-        // المستند بيوصل بعد فتح الشاشة: قبل ما يوصل، `odebt` فاضي و«اللي دخل الميس» صفر، فالفرق
-        // بيطلع صفر والشاشة تقول «الطرفين متساويين» ومفيش `books.gapFigure` أصلًا (ران #437).
-        // صف «مورد اللحوم» هو الدليل إن المستند وصل.
-        XCTAssertTrue(app.staticTexts["مورد اللحوم"].waitForExistence(timeout: 30),
-                      "دين الديمو («مورد اللحوم» ٦٠٠) مش على الكارت، فالمستند لسه ماحلّش أو الكارت مش بيقرا odebt")
-        let intoMays = try heroValue("اللي دخل الميس", in: app)
-        let before = try figure(identifier: "books.gapFigure", in: app)
-        XCTAssertEqual(before, intoMays + 600, accuracy: 0.5,
-                       "الدين اللي الديمو شايله (٦٠٠) لازم يكون على الكارت ومتخصم من الفرق")
-
+        // كارت «مدين لمين» تحت الطية، وList مابتبنيش اللي برّه الشاشة — فبنمرّر له الأول.
+        // صف «مورد اللحوم» جاي من `odebt` في الديمو: ظهوره هو الدليل إن المستند وصل والكارت
+        // بيقرا المكان اللي `OpeningEngine.added` بيكتب فيه (ران #437/#439).
         let supplierName = app.textFields["books.supplierName"]
         guard reveal(supplierName, in: app) else {
             XCTFail("«مدين لمين» never came on screen — frame=\(supplierName.frame) "
                     + "hittable=\(supplierName.isHittable) keyboards=\(app.keyboards.count)"); return
         }
+        XCTAssertTrue(app.staticTexts["مورد اللحوم"].waitForExistence(timeout: 30),
+                      "دين الديمو («مورد اللحوم» ٦٠٠) مش على الكارت، فالكارت مش بيقرا odebt")
         type("مورد", into: supplierName, in: app)
 
         let supplierAmount = app.textFields["books.supplierAmount"]
@@ -636,6 +631,14 @@ final class Items44Batch3Tests: XCTestCase {
                       "«إضافة دين» put no supplier on the card, so the 600 owed was never entered")
         XCTAssertTrue(app.staticTexts["مورد اللحوم"].exists,
                       "الدين اللي كان في الديمو اختفى من الكارت بعد إضافة دين جديد")
+
+        // الفرق فوق الشاشة: بنرجع لفوق ونقراه. المتوقع: اللي دخل الميس + ٦٠٠ الموجود + ٦٠٠ الجديد.
+        let gapFigure = app.staticTexts["books.gapFigure"].firstMatch
+        for _ in 0..<3 where !gapFigure.exists {
+            app.swipeDown()
+            sleep(1)
+        }
+        let intoMays = try heroValue("اللي دخل الميس", in: app)
         let after = try figure(identifier: "books.gapFigure", in: app)
         XCTAssertEqual(after, intoMays + 1200, accuracy: 0.5,
                        "الدين الجديد لازم يزيد الفرق ٦٠٠ فوق اللي كان")
