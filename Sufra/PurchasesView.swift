@@ -914,14 +914,28 @@ struct BuyFormView: View {
 
 
                 KitSection("الدفع") {
-                    Picker("الدفع", selection: $draft.mode) {
-                        ForEach(modes) { Text($0.label).tag($0.id) }
+                    // ٢٨٩د — الصف كله بيتداس. الـPicker الأصلي في iOS 26 كان الـAX frame بتاعه
+                    // ٣٠٢ نقطة والقيمة في أول ٨٦ نقطة منه، ودوسة في النص **ما فتحتش القايمة**
+                    // (#411 · #413 · #414: ٨ فريمات فيديو متطابقة، وصفر عنصر قايمة في الـhierarchy)،
+                    // و`contentShape` على الـPicker ما غيّرش حاجة. فالصف بقى `Menu` بـlabel بعرض
+                    // الصف: الـlabel هو الزرار نفسه، فأي دوسة جواه بتفتح القايمة.
+                    Menu {
+                        ForEach(modes) { mode in
+                            Button(mode.label) { draft.mode = mode.id }
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("الدفع").foregroundColor(Theme.label)
+                            Spacer(minLength: 0)
+                            Text(modes.first { $0.id == draft.mode }?.label ?? "")
+                                .foregroundColor(Theme.label)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(Theme.muted)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
                     }
-                    // ٢٨٩د — الصف كله بيتداس: في #413 الـAX frame كان ٣٠٢ نقطة بس القيمة قاعدة
-                    // في أول ٨٦ نقطة منه، ودوسة في النص ما فتحتش القايمة (٨ فريمات فيديو متطابقة
-                    // وصفر عنصر قايمة في الـhierarchy). فالفاضي حوالين القيمة ما كانش بيداس.
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
                     // الـpicker بيتداس من التست، ومحتاج اسمه: «آجل» في القايمة المنسدلة نفسها
                     // موجود في فلتر السجل برضه، فمن غير اسم هنا التست بيدوس على الفلتر اللي ورا الشيت
                     .accessibilityIdentifier("buy.payMode")

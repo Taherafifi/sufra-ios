@@ -56,9 +56,15 @@ final class PurchasesDeleteUITests: XCTestCase {
         payPicker.tap()
         let dueOption = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@",
                                                          "آجل", "buy.period")).firstMatch
-        XCTAssertTrue(dueOption.waitForExistence(timeout: 10),
+        let dueMenuItem = app.menuItems.matching(NSPredicate(format: "label == %@", "آجل")).firstMatch
+        var due = dueOption
+        if !dueOption.waitForExistence(timeout: 10), dueMenuItem.waitForExistence(timeout: 2) {
+            // على iOS 26 القايمة بتطلع أحيانًا كـmenuItem مش كـbutton — الاتنين مقبولين
+            due = dueMenuItem
+        }
+        XCTAssertTrue(due.exists,
                       "قايمة الدفع مافتحتش من نص الصف — الـpicker لسه «\(payPicker.label)»")
-        dueOption.tap()
+        due.tap()
         let switchBy = Date().addingTimeInterval(10)
         while Date() < switchBy && !payPicker.label.contains("آجل") {
             Thread.sleep(forTimeInterval: 0.2)
