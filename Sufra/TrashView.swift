@@ -41,10 +41,19 @@ struct TrashView: View {
     /// so restoring or purging one row cannot take every row that shares its name.
     static func key(_ row: [String: Any]) -> String { TrashRestore.key(row) }
 
+    /// الصفوف اللي بتتعرض في السلة: اللي جوّا النافذة، الأحدث ٢٠٠، الأحدث الأول.
+    /// صف ناقص حقل (مالوش وقت حذف، ولا نسخة محفوظة) **بيتعرض برضه**: حجبه من الشاشة كان مسح
+    /// نهائي بصمت للمكان الوحيد اللي المفروض الغلط يرجع منه (بند ٤٥). اللي مالوش نسخة بيتعرض
+    /// بزرار «حذف نهائي» بس، من غير «استرجاع».
+    static func shown(_ rows: [[String: Any]],
+                      now: Double = Date().timeIntervalSince1970 * 1000) -> [[String: Any]] {
+        let live = rows.filter { TrashView.kept($0["at"] as? Double, now: now) }
+        return Array(live.suffix(200).reversed())
+    }
+
     private var items: [Item] {
-        let live = model.rows("trash").filter { TrashView.kept($0["at"] as? Double) }
-        let newestFirst = Array(live.suffix(200).reversed())
-        return newestFirst.enumerated().compactMap { index, row in
+        let newestFirst = TrashView.shown(model.rows("trash"))
+        return newestFirst.compactMap { row in
             // a row whose payload is not a document is still a row the manager deleted: it is
             // shown so it can be purged on purpose, and it offers no restore it cannot do
             let payload = row["row"] as? [String: Any] ?? [:]

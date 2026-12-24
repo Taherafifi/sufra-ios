@@ -33,4 +33,37 @@ final class TrashReaderTests: XCTestCase {
         let row: [String: Any] = ["id": "sp1", "kind": "spend", "at": 1_700_000_000_000.0]
         XCTAssertEqual(TrashView.key(row), "sp1")
     }
+
+    // MARK: - بند ٤٥: الصف الناقص بيتعرض مش بيتخفي
+
+    /// صف سلة ناقص الحقل (مالوش `at` ولا `row`) بيتعرض في الشاشة — مش بيتخفي.
+    func testARowMissingItsFieldsIsStillShown() {
+        let rows: [[String: Any]] = [
+            ["id": "t1", "kind": "issue", "label": "رز"],
+            ["id": "t2", "kind": "spend", "at": now - 1000, "row": ["id": "s1"]],
+        ]
+        let shown = TrashView.shown(rows, now: now)
+        XCTAssertEqual(shown.compactMap { $0["id"] as? String }, ["t2", "t1"],
+                       "الأحدث الأول، والناقص بيظهر في الآخر")
+    }
+
+    /// الأقدم من ٣٠ يوم بيتشال من الشاشة (المستند بيتنضف لوحده في `DocPrune`)، والباقي بيتعرض.
+    func testRowsOutsideTheWindowAreNotShown() {
+        let day = 24.0 * 3600 * 1000
+        let rows: [[String: Any]] = [
+            ["id": "old", "kind": "meal", "at": now - 31 * day, "row": ["id": "m1"]],
+            ["id": "live", "kind": "meal", "at": now - 2 * day, "row": ["id": "m2"]],
+        ]
+        XCTAssertEqual(TrashView.shown(rows, now: now).compactMap { $0["id"] as? String }, ["live"])
+    }
+
+    /// السلة بتعرض الأحدث ٢٠٠ بس، والأحدث في الأول.
+    func testOnlyTheNewestTwoHundredAreShown() {
+        let rows: [[String: Any]] = (1...205).map {
+            ["id": "t\($0)", "kind": "spend", "at": now - Double(205 - $0) * 1000]
+        }
+        let shown = TrashView.shown(rows, now: now)
+        XCTAssertEqual(shown.count, 200)
+        XCTAssertEqual(shown.first?["id"] as? String, "t205", "الأحدث الأول")
+    }
 }

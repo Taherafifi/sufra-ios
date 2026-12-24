@@ -238,6 +238,7 @@ SufraTests/PurchaseTrashTests.swift
 SufraTests/MonthCloseGateTests.swift
 SufraTests/MonthCorrectionTests.swift
 SufraTests/TrashRestoreTests.swift
+SufraTests/UndoStackTests.swift
 SufraTests/PurchasesEngineTests.swift
 SufraTests/ReaderTests.swift
 SufraTests/ReceiptStorageTests.swift
