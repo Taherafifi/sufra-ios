@@ -27,8 +27,10 @@ final class AccountBalanceRefusalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 120),
                       "الرئيسية did not render in demo mode")
         guard app.tapTab("المزيد") else { XCTFail("المزيد tab never appeared"); return }
-        guard app.buttons["more.privacy"].firstMatch.waitForExistence(timeout: 60) else {
-            XCTFail("المزيد ماعرضش صف الخصوصية")
+        // صفوف «المزيد» مش أزرار: التست القايم بيستنى أول صف وبعدين يمرّر عليه بـ`openMoreRow`
+        // (`RowButtonsMoneyUITests`). الاستناه على `buttons["more.privacy"]` مكانش بيلاقي حاجة.
+        guard app.buttons["more.officers"].firstMatch.waitForExistence(timeout: 60) else {
+            XCTFail("المزيد ماعرضش ولا صف بعد ٦٠ ثانية")
             return
         }
         try app.openMoreRow("more.privacy", title: "الخصوصية")
