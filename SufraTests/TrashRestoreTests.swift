@@ -274,6 +274,20 @@ final class TrashRestoreTests: XCTestCase {
         XCTAssertEqual(binIDs(d), ["t1"], "السلة ما بتتمسحش مع الرفض")
     }
 
+    /// استرجاع صف ما بيمسحش غيره: السلة بتفقد السطر اللي رجع بس (بند ٨ — الاسترجاع مش مسح نهائي).
+    func testRestoringOneRowLeavesTheOtherBinRowsAlone() {
+        let meal = mealRow(id: "m1")
+        let spend: [String: Any] = ["id": "s1", "who": "مورد الأرز", "a": 200.0, "d": "2026-12-15"]
+        let d = doc(trash: [binRow(meal, at: now - day, id: "t1"),
+                            binRow(spend, kind: "spend", at: now - 2 * day, id: "t2")])
+
+        let out = TrashRestore.restore(d, key: "t1")
+        guard let result = restored(out) else { return XCTFail("الوجبة ما رجعتش") }
+        XCTAssertEqual(binIDs(result.doc), ["t2"], "السطر التاني اتمسح مع الاسترجاع")
+        let spends = (result.doc["sp"] as? [[String: Any]]) ?? []
+        XCTAssertTrue(spends.isEmpty, "المصروف اترجع من غير ما يطلب")
+    }
+
     /// صف سلة بلا نسخة محفوظة بيرفض بالاسم.
     func testAnIssueBinRowWithNoPayloadIsRefusedByName() {
         let d: [String: Any] = ["trash": [["id": "t1", "kind": "issue", "at": now - day]]]
