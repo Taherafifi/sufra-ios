@@ -99,8 +99,12 @@ final class P6RowButtonsUITests: XCTestCase {
         XCTAssertTrue(purge.isHittable, "«حذف نهائي» ظاهر ومش بيتلمس")
         purge.tap()
 
-        // «حذف نهائي» موجود مرتين (زرار الصف وزرار التنبيه)، فالدوسة بالمعرّف
-        let confirm = app.buttons["trash.purgeConfirm"]
+        // أزرار `confirmationDialog` في SwiftUI مش بتاخد معرّف، والاسم «حذف نهائي» موجود في زرار
+        // الصف كمان — فالسؤال بيتلاقى جوّه الـsheet أو الـalert بالنص، مش بالمعرّف.
+        var confirm = app.sheets.buttons["احذف نهائي"].firstMatch
+        if !confirm.waitForExistence(timeout: 5) {
+            confirm = app.alerts.buttons["احذف نهائي"].firstMatch
+        }
         XCTAssertTrue(confirm.waitForExistence(timeout: 10), "«حذف نهائي» ماسألش الأول")
         confirm.tap()
 

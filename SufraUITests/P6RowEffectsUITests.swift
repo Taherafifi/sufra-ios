@@ -117,7 +117,10 @@ final class P6RowEffectsUITests: XCTestCase {
         wait(for: [changed], timeout: 20)
         XCTAssertNotEqual(remaining.label, before,
                           "«وزّع بالتساوي» اتداس والباقي زي ما هو")
-        XCTAssertTrue(app.otherElements["day.balanced"].waitForExistence(timeout: 15),
+        // كارت «الأصول والمصادر متساويين» معرّفه على حاوية، ونوعه في الشجرة مش مضمون —
+        // بنسأل بالمعرّف على أي نوع بدل `otherElements` (اللي كان بيرجع صفر).
+        let balanced = app.descendants(matching: .any).matching(identifier: "day.balanced").firstMatch
+        XCTAssertTrue(balanced.waitForExistence(timeout: 15),
                       "الفرق اتوزّع على الشاشة بس الشاشة لسه مش متوازنة")
     }
 }
