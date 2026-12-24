@@ -18,9 +18,11 @@ final class PurchasesDeleteUITests: XCTestCase {
         return app
     }
 
-    /// يكتب في حقل فاضي في الفورم. الفورم بيفتح على حقول فاضية، فالكتابة على طول.
-    private func fill(_ field: XCUIElement, _ text: String) {
-        guard field.waitForExistence(timeout: 20) else { return }
+    /// يكتب في حقل. الحقل الغايب فشل مش مرور صامت: في #411 حقل «الدفع من» ما ظهرش
+    /// (اختيار «آجل» ما اشتغلش) والتست كمّل وحفظ الصف مدفوع، والفشل بان في مكان تاني خالص.
+    private func fill(_ field: XCUIElement, _ text: String, _ name: String) {
+        XCTAssertTrue(field.waitForExistence(timeout: 20), "الحقل \(name) ماظهرش في الفورم")
+        guard field.exists else { return }
         field.tap()
         field.typeText(text)
     }
@@ -40,22 +42,28 @@ final class PurchasesDeleteUITests: XCTestCase {
         add.tap()
 
         // ١) شراء آجل غير مدفوع من الفورم
-        fill(app.textFields["buy.item"], "شاي")
-        fill(app.textFields["buy.qty"], "2")
-        fill(app.textFields["buy.totalField"], "150")
+        fill(app.textFields["buy.item"], "شاي", "buy.item")
+        fill(app.textFields["buy.qty"], "2", "buy.qty")
+        fill(app.textFields["buy.totalField"], "150", "buy.totalField")
 
         // الدفع: «آجل» — من غير كده الصف مدفوع والحارس بيرفض حذفه.
-        // «آجل» موجود كمان في فلتر السجل ورا الشيت، فبندوس على اللي بيتلمس بس.
-        // القايمة المنسدلة بتعرض الخيارات بـlabel مش بـidentifier — البحث بالـidentifier
-        // ما كانش بيلاقي حاجة، فالشراء اتسجل «مدفوع كله» والحارس رفض حذفه
+        // القايمة المنسدلة بتعرض الخيارات بـlabel مش بـidentifier، وفلتر السجل ورا الشيت لابس
+        // نفس الـlabel «آجل» — فبنستثنيه بالـidentifier. «اللي بيتلمس» ما كانش كفاية: في #411
+        // الدوسة قفلت القايمة على الفلتر والـpicker فضل «مدفوع كله»، والصف اتسجل مدفوع.
         let payPicker = app.buttons["buy.payMode"].firstMatch
-        if payPicker.waitForExistence(timeout: 10) { payPicker.tap() }
-        let options = app.buttons.matching(NSPredicate(format: "label == %@", "آجل"))
-            .allElementsBoundByIndex
-        if let hittable = options.first(where: { $0.isHittable }) { hittable.tap() }
-        XCTAssertFalse(payPicker.label.contains("مدفوع كله") && payPicker.label.contains("آجل"),
-                       "اختيار «آجل» ما اشتغلش: «\(payPicker.label)»")
-        fill(app.textFields["buy.who"], "تاجر الخضار")
+        XCTAssertTrue(payPicker.waitForExistence(timeout: 20), "picker الدفع مش في الفورم")
+        payPicker.tap()
+        let dueOption = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@",
+                                                         "آجل", "buy.period")).firstMatch
+        XCTAssertTrue(dueOption.waitForExistence(timeout: 10),
+                      "قايمة الدفع مافتحتش — الـpicker لسه «\(payPicker.label)»")
+        dueOption.tap()
+        let switchBy = Date().addingTimeInterval(10)
+        while Date() < switchBy && !payPicker.label.contains("آجل") {
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        XCTAssertTrue(payPicker.label.contains("آجل"), "اختيار «آجل» ما اشتغلش: «\(payPicker.label)»")
+        fill(app.textFields["buy.who"], "تاجر الخضار", "buy.who")
 
         let save = app.buttons["buy.save"]
         guard save.waitForExistence(timeout: 20) else {
@@ -65,10 +73,12 @@ final class PurchasesDeleteUITests: XCTestCase {
 
         let tea = app.staticTexts["شاي"].firstMatch
         XCTAssertTrue(tea.waitForExistence(timeout: 40), "الشراء اللي اتسجل مش ظاهر في السجل")
-        // الصف لازم يبقى «آجل»: المدفوع بالكامل بيرفضه حارس السداد، والفشل هنا معناه إن
-        // اختيار الدفع في الفورم ما اشتغلش — مش إن الحذف بايظ
-        XCTAssertTrue(app.staticTexts["آجل"].firstMatch.exists,
-                      "الصف اتسجل مدفوع مش آجل — اختيار الدفع في الفورم ما اشتغلش")
+        // الشريط الأصفر على الكارت بيكتب «آجل <المتبقي> لـ <المورد>» — ده الصف بتاعنا بالاسم،
+        // مش أي «آجل» على الشاشة (فلتر السجل لابس نفس الكلمة)
+        let owedBand = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
+                                                           "آجل", "تاجر الخضار")).firstMatch
+        XCTAssertTrue(owedBand.waitForExistence(timeout: 10),
+                      "الصف اتسجل مدفوع مش آجل — مفيش شريط «آجل … لـ تاجر الخضار»")
 
         // ٢) الحذف من الزر الظاهر على الكارت (شاي هو أول كارت: النهاردة)
         let trash = app.buttons["buy.row.delete"].firstMatch
