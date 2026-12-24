@@ -40,7 +40,9 @@ final class AccountsDatesTests: XCTestCase {
     /// لليوم السليم، فمقارنة `m.error` بـ`nil` كانت بتنجح بالغلط في الحالتين (ران #٢٦٧).
     func testAPaymentInsideTheMonthIsNotRefusedForItsDate() async {
         let m = loaded()
-        _ = await m.payOfficer(officerID: "o1", amount: 10, date: "2026-12-10",
+        // يوم الديمو نفسه: `perStart` بيتزح مع النهاردة (DemoData.shifted)، فتاريخ ثابت بيطلع
+        // قبل بداية الشهر بعد ما اليوم يتقدّم والدفعة تترفض بحجة الشهر المقفول.
+        _ = await m.payOfficer(officerID: "o1", amount: 10, date: DemoData.today,
                                receivedBy: "الخزنة")
         XCTAssertNotEqual(m.error, SpendDates.problem(date: closedDay,
                                                       periodStart: m.doc.perStart),

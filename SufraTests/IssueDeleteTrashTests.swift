@@ -20,7 +20,9 @@ final class IssueDeleteTrashTests: XCTestCase {
     @discardableResult
     private func seed(_ m: AppModel, id: String = "ix1", item: String = "رز") -> [String: Any] {
         let row: [String: Any] = ["id": id, "k": "f", "item": item, "unit": "كيس",
-                                  "qty": 2.0, "d": "2026-12-20", "p": m.doc.per]
+                                  // يوم الديمو نفسه: تواريخ الديمو بتتزح مع النهاردة (DemoData.shifted)،
+                                  // فتاريخ ثابت بيقع بره الشهر الجاري بعد ما اليوم يتقدّم.
+                                  "qty": 2.0, "d": DemoData.today, "p": m.doc.per]
         var iss = (m.rawDoc["iss"] as? [[String: Any]]) ?? []
         iss.append(row)
         m.rawDoc["iss"] = iss

@@ -12,8 +12,11 @@ final class MealTotalGuardTests: XCTestCase {
         m.enterDemo(role: "owner")
         var raw = m.rawDoc
         raw["officers"] = [["id": "o1", "name": "سالم", "dep": 0, "req": 0, "ph": "", "pat": [:], "from": ""]]
+        // يوم الوجبة من يوم الديمو نفسه، مش تاريخ مكتوب: `perStart` في الديمو بقى بيتزح مع
+        // النهاردة (DemoData.shifted)، فتاريخ ثابت زي 2026-12-10 بيقع قبل بداية الشهر بعد
+        // ما اليوم يتقدّم، والحارس بيرفض الحفظ بحجة الشهر المقفول (ران #438).
         raw["meals"] = [[
-            "id": "m1", "date": "2026-12-10", "t": "l", "name": "غدا",
+            "id": "m1", "date": DemoData.today, "t": "l", "name": "غدا",
             "total": total, "eaters": ["o1"],
             "ings": [["n": "أرز", "s": "b", "use": lineQty, "q": lineQty, "p": 100, "b": ""]],
         ]]

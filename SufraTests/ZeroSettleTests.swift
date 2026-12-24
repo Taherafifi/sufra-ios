@@ -19,7 +19,8 @@ final class ZeroSettleTests: XCTestCase {
         raw["settle"] = [[String: Any]]()
         raw["buys"] = [[String: Any]]()
         raw["cl"] = custody
-            ? [["id": "c1", "k": "adv", "who": "سالم", "to": "", "a": 200, "d": "2026-12-05",
+            // يوم الديمو نفسه، مش تاريخ ثابت: تواريخ الديمو بتتزح مع النهاردة (DemoData.shifted).
+            ? [["id": "c1", "k": "adv", "who": "سالم", "to": "", "a": 200, "d": DemoData.today,
                 "p": 3, "by": "", "note": "", "sg": "", "oid": "o1"]]
             : [[String: Any]]()
         raw["short"] = [[String: Any]]()
