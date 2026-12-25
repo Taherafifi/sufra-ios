@@ -49,10 +49,9 @@ extension View {
     /// يختفوا تحته والكيبورد مفتوح.
     @ViewBuilder
     func reserveTabBarBand(_ active: Bool = true) -> some View {
-        if active {
-            padding(.bottom, Layout.tabBarBand)
-        } else {
-            self
-        }
+        // مش `if`/`else`: الفرعين نوعين مختلفين، وتبديلهم والخانة متركّزة بيعيد بناء القايمة
+        // ويفقد التركيز — الكيبورد مابيفتحش أصلًا (ران #443، day.count). الهامش بيتغيّر والقيمة
+        // نفسها هي اللي بتتحرّك، فمفيش إعادة بناء.
+        padding(.bottom, active ? Layout.tabBarBand : 0)
     }
 }
