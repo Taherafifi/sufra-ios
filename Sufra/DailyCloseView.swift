@@ -59,10 +59,6 @@ struct DailyCloseView: View {
             // بند ٣٩٠: القايمة بتنتهي عند حافة الشريط العايم، فمفيش صف بيمرّ تحته. والكيبورد
             // مفتوح الشريط بيتشال (تحت)، فالمساحة المحجوزة بترجع للكارت بدل ما تفضل فراغ.
             .reserveTabBarBand(!keyboardUp)
-            // بند ٤٤٨: بابل «تم» العايم (toolbar الكيبورد في iOS 26) بيقف فوق المحتوى، فالسحب
-            // كان بيقف عند الكارت والسطر اللي تحته بيمرّ تحته. الهامش ده بيدي الصفحة مساحة تسحب
-            // بيها الكارت لفوق لحد ما مفيش نص تحت البابل.
-            .padding(.bottom, keyboardUp ? 64 : 0)
             // .interactively keeps the keyboard until the drag is long enough, and the count field
             // sits right above «اقفل اليوم»: the button stayed under the number pad and the close
             // could not be tapped at all (run 50481642843, testItem03). Any scroll now puts it away.
