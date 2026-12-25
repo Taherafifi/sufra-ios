@@ -45,3 +45,25 @@ extension XCUIApplication {
         return element.exists && element.isHittable
     }
 }
+
+extension XCUIApplication {
+    /// لقطة الحالة اللي اسمها عليها. لو طلعت **نسخة بايت-ببايت** من صورة قبلها في نفس التست،
+    /// الحالة كانت ظاهرة أصلًا وما اتسحبش لها: بيسحب الصفحة سحبة ويستنى ٠.٤ ثانية ويصوّر تاني
+    /// (مرتين بالكتير). لو فضلت تكرار بيرجع nil — واللي بينده بيقرر: تست اللقطات بيفشل،
+    /// والباقي بيسجّل SHOT-SKIP ويمشي.
+    ///
+    /// ده اللي كان بيوقع «٠٥-balance = ٠٣-today»: قسم الميزان بيبان من غير سحب في أول شاشة
+    /// التقفيل، فاللقطة التانية بتبقى نفس الأولى بالظبط.
+    func distinctShot(_ name: String, nudges: Int = 2) -> XCUIScreenshot? {
+        var attempt = 0
+        while true {
+            let shot = screenshot()
+            if ShotLedger.shared.record(shot.pngRepresentation, name) == nil { return shot }
+            if attempt >= nudges { return nil }
+            attempt += 1
+            let page = shotPage
+            if page.exists { page.swipeUp() } else { swipeUp() }
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+    }
+}

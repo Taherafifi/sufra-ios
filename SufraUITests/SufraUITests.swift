@@ -7,9 +7,12 @@ final class SufraUITests: XCTestCase {
         ShotLedger.shared.reset()
     }
 
-    private func attach(_ name: String, _ shot: XCUIScreenshot) {
-        if let first = ShotLedger.shared.record(shot.pngRepresentation, name) {
-            print("SHOT-DUP: «\(name)» هي نفس صورة «\(first)» بايت-ببايت")
+    /// لقطة اللي بيحصل. اللقطة المتكررة (نفس بايتات اللي قبلها) ماب تتعلّقش: مش دليل تاني،
+    /// وبتعمل مجموعة تكرار في الأرتيفاكت. `distinctShot` بيسحب سحبة ويعيد قبل ما يستسلم.
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        guard let shot = app.distinctShot(name) else {
+            print("SHOT-SKIP: \(name) — نسخة من صورة قبلها، مش هتتعلّق")
+            return
         }
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
@@ -36,7 +39,7 @@ final class SufraUITests: XCTestCase {
 
         let cash = app.staticTexts["home.cash"]
         let signedIn = cash.waitForExistence(timeout: 120)
-        attach("02-after-signin", app.screenshot())
+        attach(app, "02-after-signin")
         if !signedIn {
             print("SHOTS: sign-in did not reach الرئيسية")
             print(app.debugDescription)
@@ -56,7 +59,7 @@ final class SufraUITests: XCTestCase {
             // ٠٣-day من فوق، وبعدها قسم قسم بعنصره. قبل كده كانت `03-day-scroll1/2/3` بعد تلات
             // سحبات عمياء — وطلعوا تلات صور متطابقة بايت-ببايت في #441 و#442، لأن الصفحة كانت
             // خلصت والسحب مابيحركش حاجة.
-            attach("03-day", app.screenshot())
+            attach(app, "03-day")
             let sections: [(String, XCUIElement)] = [
                 ("03-day-balance", app.descendants(matching: .any)
                     .matching(NSPredicate(format: "identifier == %@ OR identifier == %@",
@@ -67,7 +70,7 @@ final class SufraUITests: XCTestCase {
             ]
             for (name, element) in sections {
                 if app.scrollShotPage(to: element) {
-                    attach(name, app.screenshot())
+                    attach(app, name)
                 } else {
                     print("SHOTS: \(name) — العنصر مابانش بالسحب، فالصورة مش موجودة")
                 }
@@ -130,7 +133,7 @@ final class SufraUITests: XCTestCase {
 
         let locked = app.staticTexts["signin.lockout"]
         let appeared = locked.waitForExistence(timeout: 30)
-        attach("04-lockout", app.screenshot())
+        attach(app, "04-lockout")
         if appeared {
             print("LOCKOUT: message = " + locked.label)
         } else {

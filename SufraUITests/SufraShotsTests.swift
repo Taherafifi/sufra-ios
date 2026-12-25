@@ -21,18 +21,19 @@ final class SufraShotsTests: XCTestCase {
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
-        let screen = app.screenshot()
+        // صورة بنفس بايتات صورة قبلها مش دليل: اسمها بيقول حالة، واللي فيها حالة تانية — يعني
+        // اللقطة اتاخدت قبل ما الشاشة توصل. `distinctShot` بيسحب سحبة ويعيد لو الحالة كانت ظاهرة
+        // أصلًا (٠٥-balance = ٠٣-today)، ولو فضلت تكرار بترجع nil واللقطة دي بتبقى miss.
+        guard let screen = app.distinctShot(name) else {
+            print("SHOT-DUP: \(name) — نسخة من صورة قبلها حتى بعد سحب، مش هتتعلّق")
+            miss("الصورة «\(name)» طلعت نسخة بايت-ببايت من صورة قبلها")
+            return
+        }
         let attachment = XCTAttachment(screenshot: screen)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
         print("SHOT: \(name)")
-        // صورة بنفس بايتات صورة قبلها مش دليل: اسمها بيقول حالة، واللي فيها حالة تانية — يعني
-        // اللقطة اتاخدت قبل ما الشاشة توصل. ده اللي طلع ٤ مجموعات تكرار في #442 ومجموعتين في #441.
-        if let first = ShotLedger.shared.record(screen.pngRepresentation, name) {
-            print("SHOT-DUP: \(name) == \(first)")
-            miss("الصورة «\(name)» هي نفس صورة «\(first)» بايت-ببايت")
-        }
     }
 
     private func app(demo: Bool, role: String = "owner") -> XCUIApplication {

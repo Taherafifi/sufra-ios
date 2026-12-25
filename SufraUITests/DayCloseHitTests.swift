@@ -23,9 +23,9 @@ final class DayCloseHitTests: XCTestCase {
     }
 
     private func snap(_ app: XCUIApplication, _ name: String) {
-        let shot = app.screenshot()
-        if let first = ShotLedger.shared.record(shot.pngRepresentation, name) {
-            print("SHOT-DUP: «\(name)» هي نفس صورة «\(first)» بايت-ببايت")
+        guard let shot = app.distinctShot(name) else {
+            print("SHOT-SKIP: \(name) — نسخة من صورة قبلها، مش هتتعلّق")
+            return
         }
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
