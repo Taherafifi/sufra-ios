@@ -50,7 +50,9 @@ jobs:
     # a full run measured 52 minutes on 2026-12-18 (run #53), which the old 50 would have cut off.
     # 100 بعد #346: كل خطواته نجحت واتقفل cancelled بسقف الـ70 في التنضيف (70:11)، و#338 كان 69:55
     # يعني عدّى بـ5 ثواني. الواجهة لوحدها 55–57 دقيقة، فالسقف لازم يبقى فوقها بمسافة.
-    timeout-minutes: 100
+    # 150 بعد #440: الران الكامل خد 87:25 على macos-26 (الواجهة 72:32 لوحدها)، والسقف 100 كان
+    # قرب يقطعه. السقف بيحمي من ران معلّق، مش بيقصّر الشغل — فبُعّد عن أطول ران مقيس بمسافة.
+    timeout-minutes: 150
     steps:
       # full history: the build number is the commit count, and a shallow clone would count 1
       - uses: actions/checkout@v4
@@ -382,12 +384,14 @@ jobs:
           grep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true
           tail -n 30 test.log
 
-      # على macos-26 اللقطات مش بتتصدّر خالص: مقاسها مختلف (1170×2556 مش 1179×2556)، فوجودها في
-      # الـartifact بيدعو للمقارنة الغلط. الران نفسه بيتعلّم في الملخص (خطوة Runner and simulator).
+      # على macos-26 عرض اللقطة 1170 بكسل (390pt) وon macos-15 1179 (393pt): المقاسين مطلوبين،
+      # وكل ملف بيتبعت مع مقاسه والران اللي جابه معلّم في الملخص (خطوة Runner and simulator).
       - name: Export screenshots
-        # على macos-26 الصور متصدّرش في الران الكامل (مش للمقارنة)، لكن في ران مستهدف
-        # (only غير فاضي) بتتصدّر كدليل للتست اللي اتعمل — والران معلّم إن صوره مش للمقارنة.
-        if: always() && inputs.shots == 'true' && inputs.suite != 'fast' && inputs.suite != 'build' && (inputs.runner != 'macos-26' || inputs.only != '')
+        # الصور بتتصدّر من كل ران كامل أو مستهدف. كانت متقفولة على macos-26 في الران الكامل
+        # عشان مقاسها 1170 (390pt) مش 1179 (393pt) — وده بالظبط اللي بنحتاجه: المقاسين مطلوبين
+        # مع بعض للمقارنة، وكل ملف في الـartifact بيتبعت مع مقاسه. اللي بيتقارن لازم يعرف
+        # الصورة جاية من أي رانر، والران نفسه معلّم في الملخص (خطوة Runner and simulator).
+        if: always() && inputs.shots == 'true' && inputs.suite != 'fast' && inputs.suite != 'build'
         run: |
           mkdir -p shots
           xcrun xcresulttool export attachments --path Test.xcresult --output-path shots || true
