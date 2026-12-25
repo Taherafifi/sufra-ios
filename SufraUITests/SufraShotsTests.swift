@@ -7,6 +7,7 @@ final class SufraShotsTests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = true
+        ShotLedger.shared.reset()
     }
 
     /// Every screen this run claims to photograph and could not. The suite's own name is the claim,
@@ -20,11 +21,18 @@ final class SufraShotsTests: XCTestCase {
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let screen = app.screenshot()
+        let attachment = XCTAttachment(screenshot: screen)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
         print("SHOT: \(name)")
+        // صورة بنفس بايتات صورة قبلها مش دليل: اسمها بيقول حالة، واللي فيها حالة تانية — يعني
+        // اللقطة اتاخدت قبل ما الشاشة توصل. ده اللي طلع ٤ مجموعات تكرار في #442 ومجموعتين في #441.
+        if let first = ShotLedger.shared.record(screen.pngRepresentation, name) {
+            print("SHOT-DUP: \(name) == \(first)")
+            miss("الصورة «\(name)» هي نفس صورة «\(first)» بايت-ببايت")
+        }
     }
 
     private func app(demo: Bool, role: String = "owner") -> XCUIApplication {

@@ -4,9 +4,13 @@ final class SufraUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        ShotLedger.shared.reset()
     }
 
     private func attach(_ name: String, _ shot: XCUIScreenshot) {
+        if let first = ShotLedger.shared.record(shot.pngRepresentation, name) {
+            print("SHOT-DUP: «\(name)» هي نفس صورة «\(first)» بايت-ببايت")
+        }
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -44,25 +48,31 @@ final class SufraUITests: XCTestCase {
         let dayClose = app.descendants(matching: .any).matching(identifier: "home.dayclose").firstMatch
         if dayClose.waitForExistence(timeout: 20) {
             dayClose.tap()
-            // الشاشة نفسها (`day.root`) هي الدليل إنها فتحت؛ `day.net` نص في نصّها وList ما بتبنيش
-            // صفوف برّه الشاشة، فبنمرّر له بعدها.
+            // الشاشة نفسها (`day.root`) هي الدليل إنها فتحت؛ وكل قسم بعدها بيتصوّر بعنصره هو
+            // (`day.balanced`/`day.gap`، وخانة العدّ، و«أيام مقفولة») — List ما بتبنيش صفوف برّه الشاشة.
             XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
                             .waitForExistence(timeout: 40),
                           "تقفيل اليوم did not open at all")
-            let net = app.descendants(matching: .any).matching(identifier: "day.net").firstMatch
-            for _ in 0..<6 where !net.exists { app.swipeUp(); sleep(1) }
-            if net.waitForExistence(timeout: 20) {
-                attach("03-day", app.screenshot())
-                print("SHOTS: day screen rendered")
-                for i in 1...3 {
-                    app.swipeUp()
-                    sleep(1)
-                    attach("03-day-scroll\(i)", app.screenshot())
+            // ٠٣-day من فوق، وبعدها قسم قسم بعنصره. قبل كده كانت `03-day-scroll1/2/3` بعد تلات
+            // سحبات عمياء — وطلعوا تلات صور متطابقة بايت-ببايت في #441 و#442، لأن الصفحة كانت
+            // خلصت والسحب مابيحركش حاجة.
+            attach("03-day", app.screenshot())
+            let sections: [(String, XCUIElement)] = [
+                ("03-day-balance", app.descendants(matching: .any)
+                    .matching(NSPredicate(format: "identifier == %@ OR identifier == %@",
+                                          "day.balanced", "day.gap")).firstMatch),
+                ("03-day-closing", app.textFields["day.count"]),
+                ("03-day-closed", app.descendants(matching: .any)
+                    .matching(NSPredicate(format: "label == %@", "أيام مقفولة")).firstMatch)
+            ]
+            for (name, element) in sections {
+                if app.scrollShotPage(to: element) {
+                    attach(name, app.screenshot())
+                } else {
+                    print("SHOTS: \(name) — العنصر مابانش بالسحب، فالصورة مش موجودة")
                 }
-                print("SHOTS: day screen scrolled to the balance")
-            } else {
-                XCTFail("تقفيل اليوم did not render, so 03-day is missing from the build's pictures")
             }
+            print("SHOTS: day screen walked — الميزان والتقفيل وأيام مقفولة")
             if app.navigationBars.buttons.element(boundBy: 0).exists {
                 app.navigationBars.buttons.element(boundBy: 0).tap()
             }

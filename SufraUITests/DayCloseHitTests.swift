@@ -8,7 +8,10 @@ import XCTest
 /// so the cause has to be measured before anything is changed.
 final class DayCloseHitTests: XCTestCase {
 
-    override func setUpWithError() throws { continueAfterFailure = true }
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        ShotLedger.shared.reset()
+    }
 
     private func demoApp() -> XCUIApplication {
         let app = XCUIApplication()
@@ -20,7 +23,11 @@ final class DayCloseHitTests: XCTestCase {
     }
 
     private func snap(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let shot = app.screenshot()
+        if let first = ShotLedger.shared.record(shot.pngRepresentation, name) {
+            print("SHOT-DUP: «\(name)» هي نفس صورة «\(first)» بايت-ببايت")
+        }
+        let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
@@ -86,6 +93,9 @@ final class DayCloseHitTests: XCTestCase {
             ("tile-top+5", CGPoint(x: tf.midX, y: tf.minY + 5))
         ]
 
+        // آخر حالة اتاخدت لها صورة: الصورة التانية لنفس الحالة بتطلع تكرار بايت-ببايت
+        var lastOutcome: String? = nil
+
         for (name, point) in points {
             print("MEASURE point \(name) at \(point)")
             under(app, point)
@@ -95,7 +105,16 @@ final class DayCloseHitTests: XCTestCase {
             let opened = root.waitForExistence(timeout: 8)
             let bars = app.navigationBars.allElementsBoundByIndex.map { $0.identifier }
             print("MEASURE tap \(name) opened=\(opened) navbars=\(bars)")
-            snap(app, "hit-" + name)
+            // اللقطة بتاخد بس لما الحالة اللي بعد الدوسة تختلف عن اللي قبلها. الدوس على التايل من
+            // تلات نقط بيوصل لنفس الشاشة، فصورتهم بتطلع متطابقة بايت-ببايت (ده اللي حصل في
+            // #441/#442) — والصورة المتكررة مش دليل تاني، والقياس لكل نقطة مسجّل في السطر فوق.
+            let outcome = opened ? "opened" : "stayed"
+            if outcome != lastOutcome {
+                snap(app, "hit-" + name + "-" + outcome)
+                lastOutcome = outcome
+            } else {
+                print("SHOT-SKIP: hit-\(name) — نفس حالة اللي قبلها (\(outcome))، فالصورة هتبقى تكرار")
+            }
             if opened {
                 if app.navigationBars.buttons.element(boundBy: 0).exists {
                     app.navigationBars.buttons.element(boundBy: 0).tap()

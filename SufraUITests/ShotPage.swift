@@ -1,0 +1,47 @@
+import XCTest
+
+/// سجل بصمات اللقطات: صورتين بنفس البايتات في نفس التست = لقطة واحدة باسمين.
+///
+/// الران بيتحكم على اللقطات كدليل، فصورة اسمها بيقول حالة وهي صورة اللي قبلها مش دليل — دي
+/// صورة اتاخدت قبل ما الشاشة توصل للحالة اللي اسمها عليها. في #441 و#442 طلع ٤ مجموعات تكرار
+/// على ٣٩٠ ومجموعتان على ٣٩٣، وكلها صور اتاخدت بعد سحب ماحرّكش الصفحة.
+final class ShotLedger {
+    static let shared = ShotLedger()
+    private var seen: [UInt64: String] = [:]
+
+    /// كل تست بيبدأ من صفحة بيضاء: التكرار اللي بيتقاس هو اللي جوّه التست الواحد.
+    func reset() { seen.removeAll() }
+
+    /// بصمة الصورة (FNV-1a ٦٤ بت على البايتات). بترجع اسم أول لقطة بنفس البايتات، أو nil لو دي جديدة.
+    @discardableResult
+    func record(_ png: Data, _ name: String) -> String? {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in png {
+            hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3
+        }
+        if let first = seen[hash] { return first }
+        seen[hash] = name
+        return nil
+    }
+}
+
+extension XCUIApplication {
+    /// الصفحة اللي بتتسحب فعلًا. `swipeUp` على التطبيق نفسه والكيبورد مفتوح بتقع على لوحة
+    /// الأرقام، فالصفحة مابيتحركش سطر — وده اللي خلّى ٠٥ تطلع نسخة من ٠٤ في ران #442.
+    var shotPage: XCUIElement {
+        let list = collectionViews.firstMatch
+        return list.exists ? list : scrollViews.firstMatch
+    }
+
+    /// بيسحب الصفحة لحد ما العنصر يبان، وبعد كل سحبة بيستنى العنصر نفسه مش وقت ثابت.
+    @discardableResult
+    func scrollShotPage(to element: XCUIElement, tries: Int = 10) -> Bool {
+        for _ in 0..<tries {
+            if element.exists && element.isHittable { return true }
+            let page = shotPage
+            if page.exists { page.swipeUp() } else { swipeUp() }
+            if element.waitForExistence(timeout: 2), element.isHittable { return true }
+        }
+        return element.exists && element.isHittable
+    }
+}
