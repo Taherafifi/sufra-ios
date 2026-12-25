@@ -54,6 +54,37 @@ final class SufraShotsTests: XCTestCase {
         return element.exists && element.isHittable
     }
 
+    /// A wait on the screen's own state: it returns the moment the condition holds. The old loops
+    /// slept a second between swipes and counted the swipes, not the page.
+    private func until(_ seconds: TimeInterval = 20, _ condition: () -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if condition() { return true }
+            Thread.sleep(forTimeInterval: 0.15)
+        }
+        return condition()
+    }
+
+    /// الصفحة نفسها. `app.swipeUp()` في نص الشاشة والكيبورد مفتوح بتقع على لوحة الأرقام، فالصفحة
+    /// مابيتحركش سطر — وده اللي خلّى ٠٥ تطلع نسخة من ٠٤ بايت-ببايت في ران #442.
+    private func page(_ app: XCUIApplication) -> XCUIElement {
+        let list = app.collectionViews.firstMatch
+        return list.exists ? list : app.scrollViews.firstMatch
+    }
+
+    /// Scrolls the page until the element is on screen, and waits for the element itself after every
+    /// swipe instead of sleeping through it.
+    @discardableResult
+    private func scroll(_ app: XCUIApplication, to element: XCUIElement, tries: Int = 10) -> Bool {
+        for _ in 0..<tries {
+            if element.exists && element.isHittable { return true }
+            let target = page(app)
+            if target.exists { target.swipeUp() } else { app.swipeUp() }
+            if element.waitForExistence(timeout: 2), element.isHittable { return true }
+        }
+        return element.exists && element.isHittable
+    }
+
     /// The sign-in screen, with no demo data and no account.
     func test01_SignIn() throws {
         let app = app(demo: false)
@@ -87,38 +118,52 @@ final class SufraShotsTests: XCTestCase {
         if dayRoot.waitForExistence(timeout: 60) { shot(app, "03-today") }
         else { miss("day.root did not render behind home.dayclose") }
 
-        let countField = app.textFields["day.count"]
-        if reveal(countField, in: app) {
-            countField.tap()
-            countField.typeText("6900")
-            sleep(1)
-            // scrolling dismisses the keyboard, so the block is fully visible
-            app.swipeUp()
-            sleep(1)
-            shot(app, "04-closing-with-shortfall")
-        } else {
-            miss("day.count never became tappable")
-            shot(app, "04-closing-with-shortfall-missing")
-        }
-
-        // الميزان sits below the closing block. Wait for its own heading before the picture: two
-        // blind swipes that do not move the page produce a second copy of 04 under a different name,
-        // which is what 04 and 05 were in build 25.
-        // الميزان قسم جوه التقفيل، مش شاشة: بنصوّره من هنا، ومن غير ما نشيله لو مابانش
+        // ٠٥ الميزان قبل ٠٤: الميزان قسم فوق كارت التقفيل، والعدّ بيسحب الشاشة لتحت. كل صورة
+        // بتتصوّر من مكانها هي، مش من مكان اللي قبلها — وده اللي خلّى ٠٤ و٠٥ يتصوّروا من نفس
+        // المكان في ران #442. الصورة بتستنى عنوان «الميزان» نفسه، مش وقت ثابت.
         let balance = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "الميزان")).firstMatch
-        var sawBalance = false
-        for _ in 1...8 {
-            if balance.exists && balance.isHittable { sawBalance = true; break }
-            app.swipeUp()
-            sleep(1)
-        }
-        if sawBalance {
+        // لو العنوان ما اتلقاش، كارت الميزان نفسه بمعرّفه (`day.balanced` متساوي، `day.gap` فيه فرق)
+        let balanceCard = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR identifier == %@",
+                                  "day.balanced", "day.gap")).firstMatch
+        print("SHOT-WAIT: 05-balance on the «الميزان» heading (label == الميزان), "
+              + "fallback the balance card (day.balanced / day.gap)")
+        let reachedBalance = scroll(app, to: balance) || scroll(app, to: balanceCard)
+        if reachedBalance {
             shot(app, "05-balance")
         } else {
             // a picture of where the page actually stopped is evidence; nothing at all is not
             shot(app, "05-balance-not-reached")
-            miss("قسم الميزان مابانش بعد ٨ سكرولات — الصورة 05-balance-not-reached بتوري وين وقفنا")
+            miss("قسم الميزان مابانش بالسحب — الصورة 05-balance-not-reached بتوري وين وقفنا")
+        }
+
+        let countField = app.textFields["day.count"]
+        if scroll(app, to: countField) {
+            countField.tap()
+            // الخانة بتاخد التركيز بعد الدوسة بلحظة: الكتابة قبلها بتروح هدر
+            _ = until(10) { app.keyboards.count > 0 }
+            countField.typeText("6900")
+            // العدّ أقل من الدرج بـ٢١٤: بلوك التوزيع بيظهر، ومعاه سطر «عجز ٢١٤ جنيه». الصورة
+            // بتستنى البلوك نفسه (`day.splitEven`)، والكيبورد بيفضل مفتوح عشان الصورة توري
+            // إن السطر مبقاش ورا الشريط.
+            let split = app.buttons["day.splitEven"]
+            print("SHOT-WAIT: 04-closing-with-shortfall on day.splitEven "
+                  + "(بلوك التوزيع بيظهر بس لما العدّ يبقى أقل من الدرج)")
+            if split.waitForExistence(timeout: 30) {
+                shot(app, "04-closing-with-shortfall")
+            } else {
+                shot(app, "04-closing-without-shortfall")
+                miss("بلوك توزيع العجز ماظهرش بعد عدّ 6900 — الفرق المفروض يظهر قبل التقفيل")
+            }
+            // الكيبورد بينزل بزراره قبل أي دوسة على حاجة تحته
+            if app.buttons["day.countDone"].exists && app.buttons["day.countDone"].isHittable {
+                app.buttons["day.countDone"].tap()
+            }
+            _ = until(10) { app.keyboards.count == 0 }
+        } else {
+            miss("day.count never became tappable")
+            shot(app, "04-closing-with-shortfall-missing")
         }
 
         // back to الرئيسية, then the tabs in their new order
@@ -133,13 +178,23 @@ final class SufraShotsTests: XCTestCase {
         app.tapTab("المشتريات")
         if waitFor(app.staticTexts["buy.total"]) {
             shot(app, "06-purchases")
-            let thumb = app.images.element(boundBy: 0)
-            if thumb.exists && thumb.isHittable {
+            // الصورة ليها معرّفها (`buy.photoThumb`). أول `images` في الشجرة كانت أيقونة تاب،
+            // فالدوسة عليها رجّعت الرئيسية — وده اللي خلّى ٠٧ نسخة من ٠٢ في ران #442.
+            let thumb = app.buttons["buy.photoThumb"].firstMatch
+            print("SHOT-WAIT: 07-receipt-photo on buy.savePhotos (زرار المعرض، مش موجود غير جوّاه)")
+            if scroll(app, to: thumb) {
                 thumb.tap()
-                sleep(2)
-                shot(app, "07-receipt-photo")
-                if app.buttons["تم"].exists { app.buttons["تم"].tap() }
-                sleep(1)
+                // معرض الفاتورة شاشة كاملة، وزرار «حفظ في الصور» مش موجود غير جوّاه: ظهوره هو
+                // الدليل إن الشاشة اللي اتفتحت هي المعرض.
+                if app.buttons["buy.savePhotos"].waitForExistence(timeout: 30) {
+                    shot(app, "07-receipt-photo")
+                    if app.buttons["تم"].exists { app.buttons["تم"].tap() }
+                    _ = until(10) { !app.buttons["buy.savePhotos"].exists }
+                } else {
+                    miss("معرض الفاتورة مافتحش بعد دوسة على buy.photoThumb")
+                }
+            } else {
+                miss("buy.photoThumb مابانش في المشتريات")
             }
             // buy.prices is a ToolbarItem Button carrying that identifier; it is still there, but
             // the navigationBars.buttons query missed it after the receipt sheet was dismissed, so

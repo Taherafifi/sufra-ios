@@ -80,3 +80,17 @@ struct DesignedTabBar: View {
         .accessibilityAddTraits(open ? .isSelected : [])
     }
 }
+
+/// الشريط العايم بيتشال والكيبورد مفتوح: بيقف فوق الكيبورد ويغطي نص الكارت اللي بيتكتب فيه
+/// (ران #442: «عجز ٢١٤ جنيه» و«وزّع بالتساوي» ورا الشريط والكيبورد مفتوح). الشاشة اللي فيها
+/// كيبورد بتقول للجذر من هنا، والقيمة الافتراضية «ظاهر» فشاشة برّه الجذر مابتقعش ومابيتغيّرش فيها.
+private struct TabBarHiddenKey: EnvironmentKey {
+    static let defaultValue: Binding<Bool> = .constant(false)
+}
+
+extension EnvironmentValues {
+    var tabBarHidden: Binding<Bool> {
+        get { self[TabBarHiddenKey.self] }
+        set { self[TabBarHiddenKey.self] = newValue }
+    }
+}

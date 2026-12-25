@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// تقفيل اليوم: today's cash movement, the drawer total, the balance and the closed
 /// days. Pushed from الرئيسية, which carries the day close as its own screen.
@@ -16,6 +17,10 @@ struct DailyCloseView: View {
     /// الكيبورد بيتقفل بالزرار اللي فوقه أو بأي توزيع. `.scrollDismissesKeyboard` لوحدها ماقفلتهوش
     /// في ران ٢٥٤: الزر «اقفل اليوم» فضل تحت لوحة الأرقام و`hittable=false` بعد ٨ سحبات.
     @FocusState private var countFocused: Bool
+    /// الكيبورد مفتوح فعلًا، مش الخانة متركّز عليها: خانة التوزيع كمان بتفتح لوحة أرقام.
+    @State private var keyboardUp = false
+    /// الشريط العايم بيتشال وهو مفتوح: بيقف فوق الكيبورد ويغطي نص كارت «التقفيل».
+    @Environment(\.tabBarHidden) private var tabBarHidden
     @State private var allocation: [String: String] = [:]
     @State private var showMealForm = false
 
@@ -51,7 +56,9 @@ struct DailyCloseView: View {
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden)
-            .tabBarClearance()
+            // بند ٣٩٠: القايمة بتنتهي عند حافة الشريط العايم، فمفيش صف بيمرّ تحته. والكيبورد
+            // مفتوح الشريط بيتشال (تحت)، فالمساحة المحجوزة بترجع للكارت بدل ما تفضل فراغ.
+            .reserveTabBarBand(!keyboardUp)
             // .interactively keeps the keyboard until the drag is long enough, and the count field
             // sits right above «اقفل اليوم»: the button stayed under the number pad and the close
             // could not be tapped at all (run 50481642843, testItem03). Any scroll now puts it away.
@@ -63,6 +70,21 @@ struct DailyCloseView: View {
             // و`closeDay` بيحدّثه في لحظة الضغط — فمن غير السطر ده السطر يقدر يقول ٢٤ والكتابة
             // تقفل ٢٥ (تطبيق مفتوح عبر نص الليل، أو أول دقيقة في الديمو).
             .task { model.refreshToday() }
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIResponder.keyboardWillShowNotification)) { _ in
+                keyboardUp = true
+            }
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardUp = false
+            }
+            // الشريط العايم بيتشال وهو مفتوح: مكانه فوق الكيبورد بالظبط فوق كارت «التقفيل»،
+            // فسطر «عجز … جنيه» وزرار «وزّع بالتساوي» كانوا تحته (ران #442).
+            .onChange(of: keyboardUp) { up in
+                tabBarHidden.wrappedValue = up
+            }
+            // الشاشة بتتقفل والكيبورد مفتوح: الشريط بيرجع مع أول شاشة بعدها.
+            .onDisappear { tabBarHidden.wrappedValue = false }
             .accessibilityIdentifier("day.root")
         }
         .navigationTitle("تقفيل اليوم")
@@ -465,6 +487,7 @@ extension DailyCloseView {
             Text("\(deficitTitle) \(Theme.number(abs(deficit))) جنيه")
                 .font(.system(size: 14, weight: .bold))
                 .foregroundColor(Theme.red)
+                .accessibilityIdentifier("day.deficit")
             Text("عدّ \(Theme.number(countValue ?? 0)) والمتوقع \(Theme.number(model.drawerCash))")
                 .font(.system(size: 11))
                 .foregroundColor(Theme.muted)

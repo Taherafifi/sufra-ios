@@ -193,4 +193,82 @@ final class DayCloseHitTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "day.root").firstMatch.exists,
                        "شاشة تقفيل اليوم فضلت مفتوحة بعد الدوس على التاب")
     }
+
+    /// بند ٣٩٠/٣٩٣: كارت «التقفيل» كان بيمرّ تحت الشريط العايم، والكيبورد بيغطي جزء منه، وسطر
+    /// «عجز ٢١٤ جنيه» مش بيبان (ران #442: ٠٤ و٠٥ طلعوا نفس الصورة، والعجز كان ورا الشريط).
+    /// الحارس ده بيقيس تلات حاجات: القايمة نفسها بتنتهي عند حافة الشريط، وسطر العجز بيبان
+    /// والكيبورد مفتوح، والشريط بيرجع بعد ما الكيبورد ينزل.
+    func test03_TheClosingCardClearsTheBarWithTheKeyboardUp() throws {
+        let app = demoApp()
+        app.launch()
+        guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
+            XCTFail("الرئيسية did not render in demo mode"); return
+        }
+        let tile = app.buttons["home.dayclose"].firstMatch
+        guard tile.waitForExistence(timeout: 30) else {
+            XCTFail("«تقفيل اليوم» مش على الرئيسية"); return
+        }
+        tile.tap()
+        guard app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
+                .waitForExistence(timeout: 60) else {
+            XCTFail("شاشة تقفيل اليوم مافتحتش"); return
+        }
+
+        let window = app.windows.firstMatch.frame
+        let list = app.collectionViews.firstMatch.exists
+            ? app.collectionViews.firstMatch : app.scrollViews.firstMatch
+        guard list.exists else { XCTFail("قايمة الشاشة مش في الشجرة"); return }
+
+        // الشريط العايم: تابّاته الخمسة بس اللي بينشرها
+        func barTop() -> CGFloat {
+            var top = CGFloat.greatestFiniteMagnitude
+            for id in ["tab.الرئيسية", "tab.المشتريات", "tab.الوجبات", "tab.المخزون", "tab.المزيد"] {
+                let b = app.buttons[id].firstMatch
+                if b.exists { top = min(top, b.frame.minY) }
+            }
+            return top
+        }
+
+        // (١) كيبورد مقفول: القايمة بتنتهي عند حافة الشريط، مش بتعدّي تحته
+        let top = barTop()
+        print("CLOSING-GUARD keyboard-down list=\(list.frame) barTop=\(top) window=\(window)")
+        XCTAssertLessThan(top, window.maxY, "الشريط العايم مش في الشجرة — القياس مش ممكن")
+        XCTAssertLessThanOrEqual(list.frame.maxY, top + 0.5,
+                                 "القايمة بتعدّي تحت الشريط العايم: list=\(list.frame) barTop=\(top)")
+
+        // (٢) عدّ أقل من الدرج: سطر «عجز … جنيه» بيظهر، ولازم يبقى مقروء والكيبورد مفتوح
+        let count = app.textFields["day.count"]
+        for _ in 0..<10 where !(count.exists && count.isHittable) { list.swipeUp() }
+        guard count.waitForExistence(timeout: 20) else { XCTFail("خانة العدّ مش على الشاشة"); return }
+        count.tap()
+        var waited = 0
+        while app.keyboards.count == 0 && waited < 40 { Thread.sleep(forTimeInterval: 0.15); waited += 1 }
+        XCTAssertGreaterThan(app.keyboards.count, 0, "الكيبورد مافتحش على خانة العدّ")
+        count.typeText("6900")
+
+        let deficit = app.staticTexts["day.deficit"]
+        XCTAssertTrue(deficit.waitForExistence(timeout: 30),
+                      "سطر العجز ماظهرش بعد عدّ أقل من الدرج")
+        let keyboardTop = app.keyboards.firstMatch.frame.minY
+        print("CLOSING-GUARD keyboard-up deficit=\"\(deficit.label)\" frame=\(deficit.frame) "
+              + "keyboardTop=\(keyboardTop) barTop=\(barTop())")
+        XCTAssertTrue(deficit.label.contains("عجز"), "السطر مش سطر عجز: «\(deficit.label)»")
+        XCTAssertLessThanOrEqual(deficit.frame.maxY, keyboardTop + 0.5,
+                                 "سطر العجز تحت الكيبورد: \(deficit.frame) keyboardTop=\(keyboardTop)")
+        XCTAssertFalse(app.buttons["tab.الرئيسية"].exists,
+                       "الشريط العايم فضل فوق الكيبورد وبيغطي كارت التقفيل")
+
+        // (٣) الكيبورد ينزل: الشريط بيرجع، والقايمة ترجع تنتهي عنده
+        if app.buttons["day.countDone"].exists && app.buttons["day.countDone"].isHittable {
+            app.buttons["day.countDone"].tap()
+        }
+        waited = 0
+        while app.keyboards.count > 0 && waited < 40 { Thread.sleep(forTimeInterval: 0.15); waited += 1 }
+        XCTAssertEqual(app.keyboards.count, 0, "الكيبورد مانزلش بزرار «تم»")
+        XCTAssertTrue(app.buttons["tab.الرئيسية"].waitForExistence(timeout: 10),
+                      "الشريط العايم مارجعش بعد ما الكيبورد نزل")
+        print("CLOSING-GUARD keyboard-back list=\(list.frame) barTop=\(barTop())")
+        XCTAssertLessThanOrEqual(list.frame.maxY, barTop() + 0.5,
+                                 "القايمة بتعدّي تحت الشريط بعد ما الكيبورد نزل: list=\(list.frame) barTop=\(barTop())")
+    }
 }

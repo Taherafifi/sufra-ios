@@ -12,6 +12,10 @@ struct RootView: View {
     /// with the tab bar saying so.
     @StateObject private var router = TabRouter()
 
+    /// الشريط العايم بيتشال والكيبورد مفتوح (بند ٣٩٠): بيقف فوق الكيبورد ويغطي الكارت اللي بيتكتب
+    /// فيه. الشاشة اللي فيها كيبورد بتطلبه من `EnvironmentValues.tabBarHidden`.
+    @State private var barHidden = false
+
     /// مسار كل تاب ملك التاب، مش الشاشة اللي جواه: الدوسة على تاب مفتوح بترجّع مساره لأوله،
     /// والشاشة الجذر بتفضل زي ما هي. الرجوع بالهوية كان بيبني الشاشة من أولها: السكرول بيرجع
     /// فوق، واللي مكتوب في البحث بيتفضى، والتحميل بيبدأ من جديد.
@@ -196,13 +200,17 @@ struct RootView: View {
                         .tag(RootTab.more)
                 }
                 .environmentObject(router)
+                // شاشة فيها كيبورد تقدر تشيل الشريط: بيقف فوق الكيبورد ويغطي اللي بيتكتب تحته.
+                .environment(\.tabBarHidden, $barHidden)
                 // تغيير التاب تنقل: رسالة شاشة تانية ما تفضلش واقفة فوق شاشة مش بتاعتها.
                 // `notice` و«فيه تعديل جديد» مقصود إنهم يعدّوا الشاشات، فمش هنا.
                 .onChange(of: router.tab) { _ in clearError() }
                 // الشريط المرسوم بدل شريط النظام: كبسولة معتمة، أيقونات مخططة عنابي، وكبسولة رملية
                 // حوالين الأيقونة والاسم للتاب المفتوح. شريط النظام بيتخفي في كل تاب فوق.
-                DesignedTabBar(selection: $router.tab, simple: simple,
-                               onRetap: { router.retap($0) })
+                if !barHidden {
+                    DesignedTabBar(selection: $router.tab, simple: simple,
+                                   onRetap: { router.retap($0) })
+                }
             }
         }
         // the simple layout drops المخزون: standing on a tab that is no longer there leaves the bar
