@@ -160,6 +160,17 @@ final class SufraShotsTests: XCTestCase {
             print("SHOT-WAIT: 04-closing-with-shortfall on day.splitEven "
                   + "(بلوك التوزيع بيظهر بس لما العدّ يبقى أقل من الدرج)")
             if split.waitForExistence(timeout: 30) {
+                // بابل «تم» العايم (toolbar الكيبورد) بيمرّ فوق سطر في الكارت. بنسحب الصفحة لحد
+                // ما سطر العجز يبقى فوقه خالص، وبعدها الصورة — عشان الصورة تثبت إن مفيش نص مغطّى.
+                let doneBubble = app.buttons["day.countDone"]
+                let deficitLine = app.staticTexts["day.deficit"]
+                if doneBubble.exists && deficitLine.exists {
+                    let bubbleTop = doneBubble.frame.minY
+                    for _ in 0..<4 where deficitLine.exists && deficitLine.frame.maxY > bubbleTop - 6 {
+                        page(app).swipeUp()
+                        Thread.sleep(forTimeInterval: 0.5)
+                    }
+                }
                 shot(app, "04-closing-with-shortfall")
             } else {
                 shot(app, "04-closing-without-shortfall")
@@ -230,47 +241,47 @@ final class SufraShotsTests: XCTestCase {
         if waitFor(app.staticTexts["inventory.total"], 30) { shot(app, "09b-inventory") }
         else { miss("inventory.total did not render on the stock tab") }
 
-        // المزيد → المراقبة (a pushed screen), then back with the edge swipe
+        // المزيد: صفوفه أزرار بمعرّفاتها (`more.account`…)، مش نصوص ساتة — و`staticTexts["المراقبة"]`
+        // عمره ما اتطابق حتى وهي على الشاشة (ران #442 و#448: «SHOT-MISS: المزيد never rendered»).
+        // وكمان القايمة طويلة: الصف اللي تحت الشاشة مش في شجرة الوصول خالص، فكل صف بيتسحب له
+        // الأول وبعدها بيتداس.
         app.tapTab("المزيد")
-        let monitorRow = app.staticTexts["المراقبة"]
-        guard waitFor(monitorRow, 30) else {
+        let moreRoot = app.descendants(matching: .any).matching(identifier: "more.root").firstMatch
+        guard moreRoot.waitForExistence(timeout: 30) else {
             miss("المزيد never rendered")
             return
         }
         shot(app, "10-more")
 
-        // الضباط: the roster, pushed from المزيد's first group
-        let officersRow = app.staticTexts["الضباط"]
-        if officersRow.waitForExistence(timeout: 20) {
-            officersRow.tap()
-            if waitFor(app.navigationBars["الضباط"], 30) { shot(app, "10d-officers") }
-            else { miss("الضباط did not open") }
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            sleep(2)
-        } else {
-            miss("الضباط row not found on المزيد")
-        }
-
-        // الصرف: the issue screen and its balance
-        let issuesRow = app.staticTexts["الصرف"]
-        if issuesRow.waitForExistence(timeout: 20) {
-            issuesRow.tap()
-            if waitFor(app.navigationBars["الصرف"], 30) { shot(app, "10e-issues") }
-            else { miss("الصرف did not open") }
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            sleep(2)
-        } else {
-            miss("الصرف row not found on المزيد")
-        }
-
-        let accountRow = app.staticTexts["حسابي"]
-        if accountRow.waitForExistence(timeout: 20) {
-            accountRow.tap()
-            if waitFor(app.navigationBars["حسابي"], 30) { shot(app, "10c-account") }
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+        // الصفوف بترتيبها على الشاشة، وكل واحد بيتسحب له قبل الدوسة
+        let moreRows: [(id: String, shotName: String, title: String)] = [
+            ("more.account", "10c-account", "حسابي"),
+            ("more.officers", "10d-officers", "الضباط"),
+            ("more.issues", "10e-issues", "الصرف"),
+        ]
+        for row in moreRows {
+            let element = app.buttons[row.id].firstMatch
+            guard scroll(app, to: element) else {
+                miss("صف «\(row.title)» (\(row.id)) مابانش في المزيد حتى بعد السحب")
+                continue
+            }
+            element.tap()
+            if waitFor(app.navigationBars[row.title], 30) { shot(app, row.shotName) }
+            else { miss("\(row.title) did not open") }
+            if app.navigationBars.buttons.element(boundBy: 0).exists {
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            }
             sleep(2)
         }
 
+        // المراقبة: آخر صف بنفتحه، وبنسيب سحبة الرجوع الأصلية تتجرّب عليه
+        let monitorRow = app.buttons["more.monitor"].firstMatch
+        guard scroll(app, to: monitorRow) else {
+            miss("صف «المراقبة» (more.monitor) مابانش في المزيد حتى بعد السحب")
+            XCTAssertTrue(missed.isEmpty,
+                          "pictures this run could not take: " + missed.joined(separator: " | "))
+            return
+        }
         monitorRow.tap()
         let pushed = waitFor(app.navigationBars["المراقبة"], 30)
         XCTAssertTrue(pushed, "المراقبة did not open")
@@ -284,7 +295,7 @@ final class SufraShotsTests: XCTestCase {
         sleep(2)
 
         // proof that the screen actually changed: we are back on المزيد
-        let backOnMore = monitorRow.waitForExistence(timeout: 15)
+        let backOnMore = app.navigationBars["المزيد"].waitForExistence(timeout: 15)
         if backOnMore {
             print("EDGE-SWIPE: returned to المزيد")
             shot(app, "12-back-on-more")
@@ -298,8 +309,8 @@ final class SufraShotsTests: XCTestCase {
         }
 
         // السجل, pushed from المزيد
-        let logRow = app.staticTexts["السجل"]
-        if logRow.waitForExistence(timeout: 20) {
+        let logRow = app.buttons["more.log"].firstMatch
+        if scroll(app, to: logRow) {
             logRow.tap()
             if waitFor(app.navigationBars["السجل"], 30) { shot(app, "13-log") }
         } else {
