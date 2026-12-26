@@ -52,7 +52,7 @@ workflows:
       - name: Pick an available iPhone simulator
         script: |
           set -e
-          UDID=$(xcrun simctl list devices available | awk '/iPhone/ { match($0, /[0-9A-Fa-f-]{36}/); if (RSTART > 0) { print substr($0, RSTART, RLENGTH); exit } }')
+          UDID=$(xcrun simctl list devices available | awk '/iPhone 16 \(/ { match($0, /[0-9A-Fa-f-]{36}/); if (RSTART > 0) { print substr($0, RSTART, RLENGTH); exit } }')
           test -n "$UDID"
           echo "Using simulator $UDID"
           echo "SIM=$UDID" >> "$CM_ENV"
