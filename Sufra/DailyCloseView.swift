@@ -105,11 +105,15 @@ struct DailyCloseView: View {
             // واحد في نفس الدورة، وواحد بعد ما كيبورد يخلص حركته ويستقر التخطيط.
             .onChange(of: countFocused) { focused in
                 guard focused else { return }
+                // **آخر الصف مش نصّه.** الصف ده فيه: سطر العجز + الزرارين + الكارت (الخانة
+                // وسطر الملاحظة) + زرار «حدّث تقفيل اليوم». على ٣٩٣ الملاحظة والزرار كانوا
+                // بينزلوا تحت شريط «تم» (ران #480) — فالسحب بيخلّي **آخر** الصف على آخر
+                // المساحة الظاهرة، وكل اللي فوقه بيطلع معاه.
                 DispatchQueue.main.async {
-                    withAnimation(nil) { proxy.scrollTo("count", anchor: .center) }
+                    withAnimation(nil) { proxy.scrollTo("count", anchor: .bottom) }
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    withAnimation(nil) { proxy.scrollTo("count", anchor: .center) }
+                    withAnimation(nil) { proxy.scrollTo("count", anchor: .bottom) }
                 }
             }
             }
@@ -340,6 +344,8 @@ struct DailyCloseView: View {
                               hint: "اكتب المبلغ اللي عدّيته، والفرق هيتحسب لوحده — المتوقع \(Theme.number(model.drawerCash)) جنيه")
                 countField
                 InsetNote(text: DailyCloseView.countHint)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("day.countHint")
                 if let rec = model.todayRecord {
                     Text(closedSummary(rec))
                         .font(.system(size: 11))
@@ -389,6 +395,12 @@ struct DailyCloseView: View {
                         .keyboardType(.decimalPad)
                         .font(.system(size: 15))
                         .foregroundStyle(.clear)
+                        // المؤشر بيقف عند آخر حرف من نص الخانة نفسها، والخانة نصّها مخفي. من غير
+                        // السطرين دول المؤشر بيقف على **شمال** الخانة والرقم المرسوم على يمينها
+                        // (ران #480: مؤشر على ٧٠ والرقم على ٣٥٠). LTR + trailing بيخلّي نهاية نص
+                        // الخانة على اليمين، يعني المؤشر جنب آخر رقم.
+                        .environment(\.layoutDirection, .leftToRight)
+                        .multilineTextAlignment(.trailing)
                         .focused($countFocused)
                         .accessibilityIdentifier("day.count")
                 }

@@ -302,6 +302,17 @@ final class DayCloseHitTests: XCTestCase {
                                  "سطر العجز نازل تحت شريط «تم»: \(deficit.frame) done=\(barFrame)")
         XCTAssertTrue(deficit.isHittable,
                       "سطر العجز مش بيتلمس (مغطّى): \(deficit.frame) done=\(barFrame)")
+        // **سطر الملاحظة وزرار «حدّث تقفيل اليوم» فوق شريط «تم»** — على ٣٩٣ كانوا بينزلوا تحته
+        // والمستخدم يوصلهم بسحب (ران #480). الشرط: آخر الملاحظة وآخر الزرار ≤ أول «تم».
+        let hint = app.descendants(matching: .any)["day.countHint"].firstMatch
+        XCTAssertTrue(hint.exists, "سطر الملاحظة مش في الشجرة — القياس مش ممكن")
+        let closeButton = app.buttons["day.close"].firstMatch
+        XCTAssertTrue(closeButton.exists, "زرار «حدّث تقفيل اليوم» مش في الشجرة")
+        print("CLOSING-GUARD below-field hint=\(hint.frame) close=\(closeButton.frame) done=\(barFrame)")
+        XCTAssertLessThanOrEqual(hint.frame.maxY, barFrame.minY + 0.5,
+                                 "سطر الملاحظة نازل تحت «تم»: \(hint.frame) done=\(barFrame)")
+        XCTAssertLessThanOrEqual(closeButton.frame.maxY, barFrame.minY + 0.5,
+                                 "زرار «حدّث تقفيل اليوم» نازل تحت «تم»: \(closeButton.frame) done=\(barFrame)")
         // والخانة نفسها لازم تفضل ظاهرة تحت البلوك — ده اللي وقّع في #459: البلوك الكامل زقّ
         // الكارت كله تحت الكيبورد، فالسطر بان واللي بيكتب فيه اختفى.
         XCTAssertTrue(app.buttons["day.countDone"].isHittable,
