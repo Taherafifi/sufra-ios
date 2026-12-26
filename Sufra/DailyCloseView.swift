@@ -36,10 +36,6 @@ struct DailyCloseView: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            // السحب لبلوك العجز: على ٣٩٣ «تم» شريط بعرض الشاشة (iOS 18) والسطر بيقع جوّه الشريط،
-            // وعلى ٣٩٠ بابل على الشمال (iOS 26). السحب البرمجي ده بيمشي المحتوى فوق الشريطين في
-            // المقاسين، وبيعمل سحب مش إعادة بناء فالتركيز ما بيضيعش.
-            ScrollViewReader { proxy in
             List {
                 // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
                 // الشاشة: DailyCloseView
@@ -91,18 +87,9 @@ struct DailyCloseView: View {
             .onChange(of: keyboardUp) { up in
                 tabBarHidden.wrappedValue = up
             }
-            // أول ما بلوك العجز يظهر والخانة متفوّسة: الصفحة بتمشي للسطر نفسه لحد فوق. القياس في
-            // `DayCloseHitTests.test03` هو اللي بيحكم، ده بس بيوصل الشاشة للمكان اللي يتقاس فيه.
-            .onChange(of: needsAllocation) { on in
-                guard on, countFocused else { return }
-                withAnimation(.easeOut(duration: 0.25)) {
-                    proxy.scrollTo("day.deficit", anchor: .top)
-                }
-            }
             // الشاشة بتتقفل والكيبورد مفتوح: الشريط بيرجع مع أول شاشة بعدها.
             .onDisappear { tabBarHidden.wrappedValue = false }
             .accessibilityIdentifier("day.root")
-            }
         }
         .navigationTitle("تقفيل اليوم")
         .navigationBarTitleDisplayMode(.inline)
@@ -315,6 +302,10 @@ struct DailyCloseView: View {
     private var closeSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             QuietHead(title: "التقفيل")
+            // بلوك العجز فوق كارت «عدّ الخزنة»: أول ما العدّ يبقى أقل من الدرج بيظهر **فوق** الخانة،
+            // بعيد عن شريط «تم» والكيبورد، من غير أي سحب ومن غير ما الكيبورد يقفل. مكانه الطبيعي
+            // هنا: ملخص نتيجة بيتقرأ قبل اللي بيتكتب، والخانة نفسها ما بتتحركش.
+            if needsAllocation { allocationBlock }
             WhiteCard {
                 Text("عدّ الخزنة (اختياري)")
                     .font(.system(size: 14, weight: .semibold))
@@ -325,7 +316,6 @@ struct DailyCloseView: View {
                     .foregroundColor(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 countField
-                if needsAllocation { allocationBlock }
                 InsetNote(text: DailyCloseView.countHint)
                 if let rec = model.todayRecord {
                     Text(closedSummary(rec))
@@ -512,7 +502,6 @@ extension DailyCloseView {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundColor(Theme.red)
                 .accessibilityIdentifier("day.deficit")
-                .id("day.deficit")
             Text("عدّ \(Theme.number(countValue ?? 0)) والمتوقع \(Theme.number(model.drawerCash))")
                 .font(.system(size: 11))
                 .foregroundColor(Theme.muted)
