@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 /// Measures who takes a tap on the تقفيل اليوم tile at the bottom of الرئيسية.
 ///
@@ -317,23 +318,34 @@ final class DayCloseHitTests: XCTestCase {
                                     "خانة العدّ طالعة فوق الشاشة: \(count.frame)")
         // الرقم لازم يكون **مرسوم**، مش بس موجود في الشجرة: في ران #463 اللوج قال value=6900
         // والصورة كانت خانة فاضية (مفيش لون تالت جوه المستطيل غير الخلفية والمؤشر).
+        // المقياس من الصورة نفسها مش من `scale`: `XCUIScreen.main.screenshot().image` بيرجّع
+        // مقاسه بالنقاط ومقياسه مش مضمون ٣ — لو المقياس طلع ١، القصّ بنقاط على صورة بالبكسل
+        // بيقصّ مستطيل صغير في الركن والعدّ يطلع عشوائي (أحمر كدب أو أخضر كدب).
+        print("CLOSING-GUARD field-debug " + count.debugDescription.replacingOccurrences(of: "\n", with: " | "))
         let screenImage = XCUIScreen.main.screenshot().image
-        let scale = screenImage.scale
-        if let cg = screenImage.cgImage {
+        if let cg = screenImage.cgImage, screenImage.size.width > 0 {
+            let scale = CGFloat(cg.width) / screenImage.size.width
             let rect = CGRect(x: count.frame.minX * scale, y: count.frame.minY * scale,
                               width: count.frame.width * scale, height: count.frame.height * scale)
-            if let crop = cg.cropping(to: rect), let provider = crop.dataProvider,
-               let data = provider.data, let ptr = CFDataGetBytePtr(data) {
-                let bpp = max(1, crop.bitsPerPixel / 8)
-                var dark = 0
+            if let crop = cg.cropping(to: rect), crop.width > 0, crop.height > 0 {
                 let total = crop.width * crop.height
-                if bpp >= 3 {
-                    for i in stride(from: 0, to: CFDataGetLength(data) - bpp, by: bpp) {
-                        let r = Int(ptr[i]), g = Int(ptr[i + 1]), b = Int(ptr[i + 2])
-                        if r + g + b < 400 { dark += 1 }
+                // رسم المستطيل في مخزن RGBA معروف بدل قراءة `dataProvider` خام: صفوف الصورة
+                // فيها حشو، والحشو بيقرأ صفر = أسود = «بكسل غامق» كدب.
+                var px = [UInt8](repeating: 0, count: total * 4)
+                var dark = 0
+                px.withUnsafeMutableBytes { buf in
+                    if let ctx = CGContext(data: buf.baseAddress, width: crop.width, height: crop.height,
+                                           bitsPerComponent: 8, bytesPerRow: crop.width * 4,
+                                           space: CGColorSpaceCreateDeviceRGB(),
+                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                        ctx.draw(crop, in: CGRect(x: 0, y: 0, width: crop.width, height: crop.height))
+                        for i in stride(from: 0, to: total * 4, by: 4) {
+                            let r = Int(buf[i]), g = Int(buf[i + 1]), b = Int(buf[i + 2])
+                            if r + g + b < 400 { dark += 1 }
+                        }
                     }
                 }
-                print("CLOSING-GUARD field-pixels dark=\(dark) total=\(total) bpp=\(bpp)")
+                print("CLOSING-GUARD field-pixels dark=\(dark) total=\(total) scale=\(scale) rect=\(rect)")
                 XCTAssertGreaterThan(dark, total / 100,
                                      "مفيش نص مرسوم جوّه خانة العدّ: \(dark) بكسل غامق من \(total)")
             }
