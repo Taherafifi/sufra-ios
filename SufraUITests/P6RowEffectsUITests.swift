@@ -108,15 +108,13 @@ final class P6RowEffectsUITests: XCTestCase {
         // اللي «وزّع بالتساوي» بيغيّره هو سطر «الباقي … جنيه» جوّه بلوك التوزيع
         // (`day.allocRemaining`) — مش فرق الميزان (`day.gap`): الديمو متوازن، ففرق الميزان
         // ما بيظهرش أصلًا، وكان التست بيستنى عنصر مش موجود.
+        // بلوك العجز بقى **مختصر** لحد ما حد يدوس: السطر والزرارين بس، وصفوف الضباط وسطر الباقي
+        // بيظهروا بعد الدوسة (بند #459 — البلوك الكامل كان بيزق كارت «عدّ الخزنة» تحت الكيبورد).
+        // فالترتيب هنا: دوسة الأول، وبعدها السطر يظهر ويبقى ليه لابل حقيقي.
         let remaining = app.staticTexts["day.allocRemaining"].firstMatch
-        XCTAssertTrue(remaining.waitForExistence(timeout: 20), "سطر الباقي مش في بلوك التوزيع")
-        let before = remaining.label
         split.tap()
-        let changed = expectation(for: NSPredicate(format: "label != %@", before),
-                                  evaluatedWith: remaining)
-        wait(for: [changed], timeout: 20)
-        XCTAssertNotEqual(remaining.label, before,
-                          "«وزّع بالتساوي» اتداس والباقي زي ما هو")
+        XCTAssertTrue(remaining.waitForExistence(timeout: 20), "سطر الباقي مش في بلوك التوزيع")
+        XCTAssertFalse(remaining.label.isEmpty, "سطر الباقي ظهر فاضي بعد «وزّع بالتساوي»")
         // كارت «الأصول والمصادر متساويين» معرّفه على حاوية، ونوعه في الشجرة مش مضمون —
         // بنسأل بالمعرّف على أي نوع بدل `otherElements` (اللي كان بيرجع صفر).
         let balanced = app.descendants(matching: .any).matching(identifier: "day.balanced").firstMatch

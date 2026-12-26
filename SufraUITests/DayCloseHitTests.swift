@@ -285,7 +285,8 @@ final class DayCloseHitTests: XCTestCase {
         }
         print("CLOSING-GUARD keyboard-up deficit=\"\(deficit.label)\" frame=\(deficit.frame) "
               + "keyboardTop=\(keyboardTop) barEdge=\(barEdge) barTop=\(barTop()) "
-              + "done=\(app.buttons["day.countDone"].exists ? "\(app.buttons["day.countDone"].frame)" : "none")")
+              + "done=\(app.buttons["day.countDone"].exists ? "\(app.buttons["day.countDone"].frame)" : "none") "
+              + "count=\(count.frame)")
         XCTAssertTrue(deficit.label.contains("عجز"), "السطر مش سطر عجز: «\(deficit.label)»")
         XCTAssertGreaterThan(deficit.frame.height, 0, "سطر العجز ملهوش ارتفاع — مش متصوّر")
         // الحاجز مش واحد على كل نظام: iOS 26 بيرسم «تم» **بابل** على الشمال (إطاره ٣٨×٣٦)،
@@ -300,6 +301,12 @@ final class DayCloseHitTests: XCTestCase {
                                  "سطر العجز نازل تحت شريط «تم»: \(deficit.frame) done=\(barFrame)")
         XCTAssertTrue(deficit.isHittable,
                       "سطر العجز مش بيتلمس (مغطّى): \(deficit.frame) done=\(barFrame)")
+        // والخانة نفسها لازم تفضل ظاهرة تحت البلوك — ده اللي وقّع في #459: البلوك الكامل زقّ
+        // الكارت كله تحت الكيبورد، فالسطر بان واللي بيكتب فيه اختفى.
+        XCTAssertTrue(app.buttons["day.countDone"].isHittable,
+                      "شريط «تم» مش بيتلمس: \(app.buttons["day.countDone"].frame)")
+        XCTAssertLessThanOrEqual(count.frame.maxY, keyboardTop + 0.5,
+                                 "خانة العدّ تحت الكيبورد: \(count.frame) keyboardTop=\(keyboardTop)")
         // والكيبورد حاجة تانية: كل اللي تحته متغطّي فعلًا، مهما كان أفقيًا
         XCTAssertLessThanOrEqual(deficit.frame.maxY, keyboardTop + 0.5,
                                  "سطر العجز تحت الكيبورد: \(deficit.frame) keyboardTop=\(keyboardTop)")

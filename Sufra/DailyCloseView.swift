@@ -14,6 +14,10 @@ struct DailyCloseView: View {
     private var lines: DayLines { model.todayLines }
 
     @State private var countText = ""
+    /// بلوك العجز بيبدأ مختصر (السطر + الزرارين). صفوف الضباط بتظهر بعد ما يدوس واحد من الزرارين:
+    /// البلوك الكامل بيطول ~٢١٠ نقطة وبيزق كارت «عدّ الخزنة» تحت الكيبورد (ران #459 — السطر بان
+    /// والخانة اختفت). المختصر ~٩٠ نقطة، فالخانة تفضل ظاهرة تحته.
+    @State private var allocationStarted = false
     /// الكيبورد بيتقفل بالزرار اللي فوقه أو بأي توزيع. `.scrollDismissesKeyboard` لوحدها ماقفلتهوش
     /// في ران ٢٥٤: الزر «اقفل اليوم» فضل تحت لوحة الأرقام و`hittable=false` بعد ٨ سحبات.
     @FocusState private var countFocused: Bool
@@ -87,6 +91,8 @@ struct DailyCloseView: View {
             .onChange(of: keyboardUp) { up in
                 tabBarHidden.wrappedValue = up
             }
+            // عدّ جديد = بلوك جديد: الصفوف ترجع مستخبية والبلوك يرجع مختصر.
+            .onChange(of: countText) { _ in allocationStarted = false }
             // الشاشة بتتقفل والكيبورد مفتوح: الشريط بيرجع مع أول شاشة بعدها.
             .onDisappear { tabBarHidden.wrappedValue = false }
             .accessibilityIdentifier("day.root")
@@ -522,22 +528,24 @@ extension DailyCloseView {
                     .accessibilityIdentifier("day.splitMays")
             }
 
-            ForEach(model.allocationNames, id: \.self) { name in
-                HStack {
-                    Text(name).font(.system(size: 13))
-                    Spacer()
-                    TextField("0", text: bindingFor(name))
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 110)
-                        .environment(\.layoutDirection, .leftToRight)
+            if allocationStarted {
+                ForEach(model.allocationNames, id: \.self) { name in
+                    HStack {
+                        Text(name).font(.system(size: 13))
+                        Spacer()
+                        TextField("0", text: bindingFor(name))
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 110)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
                 }
-            }
 
-            Text(remainingLine)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(remainingTint)
-                .accessibilityIdentifier("day.allocRemaining")
+                Text(remainingLine)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(remainingTint)
+                    .accessibilityIdentifier("day.allocRemaining")
+            }
         }
         .padding(.horizontal, 10)
         .padding(.top, 2)
@@ -561,6 +569,7 @@ extension DailyCloseView {
         // whole piastres, and whatever will not divide goes to the last name: «القرش ده عادي
         // اخر واحد ياخده», the same rule every other share in the app follows, so the day
         // close and the closing screen cannot put the same piastre on two different men
+        allocationStarted = true
         let shares = BooksEngine.piastreShares(abs(deficit), count: names.count)
         allocation = [:]
         for (i, name) in names.enumerated() where i < shares.count {
@@ -569,6 +578,7 @@ extension DailyCloseView {
     }
 
     func allocateToMays() {
+        allocationStarted = true
         allocation = ["الميس": Theme.number(abs(deficit))]
         countFocused = false
     }
