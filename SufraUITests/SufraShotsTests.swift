@@ -259,10 +259,23 @@ final class SufraShotsTests: XCTestCase {
             ("more.officers", "10d-officers", "الضباط"),
             ("more.issues", "10e-issues", "الصرف"),
         ]
+        // دوسة على تاب «المزيد» وهو مفتوح بترجّع القايمة لأولها (`onRetap` في `RootView` بيغيّر
+        // الـ`.id`)، فكل صف بيتدوّر عليه من مكان معروف. من غيرها القايمة بتفضل واقفة من الصف
+        // اللي قبله، والسحب بيسيب الصف اللي بعده برّه الشريطين (ران #452: الضباط والصرف).
+        func backToMoreTop() {
+            if app.navigationBars.buttons.element(boundBy: 0).exists {
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            }
+            sleep(1)
+            _ = app.tapTab("المزيد")
+            sleep(1)
+        }
+
         for row in moreRows {
             // بالقاعدة المشتركة (`MoreNavigation`): إطار الصف برّه الشريطين + `hittable` قبل
             // الدوسة. `hittable` لوحدها بتكدب — الصف تحت الشريط العايم بيقول `true` والدوسة
             // بتروح للشريط، وده اللي خلّى «حسابي» مافتحش في #451.
+            backToMoreTop()
             guard let target = app.moreRowTarget(id: row.id) else {
                 miss("صف «\(row.title)» (\(row.id)) مالقاش مكان برّه الشريطين في المزيد")
                 continue
@@ -270,13 +283,11 @@ final class SufraShotsTests: XCTestCase {
             app.tapMoreRow(target)
             if waitFor(app.navigationBars[row.title], 30) { shot(app, row.shotName) }
             else { miss("\(row.title) did not open") }
-            if app.navigationBars.buttons.element(boundBy: 0).exists {
-                app.navigationBars.buttons.element(boundBy: 0).tap()
-            }
-            sleep(2)
+            backToMoreTop()
         }
 
         // المراقبة: آخر صف بنفتحه، وبنسيب سحبة الرجوع الأصلية تتجرّب عليه
+        backToMoreTop()
         guard let monitorRow = app.moreRowTarget(id: "more.monitor") else {
             miss("صف «المراقبة» (more.monitor) مالقاش مكان برّه الشريطين في المزيد")
             XCTAssertTrue(missed.isEmpty,
@@ -310,6 +321,7 @@ final class SufraShotsTests: XCTestCase {
         }
 
         // السجل, pushed from المزيد
+        backToMoreTop()
         if let logRow = app.moreRowTarget(id: "more.log") {
             app.tapMoreRow(logRow)
             if waitFor(app.navigationBars["السجل"], 30) { shot(app, "13-log") }
