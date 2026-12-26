@@ -321,6 +321,12 @@ struct DailyCloseView: View {
                     .font(.system(size: 11))
                     .foregroundColor(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // وهو بيكتب الوصف بيتطوي **بالارتفاع** مش بشرط `if`: الشرط بيعيد بناء الكارت
+                    // ويفقد التركيز (ران #443). الوصف اتحادّى خلاص، وطيّه بيدّي الخانة ~٢٦ نقطة
+                    // تطلع بيها فوق الكيبورد (ران #461: كانت ١٧٫٦٧ تحته).
+                    .frame(height: countFocused ? 0 : nil, alignment: .top)
+                    .clipped()
+                    .opacity(countFocused ? 0 : 1)
                 countField
                 InsetNote(text: DailyCloseView.countHint)
                 if let rec = model.todayRecord {
@@ -504,13 +510,17 @@ extension DailyCloseView {
 
     var allocationBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(deficitTitle) \(Theme.number(abs(deficit))) جنيه")
+            // سطر واحد بدل سطرين: «عجز ٢١٤ جنيه · عدّ ٦٩٠٠ من ٧١١٤». البلوك بينزل من ~٩٠ لـ~٦٠
+            // نقطة، والخانة اللي تحته بتطلع معاه — من غير ما المقارنة تتشال.
+            (Text("\(deficitTitle) \(Theme.number(abs(deficit))) جنيه")
                 .font(.system(size: 14, weight: .bold))
                 .foregroundColor(Theme.red)
-                .accessibilityIdentifier("day.deficit")
-            Text("عدّ \(Theme.number(countValue ?? 0)) والمتوقع \(Theme.number(model.drawerCash))")
+             + Text(" · عدّ \(Theme.number(countValue ?? 0)) من \(Theme.number(model.drawerCash))")
                 .font(.system(size: 11))
-                .foregroundColor(Theme.muted)
+                .foregroundColor(Theme.muted))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .accessibilityIdentifier("day.deficit")
 
             HStack(spacing: 12) {
                 // borderless: زرارين في صف جوه List — الزرار الافتراضي بيخلي الصف كله هو اللي
