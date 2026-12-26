@@ -315,6 +315,29 @@ final class DayCloseHitTests: XCTestCase {
                       "الخانة مفيهاش الرقم اللي اتكتب: «\(typed)»")
         XCTAssertGreaterThanOrEqual(count.frame.minY, window.minY,
                                     "خانة العدّ طالعة فوق الشاشة: \(count.frame)")
+        // الرقم لازم يكون **مرسوم**، مش بس موجود في الشجرة: في ران #463 اللوج قال value=6900
+        // والصورة كانت خانة فاضية (مفيش لون تالت جوه المستطيل غير الخلفية والمؤشر).
+        let screenImage = XCUIScreen.main.screenshot().image
+        let scale = screenImage.scale
+        if let cg = screenImage.cgImage {
+            let rect = CGRect(x: count.frame.minX * scale, y: count.frame.minY * scale,
+                              width: count.frame.width * scale, height: count.frame.height * scale)
+            if let crop = cg.cropping(to: rect), let provider = crop.dataProvider,
+               let data = provider.data, let ptr = CFDataGetBytePtr(data) {
+                let bpp = max(1, crop.bitsPerPixel / 8)
+                var dark = 0
+                let total = crop.width * crop.height
+                if bpp >= 3 {
+                    for i in stride(from: 0, to: CFDataGetLength(data) - bpp, by: bpp) {
+                        let r = Int(ptr[i]), g = Int(ptr[i + 1]), b = Int(ptr[i + 2])
+                        if r + g + b < 400 { dark += 1 }
+                    }
+                }
+                print("CLOSING-GUARD field-pixels dark=\(dark) total=\(total) bpp=\(bpp)")
+                XCTAssertGreaterThan(dark, total / 100,
+                                     "مفيش نص مرسوم جوّه خانة العدّ: \(dark) بكسل غامق من \(total)")
+            }
+        }
         // والكيبورد حاجة تانية: كل اللي تحته متغطّي فعلًا، مهما كان أفقيًا
         XCTAssertLessThanOrEqual(deficit.frame.maxY, keyboardTop + 0.5,
                                  "سطر العجز تحت الكيبورد: \(deficit.frame) keyboardTop=\(keyboardTop)")
