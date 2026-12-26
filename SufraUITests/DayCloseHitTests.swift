@@ -288,14 +288,18 @@ final class DayCloseHitTests: XCTestCase {
               + "done=\(app.buttons["day.countDone"].exists ? "\(app.buttons["day.countDone"].frame)" : "none")")
         XCTAssertTrue(deficit.label.contains("عجز"), "السطر مش سطر عجز: «\(deficit.label)»")
         XCTAssertGreaterThan(deficit.frame.height, 0, "سطر العجز ملهوش ارتفاع — مش متصوّر")
-        // التغطية الحقيقية = **تقاطع المستطيلين**، مش مقارنة الحواف رأسيًا. «تم» في iOS 26 بابل
-        // على شمال الشاشة (٢١–٩٠)، وسطر العجز بيقف على يمينه في نفس الشريط الرأسي (٢٦٦–٣٥٢،
-        // ٥٠٦–٥٢٣) — السطر مقروء وهو في نفس صف البابل. القياس القديم كان بيقول «ورا تم» وهو ظاهر
-        // (ران #455: barEdge=٤٩٤ والسطر ٥٠٦–٥٢٣، والسطر بيبان في لقطة ٠٤).
+        // الحاجز مش واحد على كل نظام: iOS 26 بيرسم «تم» **بابل** على الشمال (إطاره ٣٨×٣٦)،
+        // وiOS 18 بيرسمه **شريط بعرض الشاشة** (إطار الزر ٣٢ نقطة بس، والشريط كله مش في الشجرة).
+        // فالقاعدة اللي بتمسك الاتنين: السطر لازم يبقى **فوق حافة الشريط خالص** + `isHittable`.
+        // على ٣٩٠ السطر كان على يمين البابل وعدّى التقاطع، وهو في نفس صف البابل (ران #455/#456)؛
+        // وعلى ٣٩٣ كان جوّه الشريط العريض والحارس عدّى غلط (ران #457).
         let barFrame = app.buttons["day.countDone"].exists
             ? app.buttons["day.countDone"].frame : CGRect.null
-        XCTAssertFalse(!barFrame.isNull && deficit.frame.intersects(barFrame),
-                       "سطر العجز متغطّي بـ«تم»: \(deficit.frame) bar=\(barFrame)")
+        XCTAssertFalse(barFrame.isNull, "زر «تم» مش في الشجرة — القياس مش ممكن")
+        XCTAssertLessThanOrEqual(deficit.frame.maxY, barFrame.minY + 0.5,
+                                 "سطر العجز نازل تحت شريط «تم»: \(deficit.frame) done=\(barFrame)")
+        XCTAssertTrue(deficit.isHittable,
+                      "سطر العجز مش بيتلمس (مغطّى): \(deficit.frame) done=\(barFrame)")
         // والكيبورد حاجة تانية: كل اللي تحته متغطّي فعلًا، مهما كان أفقيًا
         XCTAssertLessThanOrEqual(deficit.frame.maxY, keyboardTop + 0.5,
                                  "سطر العجز تحت الكيبورد: \(deficit.frame) keyboardTop=\(keyboardTop)")
