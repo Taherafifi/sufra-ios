@@ -374,12 +374,24 @@ struct DailyCloseView: View {
     private var countField: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                TextField("المبلغ المعدود", text: $countText)
-                    .keyboardType(.decimalPad)
-                    .font(.system(size: 15))
-                    .foregroundColor(Theme.label)
-                    .focused($countFocused)
-                    .accessibilityIdentifier("day.count")
+                ZStack(alignment: .leading) {
+                    // الرقم بيتكتب بإيدينا: خانة SwiftUI بترجّع `value` في شجرة الوصول وبترسم
+                    // **صفر حبر**. القياس بالبكسل: #463 = 295 بكسل غامق (المؤشر بس) و#472 = 350
+                    // من 50400 في مستطيل ٨٤٠×٥٩ بكسل. الخانة فضلت للكتابة والتركيز والمؤشر،
+                    // ونصّها مخفي — فلو النظام رسمه يومًا ما يفضل نسخة واحدة بس.
+                    Text(countText.isEmpty ? "المبلغ المعدود" : countText)
+                        .font(.system(size: 15))
+                        .foregroundColor(countText.isEmpty ? Theme.muted : Theme.label)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    TextField("", text: $countText)
+                        .keyboardType(.decimalPad)
+                        .font(.system(size: 15))
+                        .foregroundStyle(.clear)
+                        .focused($countFocused)
+                        .accessibilityIdentifier("day.count")
+                }
                 Text("جنيه")
                     .font(.system(size: 12))
                     .foregroundColor(Theme.muted)

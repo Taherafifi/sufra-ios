@@ -323,32 +323,54 @@ final class DayCloseHitTests: XCTestCase {
         // بيقصّ مستطيل صغير في الركن والعدّ يطلع عشوائي (أحمر كدب أو أخضر كدب).
         print("CLOSING-GUARD field-debug " + count.debugDescription.replacingOccurrences(of: "\n", with: " | "))
         let screenImage = XCUIScreen.main.screenshot().image
+        // الصورة بتتحفظ كمان كأرتفاكت: لو الحارس أحمر لازم أشوف بعيني إيه اللي مرسوم جوّه الخانة.
+        let full = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        full.name = "test03-keyboard-up"
+        full.lifetime = .keepAlways
+        add(full)
         if let cg = screenImage.cgImage, screenImage.size.width > 0 {
+            // المقياس من الصورة نفسها مش من `scale`: `XCUIScreen.main.screenshot().image` بيرجّع
+            // مقاسه بالنقاط ومقياسه مش مضمون ٣ — لو المقياس طلع ١، القصّ بنقاط على صورة بالبكسل
+            // بيقصّ مستطيل صغير في الركن والعدّ يطلع عشوائي (أحمر كدب أو أخضر كدب).
             let scale = CGFloat(cg.width) / screenImage.size.width
-            let rect = CGRect(x: count.frame.minX * scale, y: count.frame.minY * scale,
-                              width: count.frame.width * scale, height: count.frame.height * scale)
-            if let crop = cg.cropping(to: rect), crop.width > 0, crop.height > 0 {
+            func dark(_ rect: CGRect) -> (Int, Int) {
+                let px = CGRect(x: rect.minX * scale, y: rect.minY * scale,
+                                width: rect.width * scale, height: rect.height * scale)
+                guard let crop = cg.cropping(to: px), crop.width > 0, crop.height > 0 else { return (0, 0) }
                 let total = crop.width * crop.height
                 // رسم المستطيل في مخزن RGBA معروف بدل قراءة `dataProvider` خام: صفوف الصورة
                 // فيها حشو، والحشو بيقرأ صفر = أسود = «بكسل غامق» كدب.
-                var px = [UInt8](repeating: 0, count: total * 4)
-                var dark = 0
-                px.withUnsafeMutableBytes { buf in
-                    if let ctx = CGContext(data: buf.baseAddress, width: crop.width, height: crop.height,
+                var buf = [UInt8](repeating: 0, count: total * 4)
+                var n = 0
+                buf.withUnsafeMutableBytes { b in
+                    if let ctx = CGContext(data: b.baseAddress, width: crop.width, height: crop.height,
                                            bitsPerComponent: 8, bytesPerRow: crop.width * 4,
                                            space: CGColorSpaceCreateDeviceRGB(),
                                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
                         ctx.draw(crop, in: CGRect(x: 0, y: 0, width: crop.width, height: crop.height))
                         for i in stride(from: 0, to: total * 4, by: 4) {
-                            let r = Int(buf[i]), g = Int(buf[i + 1]), b = Int(buf[i + 2])
-                            if r + g + b < 400 { dark += 1 }
+                            let r = Int(b[i]), g = Int(b[i + 1]), bl = Int(b[i + 2])
+                            if r + g + bl < 400 { n += 1 }
                         }
                     }
                 }
-                print("CLOSING-GUARD field-pixels dark=\(dark) total=\(total) scale=\(scale) rect=\(rect)")
-                XCTAssertGreaterThan(dark, total / 100,
-                                     "مفيش نص مرسوم جوّه خانة العدّ: \(dark) بكسل غامق من \(total)")
+                return (n, total)
             }
+            let tight = dark(count.frame)
+            // ونفس العدّ على مستطيل موسّع ٦ نقط فوق وتحت: لو النص مرسوم بره حدود الخانة الضيقة
+            // (خط أكبر، أو منسوخ لمكان تاني) العدد ده هو اللي هيكشفه.
+            let wide = dark(count.frame.insetBy(dx: 0, dy: -6))
+            print("CLOSING-GUARD field-pixels dark=\(tight.0) total=\(tight.1) wide=\(wide.0)/\(wide.1) scale=\(scale) rect=\(count.frame)")
+            if let crop = cg.cropping(to: CGRect(x: count.frame.minX * scale, y: count.frame.minY * scale,
+                                                 width: count.frame.width * scale,
+                                                 height: count.frame.height * scale)) {
+                let img = XCTAttachment(image: UIImage(cgImage: crop))
+                img.name = "test03-count-field"
+                img.lifetime = .keepAlways
+                add(img)
+            }
+            XCTAssertGreaterThan(tight.0, tight.1 / 100,
+                                 "مفيش نص مرسوم جوّه خانة العدّ: \(tight.0) بكسل غامق من \(tight.1) (والموسّع \(wide.0) من \(wide.1))")
         }
         // والكيبورد حاجة تانية: كل اللي تحته متغطّي فعلًا، مهما كان أفقيًا
         XCTAssertLessThanOrEqual(deficit.frame.maxY, keyboardTop + 0.5,
