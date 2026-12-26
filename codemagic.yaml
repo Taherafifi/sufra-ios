@@ -51,33 +51,74 @@ workflows:
       - name: Pick an available iPhone simulator
         script: |
           set -e
-          # **الاختيار ديناميكي.** الاسم كان مثبّت (`iPhone 16 (`) والماك بتاع كودماجيك ماعندهوش
-          # الجهاز ده، فالخطوة كانت بتفشل قبل أي بناء (الخطوة ٣ عندهم). دلوقتي: أول جهاز من قايمة
-          # عرضها ٣٩٠ نقطة موجود فعلًا، ولو مفيش، أول iPhone متاح.
-          # iPhone 16e / 15 / 14 / 13 / 12 = ٣٩٠pt (النسخ العادية مش Pro).
-          echo "--- available simulators ---"
+          # **اختيار السيميوليتور.** كان اسم مثبّت (`iPhone 16 (`) وماك كودماجيك ماعندهوش،
+          # فالخطوة كانت تفشل قبل أي بناء. ودلوقتي كمان: عندهم مفيش أي جهاز بعرض ٣٩٠، فبنجيبه
+          # من `simctl create` بدل ما ننزل على iPhone 18 Pro (٤٠٢+) ونقيس عرض غلط.
+          #
+          # عرض ٣٩٠ نقطة: iPhone 16e / 14 / 13 / 13 Pro / 12 / 12 Pro.
+          # (iPhone 16 و15 = ٣٩٣، و16 Pro = ٤٠٢، فدول آخر الاختيار مش أوله.)
+          echo "--- devicetypes (iphone) ---"
+          xcrun simctl list devicetypes | grep -i iphone | sed -n '1,60p'
+          echo "--- runtimes ---"
+          xcrun simctl list runtimes | sed -n '1,40p'
+          echo "--- available devices ---"
           xcrun simctl list devices available | sed -n '1,80p'
-          pick() {
+          width_of() {
+            case "$1" in
+              "iPhone 16e") echo 390 ;;
+              "iPhone 14"|"iPhone 13"|"iPhone 13 Pro"|"iPhone 12"|"iPhone 12 Pro") echo 390 ;;
+              "iPhone 16"|"iPhone 15") echo 393 ;;
+              *) echo "?" ;;
+            esac
+          }
+          pick_existing() {
             xcrun simctl list devices available \
               | awk -v want="($1)" 'index($0, want) && match($0, /[0-9A-Fa-f-]{36}/) { print substr($0, RSTART, RLENGTH); exit }'
           }
+          PREF="iPhone 16e iPhone 14 iPhone 13 iPhone 13 Pro iPhone 12 iPhone 12 Pro iPhone 16 iPhone 15"
           UDID=""
-          for cand in "iPhone 16e" "iPhone 15" "iPhone 14" "iPhone 13" "iPhone 12"; do
-            UDID=$(pick "$cand")
-            if [ -n "$UDID" ]; then
-              echo "picked 390pt-class device: $cand"
-              break
-            fi
+          CHOSEN=""
+          MADE="existing"
+          for cand in $PREF; do
+            UDID=$(pick_existing "$cand")
+            if [ -n "$UDID" ]; then CHOSEN="$cand"; break; fi
           done
           if [ -z "$UDID" ]; then
+            RUNTIME=$(xcrun simctl list runtimes | awk '/iOS/ { print $NF; exit }')
+            echo "no 390pt-class device exists; newest iOS runtime is: $RUNTIME"
+            for cand in $PREF; do
+              DT=$(xcrun simctl list devicetypes | awk -v want="$cand (" 'index($0, want) { print $NF; exit }')
+              if [ -z "$DT" ]; then
+                echo "devicetype not offered on this machine: $cand"
+                continue
+              fi
+              echo "creating: $cand ($DT) on $RUNTIME"
+              if UDID=$(xcrun simctl create "Sufra-$cand" "$DT" "$RUNTIME" 2>/tmp/sufra-sim-create.err); then
+                CHOSEN="$cand"
+                MADE="created"
+                echo "created Sufra-$cand -> $UDID"
+                break
+              else
+                echo "simctl create failed for $cand; the error verbatim:"
+                cat /tmp/sufra-sim-create.err || true
+                UDID=""
+              fi
+            done
+          fi
+          if [ -z "$UDID" ]; then
             UDID=$(xcrun simctl list devices available | awk '/iPhone/ && match($0, /[0-9A-Fa-f-]{36}/) { print substr($0, RSTART, RLENGTH); exit }')
-            echo "no 390pt-class device on this machine; took the first available iPhone"
+            CHOSEN="first available iPhone"
+            MADE="fallback"
+            echo "could not get a 390pt device; falling back to the first available iPhone instead of failing"
           fi
           test -n "$UDID"
           DEVICE_LINE=$(xcrun simctl list devices available | grep "$UDID" | head -1)
           RUNTIME_LINE=$(xcrun simctl list devices available | awk -v id="$UDID" '/^-- /{ r=$0 } index($0, id) { print r; exit }')
-          echo "Using simulator: $DEVICE_LINE"
-          echo "Runtime: $RUNTIME_LINE"
+          echo "=== SIMULATOR PICKED ==="
+          echo "device: $DEVICE_LINE"
+          echo "device class: $CHOSEN ($MADE)"
+          echo "width: $(width_of "$CHOSEN") pt"
+          echo "runtime: $RUNTIME_LINE"
           echo "SIM=$UDID" >> "$CM_ENV"
 
       # The device build comes before any simulator work, so it can never queue
