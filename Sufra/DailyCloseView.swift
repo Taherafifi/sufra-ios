@@ -40,11 +40,11 @@ struct DailyCloseView: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            // السحب بيحصل بالكود مش بالنظام: iOS 18 مش بيزقّ الخانة المتفوّسة فوق الكيبورد
-            // (ران #468: آخر الخانة ٥٧٠ والكيبورد من ٥٥٣)، وiOS 26 بيعملها لوحده (ران #463:
-            // ٤٦٩٫٦٧). الـScrollViewReader بيخلّي السلوك واحد على ١٨ و٢٦ و٢٧، وتليفون طاهر مش
-            // من النسخ اللي عندنا أصلًا.
-            ScrollViewReader { proxy in
+            // **تايل التقفيل ثابت فوق الكيبورد، مش صف في القايمة.** كل مطاردة لمقاس لوحدها
+            // (`scrollTo` بـ.center وبـ.bottom) وقعت على مقاس تاني: #480 على ٣٩٣، #487 على ١٨،
+            // وكودماجيك على iOS 27. الحل الجذري: الكارت والزرار **بره** القايمة في
+            // `.safeAreaInset(edge: .bottom)` — بيقعد فوق الكيبورد تلقائيًا ويرجع تحت لما يقفل،
+            // من غير أي توقيت ولا ارتفاع محسوب. القايمة بتتمرّر لوحدها تحته.
             List {
                 // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
                 // الشاشة: DailyCloseView
@@ -60,7 +60,6 @@ struct DailyCloseView: View {
                 cashHero
                 balanceSection
                 movementsSection
-                closeSection
                 closedSection
             }
             .listStyle(.plain)
@@ -101,22 +100,9 @@ struct DailyCloseView: View {
             // الشاشة بتتقفل والكيبورد مفتوح: الشريط بيرجع مع أول شاشة بعدها.
             .onDisappear { tabBarHidden.wrappedValue = false }
             .accessibilityIdentifier("day.root")
-            // الخانة تتفوّس → تتسحب لنص الشاشة، والبلوك فوقها بيفضل معاها. اتنين مش واحد:
-            // واحد في نفس الدورة، وواحد بعد ما كيبورد يخلص حركته ويستقر التخطيط.
-            .onChange(of: countFocused) { focused in
-                guard focused else { return }
-                // **السحب على زرار التقفيل، في نص المساحة.** الصف كله (سطر العجز + الزرارين +
-                // الكارت + زرار «حدّث تقفيل اليوم») أطول من المساحة فوق الكيبورد، فمستحيل يبان
-                // كله. اللي لازم يبان: السطر والزرارين والخانة والملاحظة وزرار التقفيل. فبنثبّت
-                // **الزرار** في النص، وكل اللي فوقه بيطلع معاه. (`.bottom` على الصف وقّع #487:
-                // القايمة على 18 مش بتتحجز للكيبورد، فآخر الصف نزل على ٧٣٦ تحت الكيبورد.)
-                DispatchQueue.main.async {
-                    withAnimation(nil) { proxy.scrollTo("close", anchor: .center) }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    withAnimation(nil) { proxy.scrollTo("close", anchor: .center) }
-                }
-            }
+            // التايل نفسه: بيتثبت فوق الكيبورد لأنه inset على حافة القايمة، مش صف جوّاها.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                closeFooter
             }
         }
         .navigationTitle("تقفيل اليوم")
@@ -327,7 +313,10 @@ struct DailyCloseView: View {
 
     /// التقفيل: the card holds the count field and its note, and the button that closes the day
     /// sits outside it, full width, where the number pad cannot cover it.
-    private var closeSection: some View {
+    /// تايل التقفيل: كل اللي لازم يبان مع الكيبورد مفتوح — سطر العجز والزرارين، الكارت
+    /// (الخانة وسطر الملاحظة)، وزرار «حدّث تقفيل اليوم». بره القايمة، ملزوق في حافة الشاشة
+    /// السفلية بـ`safeAreaInset`، فمستحيل يقع تحت الكيبورد على أي مقاس.
+    private var closeFooter: some View {
         VStack(alignment: .leading, spacing: 10) {
             QuietHead(title: "التقفيل")
             // **البلوك فوق الخانة، والكارت يتقصّر وهو بيكتب.** الهندسة اللي حكمت الترتيب ده:
@@ -372,12 +361,11 @@ struct DailyCloseView: View {
             .buttonStyle(.plain)
             .disabled(!canClose || model.closing)
             .accessibilityIdentifier("day.close")
-            // مقصد السحب: الزرار ده هو آخر اللي لازم يبان، فبيتثبّت في نص المساحة.
-            .id("close")
         }
-        .kitRow()
-        // المقصد اللي `proxy.scrollTo("count")` بيروح له لما الخانة تتفوّس.
-        .id("count")
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
+        .background(Theme.bg)
     }
 
     private var countField: some View {
