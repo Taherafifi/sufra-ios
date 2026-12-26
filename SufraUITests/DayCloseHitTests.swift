@@ -286,7 +286,7 @@ final class DayCloseHitTests: XCTestCase {
         print("CLOSING-GUARD keyboard-up deficit=\"\(deficit.label)\" frame=\(deficit.frame) "
               + "keyboardTop=\(keyboardTop) barEdge=\(barEdge) barTop=\(barTop()) "
               + "done=\(app.buttons["day.countDone"].exists ? "\(app.buttons["day.countDone"].frame)" : "none") "
-              + "count=\(count.frame)")
+              + "count=\(count.frame) value=\((count.value as? String) ?? "-")")
         XCTAssertTrue(deficit.label.contains("عجز"), "السطر مش سطر عجز: «\(deficit.label)»")
         XCTAssertGreaterThan(deficit.frame.height, 0, "سطر العجز ملهوش ارتفاع — مش متصوّر")
         // الحاجز مش واحد على كل نظام: iOS 26 بيرسم «تم» **بابل** على الشمال (إطاره ٣٨×٣٦)،
@@ -305,8 +305,16 @@ final class DayCloseHitTests: XCTestCase {
         // الكارت كله تحت الكيبورد، فالسطر بان واللي بيكتب فيه اختفى.
         XCTAssertTrue(app.buttons["day.countDone"].isHittable,
                       "شريط «تم» مش بيتلمس: \(app.buttons["day.countDone"].frame)")
-        XCTAssertLessThanOrEqual(count.frame.maxY, keyboardTop + 0.5,
-                                 "خانة العدّ تحت الكيبورد: \(count.frame) keyboardTop=\(keyboardTop)")
+        // **هامش ٨ نقط إجباري**: «فوق الكيبورد بصفر هامش» عدّى في اللوج واترفض بالعين — الخانة
+        // كانت لازقة في حرف الكيبورد (ران #462: maxY ٥٤٩٫٠ وkeyboardTop ٥٥٣٫٠).
+        XCTAssertLessThanOrEqual(count.frame.maxY, keyboardTop - 8,
+                                 "خانة العدّ لازقة في الكيبورد: \(count.frame) keyboardTop=\(keyboardTop)")
+        // والقيمة اللي اتكتبت نفسها لازم تكون في الخانة — مش بس إن العنصر موجود
+        let typed = (count.value as? String) ?? ""
+        XCTAssertTrue(typed.contains("6900") || typed.contains("6,900"),
+                      "الخانة مفيهاش الرقم اللي اتكتب: «\(typed)»")
+        XCTAssertGreaterThanOrEqual(count.frame.minY, window.minY,
+                                    "خانة العدّ طالعة فوق الشاشة: \(count.frame)")
         // والكيبورد حاجة تانية: كل اللي تحته متغطّي فعلًا، مهما كان أفقيًا
         XCTAssertLessThanOrEqual(deficit.frame.maxY, keyboardTop + 0.5,
                                  "سطر العجز تحت الكيبورد: \(deficit.frame) keyboardTop=\(keyboardTop)")
