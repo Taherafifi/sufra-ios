@@ -355,7 +355,10 @@ struct DailyCloseView: View {
             NumberHint(sentence: NumberField.read(countText).typedRefusal("المبلغ المعدود", need: .countOptional))
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 11)
+        .padding(.top, 11)
+        // ٦ تحت مش ١١: البلوك اللي تحت الخانة (سطر «عجز … جنيه») بيبدأ أعلى بـ٥ نقط، وده اللي
+        // بيدّي السطر مساحة يبان والكيبورد مفتوح على عرض ٣٩٣ (ران #449: كان بينزل ٤ نقط تحته).
+        .padding(.bottom, 6)
         .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card2))
         .overlay(
             RoundedRectangle(cornerRadius: 10).stroke(Theme.hairline, lineWidth: 1)
@@ -525,7 +528,9 @@ extension DailyCloseView {
                 .foregroundColor(remainingTint)
                 .accessibilityIdentifier("day.allocRemaining")
         }
-        .padding(10)
+        .padding(.horizontal, 10)
+        .padding(.top, 2)
+        .padding(.bottom, 10)
         .background(Theme.card2)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
