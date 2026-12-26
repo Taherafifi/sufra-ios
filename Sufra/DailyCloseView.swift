@@ -40,6 +40,11 @@ struct DailyCloseView: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
+            // السحب بيحصل بالكود مش بالنظام: iOS 18 مش بيزقّ الخانة المتفوّسة فوق الكيبورد
+            // (ران #468: آخر الخانة ٥٧٠ والكيبورد من ٥٥٣)، وiOS 26 بيعملها لوحده (ران #463:
+            // ٤٦٩٫٦٧). الـScrollViewReader بيخلّي السلوك واحد على ١٨ و٢٦ و٢٧، وتليفون طاهر مش
+            // من النسخ اللي عندنا أصلًا.
+            ScrollViewReader { proxy in
             List {
                 // ١٧٤: رسالة الرفض فوق، عند عين اللي بيدوس
                 // الشاشة: DailyCloseView
@@ -70,7 +75,7 @@ struct DailyCloseView: View {
             // .interactively keeps the keyboard until the drag is long enough, and the count field
             // sits right above «اقفل اليوم»: the button stayed under the number pad and the close
             // could not be tapped at all (run 50481642843, testItem03). Any scroll now puts it away.
-            .scrollDismissesKeyboard(.immediately)
+            .scrollDismissesKeyboard(.never)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .refreshable { await model.loadInventory() }
@@ -96,6 +101,18 @@ struct DailyCloseView: View {
             // الشاشة بتتقفل والكيبورد مفتوح: الشريط بيرجع مع أول شاشة بعدها.
             .onDisappear { tabBarHidden.wrappedValue = false }
             .accessibilityIdentifier("day.root")
+            // الخانة تتفوّس → تتسحب لنص الشاشة، والبلوك فوقها بيفضل معاها. اتنين مش واحد:
+            // واحد في نفس الدورة، وواحد بعد ما كيبورد يخلص حركته ويستقر التخطيط.
+            .onChange(of: countFocused) { focused in
+                guard focused else { return }
+                DispatchQueue.main.async {
+                    withAnimation(nil) { proxy.scrollTo("count", anchor: .center) }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    withAnimation(nil) { proxy.scrollTo("count", anchor: .center) }
+                }
+            }
+            }
         }
         .navigationTitle("تقفيل اليوم")
         .navigationBarTitleDisplayMode(.inline)
@@ -350,6 +367,8 @@ struct DailyCloseView: View {
             .accessibilityIdentifier("day.close")
         }
         .kitRow()
+        // المقصد اللي `proxy.scrollTo("count")` بيروح له لما الخانة تتفوّس.
+        .id("count")
     }
 
     private var countField: some View {
