@@ -279,7 +279,7 @@ workflows:
 
       # Separate step with its own cap: the UI pass needs an account and can sit waiting for one,
       # so it gets 10 minutes and then it is killed. It cannot hold the build or the bundle.
-      - name: UI tests from the packaged bundle (10-minute cap, non-blocking, needs the test account)
+      - name: UI tests from the packaged bundle (15-minute cap, non-blocking, needs the test account)
         ignore_failure: true
         script: |
           set -e
@@ -288,27 +288,45 @@ workflows:
           if [ -z "${XCTESTRUN:-}" ] || [ ! -f "$XCTESTRUN" ]; then
             echo "no .xctestrun from the bundle step, nothing to run"; exit 0
           fi
+          # **حالة الجهاز قبل أي حاجة.** لو السيميوليتور مش شغّال أو مش موجود، الاختبارات بتقعد
+          # تقول «running» من غير ما تعمل حاجة — وده اللي حصل في build #3.
+          echo "=== simulator before the UI pass ==="
+          echo "SIM=$SIM"
+          xcrun simctl list devices | grep -A 0 -B 0 "$SIM" || echo "the chosen device is not in simctl list"
+          xcrun simctl list devices "$SIM" 2>/dev/null || true
+          xcrun simctl bootstatus "$SIM" -b 2>&1 | tail -5 || echo "bootstatus did not settle"
+          # **سقف ١٥ دقيقة صريح** بـ`timeout`، وسطر heartbeat كل ٦٠ ثانية فيه الوقت والحالة.
+          set +e
           TEST_RUNNER_SUFRA_TEST_EMAIL="${SUFRA_TEST_EMAIL:-}" \
           TEST_RUNNER_SUFRA_TEST_PASSWORD="${SUFRA_TEST_PASSWORD:-}" \
-          xcodebuild test-without-building \
+          timeout 900 xcodebuild test-without-building \
             -xctestrun "$XCTESTRUN" \
             -destination "id=$SIM" \
             -only-testing:SufraUITests \
             -resultBundlePath ui.xcresult \
             > ui-test.log 2>&1 &
           pid=$!
-          ( while kill -0 "$pid" 2>/dev/null; do echo "ui tests running $(date +%T)"; sleep 30; done ) &
+          (
+            n=0
+            while kill -0 "$pid" 2>/dev/null; do
+              n=$((n + 1))
+              echo "ui tests running $(date +%T) — ${n}0s, simulator: $(xcrun simctl list devices | awk -v id="$SIM" 'index($0, id) { print $2, $3, $4, $5, $6; exit }')"
+              sleep 60
+            done
+          ) &
           beat=$!
-          # hard cap: 10 minutes. A hung UI pass must not eat the build or the bundle.
-          ( sleep 5400; echo "ui tests passed 90 minutes, stopping them"; kill -9 "$pid" 2>/dev/null ) &
-          guard=$!
-          rc=0
-          wait "$pid" || rc=$?
-          kill "$beat" "$guard" >/dev/null 2>&1 || true
-          grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)" ui-test.log | tail -40 || true
-          if [ $rc -ne 0 ]; then
+          wait "$pid"
+          rc=$?
+          kill "$beat" >/dev/null 2>&1 || true
+          if [ "$rc" -eq 124 ]; then
+            echo "UI TESTS CUT AT 15 MINUTES: timeout 900 stopped them — non-blocking, the bundle is already packaged"
+          elif [ "$rc" -ne 0 ]; then
             echo "ui tests did not finish clean (rc=$rc) - non-blocking, the bundle is already packaged"
+          else
+            echo "ui tests finished (rc=0)"
           fi
+          grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)" ui-test.log | tail -40 || true
+          exit 0
 
       # leave nothing booted behind, so the next run starts clean
       - name: Shut the simulators down (non-blocking)
