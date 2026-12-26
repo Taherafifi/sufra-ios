@@ -105,15 +105,16 @@ struct DailyCloseView: View {
             // واحد في نفس الدورة، وواحد بعد ما كيبورد يخلص حركته ويستقر التخطيط.
             .onChange(of: countFocused) { focused in
                 guard focused else { return }
-                // **آخر الصف مش نصّه.** الصف ده فيه: سطر العجز + الزرارين + الكارت (الخانة
-                // وسطر الملاحظة) + زرار «حدّث تقفيل اليوم». على ٣٩٣ الملاحظة والزرار كانوا
-                // بينزلوا تحت شريط «تم» (ران #480) — فالسحب بيخلّي **آخر** الصف على آخر
-                // المساحة الظاهرة، وكل اللي فوقه بيطلع معاه.
+                // **السحب على زرار التقفيل، في نص المساحة.** الصف كله (سطر العجز + الزرارين +
+                // الكارت + زرار «حدّث تقفيل اليوم») أطول من المساحة فوق الكيبورد، فمستحيل يبان
+                // كله. اللي لازم يبان: السطر والزرارين والخانة والملاحظة وزرار التقفيل. فبنثبّت
+                // **الزرار** في النص، وكل اللي فوقه بيطلع معاه. (`.bottom` على الصف وقّع #487:
+                // القايمة على 18 مش بتتحجز للكيبورد، فآخر الصف نزل على ٧٣٦ تحت الكيبورد.)
                 DispatchQueue.main.async {
-                    withAnimation(nil) { proxy.scrollTo("count", anchor: .bottom) }
+                    withAnimation(nil) { proxy.scrollTo("close", anchor: .center) }
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    withAnimation(nil) { proxy.scrollTo("count", anchor: .bottom) }
+                    withAnimation(nil) { proxy.scrollTo("close", anchor: .center) }
                 }
             }
             }
@@ -371,6 +372,8 @@ struct DailyCloseView: View {
             .buttonStyle(.plain)
             .disabled(!canClose || model.closing)
             .accessibilityIdentifier("day.close")
+            // مقصد السحب: الزرار ده هو آخر اللي لازم يبان، فبيتثبّت في نص المساحة.
+            .id("close")
         }
         .kitRow()
         // المقصد اللي `proxy.scrollTo("count")` بيروح له لما الخانة تتفوّس.
