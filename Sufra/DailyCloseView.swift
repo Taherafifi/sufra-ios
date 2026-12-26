@@ -395,6 +395,9 @@ struct DailyCloseView: View {
                         .focused($countFocused)
                         .accessibilityIdentifier("day.count")
                 }
+                // في RTL الـleading هو الحد الأيمن: الرقم والمؤشر كانوا لازقين في الحد
+                // (٣٩٠ — ران #498: المؤشر في آخر ٤ بكسل من الخانة). ١٠ نقط بتسيب مسافة طبيعية.
+                .padding(.leading, 10)
                 Text("جنيه")
                     .font(.system(size: 12))
                     .foregroundColor(Theme.muted)
