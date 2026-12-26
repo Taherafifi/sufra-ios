@@ -22,6 +22,7 @@ struct RootView: View {
     @State private var purchasesPath = NavigationPath()
     @State private var mealsPath: [MealsRoute] = []
     @State private var stockPath: [StockRoute] = []
+    @State private var morePath: [MoreRoute] = []
 
     /// The gate itself is a pure function so it can be tested: see RootGate.
     private var gate: RootGate.Screen {
@@ -138,8 +139,8 @@ struct RootView: View {
         VStack(spacing: 0) {
             staleBanner
             ZStack(alignment: .bottom) {
-                // تاب بيتداس وهو مفتوح بيرجع لأول شاشة: الرئيسية والمزيد بيرجعوا بهويتهم على
-                // الاستاك، والمشتريات والوجبات والمخزون بيملكوا مسارهم فبيرجعوا بتفريغ المسار.
+                // تاب بيتداس وهو مفتوح بيرجع لأول شاشة: المشتريات والوجبات والمخزون والمزيد
+                // بيملكوا مسارهم فبيرجعوا بتفريغ المسار. الرئيسية لسه بترجع بهويتها على الاستاك.
                 TabView(selection: $router.tab) {
                     // HomeView carries its own stack, like MoreView: its tiles append a route to a
                     // path, which is what makes one tap open one screen.
@@ -190,11 +191,19 @@ struct RootView: View {
                         .tag(RootTab.stock)
                     }
                     // MoreView carries its own stack: its rows append a route to a path, which is
-                    // what makes one tap open one screen.
-                    MoreView()
-                        .id("tab.more.\(router.resetCount(.more))")
-                        // نفس الحكاية: إعادة الدوس بترجّع المزيد للجذر، والتفريغ من هنا
-                        .onChange(of: router.resetCount(.more)) { _ in clearError() }
+                    // what makes one tap open one screen. المسار ملك التاب زي المشتريات والوجبات
+                    // والمخزون: إعادة الدوس بتفرّغه، والشاشة بتحتفظ بهويتها.
+                    //
+                    // **الهوية كانت بتقتل التطبيق على iOS 18.6.** `.id("tab.more.\(resetCount))`
+                    // كانت بتهدّ الـNavigationStack وتبنيه تاني وهو التاب المفتوح، والتطبيق كان
+                    // بيقفل بعد ٠.٣٤ ثانية من الدوسة التانية — ٢/٢ (ران #498 و#499 على ١٨.٦)،
+                    // ونفس الدوسة على 26.2 بتمرّ عادي (ران #497). التفريغ بيعمل نفس المطلوب
+                    // («الدوسة التانية ترجّعك لأول شاشة») من غير ما يهدّ حاجة.
+                    MoreView(path: $morePath)
+                        .onChange(of: router.resetCount(.more)) { _ in
+                            morePath.removeAll()
+                            clearError()
+                        }
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("المزيد", systemImage: "ellipsis.circle") }
                         .tag(RootTab.more)

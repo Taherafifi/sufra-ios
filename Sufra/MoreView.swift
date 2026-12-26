@@ -30,10 +30,14 @@ struct MoreView: View {
     @AppStorage(AppMode.storeKey) private var simple = false
     @AppStorage(ThemeChoice.storeKey) private var theme = ThemeChoice.system.rawValue
 
-    /// المزيد's own stack. The rows append a route to `path` and the stack pushes exactly that one;
+    /// المزيد's stack. The rows append a route to `path` and the stack pushes exactly that one;
     /// a `NavigationLink` inside one of the cards could not do that, because a List arms every link
     /// in the same row at once and one tap pushed the whole card's worth of screens.
-    @State private var path: [MoreRoute] = []
+    ///
+    /// The path is owned by `RootView`, like every other tab's: re-tapping the open tab empties it
+    /// and the screen keeps its identity. Rebuilding the screen instead is what killed the app on
+    /// iOS 18.6 (runs #498 and #499).
+    @Binding var path: [MoreRoute]
 
     /// the list of document entries that could not be read (item 113)
     @State private var showRejected = false
