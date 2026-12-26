@@ -60,16 +60,17 @@ final class SufraUITests: XCTestCase {
             // سحبات عمياء — وطلعوا تلات صور متطابقة بايت-ببايت في #441 و#442، لأن الصفحة كانت
             // خلصت والسحب مابيحركش حاجة.
             attach(app, "03-day")
-            let sections: [(String, XCUIElement)] = [
+            // (الاسم، العنصر، لازم يبقى قابل للدوس؟) — العنوان مش زرار، فكفاية إنه بقى في الشجرة
+            let sections: [(String, XCUIElement, Bool)] = [
                 ("03-day-balance", app.descendants(matching: .any)
                     .matching(NSPredicate(format: "identifier == %@ OR identifier == %@",
-                                          "day.balanced", "day.gap")).firstMatch),
-                ("03-day-closing", app.textFields["day.count"]),
+                                          "day.balanced", "day.gap")).firstMatch, true),
+                ("03-day-closing", app.textFields["day.count"], true),
                 ("03-day-closed", app.descendants(matching: .any)
-                    .matching(NSPredicate(format: "label == %@", "أيام مقفولة")).firstMatch)
+                    .matching(NSPredicate(format: "label == %@", "أيام مقفولة")).firstMatch, false)
             ]
-            for (name, element) in sections {
-                if app.scrollShotPage(to: element) {
+            for (name, element, needHittable) in sections {
+                if app.scrollShotPage(to: element, needHittable: needHittable) {
                     attach(app, name)
                 } else {
                     print("SHOTS: \(name) — العنصر مابانش بالسحب، فالصورة مش موجودة")

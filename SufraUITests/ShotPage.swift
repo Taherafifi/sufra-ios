@@ -34,15 +34,22 @@ extension XCUIApplication {
     }
 
     /// بيسحب الصفحة لحد ما العنصر يبان، وبعد كل سحبة بيستنى العنصر نفسه مش وقت ثابت.
+    ///
+    /// `needHittable: false` للعنوان اللي بيتصوّر بس: العنوان آخر قسم ممكن يبقى في الشجرة وهو
+    /// عند حافة الشريط (مش قابل للدوس)، والسحب مابيوصّلوش أعلى من كده. ده اللي خلّى
+    /// `03-day-closed` تنقص على ٣٩٠ وتبان على ٣٩٣ في رانين #448/#449.
     @discardableResult
-    func scrollShotPage(to element: XCUIElement, tries: Int = 10) -> Bool {
+    func scrollShotPage(to element: XCUIElement, tries: Int = 10, needHittable: Bool = true) -> Bool {
+        func there() -> Bool {
+            element.exists && (element.isHittable || !needHittable)
+        }
         for _ in 0..<tries {
-            if element.exists && element.isHittable { return true }
+            if there() { return true }
             let page = shotPage
             if page.exists { page.swipeUp() } else { swipeUp() }
-            if element.waitForExistence(timeout: 2), element.isHittable { return true }
+            if element.waitForExistence(timeout: 2), there() { return true }
         }
-        return element.exists && element.isHittable
+        return there()
     }
 }
 
