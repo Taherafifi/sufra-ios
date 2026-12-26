@@ -13,11 +13,13 @@ final class P5AuditShots: XCTestCase {
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let screen = app.screenshot()
+        let attachment = XCTAttachment(screenshot: screen)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
         print("SHOT: \(name)")
+        print("SHOT-HASH: \(name) \(screen.shotHash)")
     }
 
     private func demoApp() -> XCUIApplication {

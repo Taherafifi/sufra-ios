@@ -5,11 +5,13 @@ import XCTest
 class P5ScreenHelpers: XCTestCase {
 
     func shot(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let screen = app.screenshot()
+        let attachment = XCTAttachment(screenshot: screen)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
         print("SHOT: \(name)")
+        print("SHOT-HASH: \(name) \(screen.shotHash)")
     }
 
     func demoApp() -> XCUIApplication {

@@ -34,6 +34,7 @@ final class SufraShotsTests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         print("SHOT: \(name)")
+        print("SHOT-HASH: \(name) \(screen.shotHash)")
     }
 
     private func app(demo: Bool, role: String = "owner") -> XCUIApplication {
