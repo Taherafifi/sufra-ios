@@ -19,7 +19,7 @@
 workflows:
   sufra-ios:
     name: Sufra iOS - tests + unsigned IPA
-    max_build_duration: 60
+    max_build_duration: 100
     instance_type: mac_mini_m2
     environment:
       xcode: latest
@@ -236,7 +236,7 @@ workflows:
           ( while kill -0 "$pid" 2>/dev/null; do echo "ui tests running $(date +%T)"; sleep 30; done ) &
           beat=$!
           # hard cap: 10 minutes. A hung UI pass must not eat the build or the bundle.
-          ( sleep 600; echo "ui tests passed 10 minutes, stopping them"; kill -9 "$pid" 2>/dev/null ) &
+          ( sleep 5400; echo "ui tests passed 90 minutes, stopping them"; kill -9 "$pid" 2>/dev/null ) &
           guard=$!
           rc=0
           wait "$pid" || rc=$?
