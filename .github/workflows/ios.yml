@@ -399,28 +399,9 @@ jobs:
           find shots -type f | head -40 || true
           ls -l shots || true
           # **manifest: اسم اللقطة → ملف الـUUID.** `xcresulttool` بيمسح الأسماء، فالتست بيطبع
-          # `SHOT-HASH: <الاسم> <بصمة>` والخطوة دي بتحسب نفس البصمة على الملفات وتكتب الجدول.
+          # `SHOT-HASH: <الاسم> <بصمة>` والسكريبت بيعيد حساب البصمة على الملفات ويكتب الجدول.
           # من غير الجدول، أي حد بيحكم على اللقطات لازم يدوّر بالعين على أنهي UUID هو «٠٤».
-          python3 - <<'PYMANIFEST' || true
-import hashlib, os, re
-named = {}
-if os.path.exists('test.log'):
-    for line in open('test.log', errors='ignore'):
-        m = re.search(r'SHOT-HASH: (\S+) ([0-9a-f]{32})', line)
-        if m:
-            named[m.group(2)] = m.group(1)
-rows = []
-for f in sorted(os.listdir('shots')):
-    if not f.endswith('.png'):
-        continue
-    h = hashlib.md5(open(os.path.join('shots', f), 'rb').read()).hexdigest()
-    rows.append((named.get(h, '?'), f, h))
-with open('shots/manifest.txt', 'w') as out:
-    out.write("name\tfile\tmd5\n")
-    for r in rows:
-        out.write("\t".join(r) + "\n")
-print("manifest rows:", len(rows), "named:", sum(1 for r in rows if r[0] != '?'))
-PYMANIFEST
+          python3 scripts/shots-manifest.py test.log shots || true
           cat shots/manifest.txt 2>/dev/null | head -20 || true
           # صفر لقطة مش نجاح: اللقطات هي الدليل اللي بنبني عليه «عدّى».
           n=$(find shots -name '*.png' 2>/dev/null | wc -l | tr -d ' ')
