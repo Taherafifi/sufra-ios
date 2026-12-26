@@ -19,7 +19,7 @@
 workflows:
   sufra-ios:
     name: Sufra iOS - tests + unsigned IPA
-    max_build_duration: 100
+    max_build_duration: 120
     instance_type: mac_mini_m2
     environment:
       xcode: latest
