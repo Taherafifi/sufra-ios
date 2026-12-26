@@ -5,8 +5,8 @@
 workflows:
   sufra-ios:
     name: Sufra iOS - tests + unsigned IPA
-    max_build_duration: 60
-    instance_type: mac_mini_m1
+    max_build_duration: 120
+    instance_type: mac_mini_m2
     environment:
       xcode: latest
       vars:
@@ -17,6 +17,9 @@ workflows:
         - push
       branch_patterns:
         - pattern: main
+          include: true
+        # فرع شغل التقفيل: بيتشغّل من نفس الـworkflow بدل ما يتعمل له ملف تاني.
+        - pattern: fix-more-rows-and-done-bubble
           include: true
     scripts:
       - name: Install XcodeGen and generate the project
@@ -70,7 +73,14 @@ workflows:
             -only-testing:SufraUITests \
             -resultBundlePath ui.xcresult \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            2>&1 | tee ui-test.log || true
+            2>&1 | tee ui-test.log &
+          pid=$!
+          # hard cap: 90 minutes. A hung UI pass must not eat the build's whole budget; the
+          # step is non-blocking, so stopping it leaves the IPA that was already packaged.
+          ( sleep 5400; echo "ui tests passed 90 minutes, stopping them"; kill -9 "$pid" 2>/dev/null; pkill -9 -f xcodebuild 2>/dev/null ) &
+          guard=$!
+          wait "$pid" || true
+          kill "$guard" >/dev/null 2>&1 || true
           grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)" ui-test.log | tail -40 || true
 
       - name: Build the unsigned device app
