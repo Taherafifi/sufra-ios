@@ -59,10 +59,10 @@ struct DailyCloseView: View {
             // بند ٣٩٠: القايمة بتنتهي عند حافة الشريط العايم، فمفيش صف بيمرّ تحته. والكيبورد
             // مفتوح الشريط بيتشال (تحت)، فالمساحة المحجوزة بترجع للكارت بدل ما تفضل فراغ.
             .reserveTabBarBand(!keyboardUp)
-            // والكيبورد مفتوح: «تم» (بابل في iOS 26، شريط في iOS 18) بيقعد فوق اللوحة وبيغطي
-            // سطر «عجز … جنيه». الحجز ده بيدي الصفحة مساحة تسحب الخانة والبلوك فوقه — من غيره
-            // الصورة ٠٤ على ٣٩٣ مابتفهش السطر خالص (ران #449).
-            .padding(.bottom, keyboardUp ? Layout.keyboardToolbarBand : 0)
+            // ٦٤ نقط حجز تحت القايمة والكيبورد مفتوح اتشالوا: الحجز بيقصّ من الشاشة بقدره
+            // ومابيسحبش المحتوى، فسطر «عجز … جنيه» اللي كان بيبان على ٣٩٠ في ران #448 اختفى
+            // خالص في ران #453. المساحة بتتساب للقايمة، والسحب اللي بيوقّف الكارت في مكانه
+            // بيحصل في التيست قبل التركيز (SufraShotsTests ٠٤ و DayCloseHitTests.test03).
             // .interactively keeps the keyboard until the drag is long enough, and the count field
             // sits right above «اقفل اليوم»: the button stayed under the number pad and the close
             // could not be tapped at all (run 50481642843, testItem03). Any scroll now puts it away.
@@ -419,6 +419,10 @@ struct DailyCloseView: View {
                 .foregroundColor(Theme.muted)
         }
         .padding(.vertical, 4)
+        // عنوان «أيام مقفولة» بيلزق في خانة العدّ فوقه، فالصورتين بيطلعوا نفس الشاشة. الصف نفسه
+        // بيخلي السحب يوصل لمكان تاني (٣٩٠ — ران #453: العنوان كان على الشاشة أصلًا فالصورة
+        // اترمت كتكرار و`03-day-closed` نقصت).
+        .accessibilityIdentifier("day.closedRow")
     }
 
     private func closedDetail(_ d: DayRecord) -> String {

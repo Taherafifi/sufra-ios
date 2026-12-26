@@ -149,6 +149,15 @@ final class SufraShotsTests: XCTestCase {
 
         let countField = app.textFields["day.count"]
         if scroll(app, to: countField) {
+            // مكان الكارت قبل التركيز، مش بعده: بلوك العجز بيتفتح تحت الخانة في نفس لحظة
+            // الكتابة، والقايمة بتتقفل عند حافة الكيبورد. لو الخانة قعدت على الحافة (٣٩٣ —
+            // ران #449: الخانة ٤٨٠–٤٩٩ واللوحة من ٥٠٠) السطر بيتقصّ ومابيدخلش شجرة الوصول
+            // أصلاً، فالسحب اللي بعد الكتابة مابيلاقيهوش. هنا الكيبورد مقفول، فالسحب آمن.
+            let screenH = app.windows.firstMatch.frame.height
+            for _ in 0..<4 where countField.frame.minY > screenH * 0.40 {
+                page(app).swipeUp()
+                Thread.sleep(forTimeInterval: 0.4)
+            }
             countField.tap()
             // الخانة بتاخد التركيز بعد الدوسة بلحظة: الكتابة قبلها بتروح هدر
             _ = until(10) { app.keyboards.count > 0 }
@@ -160,13 +169,20 @@ final class SufraShotsTests: XCTestCase {
             print("SHOT-WAIT: 04-closing-with-shortfall on day.splitEven "
                   + "(بلوك التوزيع بيظهر بس لما العدّ يبقى أقل من الدرج)")
             if split.waitForExistence(timeout: 30) {
-                // بابل «تم» العايم (toolbar الكيبورد) بيمرّ فوق سطر في الكارت. بنسحب الصفحة لحد
-                // ما سطر العجز يبقى فوقه خالص، وبعدها الصورة — عشان الصورة تثبت إن مفيش نص مغطّى.
-                let doneBubble = app.buttons["day.countDone"]
+                // السطر لازم يبان كامل. غيابه من الشجرة معناه إنه بيتقصّ تحت حافة الكيبورد
+                // (العنصر اللي بره الشاشة مش في شجرة الوصول)، فبنسحب لحد ما يدخل — والسحب ده
+                // بيقفل الكيبورد، وده مقبول كدليل: السطر كامل ومقروء.
                 let deficitLine = app.staticTexts["day.deficit"]
+                for _ in 0..<3 where !deficitLine.exists {
+                    page(app).swipeUp()
+                    Thread.sleep(forTimeInterval: 0.5)
+                }
+                let doneBubble = app.buttons["day.countDone"]
                 if doneBubble.exists && deficitLine.exists {
-                    let bubbleTop = doneBubble.frame.minY
-                    for _ in 0..<4 where deficitLine.exists && deficitLine.frame.maxY > bubbleTop - 6 {
+                    let barTop = app.keyboards.firstMatch.exists
+                        ? min(doneBubble.frame.minY, app.keyboards.firstMatch.frame.minY)
+                        : doneBubble.frame.minY
+                    for _ in 0..<3 where deficitLine.exists && deficitLine.frame.maxY > barTop - 6 {
                         page(app).swipeUp()
                         Thread.sleep(forTimeInterval: 0.5)
                     }

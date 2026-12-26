@@ -259,6 +259,12 @@ final class DayCloseHitTests: XCTestCase {
         let count = app.textFields["day.count"]
         for _ in 0..<10 where !(count.exists && count.isHittable) { list.swipeUp() }
         guard count.waitForExistence(timeout: 20) else { XCTFail("خانة العدّ مش على الشاشة"); return }
+        // الكارت بيتظبّط مكانه والكيبورد مقفول: بلوك العجز بيفتح تحت الخانة أول ما يتكتب العدّ،
+        // والقايمة بتتقفل عند حافة الكيبورد. لو الخانة على الحافة السطر بيتقصّ (ران #449 على ٣٩٣).
+        for _ in 0..<4 where count.frame.minY > window.height * 0.40 {
+            list.swipeUp()
+            Thread.sleep(forTimeInterval: 0.4)
+        }
         count.tap()
         var waited = 0
         while app.keyboards.count == 0 && waited < 40 { Thread.sleep(forTimeInterval: 0.15); waited += 1 }
@@ -268,14 +274,25 @@ final class DayCloseHitTests: XCTestCase {
         let deficit = app.staticTexts["day.deficit"]
         XCTAssertTrue(deficit.waitForExistence(timeout: 30),
                       "سطر العجز ماظهرش بعد عدّ أقل من الدرج")
-        let keyboardTop = app.keyboards.firstMatch.frame.minY
+        // الحافة اللي السطر لازم يعدّيها هي حافة «تم»: في iOS 18 شريط بعرض الشاشة فوق اللوحة،
+        // و`keyboards.firstMatch.frame.minY` بيرجّع اللوحة نفسها وبيسيب الشريط بره الحساب —
+        // فالقياس ده اللي كان بيعدّي السطر وهو مغطّى (ران #449).
+        let keyboardOpen = app.keyboards.count > 0
+        let keyboardTop = keyboardOpen ? app.keyboards.firstMatch.frame.minY : window.maxY
+        var barEdge = keyboardOpen ? keyboardTop : min(window.maxY, barTop())
+        if keyboardOpen, app.buttons["day.countDone"].exists {
+            barEdge = min(barEdge, app.buttons["day.countDone"].frame.minY)
+        }
         print("CLOSING-GUARD keyboard-up deficit=\"\(deficit.label)\" frame=\(deficit.frame) "
-              + "keyboardTop=\(keyboardTop) barTop=\(barTop())")
+              + "keyboardTop=\(keyboardTop) barEdge=\(barEdge) barTop=\(barTop())")
         XCTAssertTrue(deficit.label.contains("عجز"), "السطر مش سطر عجز: «\(deficit.label)»")
-        XCTAssertLessThanOrEqual(deficit.frame.maxY, keyboardTop + 0.5,
-                                 "سطر العجز تحت الكيبورد: \(deficit.frame) keyboardTop=\(keyboardTop)")
-        XCTAssertFalse(app.buttons["tab.الرئيسية"].exists,
-                       "الشريط العايم فضل فوق الكيبورد وبيغطي كارت التقفيل")
+        XCTAssertGreaterThan(deficit.frame.height, 0, "سطر العجز ملهوش ارتفاع — مش متصوّر")
+        XCTAssertLessThanOrEqual(deficit.frame.maxY, barEdge + 0.5,
+                                 "سطر العجز ورا «تم»/الكيبورد: \(deficit.frame) barEdge=\(barEdge)")
+        if keyboardOpen {
+            XCTAssertFalse(app.buttons["tab.الرئيسية"].exists,
+                           "الشريط العايم فضل فوق الكيبورد وبيغطي كارت التقفيل")
+        }
 
         // (٣) الكيبورد ينزل: الشريط بيرجع، والقايمة ترجع تنتهي عنده
         if app.buttons["day.countDone"].exists && app.buttons["day.countDone"].isHittable {

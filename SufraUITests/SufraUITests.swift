@@ -66,8 +66,10 @@ final class SufraUITests: XCTestCase {
                     .matching(NSPredicate(format: "identifier == %@ OR identifier == %@",
                                           "day.balanced", "day.gap")).firstMatch, true),
                 ("03-day-closing", app.textFields["day.count"], true),
+                // الصف الأول في «أيام مقفولة»، مش عنوان القسم: العنوان بيبان مع خانة العدّ في
+                // نفس الشاشة، فالصورة بتطلع نسخة من ٠٣-day-closing واترمت في ران #453.
                 ("03-day-closed", app.descendants(matching: .any)
-                    .matching(NSPredicate(format: "label == %@", "أيام مقفولة")).firstMatch, false)
+                    .matching(identifier: "day.closedRow").firstMatch, false)
             ]
             for (name, element, needHittable) in sections {
                 if app.scrollShotPage(to: element, needHittable: needHittable) {
