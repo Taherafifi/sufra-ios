@@ -35,7 +35,6 @@ class P5ScreenHelpers: XCTestCase {
     /// الصف اللي قاعد تحت الشريط العايم بيدوس على الشريط — فبنعيد المحاولة بعد سكرول زيادة.
     func openMore(_ app: XCUIApplication, _ id: String, markers: [String]) -> Bool {
         guard app.tapTab("المزيد") else { return false }
-        let row = app.buttons[id].firstMatch
         func arrived() -> Bool {
             for marker in markers {
                 if app.descendants(matching: .any).matching(identifier: marker).firstMatch.exists {
@@ -44,28 +43,12 @@ class P5ScreenHelpers: XCTestCase {
             }
             return false
         }
-        func scrolled() -> Bool {
-            if row.exists && row.isHittable { return true }
-            for _ in 0..<14 {
-                app.swipeUp()
-                if row.exists && row.isHittable { return true }
-            }
-            for _ in 0..<14 {
-                app.swipeDown()
-                if row.exists && row.isHittable { return true }
-            }
-            return false
-        }
-        guard scrolled() else { return false }
-        for _ in 0..<3 {
-            guard row.exists, row.isHittable else { break }
-            row.tap()
-            for _ in 0..<10 where !arrived() {
-                Thread.sleep(forTimeInterval: 1)
-            }
-            if arrived() { return true }
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.5)
+        // القاعدة المشتركة (`MoreNavigation`): إطار الصف برّه الشريطين + `hittable`. الدوسة
+        // اليدوية على صف تحت الشريط العايم بتروح للشريط — ده اللي وقّع «حسابي» في ران #451.
+        guard let target = app.moreRowTarget(id: id) else { return false }
+        app.tapMoreRow(target)
+        for _ in 0..<10 where !arrived() {
+            Thread.sleep(forTimeInterval: 1)
         }
         return arrived()
     }

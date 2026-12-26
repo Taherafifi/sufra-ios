@@ -260,12 +260,14 @@ final class SufraShotsTests: XCTestCase {
             ("more.issues", "10e-issues", "الصرف"),
         ]
         for row in moreRows {
-            let element = app.buttons[row.id].firstMatch
-            guard scroll(app, to: element) else {
-                miss("صف «\(row.title)» (\(row.id)) مابانش في المزيد حتى بعد السحب")
+            // بالقاعدة المشتركة (`MoreNavigation`): إطار الصف برّه الشريطين + `hittable` قبل
+            // الدوسة. `hittable` لوحدها بتكدب — الصف تحت الشريط العايم بيقول `true` والدوسة
+            // بتروح للشريط، وده اللي خلّى «حسابي» مافتحش في #451.
+            guard let target = app.moreRowTarget(id: row.id) else {
+                miss("صف «\(row.title)» (\(row.id)) مالقاش مكان برّه الشريطين في المزيد")
                 continue
             }
-            element.tap()
+            app.tapMoreRow(target)
             if waitFor(app.navigationBars[row.title], 30) { shot(app, row.shotName) }
             else { miss("\(row.title) did not open") }
             if app.navigationBars.buttons.element(boundBy: 0).exists {
@@ -275,14 +277,13 @@ final class SufraShotsTests: XCTestCase {
         }
 
         // المراقبة: آخر صف بنفتحه، وبنسيب سحبة الرجوع الأصلية تتجرّب عليه
-        let monitorRow = app.buttons["more.monitor"].firstMatch
-        guard scroll(app, to: monitorRow) else {
-            miss("صف «المراقبة» (more.monitor) مابانش في المزيد حتى بعد السحب")
+        guard let monitorRow = app.moreRowTarget(id: "more.monitor") else {
+            miss("صف «المراقبة» (more.monitor) مالقاش مكان برّه الشريطين في المزيد")
             XCTAssertTrue(missed.isEmpty,
                           "pictures this run could not take: " + missed.joined(separator: " | "))
             return
         }
-        monitorRow.tap()
+        app.tapMoreRow(monitorRow)
         let pushed = waitFor(app.navigationBars["المراقبة"], 30)
         XCTAssertTrue(pushed, "المراقبة did not open")
         if pushed { shot(app, "11-monitoring") }
@@ -309,9 +310,8 @@ final class SufraShotsTests: XCTestCase {
         }
 
         // السجل, pushed from المزيد
-        let logRow = app.buttons["more.log"].firstMatch
-        if scroll(app, to: logRow) {
-            logRow.tap()
+        if let logRow = app.moreRowTarget(id: "more.log") {
+            app.tapMoreRow(logRow)
             if waitFor(app.navigationBars["السجل"], 30) { shot(app, "13-log") }
         } else {
             miss("السجل row not found on المزيد")
