@@ -319,25 +319,8 @@ struct DailyCloseView: View {
             // تقصير الكارت أكتر، مش إعادة البلوك تحته.
             if needsAllocation { allocationBlock }
             WhiteCard {
-                Text("عدّ الخزنة (اختياري)")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Theme.label)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    // العنوان بيتطوي بالارتفاع وهو بيكتب (مش `if`: الشرط بيعيد بناء الكارت ويفقد
-                    // التركيز — ران #443)، وبيدّي الخانة ~٢٠ نقطة زيادة فوق الكيبورد.
-                    .frame(height: countFocused ? 0 : nil, alignment: .top)
-                    .clipped()
-                    .opacity(countFocused ? 0 : 1)
-                Text("اكتب المبلغ اللي عدّيته، والفرق هيتحسب لوحده — المتوقع \(Theme.number(model.drawerCash)) جنيه")
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    // وهو بيكتب الوصف بيتطوي **بالارتفاع** مش بشرط `if`: الشرط بيعيد بناء الكارت
-                    // ويفقد التركيز (ران #443). الوصف اتحادّى خلاص، وطيّه بيدّي الخانة ~٢٦ نقطة
-                    // تطلع بيها فوق الكيبورد (ران #461: كانت ١٧٫٦٧ تحته).
-                    .frame(height: countFocused ? 0 : nil, alignment: .top)
-                    .clipped()
-                    .opacity(countFocused ? 0 : 1)
+                CountCardHead(collapsed: countFocused,
+                              hint: "اكتب المبلغ اللي عدّيته، والفرق هيتحسب لوحده — المتوقع \(Theme.number(model.drawerCash)) جنيه")
                 countField
                 InsetNote(text: DailyCloseView.countHint)
                 if let rec = model.todayRecord {
@@ -671,5 +654,39 @@ struct DayMovementRow: View {
                 .environment(\.layoutDirection, .leftToRight)
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// عنوان كارت العدّ ووصفه، بيتطوّوا **بالارتفاع** وهو بيكتب — مش بشرط `if`: الشرط بيعيد بناء
+/// الكارت ويفقد التركيز (ران #443)، والارتفاع بيدّي الخانة ~٢٠+٢٦ نقطة تطلع بيها فوق الكيبورد.
+///
+/// **ليه View منفصل:** `WhiteCard` مش من الحاويات اللي `Tools/row_check.py` بيفصل عندها، فالتلات
+/// ternaries اللي كانوا هنا كانوا بيتحسبوا في تعبير واحد مع اللي جوه الكارت، والفحص وقّف ران #465
+/// («4 ternar(y|ies)» والحد ٢). هنا بقوا computed properties بره تعبير الـView.
+private struct CountCardHead: View {
+    let collapsed: Bool
+    let hint: String
+
+    /// صفر لما بيتطوى، وnil (الارتفاع الطبيعي) وهو ساكت.
+    private var closedHeight: CGFloat? { collapsed ? 0 : nil }
+    private var fade: Double { collapsed ? 0 : 1 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("عدّ الخزنة (اختياري)")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(Theme.label)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: closedHeight, alignment: .top)
+                .clipped()
+                .opacity(fade)
+            Text(hint)
+                .font(.system(size: 11))
+                .foregroundColor(Theme.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: closedHeight, alignment: .top)
+                .clipped()
+                .opacity(fade)
+        }
     }
 }
