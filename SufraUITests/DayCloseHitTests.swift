@@ -284,11 +284,21 @@ final class DayCloseHitTests: XCTestCase {
             barEdge = min(barEdge, app.buttons["day.countDone"].frame.minY)
         }
         print("CLOSING-GUARD keyboard-up deficit=\"\(deficit.label)\" frame=\(deficit.frame) "
-              + "keyboardTop=\(keyboardTop) barEdge=\(barEdge) barTop=\(barTop())")
+              + "keyboardTop=\(keyboardTop) barEdge=\(barEdge) barTop=\(barTop()) "
+              + "done=\(app.buttons["day.countDone"].exists ? "\(app.buttons["day.countDone"].frame)" : "none")")
         XCTAssertTrue(deficit.label.contains("عجز"), "السطر مش سطر عجز: «\(deficit.label)»")
         XCTAssertGreaterThan(deficit.frame.height, 0, "سطر العجز ملهوش ارتفاع — مش متصوّر")
-        XCTAssertLessThanOrEqual(deficit.frame.maxY, barEdge + 0.5,
-                                 "سطر العجز ورا «تم»/الكيبورد: \(deficit.frame) barEdge=\(barEdge)")
+        // التغطية الحقيقية = **تقاطع المستطيلين**، مش مقارنة الحواف رأسيًا. «تم» في iOS 26 بابل
+        // على شمال الشاشة (٢١–٩٠)، وسطر العجز بيقف على يمينه في نفس الشريط الرأسي (٢٦٦–٣٥٢،
+        // ٥٠٦–٥٢٣) — السطر مقروء وهو في نفس صف البابل. القياس القديم كان بيقول «ورا تم» وهو ظاهر
+        // (ران #455: barEdge=٤٩٤ والسطر ٥٠٦–٥٢٣، والسطر بيبان في لقطة ٠٤).
+        let barFrame = app.buttons["day.countDone"].exists
+            ? app.buttons["day.countDone"].frame : CGRect.null
+        XCTAssertFalse(!barFrame.isNull && deficit.frame.intersects(barFrame),
+                       "سطر العجز متغطّي بـ«تم»: \(deficit.frame) bar=\(barFrame)")
+        // والكيبورد حاجة تانية: كل اللي تحته متغطّي فعلًا، مهما كان أفقيًا
+        XCTAssertLessThanOrEqual(deficit.frame.maxY, keyboardTop + 0.5,
+                                 "سطر العجز تحت الكيبورد: \(deficit.frame) keyboardTop=\(keyboardTop)")
         if keyboardOpen {
             XCTAssertFalse(app.buttons["tab.الرئيسية"].exists,
                            "الشريط العايم فضل فوق الكيبورد وبيغطي كارت التقفيل")
