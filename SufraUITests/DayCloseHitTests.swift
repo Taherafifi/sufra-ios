@@ -311,8 +311,9 @@ final class DayCloseHitTests: XCTestCase {
         print("CLOSING-GUARD below-field hint=\(hint.frame) close=\(closeButton.frame) done=\(barFrame)")
         // **حدود التايل بالأرقام، مش بالرأي.** القايمة (List = collectionView) لازم تنتهي عند
         // حد التايل، ومفيش عنصر محتوى بيعدّي الحد: يا فوقه كله يا تحته كله. الرقمين دول هما
-        // اللي بيفصلوا «سكرول» عن «حجز» في أي خلاف (لقطة ١٨ على ٣٩٣).
-        let list = app.collectionViews.firstMatch
+        // اللي بفصلوا «سكرول» عن «حجز» في أي خلاف (لقطة ١٨ على ٣٩٣).
+        // (`list` اتعرّفت فوق في أول التست — إعادة تعريفها هنا `invalid redeclaration`،
+        // وده اللي وقع في بناء Codemagic على 7150b70 وأوقف كل التستات.)
         let footer = app.descendants(matching: .any)["day.footer"].firstMatch
         // **القياس على الصف مش على الحاوية.** `day.balance` قسم كامل (العنوان + الكارت) وإطاره
         // بيعدّي حافة التايل شرعيًا — نصّه ظاهر ونصّه تحت الطيّة — فقياسه هنا بيدي أحمر كاذب
