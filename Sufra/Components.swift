@@ -878,7 +878,10 @@ struct MealNudge: View {
                     .padding(.vertical, 7)
                     .background(Capsule().fill(Theme.action))
             }
-            .buttonStyle(.plain)
+            // **borderless مش plain.** زرار جوه صف في List بياخد الدوسة على الصف كله، والزرار
+            // نفسه مابيتنفّذش (نفس اللي حصل مع «اقفل اليوم» في Items44Batch3:185). «سجّل فطار»
+            // في شاشة التقفيل كان في نفس الوضع: بيبان ومابيدوسش.
+            .buttonStyle(.borderless)
             .accessibilityIdentifier(buttonID)
         }
         .padding(12)
