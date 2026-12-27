@@ -119,13 +119,34 @@ final class P6RowEffectsUITests: XCTestCase {
         // بنسأل بالمعرّف على أي نوع بدل `otherElements` (اللي كان بيرجع صفر).
         let balanced = app.descendants(matching: .any).matching(identifier: "day.balanced").firstMatch
         // الكارت ده فوق شاشة التقفيل (balanceSection قبل closeSection)، والتست وصّل لحد خانة العدّ
-        // تحت خالص — فالكارت برّه الشاشة وList مابتبنيهوش غير وهو قريب. ران #430 طلع بسحبة،
-        // وران #431 طلع بسحبتين فالكارت مكانش في الشجرة أصلًا والفرق كان متوزّع فعلًا.
-        for i in 0..<8 where !balanced.exists {
-            if i < 4 { app.swipeDown() } else { app.swipeUp() }
-            sleep(1)
+        // تحت خالص — فالكارت برّه الشاشة وList مابتبنيهوش غير وهو قريب.
+        //
+        // **`app.swipeDown()`/`swipeUp()` مابيحرّكوش الشاشة دي.** السحبة على التطبيق بتبدأ عند
+        // ٧٥٪ من ارتفاع النافذة، والفوتر الثابت (`safeAreaInset` في DailyCloseView) واقف هناك:
+        // السحبة بتقع عليه والقايمة واقفة — ران #508: ٨ سحبات متبادلة والكارت ماظهرش ولا مرة.
+        // بنسحب بنقطة محددة فوق الفوتر (٢٠٪ → ٤٥٪ للرجوع لفوق، والعكس للنزول).
+        func dragPage(towardTop: Bool) {
+            let from = CGVector(dx: 0.5, dy: towardTop ? 0.20 : 0.45)
+            let to = CGVector(dx: 0.5, dy: towardTop ? 0.45 : 0.20)
+            app.coordinate(withNormalizedOffset: from)
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to))
+            Thread.sleep(forTimeInterval: 0.4)
         }
+        for _ in 0..<6 where !balanced.exists { dragPage(towardTop: true) }
+        for _ in 0..<3 where !balanced.exists { dragPage(towardTop: false) }
         let gapCard = app.descendants(matching: .any).matching(identifier: "day.gap").firstMatch
+        if !balanced.exists {
+            // الدليل في الرسالة نفسها: القايمة اتحركت ولا لأ، وأنهي معرّفات `day.` في الشجرة.
+            let list = app.collectionViews.firstMatch
+            let ids = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "day."))
+                .allElementsBoundByIndex.prefix(20).map(\.identifier)
+                .joined(separator: ",")
+            let seen = app.staticTexts.allElementsBoundByIndex.prefix(10).map(\.label)
+                .joined(separator: " | ")
+            print("P6-GAP-DUMP list=\(list.exists ? "\(list.frame)" : "none") dayIds=«\(ids)» "
+                  + "gap=\(gapCard.exists) texts=«\(seen)»")
+        }
         XCTAssertTrue(balanced.waitForExistence(timeout: 15),
                       "الفرق اتوزّع على الشاشة بس الشاشة لسه مش متوازنة — الباقي: «\(remaining.label)» "
                       + "· كارت الفرق (day.gap) \(gapCard.exists ? "ظاهر" : "مش ظاهر")")

@@ -292,14 +292,20 @@ final class Items44Batch3Tests: XCTestCase {
         // وثماني سحبات على الشاشة ماحركتهوش. سحبة على `app` بتبدأ من نص الشاشة، والكيبورد
         // بيقعد تحت النص: لو الكيبورد لسه مفتوح السحبة بتقع عليه ومابتوصلش للقايمة. بنسحب على
         // القايمة نفسها (SwiftUI List بتظهر كـcollectionView)، وبنقول في الرسالة لو لسه واقف.
+        // الزرار فوتر ثابت في `.safeAreaInset(edge: .bottom)` (DailyCloseView)، فالسحب مابيحرّكهوش:
+        // ران #508 قاس إطاره ٦٩٠–٧٣٨ من ٨٥٢، و٨ سحبات ماغيّروش الرقم، و`reveal` بيطلب ١٤٠ نقطة
+        // مسافة من الحافة — شرط مستحيل على عنصر ثابت. الشرط الصحيح: فوق **الشريط العايم** وبيتلمس.
+        closeKeyboard(in: app)
+        let barTop = app.buttons["tab.الرئيسية"].firstMatch.exists
+            ? app.buttons["tab.الرئيسية"].firstMatch.frame.minY
+            : app.windows.firstMatch.frame.maxY
         var swipes = 0
-        while swipes < 8 && !(close.exists && close.isHittable
-                              && close.frame.maxY < app.windows.firstMatch.frame.maxY - 100) {
+        while swipes < 2 && !(close.exists && close.isHittable && close.frame.maxY <= barTop) {
             if list.exists { list.swipeUp() } else { app.swipeUp() }
             swipes += 1
             sleep(1)
         }
-        guard reveal(close, in: app) else {
+        guard close.exists, close.isHittable, close.frame.maxY <= barTop else {
             // التشخيص في الرسالة نفسها: اللوج مابيسجلش print من process التست
             let splits = app.buttons.matching(identifier: "day.splitEven").count
             let typedNow = (count.value as? String) ?? "-"

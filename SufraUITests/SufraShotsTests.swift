@@ -88,8 +88,13 @@ final class SufraShotsTests: XCTestCase {
     private func scroll(_ app: XCUIApplication, to element: XCUIElement, tries: Int = 10) -> Bool {
         for _ in 0..<tries {
             if element.exists && element.isHittable { return true }
-            let target = page(app)
-            if target.exists { target.swipeUp() } else { app.swipeUp() }
+            // السحبة بنقطة محددة (٤٥٪ → ١٥٪) مش `swipeUp()`: السحبة على العنصر بتبدأ عند ٧٥٪ من
+            // ارتفاعه، وشاشة تقفيل اليوم فيها فوتر ثابت (`safeAreaInset`) واقف على الجزء ده —
+            // فالسحبة بتقع عليه والقايمة مابيتحركش (ران #508: قسم الميزان مابانش بعد ١٠ سحبات).
+            let from = CGVector(dx: 0.5, dy: 0.45)
+            let to = CGVector(dx: 0.5, dy: 0.15)
+            app.coordinate(withNormalizedOffset: from)
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to))
             if element.waitForExistence(timeout: 2), element.isHittable { return true }
         }
         return element.exists && element.isHittable
