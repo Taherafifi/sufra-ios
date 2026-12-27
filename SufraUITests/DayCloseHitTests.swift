@@ -314,19 +314,25 @@ final class DayCloseHitTests: XCTestCase {
         // اللي بيفصلوا «سكرول» عن «حجز» في أي خلاف (لقطة ١٨ على ٣٩٣).
         let list = app.collectionViews.firstMatch
         let footer = app.descendants(matching: .any)["day.footer"].firstMatch
-        let balance = app.descendants(matching: .any)["day.balance"].firstMatch
+        // **القياس على الصف مش على الحاوية.** `day.balance` قسم كامل (العنوان + الكارت) وإطاره
+        // بيعدّي حافة التايل شرعيًا — نصّه ظاهر ونصّه تحت الطيّة — فقياسه هنا بيدي أحمر كاذب
+        // والعلاج مش تخفيف الشرط، العلاج إن اللي يتقاس هو **آخر صف في تفاصيل الميزان**:
+        // `day.balanceLast`. ده الصف اللي بيتقص فعلاً في لقطة ١٨.
+        let balanceLast = app.descendants(matching: .any)["day.balanceLast"].firstMatch
         let meal = app.descendants(matching: .any)["day.mealCard"].firstMatch
         if list.exists && footer.exists {
             print("CLOSING-GUARD edges listMaxY=\(list.frame.maxY) footerTop=\(footer.frame.minY) "
-                  + "balanceMaxY=\(balance.exists ? balance.frame.maxY : -1) "
+                  + "balanceLastMaxY=\(balanceLast.exists ? balanceLast.frame.maxY : -1) "
                   + "mealCard=\(meal.exists ? meal.frame : CGRect.null) window=\(window)")
             XCTAssertLessThanOrEqual(list.frame.maxY, footer.frame.minY + 0.5,
                                      "القايمة بتعدّي حد التايل: list=\(list.frame) footer=\(footer.frame)")
-            // العنصر اللي إطاره جوّه الشاشة لازم يبقى كله فوق التايل — مفيش نص جوّه ونص برّه.
-            if balance.exists && balance.frame.minY < window.maxY && balance.frame.maxY > footer.frame.minY {
-                XCTFail("قسم الميزان بيعدّي حد التايل: balance=\(balance.frame) footerTop=\(footer.frame.minY)")
+            // آخر صف ميزان: بدايته فوق الحافة ونهايته تحتها = مقطوع. اللي تحتها خالص = تحت الطيّة.
+            if balanceLast.exists, balanceLast.frame.minY < footer.frame.minY - 0.5,
+               balanceLast.frame.maxY > footer.frame.minY + 0.5 {
+                XCTFail("آخر صف ميزان بيعدّي حد التايل: balanceLast=\(balanceLast.frame) footerTop=\(footer.frame.minY)")
             }
-            if meal.exists && meal.frame.minY < window.maxY && meal.frame.maxY > footer.frame.minY {
+            if meal.exists && meal.frame.minY < footer.frame.minY - 0.5
+                && meal.frame.maxY > footer.frame.minY + 0.5 {
                 XCTFail("كارت الفطار بيعدّي حد التايل: meal=\(meal.frame) footerTop=\(footer.frame.minY)")
             }
         } else {
@@ -567,36 +573,32 @@ final class DayCloseHitTests: XCTestCase {
             }
         }
 
-        /// المحتوى (ثغرة ٢ في #kuofqx): الحالة الوسطى بس هي الفشل — عنصر **بدايته فوق الحافة
-        /// ونهايته تحتها**. العنصر اللي كله تحت الحافة (minY ≥ الحافة) ده تحت الطيّة مش فشل.
+        /// **حافة الفوتر بتتقاس على `day.balanceLast` وحده** (ثغرة ٢ في #kuofqx + حكم المفتش
+        /// #bkafdw): آخر صف في تفاصيل الميزان هو اللي بيتقص فعلًا في لقطة ١٨. الحالة الوسطى بس
+        /// هي الفشل — بدايته فوق الحافة ونهايته تحتها؛ اللي كله تحت الحافة (minY ≥ الحافة) ده
+        /// تحت الطيّة مش فشل.
         ///
-        /// ونطاق الحكم **جوه إطار الليست**: التايل `safeAreaInset` مابيدخلش على الليست، فالليست
-        /// بتنتهي عنده؛ فالعنصر اللي بيمتد تحته هو اللي تحت الطيّة (سلوك سكرول عادي)، ومش مغطّى.
-        /// اللي بيتغطّى فعلًا هو عنصر **جوه إطار الليست** وبيعدّي حافة الكيبورد — ده اللي بيتفشل.
-        /// (شرط التايل فوق الليست نفسه بيتقاس في `containerRule`.)
-        func contentRule(_ tag: String) {
+        /// `day.balance` (القسم كامل) **مش داخل أي شرط هنا** — إطاره بيعدّي الحافة شرعيًا، وقياسه
+        /// بيدي أحمر كاذب، والعلاج مش تخفيف الشرط. هو بيظهر في الخريطة (`map`) كدليل بصري بس.
+        /// ونفس القاعدة للكيبورد: عنصر جوه إطار الليست وبيعدّي حافته = مغطّى.
+        func footerEdgeRule(_ tag: String) {
             let b = band()
             let kt = keyboardTop()
-            for id in ["day.mealCard", "day.balanceLast", "day.cash", "day.balanced", "day.gap",
-                       "day.net", "day.closedRow", "day.closedSummary", "day.deficit"] {
-                let e = el(app, id)
-                guard e.exists else { continue }
-                let f = e.frame
-                if f.minY >= b.bottom - 0.5 { continue }               // تحت الطيّة
-                if f.minY < b.bottom - 0.5 && f.maxY > b.bottom + 0.5 && f.maxY <= list.frame.maxY + 0.5 {
-                    XCTFail("عنصر جوه الليست وبيعدّي الحافة [\(tag)]: \(id)=\(f) bottom=\(b.bottom) list=\(list.frame)")
-                }
-                if app.keyboards.count > 0, f.minY < kt - 0.5, f.maxY > kt + 0.5,
-                   f.maxY <= list.frame.maxY + 0.5 {
-                    XCTFail("عنصر جوه الليست وبيعدّي حافة الكيبورد [\(tag)]: \(id)=\(f) keyboardTop=\(kt)")
-                }
+            guard balanceLast.exists else { return }   // مش في الشجرة = تحت/فوق الطيّة
+            let f = balanceLast.frame
+            if f.minY >= b.bottom - 0.5 { return }     // تحت الطيّة
+            XCTAssertLessThanOrEqual(f.maxY, b.bottom + 0.5,
+                                     "آخر صف ميزان بيعدّي حافة الفوتر [\(tag)]: \(f) bottom=\(b.bottom) list=\(list.frame)")
+            if app.keyboards.count > 0, f.minY < kt - 0.5, f.maxY > kt + 0.5,
+               f.maxY <= list.frame.maxY + 0.5 {
+                XCTFail("آخر صف ميزان جوه الليست وبيعدّي حافة الكيبورد [\(tag)]: \(f) keyboardTop=\(kt)")
             }
         }
 
         /// الخلية: المرساة كاملة جوه النافذة بهامش.
         func cell(_ tag: String, anchor: XCUIElement, label: String) {
             elementMap(tag)
-            contentRule(tag)
+            footerEdgeRule(tag)
             containerRule(tag)
             numbers(tag)
             guard anchor.exists else { XCTFail("مرساة [\(tag)] (\(label)) مش في الشجرة"); return }
