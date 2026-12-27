@@ -443,7 +443,7 @@ jobs:
           # `Executed 0 tests`. الرقم اللي بيقول «عدّى» لازم يكون جواه تستات فعلًا.
           executed=$(grep -oE "Executed [0-9]+ tests?, with" test.log | grep -oE "[0-9]+" | sort -n | tail -1)
           executed="${executed:-0}"
-          expected=1
+          expected=$( { grep -RhoE 'func test[A-Za-z0-9_]*\(\)' SufraUITests --include='*.swift' || true; } | wc -l | tr -d ' '); [ "$expected" -gt 0 ] || expected=1 # full run: every UI test in SufraUITests, not 1
           if [ -n "${{ inputs.only }}" ]; then
             expected=0
             IFS=',' read -ra NAMES <<< "${{ inputs.only }}"
