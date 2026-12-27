@@ -104,7 +104,9 @@ struct DailyCloseView: View {
             .accessibilityIdentifier("day.root")
             // التايل نفسه: بيتثبت فوق الكيبورد لأنه inset على حافة القايمة، مش صف جوّاها.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                closeFooter.padding(.bottom, keyboardUp ? 28 : Layout.tabBarBand)
+                // ١١٤ وهي مقفول: نفس قاعدة الـ١٤٠ اللي `reveal` بيفرضها، والـ٧٢ بتاع الشريط
+                // العايم جواها (كانت ٧٢ فحطت «اقفل اليوم» على خلوص ١٠٦ — ران #508).
+                closeFooter.padding(.bottom, keyboardUp ? 28 : Layout.footerBand)
             }
         }
         .navigationTitle("تقفيل اليوم")
@@ -220,6 +222,10 @@ struct DailyCloseView: View {
                 }
                 AmountRow(label: "إجمالي المصادر", figure: Theme.number(model.balance.sourcesTotal),
                           unit: "جنيه", total: true)
+                    // **آخر صف في تفاصيل الميزان** — ده اللي بيتقاس في مصفوفة القصّ (#kuofqx بند ٧):
+                    // حاوية الميزان كلها إطارها بيعدّي الحافة شرعيًا، والصف هو اللي بيبان مقصوص
+                    // أو كامل. المعرّف على الصف نفسه مش على القسم.
+                    .accessibilityIdentifier("day.balanceLast")
             }
         }
         .kitRow()

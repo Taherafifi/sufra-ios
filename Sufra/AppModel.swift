@@ -157,6 +157,22 @@ final class AppModel: ObservableObject {
             }
             applyDemo(opened)
         }
+        // **بذرة مسمّاة:** يوم مقفول بعدّ **أقل** من المتوقع، فالعجز بيبقى في المستند قبل أي كتابة
+        // على الشاشة. المتغير ديمو بس زي اللي فوقه، والصف بيتغيّر على النسخة اللي فتحت وبس —
+        // `DemoData` نفسه ما بيتغيّرش. `exp`/`cash` مابتتغيّرش: الدرج بيتحسب من الحركة
+        // (`FinanceEngine.cash`) مش من صف اليوم، فالمتوقع يفضل ٧١١٤ والعجز ٢١٤.
+        if let raw = ProcessInfo.processInfo.environment["SUFRA_DEMO_SHORT_COUNT"],
+           let counted = Double(raw) {
+            var short = rawDoc
+            if var days = short["days"] as? [[String: Any]],
+               let i = days.firstIndex(where: { ($0["d"] as? String) == today }) {
+                let expected = (days[i]["exp"] as? NSNumber)?.doubleValue ?? counted
+                days[i]["cnt"] = counted
+                days[i]["dg"] = counted - expected
+                short["days"] = days
+                applyDemo(short)
+            }
+        }
         // سلة فيها صف واحد: «تفريغ السلة» مش بتظهر على سلة فاضية (الزرار جوّه فرع «فيها
         // حاجة»)، وتست الدوسة محتاج صف. الصف بيتحط على النسخة اللي فتحت وبس.
         if ProcessInfo.processInfo.environment["SUFRA_DEMO_TRASH"] == "1" {

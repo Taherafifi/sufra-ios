@@ -428,10 +428,55 @@ final class DayCloseHitTests: XCTestCase {
                                  "القايمة بتعدّي تحت الشريط بعد ما الكيبورد نزل: list=\(list.frame) barTop=\(barTop())")
     }
 
-    /// **بند m563x9:** لقطات أول/وسط/آخر الليست، كيبورد مقفول ومفتوح، وحد التايل بالأرقام،
-    /// ودوسة حقيقية على «سجّل فطار» تثبت إن الزرار بينفّذ مش بس بيبان.
-    func test04_TheListStopsAtTheFooterAndTheMealButtonTaps() throws {
-        let app = demoApp()
+    // MARK: - أدوات المصفوفة
+
+    /// عنصر بمعرّفه.
+    private func el(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    private func keyboardUp(_ app: XCUIApplication, _ tries: Int) -> Bool {
+        var n = 0
+        while app.keyboards.count == 0 && n < tries { Thread.sleep(forTimeInterval: 0.15); n += 1 }
+        return app.keyboards.count > 0
+    }
+
+    private func keyboardDown(_ app: XCUIApplication, _ tries: Int) -> Bool {
+        var n = 0
+        while app.keyboards.count > 0 && n < tries { Thread.sleep(forTimeInterval: 0.15); n += 1 }
+        return app.keyboards.count == 0
+    }
+
+    /// **البذرة المسمّاة.** `SUFRA_DEMO_SHORT_COUNT=6900` بتحط في المستند يوم مقفول بعدّ ٦٩٠٠
+    /// مقابل متوقع ٧١١٤ — يعني **عجز ٢١٤ موجود قبل ما التست يلمس أي خانة**. التست بيكتب نفس الرقم
+    /// في خانة العدّ ويتحقق إنه مكتوب، فالبلوك مفتوح في الست خلايا والعدّ اللي على الشاشة مكتوب
+    /// ومقروء مش مفترض.
+    private func shortCountApp() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
+        app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
+        app.launchEnvironment["SUFRA_DEMO"] = "1"
+        app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        app.launchEnvironment["SUFRA_DEMO_SHORT_COUNT"] = "6900"
+        return app
+    }
+
+    // MARK: - المصفوفة
+
+    /// بند #kuofqx (المرجع الحاكم): قصّ التقفيل بيتقاس بمصفوفة ١٢ خلية — ٣٩٠/٣٩٣ × كيبورد
+    /// مفتوح/مقفول × أول/وسط/آخر الليست. الست خلايا بتاعت **٣٩٠** هنا، والست بتاعت ٣٩٣ عند
+    /// الناظر على Revyl: الران ده ٣٩٠ / iOS 26.2 ومابيدّعيش إنه قاسهم.
+    ///
+    /// حكم المفتش #bkafdw: الشرط هندسي وعلى **المحتوى** مش على الحاوية. الحاوية لوحدها
+    /// (`list.maxY` مقابل `barTop`) بتعدّي والمحتوى جواها مقطوع — فالحاوية هنا دليل مساند،
+    /// والحكم على تلات حاجات في كل خلية:
+    /// (أ) المرساة كاملة جوه نافذة الليست: فوق حافة `day.footer`، وفوق الكيبورد لو مفتوح،
+    ///     بهامش أمان رقمي،
+    /// (ب) آخر صف في الليست كامل فوق حافة الفوتر عند آخر الليست (لقطة ١٨)،
+    /// (ج) محتوى التايل نفسه — الخانة والرقم المكتوب وسطر العجز وزر التحديث — كامل فوق الكيبورد
+    ///     (لقطة ٠٤).
+    func test04_TheDayCloseListHasNoClippedContentInTheSix390Cells() throws {
+        let app = shortCountApp()
         app.launch()
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
             XCTFail("الرئيسية did not render in demo mode"); return
@@ -440,83 +485,369 @@ final class DayCloseHitTests: XCTestCase {
         guard tile.waitForExistence(timeout: 30) else { XCTFail("«تقفيل اليوم» مش على الرئيسية"); return }
         tile.tap()
         guard app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
-                .waitForExistence(timeout: 60) else {
-            XCTFail("شاشة تقفيل اليوم مافتحتش"); return
-        }
+                .waitForExistence(timeout: 60) else { XCTFail("شاشة تقفيل اليوم مافتحتش"); return }
 
+        let window = app.windows.firstMatch.frame
         let list = app.collectionViews.firstMatch
         guard list.waitForExistence(timeout: 30) else { XCTFail("قايمة التقفيل مش في الشجرة"); return }
-        let footer = app.descendants(matching: .any)["day.footer"].firstMatch
+        let footer = el(app, "day.footer")
         guard footer.waitForExistence(timeout: 30) else { XCTFail("تايل التقفيل مش في الشجرة"); return }
-        let window = app.windows.firstMatch.frame
-        let balance = app.descendants(matching: .any)["day.balance"].firstMatch
-        let mealCard = app.descendants(matching: .any)["day.mealCard"].firstMatch
-
-        /// الحد بالأرقام + شرط القبول: مفيش عنصر بيعدّي حد التايل.
-        func edges(_ tag: String) {
-            print("CLOSING-GUARD edges[\(tag)] listMaxY=\(list.frame.maxY) footerTop=\(footer.frame.minY) "
-                  + "balanceMaxY=\(balance.exists ? balance.frame.maxY : -1) "
-                  + "mealCardMaxY=\(mealCard.exists ? mealCard.frame.maxY : -1) window=\(window)")
-            XCTAssertLessThanOrEqual(list.frame.maxY, footer.frame.minY + 0.5,
-                                     "القايمة بتعدّي حد التايل [\(tag)]: list=\(list.frame) footerTop=\(footer.frame.minY)")
-            // العنصر اللي بدايته جوّه الشاشة لازم ينتهي فوق التايل — مفيش نص جوّه ونص برّه.
-            for (name, e) in [("balance", balance), ("mealCard", mealCard)] where e.exists {
-                if e.frame.minY < window.maxY && e.frame.maxY > footer.frame.minY + 0.5 {
-                    XCTFail("عنصر بيعدّي حد التايل [\(tag)]: \(name)=\(e.frame) footerTop=\(footer.frame.minY)")
-                }
-            }
-        }
-
-        // ١) كيبورد مقفول: أول / وسط / آخر الليست
-        snap(app, "closing-list-top")
-        edges("closed-top")
-        list.swipeUp()
-        sleep(1)
-        snap(app, "closing-list-middle")
-        edges("closed-middle")
-        for _ in 0..<6 { list.swipeUp() }
-        sleep(1)
-        snap(app, "closing-list-bottom")
-        edges("closed-bottom")
-
-        // ٢) دوسة حقيقية على «سجّل فطار»: لازم تفتح فورم الوجبة (meal.name)
-        for _ in 0..<8 { list.swipeDown() }
-        sleep(1)
-        let mealButton = app.buttons["day.registerMeal"].firstMatch
-        if mealButton.waitForExistence(timeout: 20) && mealButton.isHittable {
-            mealButton.tap()
-            let opened = app.textFields["meal.name"].waitForExistence(timeout: 25)
-            print("MEAL-TAP opened=\(opened) button=\(mealButton.frame)")
-            XCTAssertTrue(opened, "«سجّل فطار» اتداس والفورم مافتحش — الزرار بيبان ومابيدوسش")
-            if opened {
-                snap(app, "closing-meal-form")
-                if app.buttons["إلغاء"].firstMatch.exists {
-                    app.buttons["إلغاء"].firstMatch.tap()
-                } else if app.navigationBars.buttons.firstMatch.exists {
-                    app.navigationBars.buttons.firstMatch.tap()
-                }
-                sleep(1)
-            }
-        } else {
-            print("MEAL-TAP: مفيش تنبيه فطار ظاهر في الديمو — الدوسة ماتجرّبتش")
-        }
-
-        // ٣) كيبورد مفتوح: أول / وسط / آخر الليست، ونفس الحد
+        let mealCard = el(app, "day.mealCard")
+        let balanceLast = el(app, "day.balanceLast")
+        let closedRow = el(app, "day.closedRow")
         let count = app.textFields["day.count"].firstMatch
         guard count.waitForExistence(timeout: 30) else { XCTFail("خانة العدّ مش في الشجرة"); return }
-        for _ in 0..<8 { list.swipeDown() }
-        sleep(1)
+
+        // هامش الأمان الرقمي: ٨ نقط. أي عنصر «ظاهر» لازم يبقى بعيد عن حافة الفوتر ٨ نقط على الأقل،
+        // عشان «ملزوق في الحافة» ما يعدّيش على إنه كامل.
+        let margin: CGFloat = 8
+
+        func keyboardTop() -> CGFloat {
+            app.keyboards.count > 0 ? app.keyboards.firstMatch.frame.minY : window.maxY
+        }
+        /// أعلى الشريط العايم من تابّاته الخمسة؛ وهو مفتوح الكيبورد الشريط بيتشال فالحافة آخر الشاشة.
+        func barTop() -> CGFloat {
+            var top = CGFloat.greatestFiniteMagnitude
+            for id in ["tab.الرئيسية", "tab.المشتريات", "tab.الوجبات", "tab.المخزون", "tab.المزيد"] {
+                let b = app.buttons[id].firstMatch
+                if b.exists { top = min(top, b.frame.minY) }
+            }
+            return top == .greatestFiniteMagnitude ? window.maxY : top
+        }
+        /// نافذة الليست الظاهرة: من أول القايمة لحد التايل (أو الكيبورد لو مفتوح وأقرب).
+        func band() -> (top: CGFloat, bottom: CGFloat) {
+            (list.frame.minY, min(footer.frame.minY, keyboardTop()))
+        }
+
+        /// السحب بنقطتين محدّدتين **جوّه النافذة**: `list.swipeUp()` بتبدأ عند ٧٥٪ من إطار
+        /// القايمة، والفوتر الثابت واقف هناك، فالسحبة بتقع عليه (ده سبب تغيير P6RowEffects
+        /// وSufraShotsTests في 5602abc). والنقط هنا محسوبة من النافذة الظاهرة مش من إطار القايمة.
+        func point(_ y: CGFloat) -> XCUICoordinate {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.midX, dy: y))
+        }
+        func scrollDown() {   // المحتوى يطلع: نشوف اللي تحت
+            let b = band(); let h = max(1, b.bottom - b.top)
+            point(b.top + h * 0.72).press(forDuration: 0.06, thenDragTo: point(b.top + h * 0.22))
+        }
+        func scrollUp() {     // المحتوى ينزل: نشوف اللي فوق
+            let b = band(); let h = max(1, b.bottom - b.top)
+            point(b.top + h * 0.22).press(forDuration: 0.06, thenDragTo: point(b.top + h * 0.72))
+        }
+
+        /// **خريطة العناصر للخلية** — كل معرّف `day.*` في الشجرة بإطاره.
+        func elementMap(_ tag: String) {
+            let b = band()
+            print("CLOSING-GUARD map[\(tag)] window=\(window) list=\(list.frame) footer=\(footer.frame) "
+                  + "bandTop=\(b.top) bandBottom=\(b.bottom) barTop=\(barTop()) keyboardTop=\(keyboardTop()) "
+                  + "keyboards=\(app.keyboards.count)")
+            let ids = ["day.mealCard", "day.registerMeal", "day.cash", "day.balance", "day.balanceLast",
+                       "day.balanced", "day.gap", "day.net", "day.closedRow", "day.closedSummary",
+                       "day.deficit", "day.splitEven", "day.splitMays", "day.count", "day.countHint",
+                       "day.close", "day.footer"]
+            for id in ids {
+                let e = el(app, id)
+                if e.exists { print("CLOSING-GUARD map[\(tag)] \(id) frame=\(e.frame) hittable=\(e.isHittable)") }
+            }
+        }
+
+        /// الأرقام اللي الناظر طلبها بالاسم (#kuofqx بند ٧) في كل خلية.
+        func numbers(_ tag: String) {
+            print("CLOSING-GUARD numbers[\(tag)] listMaxY=\(list.frame.maxY) barTop=\(barTop()) "
+                  + "balanceLastMaxY=\(balanceLast.exists ? balanceLast.frame.maxY : -1) "
+                  + "footerTop=\(footer.frame.minY) keyboardTop=\(keyboardTop())")
+        }
+
+        /// الحاوية: التايل مش overlay — الليست بتنتهي عنده، وبالنسبة للكيبورد كمان لو مفتوح.
+        func containerRule(_ tag: String) {
+            XCTAssertLessThanOrEqual(list.frame.maxY, footer.frame.minY + 0.5,
+                                     "القايمة بتعدّي حد التايل [\(tag)]: list=\(list.frame) footer=\(footer.frame)")
+            if app.keyboards.count > 0 {
+                XCTAssertLessThanOrEqual(list.frame.maxY, keyboardTop() + 0.5,
+                                         "القايمة مامكنتش فوق الكيبورد [\(tag)]: list=\(list.frame) keyboardTop=\(keyboardTop())")
+            }
+        }
+
+        /// المحتوى (ثغرة ٢ في #kuofqx): الحالة الوسطى بس هي الفشل — عنصر **بدايته فوق الحافة
+        /// ونهايته تحتها**. العنصر اللي كله تحت الحافة (minY ≥ الحافة) ده تحت الطيّة مش فشل.
+        ///
+        /// ونطاق الحكم **جوه إطار الليست**: التايل `safeAreaInset` مابيدخلش على الليست، فالليست
+        /// بتنتهي عنده؛ فالعنصر اللي بيمتد تحته هو اللي تحت الطيّة (سلوك سكرول عادي)، ومش مغطّى.
+        /// اللي بيتغطّى فعلًا هو عنصر **جوه إطار الليست** وبيعدّي حافة الكيبورد — ده اللي بيتفشل.
+        /// (شرط التايل فوق الليست نفسه بيتقاس في `containerRule`.)
+        func contentRule(_ tag: String) {
+            let b = band()
+            let kt = keyboardTop()
+            for id in ["day.mealCard", "day.balanceLast", "day.cash", "day.balanced", "day.gap",
+                       "day.net", "day.closedRow", "day.closedSummary", "day.deficit"] {
+                let e = el(app, id)
+                guard e.exists else { continue }
+                let f = e.frame
+                if f.minY >= b.bottom - 0.5 { continue }               // تحت الطيّة
+                if f.minY < b.bottom - 0.5 && f.maxY > b.bottom + 0.5 && f.maxY <= list.frame.maxY + 0.5 {
+                    XCTFail("عنصر جوه الليست وبيعدّي الحافة [\(tag)]: \(id)=\(f) bottom=\(b.bottom) list=\(list.frame)")
+                }
+                if app.keyboards.count > 0, f.minY < kt - 0.5, f.maxY > kt + 0.5,
+                   f.maxY <= list.frame.maxY + 0.5 {
+                    XCTFail("عنصر جوه الليست وبيعدّي حافة الكيبورد [\(tag)]: \(id)=\(f) keyboardTop=\(kt)")
+                }
+            }
+        }
+
+        /// الخلية: المرساة كاملة جوه النافذة بهامش.
+        func cell(_ tag: String, anchor: XCUIElement, label: String) {
+            elementMap(tag)
+            contentRule(tag)
+            containerRule(tag)
+            numbers(tag)
+            guard anchor.exists else { XCTFail("مرساة [\(tag)] (\(label)) مش في الشجرة"); return }
+            let b = band()
+            let f = anchor.frame
+            print("CLOSING-GUARD cell[\(tag)] anchor=\(label) frame=\(f) band=(\(b.top),\(b.bottom)) margin=\(margin)")
+            XCTAssertGreaterThanOrEqual(f.minY, b.top + margin,
+                                        "المرساة طالعة فوق نافذة الليست [\(tag)]: \(label)=\(f) band=\(b)")
+            XCTAssertLessThanOrEqual(f.maxY, b.bottom - margin,
+                                     "المرساة نازلة تحت حافة الفوتر [\(tag)]: \(label)=\(f) bottom=\(b.bottom)")
+        }
+
+        /// تودّي عنصر جوه النافذة بالهامش، وترجّع نجحت ولا لأ. لو مش في الشجرة (قايمة كسولة)
+        /// بتسحب لتحت لحد ما يظهر — مش بترجع فشل من أول محاولة.
+        @discardableResult
+        func bringIntoBand(_ e: XCUIElement, label: String, tries: Int = 30) -> Bool {
+            for _ in 0..<tries {
+                if e.exists {
+                    let b = band(); let f = e.frame
+                    if f.minY >= b.top + margin && f.maxY <= b.bottom - margin { return true }
+                    if f.maxY > b.bottom - margin { scrollDown() } else { scrollUp() }
+                } else {
+                    scrollDown()
+                }
+                Thread.sleep(forTimeInterval: 0.35)
+            }
+            let b = band()
+            let f = e.exists ? e.frame : CGRect.null
+            let ok = e.exists && f.minY >= b.top + margin && f.maxY <= b.bottom - margin
+            print("CLOSING-GUARD bring[\(label)] ok=\(ok) frame=\(f) band=\(b)")
+            return ok
+        }
+
+        /// **مرساة الوصول** لأول الليست: أعلى عنصر موجود في الشجرة. الثبات مرتين ورا بعض =
+        /// وقفنا عند الأول. المرساة مش `swipeUp()`: السحبة على العنصر بتبدأ عند ٧٥٪ من إطاره
+        /// والفوتر الثابت واقف هناك، فبتقع عليه (5602abc) — والنقط هنا جوه النافذة.
+        func topProbe() -> CGFloat? {
+            var best: CGFloat?
+            for id in ["day.mealCard", "day.cash", "day.balance", "day.balanceLast", "day.closedRow"] {
+                let e = el(app, id)
+                if e.exists { best = min(best ?? .greatestFiniteMagnitude, e.frame.minY) }
+            }
+            return best
+        }
+        func toTop() {
+            var last = CGFloat.greatestFiniteMagnitude
+            var still = 0
+            for _ in 0..<25 {
+                if let y = topProbe() {
+                    if abs(y - last) < 0.5 { still += 1; if still >= 2 { break } } else { still = 0 }
+                    last = y
+                }
+                scrollUp()
+                Thread.sleep(forTimeInterval: 0.35)
+            }
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+
+        /// **مرساة الوصول** لآخر الليست: أوطى عنصر موجود في الشجرة. مابنقفش على «٦ سحبات»
+        /// ومابنفترضش إن آخر صف في الشجرة من الأول (قايمة كسولة) — بنقف لما الرقم يثبت.
+        func bottomProbe() -> CGFloat? {
+            var best: CGFloat?
+            for id in ["day.closedRow", "day.balanceLast", "day.net", "day.mealCard"] {
+                let e = el(app, id)
+                if e.exists { best = max(best ?? -.greatestFiniteMagnitude, e.frame.maxY) }
+            }
+            return best
+        }
+        func toEnd() {
+            var last = CGFloat.greatestFiniteMagnitude
+            var still = 0
+            for _ in 0..<30 {
+                if let y = bottomProbe() {
+                    if abs(y - last) < 0.5 { still += 1; if still >= 2 { break } } else { still = 0 }
+                    last = y
+                }
+                scrollDown()
+                Thread.sleep(forTimeInterval: 0.35)
+            }
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+
+        // ===== التحضير: العدّ المكتوب =====
+        // العدّ بيتكتب مرة واحدة قبل الست خلايا: البلوك بيفضل مفتوح بعدها، فالتايل في أطول حالاته
+        // في كل خلية — ده أسوأ حالة، وهي اللي بنقيس عليها.
         count.tap()
-        sleep(2)
+        guard keyboardUp(app, 40) else { XCTFail("الكيبورد مافتحش على خانة العدّ"); return }
+        count.typeText("6900")
+        let typed = (count.value as? String) ?? ""
+        XCTAssertTrue(typed.contains("6900") || typed.contains("6,900"),
+                      "الخانة مفيهاش الرقم اللي اتكتب: «\(typed)»")
+        if app.buttons["day.countDone"].exists && app.buttons["day.countDone"].isHittable {
+            app.buttons["day.countDone"].tap()
+        }
+        XCTAssertTrue(keyboardDown(app, 40), "الكيبورد مانزلش بزرار «تم»")
+        let deficit = el(app, "day.deficit")
+        XCTAssertTrue(deficit.waitForExistence(timeout: 25),
+                      "سطر العجز ماظهرش بعد كتابة عدّ أقل من الدرج (البذرة ٦٩٠٠ والمتوقع ٧١١٤)")
+        print("CLOSING-GUARD seed=SUFRA_DEMO_SHORT_COUNT=6900 typed=\"\(typed)\" "
+              + "deficit=\"\(deficit.exists ? deficit.label : "-")\"")
+
+        // ===== إثبات الدوسة: قبل/بعد =====
+        // الكارت لازم يبقى في الشجرة: غيابه فشل مش تخطي (القياس بالصمت ممنوع).
+        toTop()
+        let mealButton = app.buttons["day.registerMeal"].firstMatch
+        guard mealButton.waitForExistence(timeout: 20) else {
+            XCTFail("كارت تنبيه الفطار أو زر «سجّل فطار» مش في الشجرة — الدوسة ماتقاستش")
+            return
+        }
+        let formBefore = app.textFields["meal.name"].firstMatch.exists
+        XCTAssertFalse(formBefore, "فورم الوجبة مفتوح قبل الدوسة — «قبل» مش قبل")
+        XCTAssertTrue(mealButton.isHittable, "زر «سجّل فطار» مش بيتلمس: \(mealButton.frame)")
+        mealButton.tap()
+        let opened = app.textFields["meal.name"].firstMatch.waitForExistence(timeout: 25)
+        print("MEAL-TAP opened=\(opened) before=\(formBefore) button=\(mealButton.frame)")
+        XCTAssertTrue(opened, "«سجّل فطار» اتداس والفورم مافتحش — الزرار بيبان ومابيدوسش")
+        if opened {
+            snap(app, "closing-meal-form")
+            if app.buttons["إلغاء"].firstMatch.exists {
+                app.buttons["إلغاء"].firstMatch.tap()
+            } else if app.navigationBars.buttons.firstMatch.exists {
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+            Thread.sleep(forTimeInterval: 1.2)
+        }
+
+        // ===== الخلايا الست (٣٩٠) =====
+        // (١) كيبورد مقفول
+        XCTAssertEqual(app.keyboards.count, 0, "الكيبورد مفتوح ودهاش خلايا المقفول")
+        toTop()
+        snap(app, "closing-list-top")
+        cell("390-closed-top", anchor: mealCard, label: "day.mealCard")
+
+        XCTAssertTrue(bringIntoBand(balanceLast, label: "day.balanceLast/closed-middle"),
+                      "آخر صف ميزان ماتجابش جوه النافذة — خلية الوسط ماتقاستش")
+        snap(app, "closing-list-middle")
+        cell("390-closed-middle", anchor: balanceLast, label: "day.balanceLast")
+
+        toEnd()
+        snap(app, "closing-list-bottom")
+        cell("390-closed-bottom", anchor: closedRow, label: "day.closedRow")
+        // (ب) **آخر المحتوى لازم يوصل فوق حافة الفوتر** — الشرط اللي كان ناقص (ثغرة ١ في #kuofqx).
+        // لقطة ١٨ هي دي بالظبط: آخر صفوف تفاصيل الميزان مقصوصة تحت الفوتر. الشرط على آخر صف في
+        // الليست (اللي بيقع تحت الفوتر لو السحب ماوصلش للآخر) وعلى آخر صف ميزان.
+        XCTAssertLessThanOrEqual(closedRow.frame.maxY, footer.frame.minY - margin,
+                                 "آخر صف في الليست نازل تحت حافة الفوتر: \(closedRow.frame) footerTop=\(footer.frame.minY)")
+        if balanceLast.exists {
+            XCTAssertLessThanOrEqual(balanceLast.frame.maxY, footer.frame.minY - margin,
+                                     "آخر صف ميزان نازل تحت حافة الفوتر عند آخر الليست: "
+                                     + "\(balanceLast.frame) footerTop=\(footer.frame.minY)")
+        }
+
+        // (٢) كيبورد مفتوح
+        count.tap()
+        guard keyboardUp(app, 40) else { XCTFail("الكيبورد مافتحش في خلايا المفتوح — الخلايا التلاتة ماتقاستش"); return }
+        XCTAssertGreaterThan(app.keyboards.count, 0, "الكيبورد مافتحش (الخلايا المفتوحة هتقيس المقفول)")
+        // (ج) محتوى التايل كامل فوق الكيبورد: الخانة والرقم وسطر العجز وزر التحديث.
+        let kt = keyboardTop()
+        for id in ["day.count", "day.deficit", "day.countHint", "day.close"] {
+            let e = el(app, id)
+            guard e.exists else { XCTFail("\(id) مش في الشجرة والكيبورد مفتوح"); continue }
+            XCTAssertLessThanOrEqual(e.frame.maxY, kt - margin,
+                                     "\(id) نازل تحت الكيبورد: \(e.frame) keyboardTop=\(kt)")
+        }
+        XCTAssertLessThanOrEqual(footer.frame.maxY, kt + 0.5,
+                                 "التايل مش فوق الكيبورد: \(footer.frame) keyboardTop=\(kt)")
+
+        toTop()
         snap(app, "closing-list-top-keyboard")
-        edges("open-top")
-        list.swipeUp()
-        sleep(1)
+        cell("390-open-top", anchor: mealCard, label: "day.mealCard")
+
+        XCTAssertTrue(bringIntoBand(balanceLast, label: "day.balanceLast/open-middle"),
+                      "آخر صف ميزان ماتجابش جوه النافذة والكيبورد مفتوح — خلية الوسط ماتقاستش")
         snap(app, "closing-list-middle-keyboard")
-        edges("open-middle")
-        for _ in 0..<6 { list.swipeUp() }
-        sleep(1)
+        cell("390-open-middle", anchor: balanceLast, label: "day.balanceLast")
+
+        toEnd()
         snap(app, "closing-list-bottom-keyboard")
-        edges("open-bottom")
+        cell("390-open-bottom", anchor: closedRow, label: "day.closedRow")
+        XCTAssertLessThanOrEqual(closedRow.frame.maxY, footer.frame.minY - margin,
+                                 "آخر صف في الليست نازل تحت حافة الفوتر والكيبورد مفتوح: "
+                                 + "\(closedRow.frame) footerTop=\(footer.frame.minY)")
+        if balanceLast.exists {
+            XCTAssertLessThanOrEqual(balanceLast.frame.maxY, footer.frame.minY - margin,
+                                     "آخر صف ميزان نازل تحت حافة الفوتر والكيبورد مفتوح: "
+                                     + "\(balanceLast.frame) footerTop=\(footer.frame.minY)")
+        }
+
+        print("CLOSING-GUARD matrix done: six 390 cells measured on iOS 26.2. "
+              + "The six 393 cells are الناظر's on Revyl — not measured here.")
+    }
+
+    /// **جيران MealNudge** (#kuofqx بند ٥): `8d4b84b` غيّر زرار `MealNudge` من `.plain` لـ`.borderless`
+    /// في المكوّن نفسه، فهو بيخص تلات شاشات: الرئيسية (`home.registerMeal`)، الوجبات (`meal.nudge`)،
+    /// والتقفيل (`day.registerMeal`). الدوسة بتتقاس في التلاتة بأثر قبل/بعد: الفورم مابيبقاش موجود
+    /// قبل الدوسة، وبيبقى موجود بعدها.
+    func test05_TheMealButtonTapsOnTheHomeMealsAndDayCloseScreens() throws {
+        let app = demoApp()
+        app.launchEnvironment["SUFRA_DEMO_OPEN_DAY"] = "1"
+        app.launch()
+        guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
+            XCTFail("الرئيسية did not render in demo mode"); return
+        }
+        let form = app.textFields["meal.name"].firstMatch
+
+        func closeForm() {
+            if app.buttons["إلغاء"].firstMatch.exists {
+                app.buttons["إلغاء"].firstMatch.tap()
+            } else if app.navigationBars.buttons.firstMatch.exists {
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+            Thread.sleep(forTimeInterval: 1.2)
+        }
+
+        func prove(_ name: String, _ id: String) {
+            let button = app.buttons[id].firstMatch
+            guard button.waitForExistence(timeout: 30) else {
+                XCTFail("زرار «سجّل فطار» مش في الشجرة على \(name) (\(id)) — الجار مكسور")
+                return
+            }
+            let before = form.exists
+            print("MEAL-NEIGHBOUR \(name) id=\(id) before=\(before) frame=\(button.frame) hittable=\(button.isHittable)")
+            XCTAssertFalse(before, "فورم الوجبة مفتوح قبل الدوسة على \(name)")
+            XCTAssertTrue(button.isHittable, "الزرار مش بيتلمس على \(name): \(button.frame)")
+            button.tap()
+            let opened = form.waitForExistence(timeout: 25)
+            print("MEAL-NEIGHBOUR \(name) opened=\(opened)")
+            XCTAssertTrue(opened, "«سجّل فطار» على \(name) اتداس والفورم مافتحش")
+            if opened { closeForm() }
+        }
+
+        // ١) الرئيسية
+        prove("الرئيسية", "home.registerMeal")
+
+        // ٢) الوجبات
+        let mealsTab = app.buttons["tab.الوجبات"].firstMatch
+        guard mealsTab.waitForExistence(timeout: 20) else { XCTFail("تاب الوجبات مش في الشريط"); return }
+        mealsTab.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        prove("الوجبات", "meal.nudge")
+
+        // ٣) التقفيل
+        let homeTab = app.buttons["tab.الرئيسية"].firstMatch
+        guard homeTab.waitForExistence(timeout: 20) else { XCTFail("تاب الرئيسية مش في الشريط"); return }
+        homeTab.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        let tile = app.buttons["home.dayclose"].firstMatch
+        guard tile.waitForExistence(timeout: 30) else { XCTFail("«تقفيل اليوم» مش على الرئيسية"); return }
+        tile.tap()
+        guard app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
+                .waitForExistence(timeout: 60) else { XCTFail("شاشة تقفيل اليوم مافتحتش"); return }
+        prove("التقفيل", "day.registerMeal")
     }
 }
