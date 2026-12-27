@@ -152,6 +152,9 @@ struct DailyCloseView: View {
                 // the form writes the meal; the day is closed from this screen afterwards
                 showMealForm = true
             }
+            // معرّف الكارت نفسه: التست بيقيس إطاره عشان يثبت إنه كامل أو برّه الشاشة، مش مغطّي بالتليل.
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("day.mealCard")
             .kitRow()
         }
     }
@@ -260,6 +263,9 @@ struct DailyCloseView: View {
             }
             .accessibilityIdentifier("day.gap")
         }
+        // حد قسم الميزان: آخر صف فيه بيتقاس على حد التايل.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("day.balance")
     }
 
     private var balanceLine: String {
@@ -370,6 +376,9 @@ struct DailyCloseView: View {
         .padding(.top, 12)
         .padding(.bottom, 8)
         .background(Theme.bg)
+        // حد التايل نفسه: التست بيقيس عليه «مفيش عنصر بيعدّي الحد».
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("day.footer")
     }
 
     private var countField: some View {

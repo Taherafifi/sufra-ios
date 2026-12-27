@@ -309,6 +309,29 @@ final class DayCloseHitTests: XCTestCase {
         let closeButton = app.buttons["day.close"].firstMatch
         XCTAssertTrue(closeButton.exists, "زرار «حدّث تقفيل اليوم» مش في الشجرة")
         print("CLOSING-GUARD below-field hint=\(hint.frame) close=\(closeButton.frame) done=\(barFrame)")
+        // **حدود التايل بالأرقام، مش بالرأي.** القايمة (List = collectionView) لازم تنتهي عند
+        // حد التايل، ومفيش عنصر محتوى بيعدّي الحد: يا فوقه كله يا تحته كله. الرقمين دول هما
+        // اللي بيفصلوا «سكرول» عن «حجز» في أي خلاف (لقطة ١٨ على ٣٩٣).
+        let list = app.collectionViews.firstMatch
+        let footer = app.descendants(matching: .any)["day.footer"].firstMatch
+        let balance = app.descendants(matching: .any)["day.balance"].firstMatch
+        let meal = app.descendants(matching: .any)["day.mealCard"].firstMatch
+        if list.exists && footer.exists {
+            print("CLOSING-GUARD edges listMaxY=\(list.frame.maxY) footerTop=\(footer.frame.minY) "
+                  + "balanceMaxY=\(balance.exists ? balance.frame.maxY : -1) "
+                  + "mealCard=\(meal.exists ? meal.frame : CGRect.null) window=\(window)")
+            XCTAssertLessThanOrEqual(list.frame.maxY, footer.frame.minY + 0.5,
+                                     "القايمة بتعدّي حد التايل: list=\(list.frame) footer=\(footer.frame)")
+            // العنصر اللي إطاره جوّه الشاشة لازم يبقى كله فوق التايل — مفيش نص جوّه ونص برّه.
+            if balance.exists && balance.frame.minY < window.maxY && balance.frame.maxY > footer.frame.minY {
+                XCTFail("قسم الميزان بيعدّي حد التايل: balance=\(balance.frame) footerTop=\(footer.frame.minY)")
+            }
+            if meal.exists && meal.frame.minY < window.maxY && meal.frame.maxY > footer.frame.minY {
+                XCTFail("كارت الفطار بيعدّي حد التايل: meal=\(meal.frame) footerTop=\(footer.frame.minY)")
+            }
+        } else {
+            print("CLOSING-GUARD edges missing list=\(list.exists) footer=\(footer.exists)")
+        }
         XCTAssertLessThanOrEqual(hint.frame.maxY, barFrame.minY + 0.5,
                                  "سطر الملاحظة نازل تحت «تم»: \(hint.frame) done=\(barFrame)")
         XCTAssertLessThanOrEqual(closeButton.frame.maxY, barFrame.minY + 0.5,
