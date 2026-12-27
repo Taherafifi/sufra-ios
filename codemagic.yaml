@@ -4,7 +4,7 @@
 #
 # The test bundle comes before the UI tests: build-for-testing packages the simulator app
 # and the .xctestrun first, so Revyl has its bundle even when the UI pass stalls, and the UI
-# pass itself runs from that bundle under a 10-minute cap.
+# pass itself then runs the full UI suite from that bundle with no cap.
 #
 # The screenshot pass is off on purpose: it costs five-plus minutes a run and is not needed
 # every build. scripts/export-shots.py and the SufraShotsTests target are kept so the step can
@@ -78,10 +78,10 @@ workflows:
           beat=$!
           # and a hard cap: 15 minutes is far more than this build has ever needed
           ( sleep 900; echo "device build passed 15 minutes, stopping it"; kill -9 "$pid" 2>/dev/null ) &
-          guard=$!
+          
           rc=0
           wait "$pid" || rc=$?
-          kill "$beat" "$guard" >/dev/null 2>&1 || true
+          kill "$beat" >/dev/null 2>&1 || true
           if [ $rc -ne 0 ] || ! grep -q "BUILD SUCCEEDED" build.log; then
             echo "=== COMPILE ERRORS, one per line ==="
             grep -E "error: " build.log | sed 's|.*/Sufra/|Sufra/|' | sort -u | head -60
@@ -213,9 +213,9 @@ workflows:
           echo "TEST_BUNDLE=$PWD/testbundle" >> "$CM_ENV"
           echo "XCTESTRUN=$XCTESTRUN" >> "$CM_ENV"
 
-      # Separate step with its own cap: the UI pass needs an account and can sit waiting for one,
-      # so it gets 10 minutes and then it is killed. It cannot hold the build or the bundle.
-      - name: UI tests from the packaged bundle (10-minute cap, non-blocking, needs the test account)
+      # Separate step, no cap: the UI pass needs an account and runs the full suite to completion.
+      # Non-blocking, so it cannot hold the build or the bundle.
+      - name: UI tests from the packaged bundle (full suite, no cap, non-blocking, needs the test account)
         ignore_failure: true
         script: |
           set -e
@@ -235,13 +235,13 @@ workflows:
           pid=$!
           ( while kill -0 "$pid" 2>/dev/null; do echo "ui tests running $(date +%T)"; sleep 30; done ) &
           beat=$!
-          # hard cap: 10 minutes. A hung UI pass must not eat the build or the bundle.
-          ( sleep 600; echo "ui tests passed 10 minutes, stopping them"; kill -9 "$pid" 2>/dev/null ) &
-          guard=$!
+          # No cap: run the full UI suite to completion, bounded only by max_build_duration.
+          
+          
           rc=0
           wait "$pid" || rc=$?
-          kill "$beat" "$guard" >/dev/null 2>&1 || true
-          grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)" ui-test.log | tail -40 || true
+          kill "$beat" >/dev/null 2>&1 || true
+          grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)" ui-test.log | tail -200 || true
           if [ $rc -ne 0 ]; then
             echo "ui tests did not finish clean (rc=$rc) - non-blocking, the bundle is already packaged"
           fi
