@@ -229,6 +229,16 @@ struct DailyCloseView: View {
             }
         }
         .kitRow()
+        // حد قسم الميزان: آخر صف فيه بيتقاس على حد التايل.
+        //
+        // **على الـVStack نفسه، مش على `balanceHead`.** في `a6a9c98` كان الاتنين
+        // (`.accessibilityElement(children: .contain)` و`day.balance`) متعلّقين بعد `if/else`
+        // جوه `@ViewBuilder` — وده مش سويفت أصلًا: «instance member 'accessibilityElement'
+        // cannot be used on type 'View'». الكوميت ده ما اتبناش قبل كده (الرانين اللي عليه اتلغوا)،
+        // فران #514 كان أول بناء ووقع على السطر ده. القسم كله (العنوان + الكارت) هو اللي بيتقاس،
+        // فالمعرّف على الـVStack بعد `.kitRow()`.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("day.balance")
     }
 
     /// The green line at the top of the balance card, or the red one that says what is off.
@@ -269,9 +279,6 @@ struct DailyCloseView: View {
             }
             .accessibilityIdentifier("day.gap")
         }
-        // حد قسم الميزان: آخر صف فيه بيتقاس على حد التايل.
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("day.balance")
     }
 
     private var balanceLine: String {
