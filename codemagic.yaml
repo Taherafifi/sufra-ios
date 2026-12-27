@@ -52,10 +52,7 @@ workflows:
       - name: Pick an available iPhone simulator
         script: |
           set -e
-          DEVICES=$(xcrun simctl list devices available); printf '%s
-' "$DEVICES" | grep -E 'iPhone' || true; UDID=""; SIM_NAME=""; for name in "iPhone 16" "iPhone 17" "iPhone 16e" "iPhone 15" "iPhone 14"; do UDID=$(printf '%s
-' "$DEVICES" | awk -v n="$name" 'index($0, n " (") { match($0, /[0-9A-Fa-f-]{36}/); if (RSTART > 0) { print substr($0, RSTART, RLENGTH); exit } }'); if [ -n "$UDID" ]; then SIM_NAME="$name"; break; fi; done; if [ -z "$UDID" ]; then UDID=$(printf '%s
-' "$DEVICES" | awk '/iPhone/ { match($0, /[0-9A-Fa-f-]{36}/); if (RSTART > 0) { print substr($0, RSTART, RLENGTH); exit } }'); SIM_NAME="any available iPhone"; fi; echo "Picked simulator: $SIM_NAME $UDID"
+          DEVICES=$(xcrun simctl list devices available); printf '%s' "$DEVICES" | grep -E 'iPhone' || true; UDID=""; SIM_NAME=""; for name in "iPhone 16" "iPhone 17" "iPhone 16e" "iPhone 15" "iPhone 14"; do UDID=$(printf '%s' "$DEVICES" | awk -v n="$name" 'index($0, n " (") { match($0, /[0-9A-Fa-f-]{36}/); if (RSTART > 0) { print substr($0, RSTART, RLENGTH); exit } }'); if [ -n "$UDID" ]; then SIM_NAME="$name"; break; fi; done; if [ -z "$UDID" ]; then UDID=$(printf '%s' "$DEVICES" | awk '/iPhone/ { match($0, /[0-9A-Fa-f-]{36}/); if (RSTART > 0) { print substr($0, RSTART, RLENGTH); exit } }'); SIM_NAME="any available iPhone"; fi; echo "Picked simulator: $SIM_NAME $UDID"
           test -n "$UDID"
           echo "Using simulator $UDID"
           echo "SIM=$UDID" >> "$CM_ENV"
