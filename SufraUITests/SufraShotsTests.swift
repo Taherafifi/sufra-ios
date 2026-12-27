@@ -133,24 +133,52 @@ final class SufraShotsTests: XCTestCase {
         if dayRoot.waitForExistence(timeout: 60) { shot(app, "03-today") }
         else { miss("day.root did not render behind home.dayclose") }
 
+        // **المرساة القايمة والتايل، مش النافذة.** النافذة بتقول آخر الشاشة، والتايل الثابت واقف
+        // فوقها — فقياس على `window` بيعدّي عنصر نازل تحت التايل. النافذة الظاهرة هي
+        // [أول القايمة، حد التايل]، وأي محتوى لازم ينتهي فوق الحد ده.
+        let dayFooter = app.descendants(matching: .any)["day.footer"].firstMatch
+        let dayPage = page(app)
+        func dayBand() -> (top: CGFloat, bottom: CGFloat) {
+            let bottom = dayFooter.exists ? dayFooter.frame.minY : app.windows.firstMatch.frame.maxY
+            let top = dayPage.exists ? dayPage.frame.minY : app.windows.firstMatch.frame.minY
+            return (top, bottom)
+        }
+
         // ٠٥ الميزان قبل ٠٤: الميزان قسم فوق كارت التقفيل، والعدّ بيسحب الشاشة لتحت. كل صورة
         // بتتصوّر من مكانها هي، مش من مكان اللي قبلها — وده اللي خلّى ٠٤ و٠٥ يتصوّروا من نفس
         // المكان في ران #442. الصورة بتستنى عنوان «الميزان» نفسه، مش وقت ثابت.
-        let balance = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@", "الميزان")).firstMatch
-        // لو العنوان ما اتلقاش، كارت الميزان نفسه بمعرّفه (`day.balanced` متساوي، `day.gap` فيه فرق)
-        let balanceCard = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == %@ OR identifier == %@",
-                                  "day.balanced", "day.gap")).firstMatch
-        print("SHOT-WAIT: 05-balance on the «الميزان» heading (label == الميزان), "
-              + "fallback the balance card (day.balanced / day.gap)")
-        let reachedBalance = scroll(app, to: balance) || scroll(app, to: balanceCard)
+        // **المقياس آخر صف في تفاصيل الميزان، مش حاوية القسم** (حكم المفتش #bkafdw): `day.balance`
+        // قسم كامل (العنوان + الكارت) وإطاره بيعدّي حافة التايل شرعيًا — نصّه ظاهر ونصّه تحت
+        // الطيّة — فقياسه بيدي أحمر كاذب، والعلاج مش تخفيف الشرط. الصف اللي بيتقص فعلًا في
+        // لقطة ١٨ هو `day.balanceLast`، وهو اللي بيتقاس هنا.
+        let balanceLast = app.descendants(matching: .any)["day.balanceLast"].firstMatch
+        print("SHOT-WAIT: 05-balance on day.balanceLast (آخر صف في تفاصيل الميزان)")
+        let reachedBalance = scroll(app, to: balanceLast)
         if reachedBalance {
+            let b = dayBand()
+            print("SHOT-CHECK: day.balanceLast frame=\(balanceLast.frame) band=(\(b.top),\(b.bottom))")
+            if balanceLast.frame.maxY > b.bottom + 0.5 {
+                miss("آخر صف ميزان نازل تحت حافة الفوتر: \(balanceLast.frame) footerTop=\(b.bottom)")
+            }
             shot(app, "05-balance")
         } else {
             // a picture of where the page actually stopped is evidence; nothing at all is not
             shot(app, "05-balance-not-reached")
-            miss("قسم الميزان مابانش بالسحب — الصورة 05-balance-not-reached بتوري وين وقفنا")
+            miss("آخر صف ميزان مابانش بالسحب — الصورة 05-balance-not-reached بتوري وين وقفنا")
+        }
+
+        // **كارت تنبيه الفطار جزء من الدليل، مش اختياري.** كان بيتخطّى بصمت: ولا صورة ولا شرط،
+        // فكارت مغطّى بالفوتر ماكانش يبان في أي رقم. غيابه دلوقتي `miss` — والـmiss بيفشّل
+        // التست في الآخر، مش سطر في اللوج.
+        let mealCard = app.descendants(matching: .any)["day.mealCard"].firstMatch
+        if scroll(app, to: mealCard) {
+            let b = dayBand()
+            print("SHOT-CHECK: day.mealCard frame=\(mealCard.frame) band=(\(b.top),\(b.bottom))")
+            if mealCard.frame.maxY > b.bottom + 0.5 {
+                miss("كارت تنبيه الفطار بيتقص تحت حافة الفوتر: \(mealCard.frame) footerTop=\(b.bottom)")
+            }
+        } else {
+            miss("كارت تنبيه الفطار مش في الشجرة — «سجّل فطار» مااتقاسش")
         }
 
         let countField = app.textFields["day.count"]
@@ -159,8 +187,11 @@ final class SufraShotsTests: XCTestCase {
             // الكتابة، والقايمة بتتقفل عند حافة الكيبورد. لو الخانة قعدت على الحافة (٣٩٣ —
             // ران #449: الخانة ٤٨٠–٤٩٩ واللوحة من ٥٠٠) السطر بيتقصّ ومابيدخلش شجرة الوصول
             // أصلاً، فالسحب اللي بعد الكتابة مابيلاقيهوش. هنا الكيبورد مقفول، فالسحب آمن.
-            let screenH = app.windows.firstMatch.frame.height
-            for _ in 0..<4 where countField.frame.minY > screenH * 0.40 {
+            // الموضع من نافذة الليست (أول القايمة → حد التايل) مش من ارتفاع الشاشة: التايل
+            // الثابت بياخد من أسفل الشاشة، فـ«٤٠٪ من الشاشة» بتقعد تحت حافته.
+            let b0 = dayBand()
+            let limit = b0.top + (b0.bottom - b0.top) * 0.40
+            for _ in 0..<4 where countField.frame.minY > limit {
                 page(app).swipeUp()
                 Thread.sleep(forTimeInterval: 0.4)
             }

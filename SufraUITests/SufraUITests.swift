@@ -62,9 +62,10 @@ final class SufraUITests: XCTestCase {
             attach(app, "03-day")
             // (الاسم، العنصر، لازم يبقى قابل للدوس؟) — العنوان مش زرار، فكفاية إنه بقى في الشجرة
             let sections: [(String, XCUIElement, Bool)] = [
+                // **آخر صف في تفاصيل الميزان، مش حاوية القسم** (#bkafdw): `day.balance` إطاره
+                // بيعدّي حافة التايل شرعيًا، و`day.balanced`/`day.gap` رأس الكارت مش الميزان.
                 ("03-day-balance", app.descendants(matching: .any)
-                    .matching(NSPredicate(format: "identifier == %@ OR identifier == %@",
-                                          "day.balanced", "day.gap")).firstMatch, true),
+                    .matching(identifier: "day.balanceLast").firstMatch, true),
                 ("03-day-closing", app.textFields["day.count"], true),
                 // الصف الأول في «أيام مقفولة»، مش عنوان القسم: العنوان بيبان مع خانة العدّ في
                 // نفس الشاشة، فالصورة بتطلع نسخة من ٠٣-day-closing واترمت في ران #453.
@@ -78,7 +79,21 @@ final class SufraUITests: XCTestCase {
                     print("SHOTS: \(name) — العنصر مابانش بالسحب، فالصورة مش موجودة")
                 }
             }
-            print("SHOTS: day screen walked — الميزان والتقفيل وأيام مقفولة")
+            // **كارت تنبيه الفطار: غيابه فشل، مش سطر في اللوج.** قبل كده ماكانش بيتقاس خالص،
+            // فكارت مغطّى بالفوتر كان بيعدّي من غير ما حد يشوفه.
+            let mealCard = app.descendants(matching: .any).matching(identifier: "day.mealCard").firstMatch
+            XCTAssertTrue(app.scrollShotPage(to: mealCard),
+                          "كارت تنبيه الفطار (day.mealCard) مش في الشجرة — «سجّل فطار» مااتقاسش")
+            if mealCard.exists {
+                let footer = app.descendants(matching: .any).matching(identifier: "day.footer").firstMatch
+                if footer.exists {
+                    XCTAssertLessThanOrEqual(mealCard.frame.maxY, footer.frame.minY + 0.5,
+                                             "كارت تنبيه الفطار نازل تحت حافة الفوتر: "
+                                             + "\(mealCard.frame) footerTop=\(footer.frame.minY)")
+                }
+                attach(app, "03-day-meal")
+            }
+            print("SHOTS: day screen walked — الميزان والتقفيل وأيام مقفولة وكارت الفطار")
             if app.navigationBars.buttons.element(boundBy: 0).exists {
                 app.navigationBars.buttons.element(boundBy: 0).tap()
             }
