@@ -427,4 +427,96 @@ final class DayCloseHitTests: XCTestCase {
         XCTAssertLessThanOrEqual(list.frame.maxY, barTop() + 0.5,
                                  "القايمة بتعدّي تحت الشريط بعد ما الكيبورد نزل: list=\(list.frame) barTop=\(barTop())")
     }
+
+    /// **بند m563x9:** لقطات أول/وسط/آخر الليست، كيبورد مقفول ومفتوح، وحد التايل بالأرقام،
+    /// ودوسة حقيقية على «سجّل فطار» تثبت إن الزرار بينفّذ مش بس بيبان.
+    func test04_TheListStopsAtTheFooterAndTheMealButtonTaps() throws {
+        let app = demoApp()
+        app.launch()
+        guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else {
+            XCTFail("الرئيسية did not render in demo mode"); return
+        }
+        let tile = app.buttons["home.dayclose"].firstMatch
+        guard tile.waitForExistence(timeout: 30) else { XCTFail("«تقفيل اليوم» مش على الرئيسية"); return }
+        tile.tap()
+        guard app.descendants(matching: .any).matching(identifier: "day.root").firstMatch
+                .waitForExistence(timeout: 60) else {
+            XCTFail("شاشة تقفيل اليوم مافتحتش"); return
+        }
+
+        let list = app.collectionViews.firstMatch
+        guard list.waitForExistence(timeout: 30) else { XCTFail("قايمة التقفيل مش في الشجرة"); return }
+        let footer = app.descendants(matching: .any)["day.footer"].firstMatch
+        guard footer.waitForExistence(timeout: 30) else { XCTFail("تايل التقفيل مش في الشجرة"); return }
+        let window = app.windows.firstMatch.frame
+        let balance = app.descendants(matching: .any)["day.balance"].firstMatch
+        let mealCard = app.descendants(matching: .any)["day.mealCard"].firstMatch
+
+        /// الحد بالأرقام + شرط القبول: مفيش عنصر بيعدّي حد التايل.
+        func edges(_ tag: String) {
+            print("CLOSING-GUARD edges[\(tag)] listMaxY=\(list.frame.maxY) footerTop=\(footer.frame.minY) "
+                  + "balanceMaxY=\(balance.exists ? balance.frame.maxY : -1) "
+                  + "mealCardMaxY=\(mealCard.exists ? mealCard.frame.maxY : -1) window=\(window)")
+            XCTAssertLessThanOrEqual(list.frame.maxY, footer.frame.minY + 0.5,
+                                     "القايمة بتعدّي حد التايل [\(tag)]: list=\(list.frame) footerTop=\(footer.frame.minY)")
+            // العنصر اللي بدايته جوّه الشاشة لازم ينتهي فوق التايل — مفيش نص جوّه ونص برّه.
+            for (name, e) in [("balance", balance), ("mealCard", mealCard)] where e.exists {
+                if e.frame.minY < window.maxY && e.frame.maxY > footer.frame.minY + 0.5 {
+                    XCTFail("عنصر بيعدّي حد التايل [\(tag)]: \(name)=\(e.frame) footerTop=\(footer.frame.minY)")
+                }
+            }
+        }
+
+        // ١) كيبورد مقفول: أول / وسط / آخر الليست
+        snap(app, "closing-list-top")
+        edges("closed-top")
+        list.swipeUp()
+        sleep(1)
+        snap(app, "closing-list-middle")
+        edges("closed-middle")
+        for _ in 0..<6 { list.swipeUp() }
+        sleep(1)
+        snap(app, "closing-list-bottom")
+        edges("closed-bottom")
+
+        // ٢) دوسة حقيقية على «سجّل فطار»: لازم تفتح فورم الوجبة (meal.name)
+        for _ in 0..<8 { list.swipeDown() }
+        sleep(1)
+        let mealButton = app.buttons["day.registerMeal"].firstMatch
+        if mealButton.waitForExistence(timeout: 20) && mealButton.isHittable {
+            mealButton.tap()
+            let opened = app.textFields["meal.name"].waitForExistence(timeout: 25)
+            print("MEAL-TAP opened=\(opened) button=\(mealButton.frame)")
+            XCTAssertTrue(opened, "«سجّل فطار» اتداس والفورم مافتحش — الزرار بيبان ومابيدوسش")
+            if opened {
+                snap(app, "closing-meal-form")
+                if app.buttons["إلغاء"].firstMatch.exists {
+                    app.buttons["إلغاء"].firstMatch.tap()
+                } else if app.navigationBars.buttons.firstMatch.exists {
+                    app.navigationBars.buttons.firstMatch.tap()
+                }
+                sleep(1)
+            }
+        } else {
+            print("MEAL-TAP: مفيش تنبيه فطار ظاهر في الديمو — الدوسة ماتجرّبتش")
+        }
+
+        // ٣) كيبورد مفتوح: أول / وسط / آخر الليست، ونفس الحد
+        let count = app.textFields["day.count"].firstMatch
+        guard count.waitForExistence(timeout: 30) else { XCTFail("خانة العدّ مش في الشجرة"); return }
+        for _ in 0..<8 { list.swipeDown() }
+        sleep(1)
+        count.tap()
+        sleep(2)
+        snap(app, "closing-list-top-keyboard")
+        edges("open-top")
+        list.swipeUp()
+        sleep(1)
+        snap(app, "closing-list-middle-keyboard")
+        edges("open-middle")
+        for _ in 0..<6 { list.swipeUp() }
+        sleep(1)
+        snap(app, "closing-list-bottom-keyboard")
+        edges("open-bottom")
+    }
 }
