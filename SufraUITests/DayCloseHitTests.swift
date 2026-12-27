@@ -521,9 +521,16 @@ final class DayCloseHitTests: XCTestCase {
             }
             return top == .greatestFiniteMagnitude ? window.maxY : top
         }
-        /// نافذة الليست الظاهرة: من أول القايمة لحد التايل (أو الكيبورد لو مفتوح وأقرب).
+        /// نافذة الليست الظاهرة: من **آخر الـnavigation bar** لحد التايل (أو الكيبورد لو مفتوح وأقرب).
+        ///
+        /// الحد الأعلى مش `list.frame.minY`: إطار الـ`List` في XCUITest هو **نافذة الشاشة كلها**
+        /// (قياس #523: `list.maxY = 844.0` في الست خلايا، والـwindow كمان 844)، فأول القايمة = ٠.
+        /// ولو خدنا الحد الأعلى صفر، السحب بيبدأ عند y≈36 — جوّه الـnav bar — والقايمة مابيتحركش
+        /// (open-top: `closedRow` فضل على 310 جوّه التايل، وكارت الفطار ماظهرش خالص).
         func band() -> (top: CGFloat, bottom: CGFloat) {
-            (list.frame.minY, min(footer.frame.minY, keyboardTop()))
+            let nav = app.navigationBars.firstMatch
+            let top = nav.exists ? nav.frame.maxY : list.frame.minY
+            return (top, min(footer.frame.minY, keyboardTop()))
         }
 
         /// السحب بنقطتين محدّدتين **جوّه النافذة**: `list.swipeUp()` بتبدأ عند ٧٥٪ من إطار
@@ -532,14 +539,20 @@ final class DayCloseHitTests: XCTestCase {
         func point(_ y: CGFloat) -> XCUICoordinate {
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.midX, dy: y))
         }
-        func scrollDown() {   // المحتوى يطلع: نشوف اللي تحت
-            let b = band(); let h = max(1, b.bottom - b.top)
-            point(b.top + h * 0.72).press(forDuration: 0.06, thenDragTo: point(b.top + h * 0.22))
+        /// سحب بمسافة دنيا ٦٠ نقطة جوه النافذة: والكيبورد مفتوح النافذة بتبقى ~٦٥ نقطة (التايل
+        /// لوحده ٣٢٩ + الكيبورد ٢٩١ من ٨٤٤)، فسحب بنسبة من الارتفاع كان بيطلع ١٥ نقطة ومابيحركش.
+        func drag(_ towardTop: Bool) {
+            let b = band()
+            let h = max(1, b.bottom - b.top)
+            let span = min(h - 8, max(60, h * 0.55))
+            let mid = b.top + h * 0.5
+            let a = mid + (towardTop ? span / 2 : -span / 2)
+            let z = mid + (towardTop ? -span / 2 : span / 2)
+            point(min(b.bottom - 4, max(b.top + 4, a)))
+                .press(forDuration: 0.06, thenDragTo: point(min(b.bottom - 4, max(b.top + 4, z))))
         }
-        func scrollUp() {     // المحتوى ينزل: نشوف اللي فوق
-            let b = band(); let h = max(1, b.bottom - b.top)
-            point(b.top + h * 0.22).press(forDuration: 0.06, thenDragTo: point(b.top + h * 0.72))
-        }
+        func scrollDown() { drag(true) }    // المحتوى يطلع: نشوف اللي تحت
+        func scrollUp() { drag(false) }     // المحتوى ينزل: نشوف اللي فوق
 
         /// **خريطة العناصر للخلية** — كل معرّف `day.*` في الشجرة بإطاره.
         func elementMap(_ tag: String) {
