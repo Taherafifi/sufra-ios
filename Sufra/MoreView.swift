@@ -39,33 +39,48 @@ struct MoreView: View {
     /// iOS 18.6 (runs #498 and #499).
     @Binding var path: [MoreRoute]
 
+    /// عدّاد إعادة الدوس. **الليست بترجع لفوق لما يتغيّر**، من غير ما الشاشة تتبني من أولها:
+    /// `backToMoreTop()` في التست بيدوس التاب وبيستنى الليست ترجع لأولها (ران #501 — «الضباط»
+    /// و«الصرف» مالقوا مكان برّه الشريطين لأن السكرول فضل زي ما هو).
+    var resetToken: Int = 0
+
+    /// الليست دي هي أول حاجة في المزيد، فالسكرول لأولها = السكرول لأول الليست.
+    private static let topAnchor = "more.top"
+
     /// the list of document entries that could not be read (item 113)
     @State private var showRejected = false
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScreenList("more.root") {
-                if simple {
-                    simpleLinks
-                } else {
-                    fullLinks
+            ScrollViewReader { proxy in
+                ScreenList("more.root") {
+                    if simple {
+                        simpleLinks.id(MoreView.topAnchor)
+                    } else {
+                        fullLinks.id(MoreView.topAnchor)
+                    }
+                    appearance
                 }
-                appearance
+                .navigationDestination(for: MoreRoute.self) { route in
+                    destination(route)
+                }
+                // كل صف في المزيد بيفتح شاشة: التنفيذ بيفضّي بانر الخطأ بتاع الشاشة اللي فاتت (E1)
+                .onChange(of: path) { _ in model.error = nil }
+                // إعادة دوس التاب: المسار بيتفرّغ في `RootView` (بترجع لجذر المزيد)، والليست
+                // بترجع لفوق من هنا. من غير السطرين دول الشاشة بتفضل على موضع سكرولها القديم.
+                .onChange(of: resetToken) { _ in
+                    proxy.scrollTo(MoreView.topAnchor, anchor: .top)
+                }
+                .sheet(isPresented: $showRejected) {
+                    RejectedRowsSheet(entries: model.doc.rejected)
+                }
+                .navigationTitle("المزيد")
+                .navigationBarTitleDisplayMode(.inline)
+                // the header band is opaque: rows scrolling under a transparent bar read as cut off,
+                // which is what the first row looked like in his recording
+                .toolbarBackground(Theme.bg, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
             }
-            .navigationDestination(for: MoreRoute.self) { route in
-                destination(route)
-            }
-            // كل صف في المزيد بيفتح شاشة: التنقل بيفضّي بانر الخطأ بتاع الشاشة اللي فاتت (E1)
-            .onChange(of: path) { _ in model.error = nil }
-            .sheet(isPresented: $showRejected) {
-                RejectedRowsSheet(entries: model.doc.rejected)
-            }
-            .navigationTitle("المزيد")
-            .navigationBarTitleDisplayMode(.inline)
-            // the header band is opaque: rows scrolling under a transparent bar read as cut off,
-            // which is what the first row looked like in his recording
-            .toolbarBackground(Theme.bg, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
         }
     }
 

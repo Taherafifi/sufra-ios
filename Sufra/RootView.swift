@@ -199,7 +199,7 @@ struct RootView: View {
                     // بيقفل بعد ٠.٣٤ ثانية من الدوسة التانية — ٢/٢ (ران #498 و#499 على ١٨.٦)،
                     // ونفس الدوسة على 26.2 بتمرّ عادي (ران #497). التفريغ بيعمل نفس المطلوب
                     // («الدوسة التانية ترجّعك لأول شاشة») من غير ما يهدّ حاجة.
-                    MoreView(path: $morePath)
+                    MoreView(path: $morePath, resetToken: router.resetCount(.more))
                         .onChange(of: router.resetCount(.more)) { _ in
                             morePath.removeAll()
                             clearError()
