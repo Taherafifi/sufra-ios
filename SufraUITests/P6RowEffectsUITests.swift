@@ -121,8 +121,8 @@ final class P6RowEffectsUITests: XCTestCase {
         // الكارت ده فوق شاشة التقفيل (balanceSection قبل closeSection)، والتست وصّل لحد خانة العدّ
         // تحت خالص — فالكارت برّه الشاشة وList مابتبنيهوش غير وهو قريب. ران #430 طلع بسحبة،
         // وران #431 طلع بسحبتين فالكارت مكانش في الشجرة أصلًا والفرق كان متوزّع فعلًا.
-        for _ in 0..<2 where !balanced.exists {
-            app.swipeDown()
+        for i in 0..<8 where !balanced.exists {
+            if i < 4 { app.swipeDown() } else { app.swipeUp() }
             sleep(1)
         }
         let gapCard = app.descendants(matching: .any).matching(identifier: "day.gap").firstMatch

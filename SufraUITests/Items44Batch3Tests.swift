@@ -294,7 +294,7 @@ final class Items44Batch3Tests: XCTestCase {
         // القايمة نفسها (SwiftUI List بتظهر كـcollectionView)، وبنقول في الرسالة لو لسه واقف.
         var swipes = 0
         while swipes < 8 && !(close.exists && close.isHittable
-                              && close.frame.maxY < app.windows.firstMatch.frame.maxY - 140) {
+                              && close.frame.maxY < app.windows.firstMatch.frame.maxY - 100) {
             if list.exists { list.swipeUp() } else { app.swipeUp() }
             swipes += 1
             sleep(1)

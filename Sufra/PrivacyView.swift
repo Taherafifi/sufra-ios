@@ -59,6 +59,7 @@ struct PrivacyView: View {
             }
 
 
+            if let e=model.error { Section { Text(e).foregroundStyle(.red).accessibilityIdentifier("privacy.error") } }
             KitSection("الحساب") {
                 if isOwnerWithMembers {
                     Text(AccountDeletion.ownerRefusal)

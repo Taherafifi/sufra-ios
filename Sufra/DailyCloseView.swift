@@ -102,7 +102,7 @@ struct DailyCloseView: View {
             .accessibilityIdentifier("day.root")
             // التايل نفسه: بيتثبت فوق الكيبورد لأنه inset على حافة القايمة، مش صف جوّاها.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                closeFooter
+                closeFooter.padding(.bottom, keyboardUp ? 0 : Layout.tabBarBand)
             }
         }
         .navigationTitle("تقفيل اليوم")
