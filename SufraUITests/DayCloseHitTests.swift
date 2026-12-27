@@ -304,11 +304,12 @@ final class DayCloseHitTests: XCTestCase {
                       "سطر العجز مش بيتلمس (مغطّى): \(deficit.frame) done=\(barFrame)")
         // **سطر الملاحظة وزرار «حدّث تقفيل اليوم» فوق شريط «تم»** — على ٣٩٣ كانوا بينزلوا تحته
         // والمستخدم يوصلهم بسحب (ران #480). الشرط: آخر الملاحظة وآخر الزرار ≤ أول «تم».
+        // سطر الملاحظة بيتشال والكيبورد مفتوح (التايل بيتقصّر): غيابه هو السلوك الصح.
         let hint = app.descendants(matching: .any)["day.countHint"].firstMatch
-        XCTAssertTrue(hint.exists, "سطر الملاحظة مش في الشجرة — القياس مش ممكن")
+        XCTAssertFalse(hint.exists, "سطر الملاحظة لسه ظاهر والكيبورد مفتوح — التايل ماقصّرش")
         let closeButton = app.buttons["day.close"].firstMatch
         XCTAssertTrue(closeButton.exists, "زرار «حدّث تقفيل اليوم» مش في الشجرة")
-        print("CLOSING-GUARD below-field hint=\(hint.frame) close=\(closeButton.frame) done=\(barFrame)")
+        print("CLOSING-GUARD below-field hintExists=\(hint.exists) close=\(closeButton.frame) done=\(barFrame)")
         // **حدود التايل بالأرقام، مش بالرأي.** القايمة (List = collectionView) لازم تنتهي عند
         // حد التايل، ومفيش عنصر محتوى بيعدّي الحد: يا فوقه كله يا تحته كله. الرقمين دول هما
         // اللي بفصلوا «سكرول» عن «حجز» في أي خلاف (لقطة ١٨ على ٣٩٣).
@@ -339,8 +340,8 @@ final class DayCloseHitTests: XCTestCase {
         } else {
             print("CLOSING-GUARD edges missing list=\(list.exists) footer=\(footer.exists)")
         }
-        XCTAssertLessThanOrEqual(hint.frame.maxY, barFrame.minY + 0.5,
-                                 "سطر الملاحظة نازل تحت «تم»: \(hint.frame) done=\(barFrame)")
+        // (سطر الملاحظة نفسه اتشال من التايل والكيبورد مفتوح — شرط وجوده ≤ «تم» بقى مش منطبق،
+        // واللي بيمسك مكانه: الخانة وسطر العجز والزرار كاملين فوق «تم» — الشروط اللي تحت.)
         XCTAssertLessThanOrEqual(closeButton.frame.maxY, barFrame.minY + 0.5,
                                  "زرار «حدّث تقفيل اليوم» نازل تحت «تم»: \(closeButton.frame) done=\(barFrame)")
         // والخانة نفسها لازم تفضل ظاهرة تحت البلوك — ده اللي وقّع في #459: البلوك الكامل زقّ
@@ -577,14 +578,14 @@ final class DayCloseHitTests: XCTestCase {
                   + "footerTop=\(footer.frame.minY) keyboardTop=\(keyboardTop())")
         }
 
-        /// الحاوية: التايل مش overlay — الليست بتنتهي عنده، وبالنسبة للكيبورد كمان لو مفتوح.
-        func containerRule(_ tag: String) {
-            XCTAssertLessThanOrEqual(list.frame.maxY, footer.frame.minY + 0.5,
-                                     "القايمة بتعدّي حد التايل [\(tag)]: list=\(list.frame) footer=\(footer.frame)")
-            if app.keyboards.count > 0 {
-                XCTAssertLessThanOrEqual(list.frame.maxY, keyboardTop() + 0.5,
-                                         "القايمة مامكنتش فوق الكيبورد [\(tag)]: list=\(list.frame) keyboardTop=\(keyboardTop())")
-            }
+        /// **إطار الـList في XCUITest هو نافذة الشاشة، مش المنطقة الظاهرة** — قياس #523:
+        /// `list.maxY = 844.0` في الست خلايا (والـwindow كمان 844، و`list.minY = 0`). فأي شرط
+        /// على `list.maxY` مستحيل بالبنية، ومش عيب شاشة. الحد الظاهر بيتقاس على **المحتوى**:
+        /// `footerEdgeRule` (مفيش صف بيعدّي الحافة) و`gapRule` (آخر محتوى عند الحافة) والمراسي.
+        /// السطر ده بيسجّل الرقم كدليل بس — والشرط فضل على المحتوى.
+        func containerEvidence(_ tag: String) {
+            print("CLOSING-GUARD container[\(tag)] list=\(list.frame) footerTop=\(footer.frame.minY) "
+                  + "keyboardTop=\(keyboardTop()) window=\(window) — إطار الليست = النافذة، دليل مش شرط")
         }
 
         /// **حافة الفوتر بتتقاس على `day.balanceLast` وحده** (ثغرة ٢ في #kuofqx + حكم المفتش
@@ -616,19 +617,27 @@ final class DayCloseHitTests: XCTestCase {
         ///   لقطة ٠٤ (كيبورد مفتوح): الليست بتعدّي تحت التايل والكيبورد → فجوة **سالبة**.
         /// الاتنين غلط: الليست لازم تنتهي **عند** حافة التايل بالظبط، فالفجوة ≈ ٠.
         func gapRule(_ tag: String) {
-            let gap = footer.frame.minY - list.frame.maxY
-            print("CLOSING-GUARD gap[\(tag)] footerTop=\(footer.frame.minY) listMaxY=\(list.frame.maxY) "
-                  + "gap=\(gap) keyboardTop=\(keyboardTop())")
+            // الفجوة على آخر محتوى، مش على إطار الليست (توصية الناظر): إطار الـList في XCUITest
+            // هو نافذة الشاشة (list.maxY = 844.0 في الست خلايا — قياس #523)، فالشرط عليه مستحيل
+            // بالبنية. آخر محتوى في الليست هو day.closedRow، والفجوة = footerTop - closedRow.maxY،
+            // والشرط ما اتغيّرش: ≈ ٠ بتسامح نقطة واحدة. إطار الليست لسه بيتطبع في numbers كدليل.
+            guard closedRow.exists else {
+                print("CLOSING-GUARD gap[\(tag)] SKIP — day.closedRow مش في الشجرة")
+                return
+            }
+            let gap = footer.frame.minY - closedRow.frame.maxY
+            print("CLOSING-GUARD gap[\(tag)] footerTop=\(footer.frame.minY) closedRowMaxY=\(closedRow.frame.maxY) "
+                  + "gap=\(gap) listMaxY=\(list.frame.maxY) keyboardTop=\(keyboardTop())")
             XCTAssertEqual(gap, 0, accuracy: 1.0,
-                           "الليست مش منتهية عند حافة التايل [\(tag)]: footerTop=\(footer.frame.minY) "
-                           + "listMaxY=\(list.frame.maxY) gap=\(gap)")
+                           "آخر محتوى مش منتهي عند حافة التايل [\(tag)]: footerTop=\(footer.frame.minY) "
+                           + "closedRowMaxY=\(closedRow.frame.maxY) gap=\(gap)")
         }
 
         /// الخلية: المرساة كاملة جوه النافذة بهامش.
         func cell(_ tag: String, anchor: XCUIElement, label: String) {
             elementMap(tag)
             footerEdgeRule(tag)
-            containerRule(tag)
+            containerEvidence(tag)
             gapRule(tag)
             numbers(tag)
             guard anchor.exists else { XCTFail("مرساة [\(tag)] (\(label)) مش في الشجرة"); return }
@@ -787,7 +796,11 @@ final class DayCloseHitTests: XCTestCase {
         XCTAssertGreaterThan(app.keyboards.count, 0, "الكيبورد مافتحش (الخلايا المفتوحة هتقيس المقفول)")
         // (ج) محتوى التايل كامل فوق الكيبورد: الخانة والرقم وسطر العجز وزر التحديث.
         let kt = keyboardTop()
-        for id in ["day.count", "day.deficit", "day.countHint", "day.close"] {
+        // سطر الملاحظة بيتشال والكيبورد مفتوح (التايل بيتقصّر عشان المحتوى يلاقي مكان)،
+        // فغيابه هنا هو السلوك الصح ووجوده هو الفشل.
+        XCTAssertFalse(el(app, "day.countHint").exists,
+                       "سطر الملاحظة لسه ظاهر والكيبورد مفتوح — التايل ماقصّرش")
+        for id in ["day.count", "day.deficit", "day.close"] {
             let e = el(app, id)
             guard e.exists else { XCTFail("\(id) مش في الشجرة والكيبورد مفتوح"); continue }
             XCTAssertLessThanOrEqual(e.frame.maxY, kt - margin,

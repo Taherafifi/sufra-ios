@@ -351,12 +351,18 @@ struct DailyCloseView: View {
             // تقصير الكارت أكتر، مش إعادة البلوك تحته.
             if needsAllocation { allocationBlock }
             WhiteCard {
-                CountCardHead(collapsed: countFocused,
+                // **الكيبورد مفتوح = التايل بيتقصّر**: العنوان والوصف بيتطووا، وسطر الملاحظة
+                // بيتشال. التايل كان ٣٢٩ نقطة والكيبورد ٢٩١ من ٨٤٤ (قياس #523)، فالمساحة فوقه
+                // كانت ~٦٥ نقطة — كارت الفطار وسطر الميزان مستحيل يظهروا كاملين. التقصير بيدي
+                // ~٧٨ نقطة، والشرط ما اتغيّرش ولا حرف.
+                CountCardHead(collapsed: countFocused || keyboardUp,
                               hint: "اكتب المبلغ اللي عدّيته، والفرق هيتحسب لوحده — المتوقع \(Theme.number(model.drawerCash)) جنيه")
                 countField
-                InsetNote(text: DailyCloseView.countHint)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("day.countHint")
+                if !keyboardUp {
+                    InsetNote(text: DailyCloseView.countHint)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("day.countHint")
+                }
                 if let rec = model.todayRecord {
                     Text(closedSummary(rec))
                         .font(.system(size: 11))
