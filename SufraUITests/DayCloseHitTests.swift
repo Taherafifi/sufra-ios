@@ -596,11 +596,27 @@ final class DayCloseHitTests: XCTestCase {
             }
         }
 
+        /// **الفجوة بين الليست والتايل ≈ ٠، بتسامح نقطة واحدة** — شرط المعاون على `5602abc`،
+        /// ومعاه شرط عدم العبور، **الاتنين مع بعض مش واحد بدل التاني**:
+        ///   لقطة ١٨ (كيبورد مقفول): الليست بتخلص ٣٨٠ والتايل بيبدأ ٤٨٣ → فجوة **+١٠٤**،
+        ///   يعني مساحة محجوزة فاضية تحت آخر كارت.
+        ///   لقطة ٠٤ (كيبورد مفتوح): الليست بتعدّي تحت التايل والكيبورد → فجوة **سالبة**.
+        /// الاتنين غلط: الليست لازم تنتهي **عند** حافة التايل بالظبط، فالفجوة ≈ ٠.
+        func gapRule(_ tag: String) {
+            let gap = footer.frame.minY - list.frame.maxY
+            print("CLOSING-GUARD gap[\(tag)] footerTop=\(footer.frame.minY) listMaxY=\(list.frame.maxY) "
+                  + "gap=\(gap) keyboardTop=\(keyboardTop())")
+            XCTAssertEqual(gap, 0, accuracy: 1.0,
+                           "الليست مش منتهية عند حافة التايل [\(tag)]: footerTop=\(footer.frame.minY) "
+                           + "listMaxY=\(list.frame.maxY) gap=\(gap)")
+        }
+
         /// الخلية: المرساة كاملة جوه النافذة بهامش.
         func cell(_ tag: String, anchor: XCUIElement, label: String) {
             elementMap(tag)
             footerEdgeRule(tag)
             containerRule(tag)
+            gapRule(tag)
             numbers(tag)
             guard anchor.exists else { XCTFail("مرساة [\(tag)] (\(label)) مش في الشجرة"); return }
             let b = band()
