@@ -865,8 +865,14 @@ final class DayCloseHitTests: XCTestCase {
                                      + "\(balanceLast.frame) footerTop=\(footer.frame.minY)")
         }
 
-        print("CLOSING-GUARD matrix done: six 390 cells measured on iOS 26.2. "
-              + "The six 393 cells are الناظر's on Revyl — not measured here.")
+        // **العرض من النافذة نفسها، مش مكتوب بالإيد.** السطر ده كان بيقول «six 390 cells» وهو
+        // ثابت، وفي ران #531 طبع نفس الكلام وهو شغال على iPhone 16 (٣٩٣) — وصف غلط للران.
+        let width = Int(window.width.rounded())
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        print("CLOSING-GUARD matrix done: six cells on a \(width)pt window · \(os) · "
+              + (abs(window.width - 390) < 1
+                 ? "390 — the six-cell matrix these numbers belong to."
+                 : "NOT 390 — these numbers are NOT the 390 matrix; the 390 numbers are the iPhone 16e run."))
     }
 
     /// **جيران MealNudge** (#kuofqx بند ٥): `8d4b84b` غيّر زرار `MealNudge` من `.plain` لـ`.borderless`

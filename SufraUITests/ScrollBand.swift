@@ -30,8 +30,14 @@ extension XCUIApplication {
 
     /// النافذة الظاهرة: (آخر الـnav bar → أول التايل أو الكيبورد).
     ///
-    /// **حراسة الإطار الفاضي:** أي إطار `isNull`/فاضي أو نافذة مقلوبة (`bottom ≤ top`) بترجع
-    /// لنافذة الشاشة كلها بدل ما السحب يبدأ من نقطة عشوائية جوّه الـnav bar.
+    /// **حراسة الإطار الفاضي، وحالتين مختلفتين:**
+    /// - نافذة الشاشة نفسها `isNull`/فاضية، أو النافذة مقلوبة (`bottom ≤ top`) → بنرجع **نافذة
+    ///   الشاشة كلها**، لأن مفيش نافذة تانية نصدّقها.
+    /// - النافذة سليمة بس أضيق من ٢٠ نقطة → بنرجع **الحد الخام اللي اتقاس** (`top`/`bottom`) مش
+    ///   الشاشة كلها: الرقم الخام أصدق، والسحب بيتحسب منه، و`bandDrag` بيطبع تشخيص للحالة دي.
+    ///
+    /// (التعليق القديم كان بيقول إن الحالتين بيرجعوا الشاشة كلها — والكود ماكانش بيعمل كده في
+    /// الحالة التانية؛ اتصلح هنا ليطابق الكود.)
     func bandWindow(_ list: XCUIElement, _ footer: XCUIElement) -> (top: CGFloat, bottom: CGFloat) {
         let window = windows.firstMatch.frame
         let whole = (top: window.minY, bottom: window.maxY)
@@ -86,24 +92,31 @@ extension XCUIApplication {
 
     /// تسحب لحد ما العنصر يبقى موجود وقابل للدوس.
     ///
-    /// **الاتجاه:** تحت النافذة = انزل، فوقها = اطلع. **ولو مش في الشجرة خالص الاتجاه بيتقلب**
-    /// كل محاولة بدل ما ينزل على طول: القايمة الكسولة بتبني الصفوف اللي جاية، لكن عنصر فوق
-    /// الشاشة (أو شاشة اترجعت لآخرها) محتاج طلوع — والنزول على طول كان بيبعد عنه أكتر.
+    /// **الاتجاه:** تحت النافذة = انزل، فوقها = اطلع. **ولو مش في الشجرة خالص** فالنص الأول من
+    /// المحاولات بينزل والنص التاني بيطلع — مرة واحدة، مش كل محاولة: القايمة الكسولة بتبني
+    /// الصفوف اللي جاية، وعنصر فوق الشاشة محتاج طلوع، والقلب كل محاولة بيلغي نفسه (صافي صفر).
     @discardableResult
     func bandScroll(to element: XCUIElement, list: XCUIElement, footer: XCUIElement,
                     tries: Int = 12) -> Bool {
         let window = windows.firstMatch.frame
-        // **أول سحبة بتنزل مش بتطلع** (طلب طاهر): الاتجاه الافتراضي `false`، وبيتغيّر من مكان
-        // العنصر أول ما يبقى في الشجرة. `towardTop: false` = الصباع ينزل والمحتوى ينزل معاه،
-        // يعني بنبص على اللي فوق القايمة.
-        var towardTop = false
-        for _ in 0..<tries {
+        // **أول سحبة بتنزل مش بتطلع** (طلب طاهر): `firstTowardTop = false`، والسحبة الأولى
+        // بتستخدمه زي ما هو. `towardTop: false` = الصباع ينزل والمحتوى ينزل معاه، يعني بنبص
+        // على اللي فوق القايمة.
+        //
+        // **والقلب مرة واحدة عند نص المحاولات، مش كل محاولة.** القلب كل محاولة كان بيدي سحبتين
+        // متعاكستين بنفس المسافة = صافي صفر، والقايمة تتأرجح حوالي نفس المكان لحد ما المحاولات
+        // تخلص (ران #531: `scrollShotPage` مالقاش `day.mealCard` بعد ١٢ محاولة). دلوقتي نص
+        // المحاولات في اتجاه والنص التاني في العكس، فكل نص بيمشي مسافة حقيقية.
+        let firstTowardTop = false
+        let half = max(1, tries / 2)
+        var towardTop = firstTowardTop
+        for attempt in 0..<tries {
             if element.exists && element.isHittable { return true }
             if element.exists && !element.frame.isNull && !element.frame.isEmpty {
                 let b = bandWindow(list, footer)
                 towardTop = element.frame.maxY > b.bottom
             } else {
-                towardTop.toggle()
+                towardTop = attempt < half ? firstTowardTop : !firstTowardTop
             }
             bandDrag(list, footer, towardTop: towardTop, window: window)
             Thread.sleep(forTimeInterval: 0.35)
