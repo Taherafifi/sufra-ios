@@ -648,6 +648,11 @@ final class DayCloseHitTests: XCTestCase {
             // طلع في #524 (٣٩٫٣٣) هو المسافة من آخر سطر لحافة الكارت — حشو الكارت نفسه، وهو جزء من
             // المحتوى مش فراغ تحته. الحافة اللي المفروض تلمس التايل هي `day.closedCard`.
             let card = el(app, "day.closedCard")
+            // **الكارت لازم يكون في الشجرة.** غيابه مش حالة نتجاوزها بالرجوع لحافة الصف:
+            // حافة الكارت هي الحد اللي بيلمس التايل، ولو مش مقيسة الفجوة مش مقيسة. الشرط
+            // بيسقط باسمه بدل ما يعدّي على رقم تاني (طلب طاهر، آخر تعديل).
+            XCTAssertTrue(card.exists,
+                          "day.closedCard مش في الشجرة — الفجوة بين آخر محتوى والتايل مابتتقاسش [\(tag)]")
             let rowGap = footer.frame.minY - closedRow.frame.maxY
             let gap = card.exists ? footer.frame.minY - card.frame.maxY : rowGap
             print("CLOSING-GUARD gap[\(tag)] footerTop=\(footer.frame.minY) closedRowMaxY=\(closedRow.frame.maxY) "
