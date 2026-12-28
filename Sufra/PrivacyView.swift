@@ -65,7 +65,7 @@ struct PrivacyView: View {
                     Text(AccountDeletion.ownerRefusal)
                         .font(.system(size: 12)).foregroundColor(Theme.red)
                         .listRowBackground(Theme.card)
-                } else {
+                } else if !confirming {
                     Button(role: .destructive) {
                         typedWord = ""
                         confirming = true
@@ -76,13 +76,41 @@ struct PrivacyView: View {
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("privacy.delete")
                     .listRowBackground(Theme.card)
-                    .alert("حذف الحساب نهائي ومفيش رجوع", isPresented: $confirming) {
-                        TextField(AccountDeletion.word, text: $typedWord)
-                        Button("احذف حسابي", role: .destructive) { Task { await deleteNow() } }
-                        Button("إلغاء", role: .cancel) { }
-                    } message: {
+                } else {
+                    // **التأكيد في الصفحة، مش في `alert`.** كان `alert` بخانة كتابة وزرار حذف
+                    // تحتها، والكيبورد بيقعد فوق زرار التنبيه: الدوسة بتتقفل على التنبيه من غير
+                    // ما `deleteNow()` تشتغل أصلًا — ران #531 (وبعده #508) داس «احذف حسابي» تلات
+                    // مرات، والتنبيه اتقفل في التلاتة، و**ولا رسالة من الاتنين ظهرت على الشاشة**
+                    // (صفر «سدّدها» وصفر «ما اتحذفش» في اللوج كله) — يعني neither `problem()`
+                    // ولا `deleteAccount()` اشتغلوا. الصفحة مالهاش المشكلة دي: الخانة والزرار
+                    // صفوف عادية، والدوسة بتوصل.
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("حذف الحساب نهائي ومفيش رجوع")
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
                         Text(AccountDeletion.ask)
+                            .font(.system(size: 12)).foregroundColor(Theme.label)
+                        TextField(AccountDeletion.word, text: $typedWord)
+                            .textFieldStyle(.roundedBorder)
+                            .accessibilityIdentifier("privacy.deleteWord")
+                        HStack(spacing: 12) {
+                            Button(role: .destructive) {
+                                Task { await deleteNow() }
+                            } label: {
+                                Text("احذف حسابي").font(.system(size: 14, weight: .semibold))
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("privacy.deleteConfirm")
+                            Button {
+                                confirming = false
+                                typedWord = ""
+                            } label: {
+                                Text("إلغاء").font(.system(size: 14))
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("privacy.deleteCancel")
+                        }
                     }
+                    .listRowBackground(Theme.card)
                 }
             }
 

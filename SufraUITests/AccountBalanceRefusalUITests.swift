@@ -42,66 +42,41 @@ final class AccountBalanceRefusalUITests: XCTestCase {
         }
         delete.tap()
 
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 20), "«حذف حسابي» اتداس والتأكيد مافتحش")
-
-        // الكيبورد بيقعد فوق زراير التنبيه، وكان لازم يتقفل بدوسة على عنوان التنبيه (`\n` كان
-        // بيقفل التنبيه كله ويفضّي الحالة — #427). وفي ران #508 الدوسة على العنوان **قفلت التنبيه
-        // نفسه**: الشاشة فضلت على الخصوصية، ومفيش لا جملة الرصيد ولا «ما اتحذفش» — يعني
-        // `deleteNow()` مااشتغلتش أصلًا. فالترتيب بقى معكوس: ندوس الزرار الأول (بيبان فوق الكيبورد
-        // في التنبيه)، ولو التنبيه فضل مفتوح نبقى عرفنا إن الدوسة وقعت على الكيبورد، وساعتها بس
-        // نقفل الكيبورد وندوس تاني — ولو العنوان قفل التنبيه، الدورة تفتحه من جديد بدل ما التست
-        // يفشل على حاجة مالهاش علاقة بالرفض.
-        let refusal = app.staticTexts.matching(
-            NSPredicate(format: "label CONTAINS %@", "سدّدها الأول")).firstMatch
-        var attempts = 0
-        var submitted = false
-        while attempts < 3 && !refusal.exists {
-            attempts += 1
-            if !alert.exists {
-                delete.tap()
-                guard alert.waitForExistence(timeout: 20) else {
-                    XCTFail("«حذف حسابي» اتداس والتأكيد مافتحش (محاولة \(attempts))")
-                    return
-                }
-            }
-            let field = alert.textFields.firstMatch
-            guard field.waitForExistence(timeout: 10) else {
-                XCTFail("التأكيد فتح من غير خانة كلمة «حذف» (محاولة \(attempts))")
-                return
-            }
-            field.tap()
-            field.typeText("حذف")
-            let submit = alert.buttons["احذف حسابي"]
-            guard submit.waitForExistence(timeout: 10) else {
-                let shown = alert.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
-                XCTFail("زرار التنبيه مش موجود — اللي في التنبيه: «\(shown)»")
-                return
-            }
-            // دوسة أولى من غير ما نلمس التنبيه: لو الزرار فوق الكيبورد الدوسة بتوصل، ولو الكيبورد
-            // غطّاه التنبيه بيفضل مفتوح — وساعتها بس بنقفل الكيبورد بعنوان التنبيه (اللي في #508
-            // قفل التنبيه نفسه) وندوس تاني. كده الضمانة مابتضيعش لو العنوان قفل التنبيه.
-            submit.tap()
-            Thread.sleep(forTimeInterval: 0.8)
-            if alert.exists {
-                if app.keyboards.count > 0 { alert.staticTexts.firstMatch.tap() }
-                Thread.sleep(forTimeInterval: 0.4)
-                if alert.exists { alert.buttons["احذف حسابي"].tap() }
-            }
-            submitted = true
-            if !refusal.waitForExistence(timeout: 6) {
-                print("REFUSAL-RETRY: محاولة \(attempts) ماوصلتش للرفض — التنبيه "
-                      + (alert.exists ? "لسه مفتوح" : "اتقفل"))
-            }
+        // **مفيش `alert` خلاص، والتأكيد بقى في الصفحة.** كان التنبيه بخانة كتابة وزرار تحتها،
+        // والكيبورد بيقعد فوق الزرار: في ران #531 (وقبله #508) الدوسة قفلت التنبيه من غير ما
+        // `deleteNow()` تشتغل — التلات محاولات، و**ولا واحدة من الرسالتين ظهرت على الشاشة**
+        // (صفر «سدّدها» وصفر «ما اتحذفش» في اللوج كله). الصفحة مالهاش العيب ده: الخانة والزرار
+        // صفوف عادية والدوسة بتوصل، فالتست بيدوس الزرار اللي على الشاشة مش زرار جوّه تنبيه.
+        let field = app.textFields["privacy.deleteWord"]
+        XCTAssertTrue(field.waitForExistence(timeout: 20),
+                      "«حذف حسابي» اتداس وفورم التأكيد مافتحش")
+        field.tap()
+        field.typeText("حذف")
+        // **الكيبورد يتقفل قبل الدوسة.** `ScreenList` فيها `.keyboardDone()`: دوسة على نص في
+        // الصفحة بتقفل الكيبورد، فالزرار اللي تحته بيبقى ظاهر ومكشوف. (ده نفس السبب اللي كان
+        // بيخلّي زرار التنبيه مايتداسش.)
+        app.staticTexts["حذف الحساب نهائي ومفيش رجوع"].firstMatch.tap()
+        let submit = app.buttons["privacy.deleteConfirm"]
+        guard submit.waitForExistence(timeout: 20) else {
+            XCTFail("زرار «احذف حسابي» في الفورم مش موجود"); return
         }
+        submit.tap()
 
         // الرفض بيوصل بجملة فيها المبلغ، مش بالمفتاح الخام
+        let refusal = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "سدّدها الأول")).firstMatch
+        // **رسالة الرفض فوق الصفحة** (نفس نمط ١٧٤)، والشاشة واقفة عند قسم «الحساب» تحت —
+        // فالسحب لأول الصفحة هو اللي بيدخّلها شجرة الوصول. من غير السحب ده التست بيقول «الرسالة
+        // ماظهرتش» وهي ظاهرة فوق برّه الشاشة.
+        _ = app.scrollShotPage(to: refusal, tries: 8)
         guard refusal.waitForExistence(timeout: 30) else {
             let seen = app.staticTexts.allElementsBoundByIndex.prefix(12).map(\.label)
                 .joined(separator: " | ")
-            let alertState = app.alerts.firstMatch.exists ? "التنبيه لسه مفتوح" : "التنبيه اتقفل"
-            XCTFail("الحذف اترفض والرسالة ماظهرتش على الشاشة — \(alertState)، "
-                    + "محاولات=\(attempts) دوسة=\(submitted ? "اتعملت" : "ماتعملتش"). اللي ظاهر: «\(seen)»")
+            let formState = app.textFields["privacy.deleteWord"].exists
+                ? "الفورم لسه مفتوح" : "الفورم اتقفل"
+            let errorShown = app.descendants(matching: .any)["privacy.error"].firstMatch.exists
+            XCTFail("الحذف اترفض والرسالة ماظهرتش على الشاشة — \(formState)، "
+                    + "privacy.error=\(errorShown). اللي ظاهر: «\(seen)»")
             return
         }
         XCTAssertFalse(refusal.label.contains("balance_not_zero"),
