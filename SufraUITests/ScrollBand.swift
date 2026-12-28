@@ -103,12 +103,15 @@ extension XCUIApplication {
         // **أول سحبة تطلع (`towardTop: true`)** — آخر كلمة لطاهر، وهي عكس اللي كان قبلها.
         // `towardTop: true` = المحتوى يطلع مع الصباع، يعني بنكشف اللي تحت القايمة.
         //
-        // **واتجاه واحد لكل المحاولات، والقلب بس لما مفيش تقدّم.** القلب كل محاولة كان بيدي
-        // سحبتين متعاكستين بنفس المسافة = صافي صفر، والقايمة تتأرجح في مكانها (ران #531:
+        // **واتجاه واحد لكل المحاولات، والقلب بس لما السحبة نفسها ماعملتش فرق.** القلب كل محاولة
+        // بيدي سحبتين متعاكستين بنفس المسافة = صافي صفر، والقايمة تتأرجح في مكانها (ران #531:
         // `scrollShotPage` مالقاش `day.mealCard` بعد ١٢ محاولة). والقلب عند نص المحاولات كان
-        // أحسن بس لسه أعمى: بيقلب حتى لو الاتجاه الأول كان بيمشي صح. التقدّم هنا بيتقاس ببصمة
-        // `bandMark` (تحت — وفيها الحالات التلاتة ومتى ينقلب الاتجاه)، والقلب بيحصل بس لما
-        // البصمة تتساوى في محاولتين ورا بعض.
+        // أحسن بس لسه أعمى: بيقلب حتى لو الاتجاه الأول كان بيمشي صح.
+        //
+        // **والبصمة بتتقاس قبل السحب وبعده — مش في أول الدورة.** القراءة في أول الدورة بتتساوى
+        // دايمًا مع اللي اتقرت في آخر الدورة اللي قبلها (مفيش سحبة بينهم)، فالقلب كان بيحصل كل
+        // محاولة من غير ما الاتجاه ده يتجرّب أصلًا: ران #532، الإطار بيتأرجح بين -٤٩٩ و-٩١٫٣
+        // وأول خلية عمرها ما وصلت والكارت ماوصلش الشجرة. البصمة نفسها موصوفة في `bandMark` تحت.
         var towardTop = true
         var mark = bandMark(element, list: list)
         for _ in 0..<tries {
@@ -116,16 +119,16 @@ extension XCUIApplication {
             if element.exists && !element.frame.isNull && !element.frame.isEmpty {
                 let b = bandWindow(list, footer)
                 towardTop = element.frame.maxY > b.bottom
-            } else {
-                let now = bandMark(element, list: list)
-                // مفيش تقدّم مقاس = نقلب. (`none` مش «مفيش تقدّم» — الشرح في `bandMark` تحت.)
-                if mark != "none", now != "none", now == mark {
-                    towardTop.toggle()   // مفيش تقدّم خالص: الاتجاه ده مابيوصلش، نقلب
-                }
             }
             bandDrag(list, footer, towardTop: towardTop, window: window)
             Thread.sleep(forTimeInterval: 0.35)
-            mark = bandMark(element, list: list)
+            let now = bandMark(element, list: list)
+            // **القلب على سحبة اتعملت:** البصمة بعد السحب زي قبلها بالظبط = الاتجاه ده مابيوصلش.
+            // (`none` مش «مفيش تقدّم» — الشرح في `bandMark` تحت.)
+            if !element.exists, mark != "none", now != "none", now == mark {
+                towardTop.toggle()
+            }
+            mark = now
         }
         return element.exists && element.isHittable
     }
