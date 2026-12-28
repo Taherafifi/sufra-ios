@@ -59,12 +59,13 @@ final class AccountBalanceRefusalUITests: XCTestCase {
         }
         field.typeText("حذف")
         // ولو الحرف مادخلش، الدوسة على الزرار مالهاش معنى — بنسقط هنا بالاسم مش عند الرسالة.
-        XCTAssertEqual((field.value as? String) ?? "", "حذف",
-                       "«حذف» مااتكتبتش في خانة التأكيد — اللي في الخانة: «\(String(describing: field.value))»")
-        // و`value` لوحدها مش دليل: الخانة الفاضية بترجّع نص الـplaceholder، والـplaceholder نفسه
-        // «حذف». فبنقارن بالـplaceholder: لو الاتنين زي بعض يبقى الخانة فاضية والكتابة ماحصلتش.
+        // **الـplaceholder الأول، والمساواة بعده.** `value` لوحدها مش دليل: الخانة الفاضية بترجّع
+        // نص الـplaceholder، والـplaceholder نفسه «حذف» — فمقارنة `value` لوحدها بتعدّي على خانة
+        // فاضية. مقارنة الـplaceholder هي اللي بتفرّق كتابة عن فراغ، فبتتأكد الأول.
         XCTAssertNotEqual(field.placeholderValue, field.value as? String,
                           "الخانة لسه فاضية — اللي ظاهر نص الـplaceholder مش كتابة")
+        XCTAssertEqual((field.value as? String) ?? "", "حذف",
+                       "«حذف» مااتكتبتش في خانة التأكيد — اللي في الخانة: «\(String(describing: field.value))»")
         // **الكيبورد يتقفل قبل الدوسة.** `ScreenList` فيها `.keyboardDone()`: دوسة على نص في
         // الصفحة بتقفل الكيبورد، فالزرار اللي تحته بيبقى ظاهر ومكشوف. (ده نفس السبب اللي كان
         // بيخلّي زرار التنبيه مايتداسش.)

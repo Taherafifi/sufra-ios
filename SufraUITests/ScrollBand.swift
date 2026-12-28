@@ -110,31 +110,34 @@ extension XCUIApplication {
         // من الشجرة نفسها — ظهور العنصر، أو مكانه، أو مكان أول نص ظاهر (القايمة بتتحرك معاه) —
         // والقلب بيحصل بس لما السحبة الأخيرة ماعملتش أي فرق.
         var towardTop = true
-        var mark = bandMark(element)
+        var mark = bandMark(element, list: list)
         for _ in 0..<tries {
             if element.exists && element.isHittable { return true }
             if element.exists && !element.frame.isNull && !element.frame.isEmpty {
                 let b = bandWindow(list, footer)
                 towardTop = element.frame.maxY > b.bottom
-            } else if bandMark(element) == mark {
+            } else if bandMark(element, list: list) == mark {
                 towardTop.toggle()   // مفيش تقدّم خالص: الاتجاه ده مابيوصلش، نقلب
             }
             bandDrag(list, footer, towardTop: towardTop, window: window)
             Thread.sleep(forTimeInterval: 0.35)
-            mark = bandMark(element)
+            mark = bandMark(element, list: list)
         }
         return element.exists && element.isHittable
     }
 
-    /// **بصمة التقدّم.** العنصر نفسه لو بقى في الشجرة (بإطاره)، وإلا أول نص ظاهر — القايمة
-    /// بتتحرك معاه، فتغيّر إطاره معناه إن السحبة عملت حاجة. من غير البصمة دي القلب بيبقى على
-    /// عدّاد المحاولات، والعدّاد مش دليل على إن حد اتحرك.
-    func bandMark(_ element: XCUIElement) -> String {
+    /// **بصمة التقدّم: أول خلية في الليست.** تغيّر إطارها معناه إن السحبة حرّكت المحتوى فعلًا.
+    /// من غيرها القلب بيبقى على عدّاد المحاولات، والعدّاد مش دليل على إن حد اتحرك.
+    func bandMark(_ element: XCUIElement, list: XCUIElement) -> String {
+        // **أول خلية في الليست** — من جوّه الليست نفسها، مش من العنصر ولا من نص في الصفحة.
+        // الخلية بتتحرك مع السحب، فتغيّر إطارها هو الدليل إن المحتوى اتحرك فعلًا. (نص في
+        // الصفحة ممكن يكون برّه الليست — عنوان أو فوتر — ويفضل ثابت والسحب بيحصل تحته.)
+        let cell = list.cells.firstMatch
+        if cell.exists, !cell.frame.isNull, !cell.frame.isEmpty { return "cell:\(cell.frame)" }
         if element.exists, !element.frame.isNull, !element.frame.isEmpty {
             return "element:\(element.frame)"
         }
-        let first = staticTexts.firstMatch
-        return first.exists && !first.frame.isNull ? "top:\(first.frame)" : "none"
+        return "none"
     }
 
     /// التايل الثابت في شاشة تقفيل اليوم. موجود هنا عشان كل التستات تسأل بنفس المعرّف.

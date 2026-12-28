@@ -166,15 +166,19 @@ final class RowButtonsMoneyUITests: XCTestCase {
         let delete = app.buttons["privacy.delete"].firstMatch
         guard press(delete, id: "privacy.delete", in: app) else { return }
 
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 20),
+        // **التأكيد قسم في الصفحة، مش `alert`** (قرار طاهر بعد تشخيص #531: التنبيه بخانة
+        // كتابة والكيبورد فوقه بيبلع دوسة الزرار، فالتأكيد بقى صفوف على الشاشة).
+        let field = app.textFields["privacy.deleteWord"]
+        XCTAssertTrue(field.waitForExistence(timeout: 20),
                       "«حذف حسابي» اتداس والتأكيد مافتحش — \(onScreen(app))")
-        XCTAssertTrue(alert.staticTexts["حذف الحساب نهائي ومفيش رجوع"].exists,
+        XCTAssertTrue(app.staticTexts["حذف الحساب نهائي ومفيش رجوع"].exists,
                       "التأكيد فتح بعنوان تاني — \(onScreen(app))")
-        XCTAssertTrue(alert.textFields.firstMatch.exists,
-                      "التأكيد فتح من غير خانة كلمة «حذف»")
+        let cancel = app.buttons["privacy.deleteCancel"]
+        XCTAssertTrue(cancel.exists, "التأكيد فتح من غير زرار «إلغاء» — \(onScreen(app))")
         // مفيش حذف في التست: بنقفل وخلاص
-        alert.buttons["إلغاء"].tap()
+        cancel.tap()
+        XCTAssertFalse(app.textFields["privacy.deleteWord"].waitForExistence(timeout: 5),
+                       "«إلغاء» اتداس والتأكيد فضل مفتوح")
     }
 
     // MARK: - ٥) فرّغها — الفراغ النهائي
