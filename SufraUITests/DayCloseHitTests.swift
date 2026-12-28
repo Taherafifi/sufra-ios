@@ -521,6 +521,12 @@ final class DayCloseHitTests: XCTestCase {
         // عشان «ملزوق في الحافة» ما يعدّيش على إنه كامل.
         let margin: CGFloat = 8
 
+        /// **عرض النافذة الحقيقي على كل سطر خلية.** اسم الخلية (`390-closed-top` …) ثابت زي ما هو
+        /// ومابيتغيّرش — الاسم بيقول الخلية، والرقم المقيس جنبه بيقول الران اشتغل على عرض كام.
+        /// اتضاف بعد #531: الران طبع «390» في اسم الخلية وهو شغال على iPhone 16 (٣٩٣)، والاسم
+        /// لوحده مابقاش دليل.
+        let cellWidth = window.width
+
         func keyboardTop() -> CGFloat {
             app.keyboards.count > 0 ? app.keyboards.firstMatch.frame.minY : window.maxY
         }
@@ -556,7 +562,7 @@ final class DayCloseHitTests: XCTestCase {
         /// **خريطة العناصر للخلية** — كل معرّف `day.*` في الشجرة بإطاره.
         func elementMap(_ tag: String) {
             let b = band()
-            print("CLOSING-GUARD map[\(tag)] window=\(window) list=\(list.frame) footer=\(footer.frame) "
+            print("CLOSING-GUARD map[\(tag)] width=\(cellWidth) window=\(window) list=\(list.frame) footer=\(footer.frame) "
                   + "bandTop=\(b.top) bandBottom=\(b.bottom) barTop=\(barTop()) keyboardTop=\(keyboardTop()) "
                   + "keyboards=\(app.keyboards.count)")
             let ids = ["day.mealCard", "day.registerMeal", "day.cash", "day.balance", "day.balanceLast",
@@ -565,13 +571,15 @@ final class DayCloseHitTests: XCTestCase {
                        "day.close", "day.footer"]
             for id in ids {
                 let e = el(app, id)
-                if e.exists { print("CLOSING-GUARD map[\(tag)] \(id) frame=\(e.frame) hittable=\(e.isHittable)") }
+                if e.exists {
+                    print("CLOSING-GUARD map[\(tag)] width=\(cellWidth) \(id) frame=\(e.frame) hittable=\(e.isHittable)")
+                }
             }
         }
 
         /// الأرقام اللي الناظر طلبها بالاسم (#kuofqx بند ٧) في كل خلية.
         func numbers(_ tag: String) {
-            print("CLOSING-GUARD numbers[\(tag)] listMaxY=\(list.frame.maxY) barTop=\(barTop()) "
+            print("CLOSING-GUARD numbers[\(tag)] width=\(cellWidth) listMaxY=\(list.frame.maxY) barTop=\(barTop()) "
                   + "balanceLastMaxY=\(balanceLast.exists ? balanceLast.frame.maxY : -1) "
                   + "footerTop=\(footer.frame.minY) keyboardTop=\(keyboardTop())")
         }
@@ -582,7 +590,7 @@ final class DayCloseHitTests: XCTestCase {
         /// `footerEdgeRule` (مفيش صف بيعدّي الحافة) و`gapRule` (آخر محتوى عند الحافة) والمراسي.
         /// السطر ده بيسجّل الرقم كدليل بس — والشرط فضل على المحتوى.
         func containerEvidence(_ tag: String) {
-            print("CLOSING-GUARD container[\(tag)] list=\(list.frame) footerTop=\(footer.frame.minY) "
+            print("CLOSING-GUARD container[\(tag)] width=\(cellWidth) list=\(list.frame) footerTop=\(footer.frame.minY) "
                   + "keyboardTop=\(keyboardTop()) window=\(window) — إطار الليست = النافذة، دليل مش شرط")
         }
 
@@ -625,7 +633,7 @@ final class DayCloseHitTests: XCTestCase {
             // بلا معنى، والفشل عليه كان ضوضاء مش عيب.
             guard tag.hasSuffix("-bottom") else { return }
             guard closedRow.exists else {
-                print("CLOSING-GUARD gap[\(tag)] SKIP — day.closedRow مش في الشجرة")
+                print("CLOSING-GUARD gap[\(tag)] width=\(cellWidth) SKIP — day.closedRow مش في الشجرة")
                 return
             }
             // **الحد الفاصل بين المحتوى والتايل هو حافة الكارت، مش حافة آخر سطر جواه.** الرقم اللي
@@ -639,7 +647,7 @@ final class DayCloseHitTests: XCTestCase {
                           "day.closedCard مش في الشجرة — الفجوة بين آخر محتوى والتايل مابتتقاسش [\(tag)]")
             let rowGap = footer.frame.minY - closedRow.frame.maxY
             let gap = card.exists ? footer.frame.minY - card.frame.maxY : rowGap
-            print("CLOSING-GUARD gap[\(tag)] footerTop=\(footer.frame.minY) closedRowMaxY=\(closedRow.frame.maxY) "
+            print("CLOSING-GUARD gap[\(tag)] width=\(cellWidth) footerTop=\(footer.frame.minY) closedRowMaxY=\(closedRow.frame.maxY) "
                   + "rowGap=\(rowGap) closedCardMaxY=\(card.exists ? String(describing: card.frame.maxY) : "—") "
                   + "gap=\(gap) listMaxY=\(list.frame.maxY) keyboardTop=\(keyboardTop())")
             // **تسامح ٥ نقاط، مش نقطة.** `kitRow()` بيحط حشو أسفل ٥ نقاط على كل صف
@@ -665,7 +673,8 @@ final class DayCloseHitTests: XCTestCase {
             guard anchor.exists else { XCTFail("مرساة [\(tag)] (\(label)) مش في الشجرة"); return }
             let b = band()
             let f = anchor.frame
-            print("CLOSING-GUARD cell[\(tag)] anchor=\(label) frame=\(f) band=(\(b.top),\(b.bottom)) margin=\(margin)")
+            print("CLOSING-GUARD cell[\(tag)] width=\(cellWidth) anchor=\(label) frame=\(f) "
+                  + "band=(\(b.top),\(b.bottom)) margin=\(margin)")
             XCTAssertGreaterThanOrEqual(f.minY, b.top + margin,
                                         "المرساة طالعة فوق نافذة الليست [\(tag)]: \(label)=\(f) band=\(b)")
             XCTAssertLessThanOrEqual(f.maxY, b.bottom - margin,
@@ -702,7 +711,7 @@ final class DayCloseHitTests: XCTestCase {
             let b = band()
             let f = e.exists ? e.frame : CGRect.null
             let ok = e.exists && f.minY >= b.top + margin && f.maxY <= b.bottom - margin
-            print("CLOSING-GUARD bring[\(label)] ok=\(ok) frame=\(f) band=\(b)")
+            print("CLOSING-GUARD bring[\(label)] width=\(cellWidth) ok=\(ok) frame=\(f) band=\(b)")
             return ok
         }
 
