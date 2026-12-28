@@ -59,3 +59,6 @@ Xcode 26.6 مفيهوش iPhone 16 (#380). وعلى `macos-15` المدخل هو 
    بيفتح قسم فيه `privacy.deleteWord` و`privacy.deleteConfirm` و`privacy.deleteCancel`. أي تست
    بيتوقع `alert` على شاشة الخصوصية لازم يتحدّث على الشكل ده (`RowButtonsMoneyUITests` اتحدّث،
    و`AccountBalanceRefusalUITests` كمان).
+3. **سقف الران الكامل ٢٤٠ دقيقة** بدل ١٥٠ (`timeout-minutes` في `ios.yml`). قرار طاهر بتاريخ
+   ٢٨ ديسمبر ٢٠٢٦، بعد #532: الران الكامل خد ١٠١:٠٦، وخطوة الواجهة لوحدها ٨٧:٣٩ على ٨٠ تست،
+   والسقف ١٥٠ كان فاضل منه ٤٩ دقيقة بس. السقف بيحمي من ران معلّق، مش بيقصّر الشغل.
