@@ -439,9 +439,15 @@ final class DayCloseHitTests: XCTestCase {
         XCTAssertEqual(app.keyboards.count, 0, "الكيبورد مانزلش بزرار «تم»")
         XCTAssertTrue(app.buttons["tab.الرئيسية"].waitForExistence(timeout: 10),
                       "الشريط العايم مارجعش بعد ما الكيبورد نزل")
-        print("CLOSING-GUARD keyboard-back list=\(list.frame) barTop=\(barTop())")
-        XCTAssertLessThanOrEqual(list.frame.maxY, barTop() + 0.5,
-                                 "القايمة بتعدّي تحت الشريط بعد ما الكيبورد نزل: list=\(list.frame) barTop=\(barTop())")
+        print("CLOSING-GUARD keyboard-back list=\(list.frame) barTop=\(barTop()) footer=\(footer.frame)")
+        // **قياس محتوى، مش حاوية.** إطار الـList هو نافذة الشاشة (list.maxY = ٨٤٤)، فالشرط عليه
+        // مستحيل بالبنية — نفس اللي كان بيحمّر test03 من غير عيب. اللي بيتقاس حافة التايل:
+        // آخر باند في الشاشة، ولازم يرجع يقف فوق الشريط العايم بعد ما الكيبورد نزل.
+        XCTAssertTrue(footer.exists, "تايل التقفيل مش في الشجرة بعد ما الكيبورد نزل")
+        if footer.exists {
+            XCTAssertLessThanOrEqual(footer.frame.maxY, barTop() + 0.5,
+                                     "التايل نازل تحت الشريط بعد ما الكيبورد نزل: footer=\(footer.frame) barTop=\(barTop())")
+        }
     }
 
     // MARK: - أدوات المصفوفة
@@ -651,8 +657,11 @@ final class DayCloseHitTests: XCTestCase {
             // (`listRowInsets(bottom: 5)` في Components.swift:751)، فحافة الكارت بتقف ٥ نقاط
             // فوق حافة الصف. الفجوة الحقيقية اللي بنرفضها هي الفراغ الزيادة (١٠٤ في لقطة ١٨)،
             // مش الحشو اللي التصميم بيحطه بنفسه.
-            XCTAssertEqual(gap, 0, accuracy: 5.0,
-                           "آخر محتوى مش منتهي عند حافة التايل [\(tag)]: footerTop=\(footer.frame.minY) "
+            // **مدى غير متماثل: −٠٫٥ … ٦، من غير `accuracy`.** الحد الأدنى بيمنع التراكب (المحتوى
+            // بيدخل تحت التايل)، والأعلى ٦ بيسمح بحشو الصف ٥ نقاط (`kitRow()`'s
+            // `listRowInsets(bottom: 5)`) ونقطة قياس. أي فراغ أكبر من كده (١٠٤ في لقطة ١٨) بيسقط.
+            XCTAssertTrue(gap >= -0.5 && gap <= 6,
+                           "فجوة آخر محتوى بره المدى −٠٫٥…٦ [\(tag)]: footerTop=\(footer.frame.minY) "
                            + "closedCardMaxY=\(card.exists ? String(describing: card.frame.maxY) : "—") "
                            + "closedRowMaxY=\(closedRow.frame.maxY) gap=\(gap) rowGap=\(rowGap)")
         }
@@ -810,6 +819,7 @@ final class DayCloseHitTests: XCTestCase {
 
         XCTAssertTrue(bringIntoBand(balanceLast, label: "day.balanceLast/closed-middle"),
                       "آخر صف ميزان ماتجابش جوه النافذة — خلية الوسط ماتقاستش")
+        snap(app, "closing-list-middle")
         cell("390-closed-middle", anchor: balanceLast, label: "day.balanceLast")
 
         toEnd()
@@ -851,6 +861,7 @@ final class DayCloseHitTests: XCTestCase {
 
         XCTAssertTrue(bringIntoBand(balanceLast, label: "day.balanceLast/open-middle"),
                       "آخر صف ميزان ماتجابش جوه النافذة والكيبورد مفتوح — خلية الوسط ماتقاستش")
+        snap(app, "closing-list-middle-keyboard")
         cell("390-open-middle", anchor: balanceLast, label: "day.balanceLast")
 
         toEnd()
