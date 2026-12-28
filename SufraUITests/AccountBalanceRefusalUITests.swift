@@ -59,11 +59,9 @@ final class AccountBalanceRefusalUITests: XCTestCase {
         }
         field.typeText("حذف")
         // ولو الحرف مادخلش، الدوسة على الزرار مالهاش معنى — بنسقط هنا بالاسم مش عند الرسالة.
-        // **الـplaceholder الأول، والمساواة بعده.** `value` لوحدها مش دليل: الخانة الفاضية بترجّع
-        // نص الـplaceholder، والـplaceholder نفسه «حذف» — فمقارنة `value` لوحدها بتعدّي على خانة
-        // فاضية. مقارنة الـplaceholder هي اللي بتفرّق كتابة عن فراغ، فبتتأكد الأول.
-        XCTAssertNotEqual(field.placeholderValue, field.value as? String,
-                          "الخانة لسه فاضية — اللي ظاهر نص الـplaceholder مش كتابة")
+        // **المساواة لوحدها كفاية** (قرار طاهر): نص الخانة بقى «اكتب «حذف» هنا» مش «حذف»، فالخانة
+        // الفاضية بترجّع النص ده في `value` ومابيتساويش مع «حذف» — يعني المساواة بتفشل على الفراغ
+        // زي ما بتفشل على أي كتابة غلط. مفيش لازمة لمقارنة الـplaceholder.
         XCTAssertEqual((field.value as? String) ?? "", "حذف",
                        "«حذف» مااتكتبتش في خانة التأكيد — اللي في الخانة: «\(String(describing: field.value))»")
         // **الكيبورد يتقفل قبل الدوسة.** `ScreenList` فيها `.keyboardDone()`: دوسة على نص في

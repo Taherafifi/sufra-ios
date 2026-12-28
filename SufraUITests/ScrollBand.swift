@@ -108,7 +108,8 @@ extension XCUIApplication {
         // `scrollShotPage` مالقاش `day.mealCard` بعد ١٢ محاولة). والقلب عند نص المحاولات كان
         // أحسن بس لسه أعمى: بيقلب حتى لو الاتجاه الأول كان بيمشي صح. دلوقتي التقدّم بيتقاس
         // من الشجرة نفسها — ظهور العنصر، أو مكانه، أو مكان أول نص ظاهر (القايمة بتتحرك معاه) —
-        // والقلب بيحصل بس لما السحبة الأخيرة ماعملتش أي فرق.
+        // والقلب بيحصل بس لما السحبة الأخيرة ماعملتش أي فرق **والبصمة كانت مقاسة** — `none`
+        // (مفيش خلية ولا إطار) مش «مفيش تقدّم»، فمابيقلبش.
         var towardTop = true
         var mark = bandMark(element, list: list)
         for _ in 0..<tries {
@@ -116,8 +117,14 @@ extension XCUIApplication {
             if element.exists && !element.frame.isNull && !element.frame.isEmpty {
                 let b = bandWindow(list, footer)
                 towardTop = element.frame.maxY > b.bottom
-            } else if bandMark(element, list: list) == mark {
-                towardTop.toggle()   // مفيش تقدّم خالص: الاتجاه ده مابيوصلش، نقلب
+            } else {
+                let now = bandMark(element, list: list)
+                // **بصمة مش مقاسة (`none`) مش دليل على حاجة.** لو مافيش خلية ولا إطار نقدر
+                // نقيس منه، `none` زي `none` مش معناه «مفيش تقدّم» — والقلب عليها كان بيقلب
+                // الاتجاه من غير أي دليل. في الحالة دي نكمل بنفس الاتجاه.
+                if mark != "none", now != "none", now == mark {
+                    towardTop.toggle()   // مفيش تقدّم خالص: الاتجاه ده مابيوصلش، نقلب
+                }
             }
             bandDrag(list, footer, towardTop: towardTop, window: window)
             Thread.sleep(forTimeInterval: 0.35)

@@ -13,6 +13,15 @@ final class AccountDeletionTests: XCTestCase {
         XCTAssertEqual(AccountDeletion.problem(typed: "حذف حسابي"), "ما اتحذفش")
     }
 
+    /// **نص الخانة مش الكلمة المطلوبة.** لو رجعوا نفس الحاجة، الخانة الفاضية بترجّع «حذف» في
+    /// `value` وتست `AccountBalanceRefusalUITests` بيعدّي على فراغ — يعني بيسيب الحذف يتداس من
+    /// غير كتابة. السطر ده بيقفل الباب ده.
+    func testTheFieldHintIsNotTheWordItself() {
+        XCTAssertNotEqual(AccountDeletion.fieldHint, AccountDeletion.word)
+        XCTAssertTrue(AccountDeletion.fieldHint.contains(AccountDeletion.word),
+                      "نص الخانة لازم يقول الكلمة المطلوبة")
+    }
+
     /// بند ١٤٩: البوابة بتعدّ الأعضاء، مش الضباط.
     /// السيناريو: صاحب كتيبة فيها ضابط واحد على الجدول وتلات حسابات أعضاء. قبل الإصلاح الشرط كان
     /// `officers.count > 1`، فالشاشة كانت بتعرض زرار «حذف حسابي» والسيرفر بيرفض، والجملة اللي بتقول

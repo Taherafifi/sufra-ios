@@ -6,6 +6,9 @@ import Foundation
 enum AccountDeletion {
 
     static let word = "حذف"
+    /// نص خانة التأكيد. **مش الكلمة نفسها** — لو الـplaceholder كان «حذف»، الخانة الفاضية بترجّع
+    /// «حذف» في `value` ومقارنة القيمة بتعدّي على فراغ (ران #531: التست ماكانش بيثبت كتابة).
+    static let fieldHint = "اكتب «حذف» هنا"
     static let ask = "اكتب كلمة «حذف» عشان نأكد حذف حسابك نهائيًا. الحذف مش بيرجع."
     static let refused = "ما اتحذفش"
     /// Said when the account is really gone, and the app found out by asking rather than by getting

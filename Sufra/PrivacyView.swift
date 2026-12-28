@@ -89,7 +89,11 @@ struct PrivacyView: View {
                             .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.red)
                         Text(AccountDeletion.ask)
                             .font(.system(size: 12)).foregroundColor(Theme.label)
-                        TextField(AccountDeletion.word, text: $typedWord)
+                        // **نص الخانة مش «حذف» نفسه.** لما كان الـplaceholder هو الكلمة المطلوبة،
+                        // الخانة الفاضية كانت بترجّع «حذف» في `value`، والمقارنة كانت بتعدّي على
+                        // فراغ — يعني التست ماكانش بيثبت إن حد كتب. النص بقى جملة طلب، والقيمة
+                        // لوحدها بقت دليل.
+                        TextField(AccountDeletion.fieldHint, text: $typedWord)
                             .textFieldStyle(.roundedBorder)
                             .accessibilityIdentifier("privacy.deleteWord")
                         HStack(spacing: 12) {
