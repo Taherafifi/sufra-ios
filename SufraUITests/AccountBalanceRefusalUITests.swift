@@ -50,8 +50,21 @@ final class AccountBalanceRefusalUITests: XCTestCase {
         let field = app.textFields["privacy.deleteWord"]
         XCTAssertTrue(field.waitForExistence(timeout: 20),
                       "«حذف حسابي» اتداس وفورم التأكيد مافتحش")
+        // **الخانة بتتفضّى قبل كل كتابة، والكلمة بتتأكد قبل الدوسة.**
+        // الخانة ممكن تكون فيها حاجة من محاولة سابقة (أو نص الـplaceholder بيتحسب قيمة)، والكتابة
+        // فوقه بتطلع «حذفحذف» — والزرار بعدها بيقول «ما اتحذفش» من غير ما حد يفهم ليه.
         field.tap()
+        if let current = field.value as? String, !current.isEmpty {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        }
         field.typeText("حذف")
+        // ولو الحرف مادخلش، الدوسة على الزرار مالهاش معنى — بنسقط هنا بالاسم مش عند الرسالة.
+        XCTAssertEqual((field.value as? String) ?? "", "حذف",
+                       "«حذف» مااتكتبتش في خانة التأكيد — اللي في الخانة: «\(String(describing: field.value))»")
+        // و`value` لوحدها مش دليل: الخانة الفاضية بترجّع نص الـplaceholder، والـplaceholder نفسه
+        // «حذف». فبنقارن بالـplaceholder: لو الاتنين زي بعض يبقى الخانة فاضية والكتابة ماحصلتش.
+        XCTAssertNotEqual(field.placeholderValue, field.value as? String,
+                          "الخانة لسه فاضية — اللي ظاهر نص الـplaceholder مش كتابة")
         // **الكيبورد يتقفل قبل الدوسة.** `ScreenList` فيها `.keyboardDone()`: دوسة على نص في
         // الصفحة بتقفل الكيبورد، فالزرار اللي تحته بيبقى ظاهر ومكشوف. (ده نفس السبب اللي كان
         // بيخلّي زرار التنبيه مايتداسش.)

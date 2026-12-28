@@ -92,36 +92,49 @@ extension XCUIApplication {
 
     /// تسحب لحد ما العنصر يبقى موجود وقابل للدوس.
     ///
-    /// **الاتجاه:** تحت النافذة = انزل، فوقها = اطلع. **ولو مش في الشجرة خالص** فالنص الأول من
-    /// المحاولات بينزل والنص التاني بيطلع — مرة واحدة، مش كل محاولة: القايمة الكسولة بتبني
-    /// الصفوف اللي جاية، وعنصر فوق الشاشة محتاج طلوع، والقلب كل محاولة بيلغي نفسه (صافي صفر).
+    /// **الاتجاه:** أول سحبة تطلع (`true`)، وبعد كده تحت النافذة = انزل وفوقها = اطلع.
+    /// **ولو مش في الشجرة خالص** فالاتجاه بيفضل زي ما هو لحد ما السحبة تبقى بلا تقدّم، وساعتها
+    /// بس بيقلب. مش بالعدّاد: العدّاد بيقلب أعمى (والقلب كل محاولة بيلغي نفسه = صافي صفر —
+    /// ران #531).
     @discardableResult
     func bandScroll(to element: XCUIElement, list: XCUIElement, footer: XCUIElement,
                     tries: Int = 12) -> Bool {
         let window = windows.firstMatch.frame
-        // **أول سحبة بتنزل مش بتطلع** (طلب طاهر): `firstTowardTop = false`، والسحبة الأولى
-        // بتستخدمه زي ما هو. `towardTop: false` = الصباع ينزل والمحتوى ينزل معاه، يعني بنبص
-        // على اللي فوق القايمة.
+        // **أول سحبة تطلع (`towardTop: true`)** — آخر كلمة لطاهر، وهي عكس اللي كان قبلها.
+        // `towardTop: true` = المحتوى يطلع مع الصباع، يعني بنكشف اللي تحت القايمة.
         //
-        // **والقلب مرة واحدة عند نص المحاولات، مش كل محاولة.** القلب كل محاولة كان بيدي سحبتين
-        // متعاكستين بنفس المسافة = صافي صفر، والقايمة تتأرجح حوالي نفس المكان لحد ما المحاولات
-        // تخلص (ران #531: `scrollShotPage` مالقاش `day.mealCard` بعد ١٢ محاولة). دلوقتي نص
-        // المحاولات في اتجاه والنص التاني في العكس، فكل نص بيمشي مسافة حقيقية.
-        let firstTowardTop = false
-        let half = max(1, tries / 2)
-        var towardTop = firstTowardTop
-        for attempt in 0..<tries {
+        // **واتجاه واحد لكل المحاولات، والقلب بس لما مفيش تقدّم.** القلب كل محاولة كان بيدي
+        // سحبتين متعاكستين بنفس المسافة = صافي صفر، والقايمة تتأرجح في مكانها (ران #531:
+        // `scrollShotPage` مالقاش `day.mealCard` بعد ١٢ محاولة). والقلب عند نص المحاولات كان
+        // أحسن بس لسه أعمى: بيقلب حتى لو الاتجاه الأول كان بيمشي صح. دلوقتي التقدّم بيتقاس
+        // من الشجرة نفسها — ظهور العنصر، أو مكانه، أو مكان أول نص ظاهر (القايمة بتتحرك معاه) —
+        // والقلب بيحصل بس لما السحبة الأخيرة ماعملتش أي فرق.
+        var towardTop = true
+        var mark = bandMark(element)
+        for _ in 0..<tries {
             if element.exists && element.isHittable { return true }
             if element.exists && !element.frame.isNull && !element.frame.isEmpty {
                 let b = bandWindow(list, footer)
                 towardTop = element.frame.maxY > b.bottom
-            } else {
-                towardTop = attempt < half ? firstTowardTop : !firstTowardTop
+            } else if bandMark(element) == mark {
+                towardTop.toggle()   // مفيش تقدّم خالص: الاتجاه ده مابيوصلش، نقلب
             }
             bandDrag(list, footer, towardTop: towardTop, window: window)
             Thread.sleep(forTimeInterval: 0.35)
+            mark = bandMark(element)
         }
         return element.exists && element.isHittable
+    }
+
+    /// **بصمة التقدّم.** العنصر نفسه لو بقى في الشجرة (بإطاره)، وإلا أول نص ظاهر — القايمة
+    /// بتتحرك معاه، فتغيّر إطاره معناه إن السحبة عملت حاجة. من غير البصمة دي القلب بيبقى على
+    /// عدّاد المحاولات، والعدّاد مش دليل على إن حد اتحرك.
+    func bandMark(_ element: XCUIElement) -> String {
+        if element.exists, !element.frame.isNull, !element.frame.isEmpty {
+            return "element:\(element.frame)"
+        }
+        let first = staticTexts.firstMatch
+        return first.exists && !first.frame.isNull ? "top:\(first.frame)" : "none"
     }
 
     /// التايل الثابت في شاشة تقفيل اليوم. موجود هنا عشان كل التستات تسأل بنفس المعرّف.
