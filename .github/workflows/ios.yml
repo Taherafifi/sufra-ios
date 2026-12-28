@@ -18,13 +18,13 @@ on:
       device:
         description: "Simulator for the UI tests: iPhone 16 is 393pt wide, iPhone 16e is 390pt, iPhone SE is 320pt (ignored on macos-26)"
         type: choice
-        options: ["iPhone 16", "iPhone 16e", "iPhone SE (3rd generation)"]
-        default: "iPhone 16"
+        options: ["iPhone 16e", "iPhone 16", "iPhone SE (3rd generation)"]
+        default: "iPhone 16e"
       runner:
-        description: "macos-15 = the base (iPhone 16). macos-26 = iPhone 16e, and its screenshots are not comparable"
+        description: "macos-26 = iPhone 16e at 390pt, the approved exam configuration (default). macos-15 = the old base, iPhone 16 at 393pt, not the exam"
         type: choice
-        options: ["macos-15", "macos-26"]
-        default: "macos-15"
+        options: ["macos-26", "macos-15"]
+        default: "macos-26"
       writes:
         description: "May the packaged app write to the real battalion? false = read-only build"
         type: choice
@@ -38,15 +38,17 @@ on:
 
 jobs:
   build:
-    # الأساس macos-15. macos-26 بيتبعت بالمدخل `runner`، والوجهة بتتحوّل معاه لـiPhone 16e لوحدها
-    # (Xcode 26.6 مفيهوش iPhone 16 — #380). صور ران macos-26 مش داخلة المقارنة: 1170×2532 مش 1179×2556.
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    # **الافتراضي macos-26** (قرار طاهر، ٢٨ ديسمبر ٢٠٢٦): dispatch عادي بيقع على إعداد الامتحان
+    # من غير أي مدخلات — macos-26 + iPhone 16e + 390pt + iOS 26.2. macos-15 أساس قديم (393pt)
+    # بيتطلب بالمدخل `runner` صراحةً، وأرقامه مش أرقام الامتحان.
+    # الوجهة بتتبع الـrunner (Xcode 26.6 مفيهوش iPhone 16 — #380).
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     env:
       # الوجهة بتتبع الـrunner: على macos-26 مفيش iPhone 16، فاللي بيتبعت هو iPhone 16e.
-      SIMULATOR: ${{ inputs.runner == 'macos-26' && 'iPhone 16e' || inputs.device || 'iPhone 16' }}
+      SIMULATOR: ${{ (inputs.runner || 'macos-26') == 'macos-26' && 'iPhone 16e' || inputs.device || 'iPhone 16' }}
       # وxcodebuild بيكمّل الوجهة بـ`OS:latest` لوحده، والـ16e مش على آخر runtime في المكانين:
       # على macos-26 على 26.2 بس (#387)، وعلى macos-15 على 18.5 و18.6 بس. فالـOS بيتكتب مع الاسم.
-      SIMULATOR_OS: ${{ inputs.runner == 'macos-26' && ',OS=26.2' || (inputs.device == 'iPhone 16e' && ',OS=18.6' || '') }}
+      SIMULATOR_OS: ${{ (inputs.runner || 'macos-26') == 'macos-26' && ',OS=26.2' || (inputs.device == 'iPhone 16e' && ',OS=18.6' || '') }}
     # a full run measured 52 minutes on 2026-12-18 (run #53), which the old 50 would have cut off.
     # 100 بعد #346: كل خطواته نجحت واتقفل cancelled بسقف الـ70 في التنضيف (70:11)، و#338 كان 69:55
     # يعني عدّى بـ5 ثواني. الواجهة لوحدها 55–57 دقيقة، فالسقف لازم يبقى فوقها بمسافة.
@@ -66,13 +68,13 @@ jobs:
           xcrun simctl list devices available | sed -n '1,40p'
 
       # الوجهة بتتبع الـrunner مش العكس، والران بيتعلّم بنفسه إن صوره مش داخلة المقارنة.
-      # macos-26 + iPhone 16e: 390×844pt · 1170×2532px · safe area 47/34 · notch.
-      # الأساس macos-15 + iPhone 16: 393×852pt · 1179×2556px · 59/34.
+      # **الامتحان** macos-26 + iPhone 16e: 390×844pt · 1170×2532px · safe area 47/34 · notch.
+      # الأساس القديم macos-15 + iPhone 16: 393×852pt · 1179×2556px · 59/34 — مش الامتحان.
       - name: Runner and simulator
         run: |
           set -e
-          echo "runner=${{ inputs.runner || 'macos-15' }} simulator=$SIMULATOR destination=platform=iOS Simulator,name=$SIMULATOR$SIMULATOR_OS"
-          if [ "${{ inputs.runner }}" = "macos-26" ]; then
+          echo "runner=${{ inputs.runner || 'macos-26' }} simulator=$SIMULATOR destination=platform=iOS Simulator,name=$SIMULATOR$SIMULATOR_OS"
+          if [ "${{ inputs.runner || 'macos-26' }}" = "macos-26" ]; then
             [ "$SIMULATOR" = "iPhone 16e" ] || {
               echo "macos-26 without iPhone 16e: Xcode 26.6 has no iPhone 16, so the destination has to follow the runner"
               exit 1
@@ -82,16 +84,16 @@ jobs:
               echo "macos-26 without a pinned OS: iPhone 16e exists on 26.2 only, and OS:latest finds nothing"
               exit 1
             }
-            echo "::warning::ران macos-26 على iPhone 16e: صوره مش داخلة المقارنة — مقاس مختلف، متتضافش لطقم الأساس"
+            echo "::notice::ران macos-26 على iPhone 16e — إعداد الامتحان المعتمد (٣٩٠ نقطة، iOS 26.2)"
             {
-              echo "### ران macos-26 — الصور مش داخلة المقارنة"
+              echo "### ران macos-26 — إعداد الامتحان المعتمد"
               echo ""
               echo "| | |"
               echo "|---|---|"
               echo "| المحاكي | **$SIMULATOR** — 390×844pt · 1170×2532px · safe area 47/34 · notch |"
-              echo "| الأساس | iPhone 16 — 393×852pt · 1179×2556px · 59/34 |"
+              echo "| الأساس القديم | iPhone 16 — 393×852pt · 1179×2556px · 59/34 — مش الامتحان |"
               echo ""
-              echo "الـPNG بيتصدّر في ران مستهدف بس (only غير فاضي) كدليل للتست اللي اتعمل، وأي SHOT-COVERAGE في اللوج بيخص الران ده لوحده — مش دليل مقارنة مع الأساس."
+              echo "الـPNG بيتصدّر في ران مستهدف بس (only غير فاضي) كدليل للتست اللي اتعمل، وأي SHOT-COVERAGE في اللوج بيخص الران ده لوحده."
             } >> "$GITHUB_STEP_SUMMARY"
           else
             # 16e على macos-15 موجود على 18.5 و18.6 بس، مش على 26.x
@@ -101,8 +103,8 @@ jobs:
                 exit 1
               }
             fi
-            echo "::notice::الران على الأساس: macos-15 + $SIMULATOR$SIMULATOR_OS — لقطاته بتتقارن عادي"
-            echo "runner macos-15 · simulator $SIMULATOR — this is the baseline set" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::الران على الأساس القديم macos-15 + $SIMULATOR$SIMULATOR_OS — مش إعداد الامتحان (٣٩٠ على macos-26)"
+            echo "runner macos-15 · simulator $SIMULATOR — the old 393pt base, NOT the exam" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Generate Xcode project
