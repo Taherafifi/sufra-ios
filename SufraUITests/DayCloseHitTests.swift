@@ -266,14 +266,11 @@ final class DayCloseHitTests: XCTestCase {
 
         // (٢) عدّ أقل من الدرج: سطر «عجز … جنيه» بيظهر، ولازم يبقى مقروء والكيبورد مفتوح
         let count = app.textFields["day.count"]
-        for _ in 0..<10 where !(count.exists && count.isHittable) { list.swipeUp() }
+        // **مفيش سحب هنا، وده قرار مش سهو.** خانة العدّ جوّه التايل الثابت (`closeFooter`)، مش صف
+        // في القايمة: موضعها ما بيتغيّرش بالسحب، فكان فيه لوبين (١٠ محاولات + ٤ محاولات) شرطهم
+        // (`count.isHittable` و`count.frame.minY > 40% من الشاشة`) مستحيل يتغيّر — كود ميت بيشتغل
+        // صح بالحظ. اتشالوا، والشرط اللي بيمسك الغياب هو `waitForExistence` اللي تحت.
         guard count.waitForExistence(timeout: 20) else { XCTFail("خانة العدّ مش على الشاشة"); return }
-        // الكارت بيتظبّط مكانه والكيبورد مقفول: بلوك العجز بيفتح تحت الخانة أول ما يتكتب العدّ،
-        // والقايمة بتتقفل عند حافة الكيبورد. لو الخانة على الحافة السطر بيتقصّ (ران #449 على ٣٩٣).
-        for _ in 0..<4 where count.frame.minY > window.height * 0.40 {
-            list.swipeUp()
-            Thread.sleep(forTimeInterval: 0.4)
-        }
         count.tap()
         var waited = 0
         while app.keyboards.count == 0 && waited < 40 { Thread.sleep(forTimeInterval: 0.15); waited += 1 }
@@ -542,29 +539,16 @@ final class DayCloseHitTests: XCTestCase {
         /// (قياس #523: `list.maxY = 844.0` في الست خلايا، والـwindow كمان 844)، فأول القايمة = ٠.
         /// ولو خدنا الحد الأعلى صفر، السحب بيبدأ عند y≈36 — جوّه الـnav bar — والقايمة مابيتحركش
         /// (open-top: `closedRow` فضل على 310 جوّه التايل، وكارت الفطار ماظهرش خالص).
-        func band() -> (top: CGFloat, bottom: CGFloat) {
-            let nav = app.navigationBars.firstMatch
-            let top = nav.exists ? nav.frame.maxY : list.frame.minY
-            return (top, min(footer.frame.minY, keyboardTop()))
-        }
+        func band() -> (top: CGFloat, bottom: CGFloat) { app.bandWindow(list, footer) }
 
         /// السحب بنقطتين محدّدتين **جوّه النافذة**: `list.swipeUp()` بتبدأ عند ٧٥٪ من إطار
         /// القايمة، والفوتر الثابت واقف هناك، فالسحبة بتقع عليه (ده سبب تغيير P6RowEffects
         /// وSufraShotsTests في 5602abc). والنقط هنا محسوبة من النافذة الظاهرة مش من إطار القايمة.
-        func point(_ y: CGFloat) -> XCUICoordinate {
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.midX, dy: y))
-        }
+        func point(_ y: CGFloat) -> XCUICoordinate { app.bandPoint(y, window: window) }
         /// سحب بمسافة دنيا ٦٠ نقطة جوه النافذة: والكيبورد مفتوح النافذة بتبقى ~٦٥ نقطة (التايل
         /// لوحده ٣٢٩ + الكيبورد ٢٩١ من ٨٤٤)، فسحب بنسبة من الارتفاع كان بيطلع ١٥ نقطة ومابيحركش.
         func drag(_ towardTop: Bool) {
-            let b = band()
-            let h = max(1, b.bottom - b.top)
-            let span = min(h - 8, max(60, h * 0.55))
-            let mid = b.top + h * 0.5
-            let a = mid + (towardTop ? span / 2 : -span / 2)
-            let z = mid + (towardTop ? -span / 2 : span / 2)
-            point(min(b.bottom - 4, max(b.top + 4, a)))
-                .press(forDuration: 0.06, thenDragTo: point(min(b.bottom - 4, max(b.top + 4, z))))
+            app.bandDrag(list, footer, towardTop: towardTop, window: window)
         }
         func scrollDown() { drag(true) }    // المحتوى يطلع: نشوف اللي تحت
         func scrollUp() { drag(false) }     // المحتوى ينزل: نشوف اللي فوق

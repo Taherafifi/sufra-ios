@@ -91,9 +91,10 @@ final class P6RowEffectsUITests: XCTestCase {
         // خانة العدّ تحت الشاشة بعدة مرات تمرير (`closeSection` آخر الليست)، وList في SwiftUI
         // ما بتعملش صفوف برّه الشاشة — فالعنصر مش موجود في الشجرة قبل التمرير.
         let count = app.textFields["day.count"]
-        for _ in 0..<8 where !(count.exists && count.isHittable) {
-            app.swipeUp()
-        }
+        // **مفيش سحب هنا:** خانة العدّ جوّه التايل الثابت (`safeAreaInset`)، مش صف في القايمة —
+        // موضعها ما بيتغيّرش بالسحب، فلوب الـ٨ محاولات كان كود ميت شرطه (`count.isHittable`)
+        // مستحيل يتغيّر. `waitForExistence` هو اللي بيمسك الغياب، ولو ظهرت مش قابلة للدوس
+        // الدوسة اللي بعدها هي اللي هتفشل باسمها.
         XCTAssertTrue(count.waitForExistence(timeout: 20), "خانة العدّ مش على شاشة التقفيل")
         count.tap()
         count.typeText("1")
@@ -124,16 +125,12 @@ final class P6RowEffectsUITests: XCTestCase {
         // **`app.swipeDown()`/`swipeUp()` مابيحرّكوش الشاشة دي.** السحبة على التطبيق بتبدأ عند
         // ٧٥٪ من ارتفاع النافذة، والفوتر الثابت (`safeAreaInset` في DailyCloseView) واقف هناك:
         // السحبة بتقع عليه والقايمة واقفة — ران #508: ٨ سحبات متبادلة والكارت ماظهرش ولا مرة.
-        // بنسحب بنقطة محددة فوق الفوتر (٢٠٪ → ٤٥٪ للرجوع لفوق، والعكس للنزول).
-        func dragPage(towardTop: Bool) {
-            let from = CGVector(dx: 0.5, dy: towardTop ? 0.20 : 0.45)
-            let to = CGVector(dx: 0.5, dy: towardTop ? 0.45 : 0.20)
-            app.coordinate(withNormalizedOffset: from)
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to))
-            Thread.sleep(forTimeInterval: 0.4)
-        }
-        for _ in 0..<6 where !balanced.exists { dragPage(towardTop: true) }
-        for _ in 0..<3 where !balanced.exists { dragPage(towardTop: false) }
+        //
+        // **والسحب بقى من `ScrollBand`، والنافذة من `bandWindow`** (آخر nav bar → أول التايل)،
+        // مش نسبة ثابتة من الشاشة. والاتجاه من مكان الكارت نفسه مش من عدّاد محاولات: التست بينزل
+        // لـ`day.balanced` زي أي عنصر تاني.
+        let list = app.listPage()
+        _ = app.bandScroll(to: balanced, list: list, footer: app.dayFooter, tries: 12)
         let gapCard = app.descendants(matching: .any).matching(identifier: "day.gap").firstMatch
         if !balanced.exists {
             // الدليل في الرسالة نفسها: القايمة اتحركت ولا لأ، وأنهي معرّفات `day.` في الشجرة.

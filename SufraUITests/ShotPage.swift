@@ -40,13 +40,21 @@ extension XCUIApplication {
     /// `03-day-closed` تنقص على ٣٩٠ وتبان على ٣٩٣ في رانين #448/#449.
     @discardableResult
     func scrollShotPage(to element: XCUIElement, tries: Int = 10, needHittable: Bool = true) -> Bool {
-        func there() -> Bool {
-            element.exists && (element.isHittable || !needHittable)
+        // **السحب من `ScrollBand`.** `SufraUITests` بينادي الدالة دي على شاشة تقفيل اليوم
+        // (`day.balanceLast` و`day.count` و`day.closedRow` و`day.mealCard`)، والشاشة دي فيها
+        // تايل ثابت (`safeAreaInset`): `page.swipeUp()` بيبدأ عند ٧٥٪ من إطار القايمة — أي على
+        // التايل — والقايمة مابيتحركش (نفس عيب #510).
+        //
+        // والحالة اللي `needHittable: false` ليها استثناء مقصود: عنوان على حافة الشريط بيكفي
+        // للصورة حتى لو مش قابل للدوس، و`bandScroll` بيرفضه لأنه بيطلب `isHittable` — فبنستخدم
+        // نفس السحب المشترك (`bandDrag`) بنفس النافذة، والقرار (`there()`) بيفضل هنا.
+        if needHittable {
+            return bandScroll(to: element, list: shotPage, footer: dayFooter, tries: tries)
         }
+        func there() -> Bool { element.exists }
         for _ in 0..<tries {
             if there() { return true }
-            let page = shotPage
-            if page.exists { page.swipeUp() } else { swipeUp() }
+            bandDrag(shotPage, dayFooter, towardTop: true, window: windows.firstMatch.frame)
             if element.waitForExistence(timeout: 2), there() { return true }
         }
         return there()
@@ -68,8 +76,8 @@ extension XCUIApplication {
             if ShotLedger.shared.record(shot.pngRepresentation, name) == nil { return shot }
             if attempt >= nudges { return nil }
             attempt += 1
-            let page = shotPage
-            if page.exists { page.swipeUp() } else { swipeUp() }
+            // نفس السحب المشترك: النافذة من آخر nav bar لأول التايل، مش ٧٥٪ من إطار القايمة.
+            bandDrag(shotPage, dayFooter, towardTop: true, window: windows.firstMatch.frame)
             Thread.sleep(forTimeInterval: 0.4)
         }
     }

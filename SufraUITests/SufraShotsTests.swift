@@ -54,6 +54,12 @@ final class SufraShotsTests: XCTestCase {
 
     /// Scrolls until the element can actually be tapped, so a screenshot never
     /// depends on where a row happens to fall.
+    ///
+    /// **قرار: `app.swipeUp()` بتفضل هنا، ومش بتتحوّل لـ`bandDrag`.** الدالة دي بتتنقل بين
+    /// الرئيسية والمزيد والشاشات الداخلية، ومفيش فيهم تايل ثابت: السحبة على التطبيق بتبدأ عند
+    /// ٧٥٪ من النافذة (~٦٣٣ من ٨٤٤) — فوق الشريط العايم اللي بيبدأ ٧٤٣ — فالشرط اللي كسر
+    /// شاشة التقفيل (#510) مش موجود هنا. تحويلها كان هيغيّر سلوكها على كل الشاشات دي عشان عيب
+    /// مش فيها؛ وشاشة التقفيل مالهاش علاقة بيها لأن صورها بتوصل بـ`scroll(_:to:)` المشتركة.
     @discardableResult
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 8) -> Bool {
         for _ in 0..<tries {
@@ -83,21 +89,14 @@ final class SufraShotsTests: XCTestCase {
     }
 
     /// Scrolls the page until the element is on screen, and waits for the element itself after every
-    /// swipe instead of sleeping through it.
+    /// drag instead of sleeping through it.
+    ///
+    /// **السحب من `ScrollBand`، مش نسبة ٤٥٪ → ١٥٪ من الشاشة.** الـ٤٥٪ كانت بتقع على التايل الثابت
+    /// (`safeAreaInset`) في شاشة تقفيل اليوم والقايمة مابيتحركش (ران #510: الميزان مابانش بعد ١٠
+    /// سحبات، `SHOT-MISS` الوحيد في اللوج). النافذة الحقيقية بقت في `XCUIApplication.bandWindow`.
     @discardableResult
-    private func scroll(_ app: XCUIApplication, to element: XCUIElement, tries: Int = 10) -> Bool {
-        for _ in 0..<tries {
-            if element.exists && element.isHittable { return true }
-            // السحبة بنقطة محددة (٤٥٪ → ١٥٪) مش `swipeUp()`: السحبة على العنصر بتبدأ عند ٧٥٪ من
-            // ارتفاعه، وشاشة تقفيل اليوم فيها فوتر ثابت (`safeAreaInset`) واقف على الجزء ده —
-            // فالسحبة بتقع عليه والقايمة مابيتحركش (ران #508: قسم الميزان مابانش بعد ١٠ سحبات).
-            let from = CGVector(dx: 0.5, dy: 0.45)
-            let to = CGVector(dx: 0.5, dy: 0.15)
-            app.coordinate(withNormalizedOffset: from)
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to))
-            if element.waitForExistence(timeout: 2), element.isHittable { return true }
-        }
-        return element.exists && element.isHittable
+    private func scroll(_ app: XCUIApplication, to element: XCUIElement, tries: Int = 12) -> Bool {
+        app.bandScroll(to: element, list: page(app), footer: app.dayFooter, tries: tries)
     }
 
     /// The sign-in screen, with no demo data and no account.
@@ -192,7 +191,9 @@ final class SufraShotsTests: XCTestCase {
             let b0 = dayBand()
             let limit = b0.top + (b0.bottom - b0.top) * 0.40
             for _ in 0..<4 where countField.frame.minY > limit {
-                page(app).swipeUp()
+                // السحب من `ScrollBand` جوّه النافذة، مش من ٧٥٪ من إطار القايمة (التايل هناك).
+                app.bandDrag(page(app), app.dayFooter, towardTop: true,
+                             window: app.windows.firstMatch.frame)
                 Thread.sleep(forTimeInterval: 0.4)
             }
             countField.tap()
@@ -211,7 +212,8 @@ final class SufraShotsTests: XCTestCase {
                 // بيقفل الكيبورد، وده مقبول كدليل: السطر كامل ومقروء.
                 let deficitLine = app.staticTexts["day.deficit"]
                 for _ in 0..<3 where !deficitLine.exists {
-                    page(app).swipeUp()
+                    app.bandDrag(page(app), app.dayFooter, towardTop: true,
+                                 window: app.windows.firstMatch.frame)
                     Thread.sleep(forTimeInterval: 0.5)
                 }
                 let doneBubble = app.buttons["day.countDone"]
@@ -220,7 +222,8 @@ final class SufraShotsTests: XCTestCase {
                         ? min(doneBubble.frame.minY, app.keyboards.firstMatch.frame.minY)
                         : doneBubble.frame.minY
                     for _ in 0..<3 where deficitLine.exists && deficitLine.frame.maxY > barTop - 6 {
-                        page(app).swipeUp()
+                        app.bandDrag(page(app), app.dayFooter, towardTop: true,
+                                     window: app.windows.firstMatch.frame)
                         Thread.sleep(forTimeInterval: 0.5)
                     }
                 }
