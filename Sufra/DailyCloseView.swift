@@ -478,6 +478,9 @@ struct DailyCloseView: View {
                     }
                 }
             }
+            // **آخر كارت في الليست**: الفجوة بينه وبين التايل هي «الحجز» الحقيقي — آخر صف
+            // (`day.closedRow`) نص جوه الكارت، وحشو الكارت بيتحسب في الفجوة لو اتقاس عليه.
+            .accessibilityIdentifier("day.closedCard")
         }
         .kitRow()
     }

@@ -253,8 +253,16 @@ final class DayCloseHitTests: XCTestCase {
         let top = barTop()
         print("CLOSING-GUARD keyboard-down list=\(list.frame) barTop=\(top) window=\(window)")
         XCTAssertLessThan(top, window.maxY, "الشريط العايم مش في الشجرة — القياس مش ممكن")
-        XCTAssertLessThanOrEqual(list.frame.maxY, top + 0.5,
-                                 "القايمة بتعدّي تحت الشريط العايم: list=\(list.frame) barTop=\(top)")
+        // **إطار الـList في XCUITest هو نافذة الشاشة** (list.maxY = 844.0 على ٣٩٠×٨٤٤ — قياس #523)،
+        // فالشرط على `list.frame.maxY` مستحيل يعدّي بالبنية، وده اللي كان بيحمّر التست من غير عيب
+        // على الشاشة (٢ على 5602abc، ٤ على 3087de7، ٣ على 87d6f2f). الحد اللي بيتقاس هو **حافة
+        // التايل**: التايل آخر باند في الشاشة، فلازم يقف فوق الشريط العايم مش تحته.
+        let footerEarly = app.descendants(matching: .any)["day.footer"].firstMatch
+        XCTAssertTrue(footerEarly.exists, "تايل التقفيل مش في الشجرة — القياس مش ممكن")
+        if footerEarly.exists {
+            XCTAssertLessThanOrEqual(footerEarly.frame.maxY, top + 0.5,
+                                     "التايل نازل تحت الشريط العايم: footer=\(footerEarly.frame) barTop=\(top)")
+        }
 
         // (٢) عدّ أقل من الدرج: سطر «عجز … جنيه» بيظهر، ولازم يبقى مقروء والكيبورد مفتوح
         let count = app.textFields["day.count"]
@@ -326,8 +334,8 @@ final class DayCloseHitTests: XCTestCase {
             print("CLOSING-GUARD edges listMaxY=\(list.frame.maxY) footerTop=\(footer.frame.minY) "
                   + "balanceLastMaxY=\(balanceLast.exists ? balanceLast.frame.maxY : -1) "
                   + "mealCard=\(meal.exists ? meal.frame : CGRect.null) window=\(window)")
-            XCTAssertLessThanOrEqual(list.frame.maxY, footer.frame.minY + 0.5,
-                                     "القايمة بتعدّي حد التايل: list=\(list.frame) footer=\(footer.frame)")
+            // (شرط `list.frame.maxY ≤ footer.minY` اتشال: إطار الليست = النافذة، فمستحيل يعدّي.
+            // اللي بيفصل «سكرول» عن «حجز» هو عبور الصفوف نفسها — اللي تحته.)
             // آخر صف ميزان: بدايته فوق الحافة ونهايته تحتها = مقطوع. اللي تحتها خالص = تحت الطيّة.
             if balanceLast.exists, balanceLast.frame.minY < footer.frame.minY - 0.5,
                balanceLast.frame.maxY > footer.frame.minY + 0.5 {
@@ -617,20 +625,36 @@ final class DayCloseHitTests: XCTestCase {
         ///   لقطة ٠٤ (كيبورد مفتوح): الليست بتعدّي تحت التايل والكيبورد → فجوة **سالبة**.
         /// الاتنين غلط: الليست لازم تنتهي **عند** حافة التايل بالظبط، فالفجوة ≈ ٠.
         func gapRule(_ tag: String) {
-            // الفجوة على آخر محتوى، مش على إطار الليست (توصية الناظر): إطار الـList في XCUITest
-            // هو نافذة الشاشة (list.maxY = 844.0 في الست خلايا — قياس #523)، فالشرط عليه مستحيل
-            // بالبنية. آخر محتوى في الليست هو day.closedRow، والفجوة = footerTop - closedRow.maxY،
-            // والشرط ما اتغيّرش: ≈ ٠ بتسامح نقطة واحدة. إطار الليست لسه بيتطبع في numbers كدليل.
+            // **الفجوة على آخر محتوى، مش على إطار الليست** (توصية الناظر): إطار الـList في
+            // XCUITest هو نافذة الشاشة (list.maxY = 844.0 في الست خلايا — قياس #523)، فالشرط عليه
+            // مستحيل بالبنية. آخر محتوى في الليست هو day.closedRow، والفجوة = footerTop - closedRow.maxY،
+            // والشرط ما اتغيّرش: ≈ ٠ بتسامح نقطة واحدة.
+            //
+            // **وفي خليتي «آخر الليست» بس** (حكم #524): `closedRow` هو «آخر محتوى» بس لما الليست
+            // تكون في آخرها. في خلية الوسط هو صف في النص، والفجوة بتطلع −٥٤٥٫٦٧ و−٣٦٠٫٦٧ — رقم
+            // بلا معنى، والفشل عليه كان ضوضاء مش عيب.
+            guard tag.hasSuffix("-bottom") else { return }
             guard closedRow.exists else {
                 print("CLOSING-GUARD gap[\(tag)] SKIP — day.closedRow مش في الشجرة")
                 return
             }
-            let gap = footer.frame.minY - closedRow.frame.maxY
+            // **الحد الفاصل بين المحتوى والتايل هو حافة الكارت، مش حافة آخر سطر جواه.** الرقم اللي
+            // طلع في #524 (٣٩٫٣٣) هو المسافة من آخر سطر لحافة الكارت — حشو الكارت نفسه، وهو جزء من
+            // المحتوى مش فراغ تحته. الحافة اللي المفروض تلمس التايل هي `day.closedCard`.
+            let card = el(app, "day.closedCard")
+            let rowGap = footer.frame.minY - closedRow.frame.maxY
+            let gap = card.exists ? footer.frame.minY - card.frame.maxY : rowGap
             print("CLOSING-GUARD gap[\(tag)] footerTop=\(footer.frame.minY) closedRowMaxY=\(closedRow.frame.maxY) "
+                  + "rowGap=\(rowGap) closedCardMaxY=\(card.exists ? String(describing: card.frame.maxY) : "—") "
                   + "gap=\(gap) listMaxY=\(list.frame.maxY) keyboardTop=\(keyboardTop())")
-            XCTAssertEqual(gap, 0, accuracy: 1.0,
+            // **تسامح ٥ نقاط، مش نقطة.** `kitRow()` بيحط حشو أسفل ٥ نقاط على كل صف
+            // (`listRowInsets(bottom: 5)` في Components.swift:751)، فحافة الكارت بتقف ٥ نقاط
+            // فوق حافة الصف. الفجوة الحقيقية اللي بنرفضها هي الفراغ الزيادة (١٠٤ في لقطة ١٨)،
+            // مش الحشو اللي التصميم بيحطه بنفسه.
+            XCTAssertEqual(gap, 0, accuracy: 5.0,
                            "آخر محتوى مش منتهي عند حافة التايل [\(tag)]: footerTop=\(footer.frame.minY) "
-                           + "closedRowMaxY=\(closedRow.frame.maxY) gap=\(gap)")
+                           + "closedCardMaxY=\(card.exists ? String(describing: card.frame.maxY) : "—") "
+                           + "closedRowMaxY=\(closedRow.frame.maxY) gap=\(gap) rowGap=\(rowGap)")
         }
 
         /// الخلية: المرساة كاملة جوه النافذة بهامش.
@@ -650,19 +674,32 @@ final class DayCloseHitTests: XCTestCase {
                                      "المرساة نازلة تحت حافة الفوتر [\(tag)]: \(label)=\(f) bottom=\(b.bottom)")
         }
 
+        /// **سحب صغير (٣٠ نقطة) بدل سحبة كبيرة.** السحبة الكبيرة بتعدّي الهدف والقايمة بتتأرجح
+        /// حواليه (قياس #524: الوسط وقف على ٣٨٨٫٧ مقفول و٩٠ مفتوح — الاتنين بره النافذة). السحب
+        /// البطيء القصير بيمشي خطوة خطوة والشرط بيوقفها في مكانها.
+        func nudge(_ towardTop: Bool, points: CGFloat = 30) {
+            let b = band()
+            let mid = (b.top + b.bottom) / 2
+            let from = towardTop ? mid + points / 2 : mid - points / 2
+            let to = towardTop ? mid - points / 2 : mid + points / 2
+            point(min(b.bottom - 2, max(b.top + 2, from)))
+                .press(forDuration: 0.12, thenDragTo: point(min(b.bottom - 2, max(b.top + 2, to))),
+                       withVelocity: .slow, thenHoldForDuration: 0.12)
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+
         /// تودّي عنصر جوه النافذة بالهامش، وترجّع نجحت ولا لأ. لو مش في الشجرة (قايمة كسولة)
         /// بتسحب لتحت لحد ما يظهر — مش بترجع فشل من أول محاولة.
         @discardableResult
-        func bringIntoBand(_ e: XCUIElement, label: String, tries: Int = 30) -> Bool {
+        func bringIntoBand(_ e: XCUIElement, label: String, tries: Int = 60) -> Bool {
             for _ in 0..<tries {
                 if e.exists {
                     let b = band(); let f = e.frame
                     if f.minY >= b.top + margin && f.maxY <= b.bottom - margin { return true }
-                    if f.maxY > b.bottom - margin { scrollDown() } else { scrollUp() }
+                    nudge(f.maxY > b.bottom - margin)
                 } else {
-                    scrollDown()
+                    nudge(true)
                 }
-                Thread.sleep(forTimeInterval: 0.35)
             }
             let b = band()
             let f = e.exists ? e.frame : CGRect.null
@@ -773,7 +810,6 @@ final class DayCloseHitTests: XCTestCase {
 
         XCTAssertTrue(bringIntoBand(balanceLast, label: "day.balanceLast/closed-middle"),
                       "آخر صف ميزان ماتجابش جوه النافذة — خلية الوسط ماتقاستش")
-        snap(app, "closing-list-middle")
         cell("390-closed-middle", anchor: balanceLast, label: "day.balanceLast")
 
         toEnd()
@@ -815,7 +851,6 @@ final class DayCloseHitTests: XCTestCase {
 
         XCTAssertTrue(bringIntoBand(balanceLast, label: "day.balanceLast/open-middle"),
                       "آخر صف ميزان ماتجابش جوه النافذة والكيبورد مفتوح — خلية الوسط ماتقاستش")
-        snap(app, "closing-list-middle-keyboard")
         cell("390-open-middle", anchor: balanceLast, label: "day.balanceLast")
 
         toEnd()
