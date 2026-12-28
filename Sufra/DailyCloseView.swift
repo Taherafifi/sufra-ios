@@ -338,7 +338,7 @@ struct DailyCloseView: View {
     /// (الخانة وسطر الملاحظة)، وزرار «حدّث تقفيل اليوم». بره القايمة، ملزوق في حافة الشاشة
     /// السفلية بـ`safeAreaInset`، فمستحيل يقع تحت الكيبورد على أي مقاس.
     private var closeFooter: some View {
-        VStack(alignment: .leading, spacing: keyboardUp ? 6 : 10) {
+        VStack(alignment: .leading, spacing: keyboardUp ? 4 : 10) {
             // **عنوان «التقفيل» بيتشال والكيبورد مفتوح.** الشاشة نفسها عنوانها «تقفيل اليوم» فوق،
             // والعنوان ده بياكل ~١٧ نقطة + ١٠ مسافة من تايل هو أصل المشكلة: الكيبورد مفتوح
             // التايل ٣٠٠ نقطة (٢٧١ + ٢٨) والكيبورد و«تم» بياخدوا ٢٩١+، فالنافذة اللي القايمة
@@ -387,7 +387,8 @@ struct DailyCloseView: View {
                         .font(.system(size: 16, weight: .semibold))
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
+                // والكيبورد مفتوح ١٠ بدل ١٤: ٨ نقاط زيادة لنافذة القايمة.
+                .padding(.vertical, keyboardUp ? 10 : 14)
                 .background(canClose ? Theme.action : Theme.action.opacity(0.4))
                 .foregroundColor(Theme.onAction)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -399,7 +400,9 @@ struct DailyCloseView: View {
         .padding(.horizontal, 14)
         // ١٢ مش ٦: مسافة أمان بين آخر صف في القايمة والتايل، فآخر صف بيتقفل كامل قبل التايل
         // بدل ما يلزق في حافته.
-        .padding(.top, 12)
+        // **والكيبورد مفتوح الحشو العلوي صفر**: الـ١٢ دول كانوا مسافة أمان بين آخر صف والتايل
+        // والكيبورد مقفول، وهم مابيضيفوش أمان والكيبورد مفتوح — بياخدوا من نافذة القايمة.
+        .padding(.top, keyboardUp ? 0 : 12)
         .padding(.bottom, 8)
         .background(Theme.bg)
         // حد التايل نفسه: التست بيقيس عليه «مفيش عنصر بيعدّي الحد».
