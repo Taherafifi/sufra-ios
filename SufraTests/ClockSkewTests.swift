@@ -6,6 +6,7 @@ import XCTest
 /// الاتجاهين في مكان واحد: ساعة الجهاز **ورا** أحدث حركة في الدفتر (كانت موجودة)، وساعة الجهاز
 /// **قدام** ساعة السيرفر (جديدة). مرجع التقدم رأس `Date` من آخر رد، ومفيش مرجع في الديمو (صفر
 /// شبكة) فما بتتنطقش جملة هناك.
+@MainActor
 final class ClockSkewTests: XCTestCase {
 
     private func raw(at millis: Double) -> [String: Any] {
