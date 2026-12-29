@@ -10,6 +10,33 @@
 --        -f fixtures/2026-12-29_closed_month_guard_scenarios.sql
 -- التشغيل (Supabase SQL editor أو أي عميل SQL): جسم الميجريشن الأول، وبعده الملف ده كامل — الملف
 -- SQL خالص، فالمحرر بيقبله زي ما هو. أي فشل بيرمي استثناء (`raise exception 'FAIL …'`) والملف بيقف عنده.
+--
+-- **النمو:** كل ران بيضيف ٦ صفوف في `public.battalions` + ٦ في `public.battalion_data` = ١٢ صف، ومفيش
+-- أي حذف أو تنظيف (قرار: مفيش حذف لحد ما باب ٢ يقفل). يعني القاعدة بتكبر ١٢ صف كل تشغيل، والأرقام
+-- بتتراكم. أي سقف أو تنظيف قرار برّه الفيكستشر.
+
+-- ===== حارس المشروع: قبل أي كتابة أو `create or replace` =====
+-- الفيكستشر بيكتب صفوف، فممنوع يتشغّل على قاعدة غلط. الحارس بيشترط حاجتين:
+--   ١) حارس الشهر المقفول (`closed_month_guard`) موجود على `public.battalion_data` — يعني الميجريشن
+--      مطبّق هنا. الإنتاج مش مطبّق عليه، فالتشغيل بيقف هناك.
+--   ٢) إذن صريح من اللي بيشغّل، قبل الملف: `select set_config('sufra.fixture_target', 'nlqpjugzpwtkxwvsemjj', false);`
+--      (أو `'local'` على PG محلي). الملف **مابيحطّش الإذن ده بنفسه** — لازم يكون فعل مقصود قبله.
+-- الحد المعروف: Supabase مابيوفّرش من SQL أي إعداد باسم المشروع (`supabase.project_ref` رجع NULL على
+-- التجريبي)، فمفيش طريقة من جوه القاعدة تتأكد من الـref. أقرب حاجة ممكنة: أثر الميجريشن + إذن صريح.
+do $guard$
+begin
+  if coalesce(current_setting('sufra.fixture_target', true), '') not in ('nlqpjugzpwtkxwvsemjj', 'local') then
+    raise exception 'fixture_refused_no_target'
+      using detail = 'شغّل الأول: select set_config(''sufra.fixture_target'', ''nlqpjugzpwtkxwvsemjj'', false); (أو ''local'')';
+  end if;
+  if to_regclass('public.battalion_data') is null
+     or not exists (select 1 from pg_trigger
+                     where tgname = 'closed_month_guard' and not tgisinternal
+                       and tgrelid = to_regclass('public.battalion_data')) then
+    raise exception 'fixture_refused_no_guard'
+      using detail = 'حارس الشهر المقفول مش مطبّق على القاعدة دي — الفيكستشر ما بيشغّلش على قاعدة مفيهاش الحارس';
+  end if;
+end $guard$;
 
 create table if not exists public.battalion_data (
   battalion_id uuid primary key,
@@ -83,6 +110,7 @@ $f$;
 
 -- ١) إضافة صف مؤرخ في الشهر المقفول
 select public.fixture_closed(public.fixture_id(1));
+
 do $$
 declare refused boolean := false;
 begin
@@ -96,16 +124,34 @@ begin
 end $$;
 
 -- ٢) إضافة صف في الفترة المفتوحة — بتعدّي
-update public.battalion_data set version = version + 1,
-  data = jsonb_set(data, '{pays}', (data->'pays') || '[{"id":"x2","a":5,"d":"2026-12-21","p":4}]'::jsonb)
- where battalion_id = public.fixture_id(1);
+do $$
+declare v_rows int;
+begin
+  update public.battalion_data set version = version + 1,
+    data = jsonb_set(data, '{pays}', (data->'pays') || '[{"id":"x2","a":5,"d":"2026-12-21","p":4}]'::jsonb)
+   where battalion_id = public.fixture_id(1);
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    raise exception 'FAIL ٢: مفيش صف اتحدّث — المستند اللي السيناريو بيفترضه مش موجود';
+  end if;
+end $$;
 
 -- ٣) إضافة سطر تصحيح موسوم في الشهر المقفول — بيعدّي
-update public.battalion_data set version = version + 1,
-  data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
- where battalion_id = public.fixture_id(1);
+do $$
+declare v_rows int;
+begin
+  update public.battalion_data set version = version + 1,
+    data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
+   where battalion_id = public.fixture_id(1);
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    raise exception 'FAIL ٣: مفيش صف اتحدّث — المستند اللي السيناريو بيفترضه مش موجود';
+  end if;
+end $$;
 
 -- ٤) إضافة سطر في الشهر المقفول بلا وسم تصحيح — مرفوض (حتى لو فيه `why`)
+
+
 do $$
 declare refused boolean := false;
 begin
@@ -119,6 +165,8 @@ begin
 end $$;
 
 -- ٥) تعديل صف قائم في الشهر المقفول (المبلغ) — مرفوض
+
+
 do $$
 declare refused boolean := false;
 begin
@@ -132,6 +180,8 @@ begin
 end $$;
 
 -- ٦) حذف صف من الشهر المقفول — مرفوض
+
+
 do $$
 declare refused boolean := false;
 begin
@@ -145,12 +195,21 @@ begin
 end $$;
 
 -- ٧) حذف صف في الفترة المفتوحة — بيعدّي
-update public.battalion_data set version = version + 1,
-  data = jsonb_set(data, '{pays}', (data->'pays') - 1)
- where battalion_id = public.fixture_id(1);
+do $$
+declare v_rows int;
+begin
+  update public.battalion_data set version = version + 1,
+    data = jsonb_set(data, '{pays}', (data->'pays') - 1)
+   where battalion_id = public.fixture_id(1);
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    raise exception 'FAIL ٧: مفيش صف اتحدّث — المستند اللي السيناريو بيفترضه مش موجود';
+  end if;
+end $$;
 
 -- ٨) صف متكرر حرفيًا مرتين، واحد منهم اتشال — مرفوض (فرق multiset مش مجموعات)
 select public.fixture_duplicate(public.fixture_id(2));
+
 do $$
 declare refused boolean := false;
 begin
@@ -165,24 +224,59 @@ end $$;
 
 -- ٩) الغلق نفسه: مستند مفتوح بقى مقفول — بيعدّي
 select public.fixture_open(public.fixture_id(3));
-update public.battalion_data set version = version + 1,
-  data = data || '{"locked":true,"per":4,"perStart":"2026-12-01",
-                   "closeUndo":{"per":3,"label":"شهر 3","at":2,"st":"{}"}}'::jsonb
- where battalion_id = public.fixture_id(3);
+
+do $$
+declare v_rows int;
+begin
+  update public.battalion_data set version = version + 1,
+    data = data || '{"locked":true,"per":4,"perStart":"2026-12-01",
+                     "closeUndo":{"per":3,"label":"شهر 3","at":2,"st":"{}"}}'::jsonb
+   where battalion_id = public.fixture_id(3);
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    raise exception 'FAIL ٩: مفيش صف اتحدّث — المستند اللي السيناريو بيفترضه مش موجود';
+  end if;
+end $$;
 
 -- ١٠) الفتح: القفل بيتشال — بيعدّي
-update public.battalion_data set version = version + 1,
-  data = data - 'locked'
- where battalion_id = public.fixture_id(3);
+do $$
+declare v_rows int;
+begin
+  update public.battalion_data set version = version + 1,
+    data = data - 'locked'
+   where battalion_id = public.fixture_id(3);
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    raise exception 'FAIL ١٠: مفيش صف اتحدّث — المستند اللي السيناريو بيفترضه مش موجود';
+  end if;
+end $$;
 
 -- ١١) نفس المستند ونسخة بتقدّم — بيعدّي (مسار تقديم النسخة وحده)
-update public.battalion_data set version = version + 1
- where battalion_id = public.fixture_id(1);
+do $$
+declare v_rows int;
+begin
+  update public.battalion_data set version = version + 1
+   where battalion_id = public.fixture_id(1);
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    raise exception 'FAIL ١١: مفيش صف اتحدّث — المستند اللي السيناريو بيفترضه مش موجود';
+  end if;
+end $$;
 
 -- ١٢) صف مؤرخ بيوم ومالوش فترة، و`perStart` فاضي — مرفوض
 select public.fixture_closed(public.fixture_id(4));
-update public.battalion_data set version = version + 1, data = data - 'perStart'
- where battalion_id = public.fixture_id(4);
+
+do $$
+declare v_rows int;
+begin
+  update public.battalion_data set version = version + 1, data = data - 'perStart'
+   where battalion_id = public.fixture_id(4);
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    raise exception 'FAIL ١٢: مفيش صف اتحدّث — المستند اللي السيناريو بيفترضه مش موجود';
+  end if;
+end $$;
+
 do $$
 declare refused boolean := false;
 begin
@@ -196,6 +290,8 @@ begin
 end $$;
 
 -- ١٣) تصحيح موجب في الشهر المقفول (التصحيح بقى عكسي بس) — مرفوض بـ`correction_must_be_a_reversal`
+
+
 do $$
 declare refused boolean := false;
         why text := '';
@@ -215,6 +311,8 @@ begin
 end $$;
 
 -- ١٤) تصحيح سالب بلا `why` — مرفوض بـ`correction_needs_reason`
+
+
 do $$
 declare refused boolean := false;
         why text := '';
@@ -234,6 +332,8 @@ begin
 end $$;
 
 -- ١٥) تصحيح موسوم في مصفوفة مش من حق التصحيح (`pays`) — مرفوض بـ`correction_not_allowed_here`
+
+
 do $$
 declare refused boolean := false;
         why text := '';
@@ -253,6 +353,8 @@ begin
 end $$;
 
 -- ١٦) عكسي بمبلغ مش موجود في تصحيح قبله — مرفوض بـ`correction_reverses_nothing`
+
+
 do $$
 declare refused boolean := false;
         why text := '';
@@ -272,6 +374,8 @@ begin
 end $$;
 
 -- ١٧) نفس التصحيح اترجّع مرتين (اترجّع في السيناريو ٣) — مرفوض بـ`correction_already_reversed`
+
+
 do $$
 declare refused boolean := false;
         why text := '';
@@ -291,6 +395,8 @@ begin
 end $$;
 
 -- ١٨) تصحيح موسوم مؤرخ في الشهر المفتوح — مرفوض بـ`correction_outside_closed_month`
+
+
 do $$
 declare refused boolean := false;
         why text := '';
@@ -311,12 +417,22 @@ end $$;
 
 -- ١٩) العكسي المسموح: تصحيح موجب موجود في الشهر المقفول، والعكسي بيمسك فيه — بيعدّي
 select public.fixture_closed(public.fixture_id(5));
-update public.battalion_data set version = version + 1,
-  data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
- where battalion_id = public.fixture_id(5);
+
+do $$
+declare v_rows int;
+begin
+  update public.battalion_data set version = version + 1,
+    data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
+   where battalion_id = public.fixture_id(5);
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    raise exception 'FAIL ١٩: مفيش صف اتحدّث — المستند اللي السيناريو بيفترضه مش موجود';
+  end if;
+end $$;
 
 -- ٢٠) عكسان على نفس التصحيح في **كتابة واحدة** — مرفوض: المقارنة بالمخزّن وحدها كانت بتعدّي الاتنين
 select public.fixture_closed(public.fixture_id(6));
+
 do $$
 declare refused boolean := false;
         why text := '';
@@ -336,8 +452,16 @@ begin
 end $$;
 
 -- ٢١) عكسي واحد على نفس التصحيح في كتابة لوحده — بيعدّي (الرفض في ٢٠ عن التكرار مش عن العكسي)
-update public.battalion_data set version = version + 1,
-  data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
- where battalion_id = public.fixture_id(6);
+do $$
+declare v_rows int;
+begin
+  update public.battalion_data set version = version + 1,
+    data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
+   where battalion_id = public.fixture_id(6);
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    raise exception 'FAIL ٢١: مفيش صف اتحدّث — المستند اللي السيناريو بيفترضه مش موجود';
+  end if;
+end $$;
 
 select 'SCENARIOS OK' as result;
