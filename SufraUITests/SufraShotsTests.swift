@@ -137,30 +137,29 @@ final class SufraShotsTests: XCTestCase {
         // [أول القايمة، حد التايل]، وأي محتوى لازم ينتهي فوق الحد ده.
         let dayFooter = app.descendants(matching: .any)["day.footer"].firstMatch
         let dayPage = page(app)
-        // **الحافة بتتقري من شاشة استقرّت، مش من قراءة واحدة.** في #567 القراءة رجعت
-        // `(0.0, 395.67)` والتايل الحقيقي كان عند ~٧٤٢: قراءة وقت ما الشاشة لسه بتتحرك، فالشرط
-        // اللي بعدها قال «الصف نازل تحت الفوتر» على صف ظاهر وسليم في اللقطة (12,463 جنيه،
-        // إجمالي المصادر) — أحمر كاذب. الحل: نقرا لحد ما قراءتين يتفقوا، والقراءة نفسها لازم
-        // تكون في نص الشاشة التحتاني (التايل مابيقفش فوق)، وإلا القياس نفسه يعتبر فاشل ويتقال.
+        // **الحافة بتتقري من الشاشة، والحكم عليها يفضل عليها هي.** في #567 القراءة رجعت
+        // `(0.0, 395.67)` والتايل الحقيقي كان عند ~٧٤٢، فالشرط قال «الصف نازل تحت الفوتر» على
+        // صف ظاهر وسليم في اللقطة (12,463 جنيه، إجمالي المصادر) — أحمر كاذب.
+        //
+        // الفرق بين «فوتر عالي بجد» و«قراءة لسه بتتحرك» هو **الثبات**: بنقرا نفس العنصر
+        // (`day.footer`) كل ربع ثانية، ولما تلات قراءات ورا بعض تتفق (فرق أقل من نص نقطة)
+        // بناخد الرقم ده كحافة الفوتر الحقيقية — حتى لو عالية. ساعتها الشرط اللي بعدها بيفشل
+        // بالرسالة الحقيقية «الصف نازل تحت حافة الفوتر». مفيش رقم محسوب ولا حد أدنى مفترض،
+        // ومفيش تحويل الفشل الحقيقي لفشل قياس: القراءة المتحركة بتستنى، والثابتة بتحكم.
         func dayBand() -> (top: CGFloat, bottom: CGFloat) {
             let window = app.windows.firstMatch.frame
-            var bottom = dayFooter.exists ? dayFooter.frame.minY : window.maxY
-            var settled = false
-            for _ in 0 ..< 24 {                                  // ~٦ ثواني
-                let now = dayFooter.exists ? dayFooter.frame.minY : window.maxY
-                if now >= window.midY, abs(now - bottom) < 0.5 {
-                    bottom = now
-                    settled = true
-                    break
-                }
-                bottom = now
+            func footerEdge() -> CGFloat { dayFooter.exists ? dayFooter.frame.minY : window.maxY }
+            var edge = footerEdge()
+            var agreeing = 0
+            for _ in 0 ..< 24 {                                  // سقف ~٦ ثواني
                 Thread.sleep(forTimeInterval: 0.25)
-            }
-            if !settled {
-                miss("الفوتر ماتقاسش في مكانه: minY=\(bottom) والشباك \(window) — القياس نفسه فشل، مش الصف")
+                let now = footerEdge()
+                agreeing = abs(now - edge) < 0.5 ? agreeing + 1 : 0
+                edge = now
+                if agreeing >= 3 { break }
             }
             let top = dayPage.exists ? dayPage.frame.minY : window.minY
-            return (top, bottom)
+            return (top, edge)
         }
 
         // ٠٥ الميزان قبل ٠٤: الميزان قسم فوق كارت التقفيل، والعدّ بيسحب الشاشة لتحت. كل صورة
