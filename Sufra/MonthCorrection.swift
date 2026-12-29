@@ -178,7 +178,7 @@ enum MonthCorrection {
                     && (($0[personKey] as? String) ?? "") == person
                     && closedPeriod($0)
             }.reduce(0.0) { $0 + number($1["a"]) }
-            for row in corrections where (($0[personKey] as? String) ?? "") == person {
+            for row in corrections where ((row[personKey] as? String) ?? "") == person {
                 let amount = number(row["a"])
                 let magnitude = abs(amount)
                 let why = ((row["why"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
