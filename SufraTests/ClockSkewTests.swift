@@ -15,15 +15,19 @@ final class ClockSkewTests: XCTestCase {
 
     func testAClockADayBehindTheBookWarns() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        let twoDaysBack = (now.timeIntervalSince1970 - 2 * 24 * 3600) * 1000
-        let sentence = AppModel.clockBehindSentence(raw: raw(at: twoDaysBack), now: now)
+        // الساعة **ورا** الدفتر يعني آخر حركة في الدفتر متأخرة عن ساعة الجهاز: الحركة اللي كتبها
+        // جهاز مظبوط بتبان في المستقبل من هنا. اللي في الماضي معناه العكس (الساعة قدام الدفتر).
+        let twoDaysAhead = (now.timeIntervalSince1970 + 2 * 24 * 3600) * 1000
+        let sentence = AppModel.clockBehindSentence(raw: raw(at: twoDaysAhead), now: now)
         XCTAssertFalse(sentence.isEmpty, "ساعة ورا الدفتر يومين لازم تقول جملة")
     }
 
     func testASecondBehindIsNotWorthASentence() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        let oneSecondBack = (now.timeIntervalSince1970 - 1) * 1000
-        XCTAssertTrue(AppModel.clockBehindSentence(raw: raw(at: oneSecondBack), now: now).isEmpty)
+        // ثانية واحدة قدام الدفتر هي الحالة العادية (نائب كتب قبل ثانية وجهازي متأخر ثانية)،
+        // فالجملة ما تتنطقش. الثابت ده على الاتجاه اللي الكود بيقيسه، مش على العكس.
+        let oneSecondAhead = (now.timeIntervalSince1970 + 1) * 1000
+        XCTAssertTrue(AppModel.clockBehindSentence(raw: raw(at: oneSecondAhead), now: now).isEmpty)
     }
 
     func testAClockADayAheadOfTheServerWarns() {
@@ -48,8 +52,8 @@ final class ClockSkewTests: XCTestCase {
 
     func testTheCombinedSentencePutsTheBookFirst() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        let twoDaysBack = (now.timeIntervalSince1970 - 2 * 24 * 3600) * 1000
-        let sentence = AppModel.clockSentence(raw: raw(at: twoDaysBack),
+        let twoDaysAhead = (now.timeIntervalSince1970 + 2 * 24 * 3600) * 1000
+        let sentence = AppModel.clockSentence(raw: raw(at: twoDaysAhead),
                                               serverDate: now.addingTimeInterval(-3 * 24 * 3600),
                                               now: now)
         XCTAssertTrue(sentence.contains("ورا"), "لما الاتنين ينطبقوا، اللي بيقول الحقيقة عن الدفتر الأول")
