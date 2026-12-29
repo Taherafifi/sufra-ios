@@ -18,8 +18,9 @@ create table if not exists public.battalion_data (
 
 -- مستند مقفول: الفترة المفتوحة 4، والمقفول 3، وفيه صفوف في الاتنين
 create or replace function public.fixture_closed(p_id uuid) returns void
-language sql as $f$
-  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, $doc$
+language plpgsql as $f$
+declare
+  doc jsonb := $doc$
   {"schema":1,"bid":"b-1","per":4,"perStart":"2026-12-01","locked":true,
    "closeUndo":{"per":3,"label":"شهر 3","at":1,"st":"{}"},
    "months":[{"per":3,"approved":true}],
@@ -29,13 +30,24 @@ language sql as $f$
    "meals":[{"id":"m1","p":3,"d":"2026-12-04","total":30}],
    "odue":[{"o":"o1","a":100,"why":"غلطة ترحيل","per":3,"corr":true}],
    "buys":[],"spends":[],"trash":[]}
-  $doc$::jsonb);
+  $doc$::jsonb;
+begin
+  -- إعادة التشغيل على نفس المعرّف: الصف موجود من الران اللي قبله، والحارس بيرفض أي تعديل على
+  -- مستند مقفول (وده صح). الفتح مسموح، فبنفتح الأول وبعدين بنكتب المستند من الأول — النتيجة نفس
+  -- الحالة اللي الفيكستشر بيفترضها، من غير حذف ولا صفوف زيادة.
+  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, doc)
+  on conflict (battalion_id) do update
+    set version = public.battalion_data.version + 1,
+        data = jsonb_set(public.battalion_data.data, '{locked}', 'false'::jsonb);
+  update public.battalion_data set version = version + 1, data = doc where battalion_id = p_id;
+end
 $f$;
 
 -- مستند مقفول فيه صف متكرر حرفيًا مرتين في الشهر المقفول (لاختبار فرق multiset)
 create or replace function public.fixture_duplicate(p_id uuid) returns void
-language sql as $f$
-  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, $doc$
+language plpgsql as $f$
+declare
+  doc jsonb := $doc$
   {"schema":1,"bid":"b-1","per":4,"perStart":"2026-12-01","locked":true,
    "closeUndo":{"per":3,"label":"شهر 3","at":1,"st":"{}"},
    "months":[{"per":3,"approved":true}],
@@ -43,18 +55,39 @@ language sql as $f$
    "pays":[{"id":"p1","a":100,"d":"2026-12-05","p":3},
            {"id":"p1","a":100,"d":"2026-12-05","p":3}],
    "meals":[],"odue":[],"buys":[],"spends":[],"trash":[]}
-  $doc$::jsonb);
+  $doc$::jsonb;
+begin
+  -- إعادة التشغيل على نفس المعرّف: الصف موجود من الران اللي قبله، والحارس بيرفض أي تعديل على
+  -- مستند مقفول (وده صح). الفتح مسموح، فبنفتح الأول وبعدين بنكتب المستند من الأول — النتيجة نفس
+  -- الحالة اللي الفيكستشر بيفترضها، من غير حذف ولا صفوف زيادة.
+  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, doc)
+  on conflict (battalion_id) do update
+    set version = public.battalion_data.version + 1,
+        data = jsonb_set(public.battalion_data.data, '{locked}', 'false'::jsonb);
+  update public.battalion_data set version = version + 1, data = doc where battalion_id = p_id;
+end
 $f$;
 
 -- مستند مفتوح (قبل القفل)
 create or replace function public.fixture_open(p_id uuid) returns void
-language sql as $f$
-  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, $doc$
+language plpgsql as $f$
+declare
+  doc jsonb := $doc$
   {"schema":1,"bid":"b-1","per":3,"perStart":"2026-11-01","locked":false,
    "officers":[{"id":"o1","name":"محمود"}],
    "pays":[{"id":"p1","a":100,"d":"2026-11-05","p":3}],
    "meals":[],"odue":[],"buys":[],"spends":[],"trash":[]}
-  $doc$::jsonb);
+  $doc$::jsonb;
+begin
+  -- إعادة التشغيل على نفس المعرّف: الصف موجود من الران اللي قبله، والحارس بيرفض أي تعديل على
+  -- مستند مقفول (وده صح). الفتح مسموح، فبنفتح الأول وبعدين بنكتب المستند من الأول — النتيجة نفس
+  -- الحالة اللي الفيكستشر بيفترضها، من غير حذف ولا صفوف زيادة.
+  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, doc)
+  on conflict (battalion_id) do update
+    set version = public.battalion_data.version + 1,
+        data = jsonb_set(public.battalion_data.data, '{locked}', 'false'::jsonb);
+  update public.battalion_data set version = version + 1, data = doc where battalion_id = p_id;
+end
 $f$;
 
 -- ١) إضافة صف مؤرخ في الشهر المقفول
