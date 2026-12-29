@@ -22,7 +22,7 @@
 
 | الملف | بيعمل إيه | ترتيبه |
 |---|---|---|
-| `2026-12-29_closed_month_guard.sql` | trigger على `battalion_data`: أي صف مؤرخ في الشهر المقفول اتضاف/اتعدّل/اتشال بيرفض بـ`closed_month_readonly`، والاستثناء الوحيد إضافة سطر تصحيح موسوم `corr = true` — **عكسي بس** (قرار ٢٩ ديسمبر ٢٠٢٦): سالب، بيرجّع تصحيح موجب موجود في نفس الشهر على نفس الشخص بنفس المبلغ، وبـ`why`؛ وإلا رفض بكود `closed_month_correction_refused`. الغلق والفتح برّه الحارس. **الحالة: مكتوب، مش مطبّق على أي قاعدة.** سيناريوهاته اتأكدت على PG 14 محلي (`fixtures/2026-12-29_closed_month_guard_scenarios.sql`)، وتكلفته مقاسة (`notes/2026-12-29_closed_month_guard_cost.md`). | مستقل |
+| `2026-12-29_closed_month_guard.sql` | trigger على `battalion_data`: أي صف مؤرخ في الشهر المقفول اتضاف/اتعدّل/اتشال بيرفض بـ`closed_month_readonly`، والاستثناء الوحيد إضافة سطر تصحيح موسوم `corr = true` — **عكسي بس** (قرار طاهر في شات التطبيق `ingressevent-01MB1141G5CSB0WB53JKMGF0NE`، ٢٩ ديسمبر ٣:٥١ م): سالب، بيرجّع تصحيح موجب موجود في نفس الشهر على نفس الشخص بنفس المبلغ، وبـ`why`؛ وإلا رفض بكود `closed_month_correction_refused`. الغلق والفتح برّه الحارس. **الحالة: مكتوب، مش مطبّق على أي قاعدة.** سيناريوهاته اتأكدت على PG 14 محلي (`fixtures/2026-12-29_closed_month_guard_scenarios.sql`)، وتكلفته مقاسة (`notes/2026-12-29_closed_month_guard_cost.md`). | مستقل |
 
 الحارس ده كان في التطبيق بس (`Sufra/MonthCloseGate.swift`)؛ قرار مصدره مش ممسوك إنه يدخل السيرفر كمان. الرفض بالاسم والعميل بيقراه (`Sufra/SaveRefusal.swift`).
 
