@@ -170,4 +170,124 @@ begin
   if not refused then raise exception 'FAIL ١٢: صف مؤرخ بلا فترة عدّى مع perStart فاضي'; end if;
 end $$;
 
+-- ١٣) تصحيح موجب في الشهر المقفول (التصحيح بقى عكسي بس) — مرفوض بـ`correction_must_be_a_reversal`
+do $$
+declare refused boolean := false;
+        why text := '';
+begin
+  begin
+    update public.battalion_data set version = version + 1,
+      data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":50,"why":"زيادة","per":3,"corr":true}]'::jsonb)
+     where battalion_id = '00000000-0000-0000-0000-000000000001';
+  exception when others then
+    refused := (sqlerrm like '%closed_month_correction_refused%');
+    get stacked diagnostics why = pg_exception_detail;
+  end;
+  if not refused then raise exception 'FAIL ١٣: تصحيح موجب في الشهر المقفول (التصحيح بقى عكسي بس) عدّى'; end if;
+  if why <> 'correction_must_be_a_reversal' then
+    raise exception 'FAIL ١٣: السبب المتوقع correction_must_be_a_reversal وجاء «%»', why;
+  end if;
+end $$;
+
+-- ١٤) تصحيح سالب بلا `why` — مرفوض بـ`correction_needs_reason`
+do $$
+declare refused boolean := false;
+        why text := '';
+begin
+  begin
+    update public.battalion_data set version = version + 1,
+      data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-50,"per":3,"corr":true}]'::jsonb)
+     where battalion_id = '00000000-0000-0000-0000-000000000001';
+  exception when others then
+    refused := (sqlerrm like '%closed_month_correction_refused%');
+    get stacked diagnostics why = pg_exception_detail;
+  end;
+  if not refused then raise exception 'FAIL ١٤: تصحيح سالب بلا `why` عدّى'; end if;
+  if why <> 'correction_needs_reason' then
+    raise exception 'FAIL ١٤: السبب المتوقع correction_needs_reason وجاء «%»', why;
+  end if;
+end $$;
+
+-- ١٥) تصحيح موسوم في مصفوفة مش من حق التصحيح (`pays`) — مرفوض بـ`correction_not_allowed_here`
+do $$
+declare refused boolean := false;
+        why text := '';
+begin
+  begin
+    update public.battalion_data set version = version + 1,
+      data = jsonb_set(data, '{pays}', (data->'pays') || '[{"id":"x10","a":-5,"d":"2026-12-06","why":"سبب","corr":true}]'::jsonb)
+     where battalion_id = '00000000-0000-0000-0000-000000000001';
+  exception when others then
+    refused := (sqlerrm like '%closed_month_correction_refused%');
+    get stacked diagnostics why = pg_exception_detail;
+  end;
+  if not refused then raise exception 'FAIL ١٥: تصحيح موسوم في مصفوفة مش من حق التصحيح (`pays`) عدّى'; end if;
+  if why <> 'correction_not_allowed_here' then
+    raise exception 'FAIL ١٥: السبب المتوقع correction_not_allowed_here وجاء «%»', why;
+  end if;
+end $$;
+
+-- ١٦) عكسي بمبلغ مش موجود في تصحيح قبله — مرفوض بـ`correction_reverses_nothing`
+do $$
+declare refused boolean := false;
+        why text := '';
+begin
+  begin
+    update public.battalion_data set version = version + 1,
+      data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-70,"why":"عكس","per":3,"corr":true}]'::jsonb)
+     where battalion_id = '00000000-0000-0000-0000-000000000001';
+  exception when others then
+    refused := (sqlerrm like '%closed_month_correction_refused%');
+    get stacked diagnostics why = pg_exception_detail;
+  end;
+  if not refused then raise exception 'FAIL ١٦: عكسي بمبلغ مش موجود في تصحيح قبله عدّى'; end if;
+  if why <> 'correction_reverses_nothing' then
+    raise exception 'FAIL ١٦: السبب المتوقع correction_reverses_nothing وجاء «%»', why;
+  end if;
+end $$;
+
+-- ١٧) نفس التصحيح اترجّع مرتين (اترجّع في السيناريو ٣) — مرفوض بـ`correction_already_reversed`
+do $$
+declare refused boolean := false;
+        why text := '';
+begin
+  begin
+    update public.battalion_data set version = version + 1,
+      data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس تاني","per":3,"corr":true}]'::jsonb)
+     where battalion_id = '00000000-0000-0000-0000-000000000001';
+  exception when others then
+    refused := (sqlerrm like '%closed_month_correction_refused%');
+    get stacked diagnostics why = pg_exception_detail;
+  end;
+  if not refused then raise exception 'FAIL ١٧: نفس التصحيح اترجّع مرتين (اترجّع في السيناريو ٣) عدّى'; end if;
+  if why <> 'correction_already_reversed' then
+    raise exception 'FAIL ١٧: السبب المتوقع correction_already_reversed وجاء «%»', why;
+  end if;
+end $$;
+
+-- ١٨) تصحيح موسوم مؤرخ في الشهر المفتوح — مرفوض بـ`correction_outside_closed_month`
+do $$
+declare refused boolean := false;
+        why text := '';
+begin
+  begin
+    update public.battalion_data set version = version + 1,
+      data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-5,"why":"سبب","per":4,"corr":true}]'::jsonb)
+     where battalion_id = '00000000-0000-0000-0000-000000000001';
+  exception when others then
+    refused := (sqlerrm like '%closed_month_correction_refused%');
+    get stacked diagnostics why = pg_exception_detail;
+  end;
+  if not refused then raise exception 'FAIL ١٨: تصحيح موسوم مؤرخ في الشهر المفتوح عدّى'; end if;
+  if why <> 'correction_outside_closed_month' then
+    raise exception 'FAIL ١٨: السبب المتوقع correction_outside_closed_month وجاء «%»', why;
+  end if;
+end $$;
+
+-- ١٩) العكسي المسموح: تصحيح موجب موجود في الشهر المقفول، والعكسي بيمسك فيه — بيعدّي
+select public.fixture_closed('00000000-0000-0000-0000-000000000005');
+update public.battalion_data set version = version + 1,
+  data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
+ where battalion_id = '00000000-0000-0000-0000-000000000005';
+
 select 'SCENARIOS OK' as result;

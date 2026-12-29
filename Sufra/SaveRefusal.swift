@@ -31,6 +31,11 @@ enum SaveRefusal {
         if code == "closed_month_readonly" || reason == "closed_month_readonly" {
             return MonthCloseGate.readOnlyNote
         }
+        // حارس التصحيح على السيرفر (باب ٢): السطر الموسوم في شهر مقفول لازم يكون عكسي مسوّغ
+        if code == "closed_month_correction_refused" || reason == "closed_month_correction_refused" {
+            return "الشهر المقفول بيتصلح بسطر عكسي بس: مبلغ بالسالب بيرجّع تصحيح موجود على نفس الشخص "
+                + "بنفس المبلغ، والسبب مكتوب. السطر ده ما اتحفظش."
+        }
         if reason == "too_large" {
             return "المستند كبير أكتر من الحد اللي السيرفر بيقبله، فما اتحفظش. "
                 + "قلّل الصور المرفوعة مع الحركات وجرّب تاني."

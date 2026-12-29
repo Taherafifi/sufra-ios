@@ -15,7 +15,10 @@
 -- الحل: trigger على الطاولة، بنفس قاعدة اللي في التطبيق بالحرف:
 --   • المستند مقفول قبل وبعد = الشهر المقفول محمي.
 --   • أي صف مؤرخ في الشهر المقفول **اتضاف** أو **اتعدّل** أو **اتشال** → رفض قبل الكتابة.
---   • الاستثناء الوحيد في الإضافة: سطر تصحيح موسوم `corr = true`.
+--   • الاستثناء الوحيد في الإضافة: سطر تصحيح موسوم `corr = true` — و**عكسي بس** (قرار طاهر،
+--     ٢٩ ديسمبر ٢٠٢٦): سالب، بيرجّع تصحيح موجب موجود في نفس الشهر على نفس الشخص بنفس المبلغ، و`why`
+--     مكتوب. الوسم لوحده كان بيدخل أي صف، فأي عميل يقدر يضيف أي حاجة لشهر مقفول. الرفض هنا بكود
+--     `closed_month_correction_refused` والسبب في `detail`، مش تعدية بالسكوت.
 --   • الغلق نفسه (locked من false لـtrue) والفتح (locked بيتشال) برّه الحارس.
 --   • صف مؤرخ بيوم ومالوش فترة، و`perStart` فاضي: مرفوض.
 --   • المقارنة **multiset** مش مجموعات: صف متكرر مرتين واتشال واحد منهم بيتحسب مشال. `EXCEPT` كان
@@ -74,6 +77,62 @@ begin
   return day < p_start;
 end $function$;
 
+-- سطر التصحيح في شهر مقفول: **عكسي بس**. بيرجع كود الرفض أو null لو السطر مسوّغ.
+-- القواعد (قرار طاهر، ٢٩ ديسمبر ٢٠٢٦): المفتاح `odue`/`offGone` · `why` مكتوب · المبلغ سالب ·
+-- السطر مؤرخ في الشهر المقفول · بيرجّع تصحيح موجب موجود في نفس الشهر على نفس الشخص بنفس المبلغ ·
+-- والمجموع لسه ما اترجّعش كله.
+create or replace function public.closed_month_correction_problem(p_row jsonb, p_key text, p_old jsonb,
+        p_closed numeric, p_open numeric, p_start text)
+returns text
+language plpgsql
+immutable
+as $function$
+declare
+  amount numeric;
+  magnitude numeric;
+  person_key text;
+  person text;
+  matching integer;
+  net numeric;
+begin
+  if p_key not in ('odue', 'offGone') then
+    return 'correction_not_allowed_here';
+  end if;
+  if btrim(coalesce(p_row->>'why', '')) = '' then
+    return 'correction_needs_reason';
+  end if;
+  amount := public.closed_month_number(coalesce(p_row->>'a', ''));
+  if amount is null then
+    return 'correction_needs_amount';
+  end if;
+  if amount >= 0 then
+    return 'correction_must_be_a_reversal';
+  end if;
+  if not public.closed_month_row_in_closed(p_row, p_closed, p_open, p_start) then
+    return 'correction_outside_closed_month';
+  end if;
+  magnitude := abs(amount);
+  person_key := case when p_key = 'odue' then 'o' else 'who' end;
+  person := coalesce(p_row->>person_key, '');
+  if person = '' then
+    return 'correction_needs_person';
+  end if;
+  select count(*) filter (where abs(public.closed_month_number(coalesce(r->>'a', '')) - magnitude) < 0.005),
+         coalesce(sum(public.closed_month_number(coalesce(r->>'a', ''))), 0)
+    into matching, net
+    from jsonb_array_elements(coalesce(p_old -> p_key, '[]'::jsonb)) r
+   where (r->>'corr') = 'true'
+     and coalesce(r->>person_key, '') = person
+     and public.closed_month_row_in_closed(r, p_closed, p_open, p_start);
+  if matching = 0 then
+    return 'correction_reverses_nothing';
+  end if;
+  if net < magnitude - 0.005 then
+    return 'correction_already_reversed';
+  end if;
+  return null;
+end $function$;
+
 create or replace function public.closed_month_guard()
 returns trigger
 language plpgsql
@@ -86,6 +145,7 @@ declare
   start_day text;
   k text;
   row_j jsonb;
+  problem text;
 begin
   if tg_op <> 'UPDATE' then
     return new;
@@ -155,7 +215,14 @@ begin
           on o.r = n.r
        where n.n > coalesce(o.n, 0)
     loop
+      -- تصحيح مسوّغ؟ العكسي بس، وبالشروط كلها — وإلا رفض بالكود مش تعدية
       if (row_j -> 'corr') = 'true'::jsonb then
+        problem := public.closed_month_correction_problem(row_j, k, old.data,
+                                                          closed_per, open_per, start_day);
+        if problem is not null then
+          raise exception 'closed_month_correction_refused' using errcode = 'P0001',
+            detail = problem;
+        end if;
         continue;
       end if;
       if public.closed_month_row_in_closed(row_j, closed_per, open_per, start_day) then

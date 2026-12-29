@@ -84,6 +84,19 @@ enum MonthCorrection {
             return .refused("الشهر ده مش شهر مقفول محفوظ عندنا، فمفيش حاجة تتصحح فيه من هنا.")
         }
         let month = closed.label
+        // **الشهر المقفول بيتصلح بسطر عكسي** (قرار طاهر، ٢٩ ديسمبر ٢٠٢٦): التصحيح الموجب كان بيضيف صف
+        // جديد في شهر مقفول، ووسم `corr` كان بيدخل أي صف — يعني أي عميل يقدر يكتب أي حاجة. الموجب
+        // بيترفض بالاسم، والجملة بتقول العكسي هيعمل إيه بدل ما تسيب اللي بيكتب يخمّن.
+        if draft.amount > 0 {
+            let onDeparted = draft.officerID.isEmpty
+            let rows = DocRows.read(raw, onDeparted ? "offGone" : "odue").rows
+            let person = onDeparted ? draft.departedName : officerName(raw, draft.officerID)
+            let who: ([String: Any]) -> Bool = onDeparted
+                ? { (($0["who"] as? String) ?? "") == draft.departedName }
+                : { ($0["o"] as? String) == draft.officerID }
+            return .refused(reversalOnlyNote(rows, amount: draft.amount, month: draft.month,
+                                             person: person, label: month, who: who))
+        }
         if !draft.officerID.isEmpty {
             guard DocRows.writable(raw["officers"]) != nil else { return .refused(unreadable) }
             guard DocRows.writable(raw["odue"]) != nil || raw["odue"] == nil else { return .refused(unreadable) }
@@ -147,6 +160,39 @@ enum MonthCorrection {
             return "التصحيح ده اترجّع خلاص — السطر العكسي مابيرجّعش نفس التصحيح مرتين."
         }
         return nil
+    }
+
+    /// جملة الشهر المقفول: بيتصلح بالعكسي بس، وإيه اللي العكسي هيعمله بالمبلغ اللي اتكتب.
+    /// نفس الجملة بتظهر في الشاشة قبل الحفظ وبتتنطق في الرفض من المحرّك — مصدر واحد للاتنين.
+    static func reversalOnlyNote(_ rows: [[String: Any]], amount: Double, month: Double,
+                                 person: String, label: String,
+                                 who: ([String: Any]) -> Bool) -> String {
+        let trimmed = person.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmed.isEmpty ? "الشخص ده" : trimmed
+        let opening = "الشهر المقفول بيتصلح بسطر عكسي، مش بتصحيح موجب. "
+        let corrections = rows.filter { row in
+            (row[markKey] as? Bool) == true
+                && abs(number(row["per"]) - month) < 0.001
+                && who(row)
+        }
+        let magnitude = abs(amount)
+        if corrections.contains(where: { abs(number($0["a"]) - magnitude) < 0.005 }) {
+            let net = corrections.reduce(0.0) { $0 + number($1["a"]) }
+            if net >= magnitude - 0.005 {
+                return opening + "العكسي بـ" + money(magnitude) + " هيرجّع التصحيح اللي على " + name
+                    + " في " + label + "، والرصيد يرجع زي ما كان قبل التصحيح. علّم «سطر عكسي» "
+                    + "واكتب " + money(magnitude) + "."
+            }
+            return opening + "التصحيح اللي على " + name + " في " + label
+                + " اترجّع خلاص — مفيش حاجة تترجّع تاني بالسطر العكسي."
+        }
+        if corrections.isEmpty {
+            return opening + "ومفيش أي تصحيح على " + name + " في " + label + " يترجّع. العكسي بيرجّع "
+                + "تصحيح موجود، مش بيكتب تصحيح جديد."
+        }
+        let existing = money(abs(corrections.reduce(0.0) { $0 + number($1["a"]) }))
+        return opening + "التصحيح الموجود على " + name + " في " + label + " بـ" + existing
+            + " جنيه، فالعكسي لازم بنفس المبلغ ده."
     }
 
     /// رقم من مستند JSON، أو صفر. الصفوف بتتكتب بـ`Double` وبتتقرا من نسخ قديمة بـ`Int`.

@@ -29,6 +29,23 @@ final class MonthCorrectionTests: XCTestCase {
         """)
     }
 
+    /// مستند مقفول فيه تصحيح موجب **موجود** على الضابط — الحالة الوحيدة اللي السطر العكسي بيشتغل
+    /// عليها بعد ما التصحيح الموجب اتمنع في الشهر المقفول (قرار طاهر، ٢٩ ديسمبر ٢٠٢٦).
+    private func closedWithCorrection(_ amount: Double = 100,
+                                      officer: String = "o1") throws -> [String: Any] {
+        try closed("""
+        ,"odue":[{"o":"\(officer)","a":\(amount),"why":"غلطة ترحيل","per":3,"corr":true}]
+        """)
+    }
+
+    /// نفس الحكاية للمتصفّى: تصحيح موجود في `offGone` باسمه.
+    private func closedWithDepartedCorrection(_ amount: Double = 300,
+                                              name: String = "سيد") throws -> [String: Any] {
+        try closed("""
+        ,"offGone":[{"dep":0,"who":"\(name)","how":"debt","why":"نصيب متصفّى","corr":true,"a":\(amount),"per":3}]
+        """)
+    }
+
     private func standing(_ raw: [String: Any], _ id: String) throws -> Double {
         let accounts = BalanceEngine.accounts(try decode(raw))
         return accounts.rows.first(where: { $0.officerID == id })?.standing ?? 0
@@ -57,26 +74,27 @@ final class MonthCorrectionTests: XCTestCase {
 
     // MARK: - الرقم بيتحرك فعلًا
 
-    /// التصحيح بيزوّد `standing` بالمبلغ بالظبط — يعني عدّى على `officerDues` → `opening` → `total`.
-    func testTheCorrectionMovesTheOfficersStanding() throws {
+    /// التصحيح الموجب في شهر مقفول مابقاش بيتكتب (قرار طاهر، ٢٩ ديسمبر ٢٠٢٦): الشهر المقفول بيتصلح
+    /// بالعكسي بس. الرفض بيسمّي الطريق، والمستند ما بيتغيّرش ولا صف بيتكتب.
+    func testAPositiveCorrectionIsRefusedAndNothingIsWritten() throws {
         let before = try closed()
         let out = MonthCorrection.written(before, draft: draft(100), isManager: true)
-        guard let result = written(out) else { return XCTFail("التصحيح ما اتكتبش") }
-        let was = try standing(before, "o1")
-        let now = try standing(result.doc, "o1")
-        XCTAssertEqual(now - was, 100, accuracy: 0.001, "الرقم اتحرك بالمبلغ")
-        XCTAssertEqual(try standing(result.doc, "o2"), try standing(before, "o2"),
-                       "ضابط تاني ما اتلمسش")
+        XCTAssertNil(written(out), "التصحيح الموجب مايتكتبش في شهر مقفول")
+        XCTAssertTrue((refusal(out) ?? "").contains("سطر عكسي"),
+                      "الرفض بيقول الطريق الصح: \(refusal(out) ?? "")")
+        XCTAssertNil(before["odue"], "الرفض ما كتبش ولا صف")
     }
 
-    /// السطر بيحمل الشهر والسبب ومين عليه، وبيتكتب في الشهر الجديد (مش في المقفول).
-    func testTheLineCarriesTheMonthTheReasonAndWho() throws {
-        let out = MonthCorrection.written(try closed(), draft: draft(250, reason: "غلطة ترحيل"),
+    /// السطر العكسي بيحمل الشهر والسبب ومين عليه ووسمه، والمبلغ بالسالب.
+    func testTheReversalLineCarriesTheMonthTheReasonAndWho() throws {
+        let out = MonthCorrection.written(try closedWithCorrection(250),
+                                          draft: draft(-250, reason: "غلطة ترحيل", reversal: true),
                                           isManager: true)
         guard let result = written(out) else { return XCTFail("ما اتكتبش") }
         let row = ((result.doc["odue"] as? [[String: Any]]) ?? []).last ?? [:]
         XCTAssertEqual(row["o"] as? String, "o1")
-        XCTAssertEqual(row["a"] as? Double, 250)
+        XCTAssertEqual(row["a"] as? Double, -250)
+        XCTAssertEqual(row["corr"] as? Bool, true, "الوسم لازم يفضل على السطر")
         XCTAssertEqual(row["why"] as? String, "غلطة ترحيل")
         XCTAssertEqual(row["per"] as? Double, 3)
         XCTAssertTrue(result.log.contains("تصحيح شهر مقفول"))
@@ -87,33 +105,27 @@ final class MonthCorrectionTests: XCTestCase {
 
     /// الغلط بيتصلح بسطر عكسي: المبلغ بالسالب بيرجّع الرقم زي ما كان، والسطرين بيفضلوا.
     func testAReversingRowPutsTheFigureBack() throws {
-        let before = try closed()
-        let first = MonthCorrection.written(before, draft: draft(100), isManager: true)
-        guard let one = written(first) else { return XCTFail("الأول ما اتكتبش") }
-        let second = MonthCorrection.written(one.doc,
-                                             draft: draft(-100, reason: "عكس التصحيح", reversal: true),
-                                             isManager: true)
-        guard let two = written(second) else { return XCTFail("العكسي ما اتكتبش") }
-        XCTAssertEqual(try standing(two.doc, "o1"), try standing(before, "o1"), accuracy: 0.001)
+        let before = try closedWithCorrection(100)
+        let out = MonthCorrection.written(before,
+                                          draft: draft(-100, reason: "عكس التصحيح", reversal: true),
+                                          isManager: true)
+        guard let two = written(out) else { return XCTFail("العكسي ما اتكتبش") }
+        XCTAssertEqual(try standing(two.doc, "o1"), try standing(try closed(), "o1"), accuracy: 0.001,
+                       "الرصيد رجع زي ما كان قبل التصحيح")
         XCTAssertEqual((two.doc["odue"] as? [[String: Any]])?.count, 2, "السطرين ظاهرين، مفيش مسح")
     }
 
     // MARK: - المتصفّى
 
-    /// نصيب المتصفّى دين باسمه في «مشيوا وعليهم رصيد»، ومحدش بياخد نصيبه.
-    func testADepartedMansShareBecomesANamedDebtWithoutDistribution() throws {
-        let before = try closed()
-        var d = MonthCorrection.Draft()
-        d.month = 3
-        d.amount = 300
-        d.reason = "نصيب متصفّى"
-        d.departedName = "سيد"
-        let out = MonthCorrection.written(before, draft: d, isManager: true)
+    /// سطر المتصفّى العكسي باسمه في «مشيوا وعليهم رصيد»، ومحدش بياخد نصيبه من الضباط.
+    func testADepartedReversalIsANamedLineWithoutDistribution() throws {
+        let before = try closedWithDepartedCorrection(300)
+        let out = MonthCorrection.written(before, draft: departedReversal(-300), isManager: true)
         guard let result = written(out) else { return XCTFail("ما اتكتبش") }
         let gone = (result.doc["offGone"] as? [[String: Any]]) ?? []
-        XCTAssertEqual(gone.count, 1)
-        XCTAssertEqual(gone.first?["who"] as? String, "سيد", "الاسم في `who` مش في حقل رقم")
-        XCTAssertEqual(gone.first?["a"] as? Double, 300)
+        XCTAssertEqual(gone.count, 2, "التصحيح وسطره العكسي، مفيش مسح")
+        XCTAssertEqual(gone.last?["who"] as? String, "سيد", "الاسم في `who` مش في حقل رقم")
+        XCTAssertEqual(gone.last?["a"] as? Double, -300)
         XCTAssertEqual(try standing(result.doc, "o1"), try standing(before, "o1"), accuracy: 0.001,
                        "مافيش توزيع على الضباط")
         XCTAssertEqual(try standing(result.doc, "o2"), try standing(before, "o2"), accuracy: 0.001)
@@ -122,21 +134,22 @@ final class MonthCorrectionTests: XCTestCase {
 
     // MARK: - عيب ١ في `#mhil55`: الدين ما كانش بيدخل الإجمالي
 
-    private func departedDraft(_ amount: Double = 300, reason: String = "نصيب متصفّى",
-                               name: String = "سيد") -> MonthCorrection.Draft {
+    private func departedReversal(_ amount: Double = -300, reason: String = "عكس نصيب متصفّى",
+                                  name: String = "سيد") -> MonthCorrection.Draft {
         var d = MonthCorrection.Draft()
         d.month = 3
         d.amount = amount
         d.reason = reason
         d.departedName = name
+        d.reversal = true
         return d
     }
 
     /// دين المتصفّى لازم يدخل `BalanceEngine.departedOwed`. النوع اللي بيتعدّ هناك هو `debt` بس،
     /// فسطر مكتوب بوسم تاني كان بيتكتب ومابيدخلش الرصيد أبدًا.
     func testTheDepartedMansDebtIsCountedInDepartedOwed() throws {
-        let before = try closed()
-        guard let result = written(MonthCorrection.written(before, draft: departedDraft(),
+        let before = try closedWithDepartedCorrection(300)
+        guard let result = written(MonthCorrection.written(before, draft: departedReversal(-300),
                                                            isManager: true)) else {
             return XCTFail("ما اتكتبش")
         }
@@ -144,14 +157,14 @@ final class MonthCorrectionTests: XCTestCase {
         XCTAssertEqual(row["how"] as? String, "debt", "النوع اللي departedOwed بيعدّه")
         let was = BalanceEngine.departedOwed(try decode(before))
         let now = BalanceEngine.departedOwed(try decode(result.doc))
-        XCTAssertEqual(now - was, 300, accuracy: 0.001,
-                       "السطر لازم يزوّد «اللي على ضابط مشي» بالمبلغ")
+        XCTAssertEqual(now - was, -300, accuracy: 0.001,
+                       "السطر العكسي لازم ينزّل «اللي على ضابط مشي» بالمبلغ")
     }
 
     /// والسطر لسه معروف عند بوابة الشهر المقفول كسطر تصحيح: وسمه بقى السبب (`why`) مش `how`.
     func testTheDepartedLineIsStillACorrectionForTheClosedMonthGate() throws {
-        let before = try closed()
-        guard let result = written(MonthCorrection.written(before, draft: departedDraft(),
+        let before = try closedWithDepartedCorrection(300)
+        guard let result = written(MonthCorrection.written(before, draft: departedReversal(-300),
                                                            isManager: true)) else {
             return XCTFail("ما اتكتبش")
         }
@@ -165,13 +178,9 @@ final class MonthCorrectionTests: XCTestCase {
     /// `dep` حقل **رقم** (رقم الضابط اللي مشي)، والاسم مكانه `who` — اللي الشاشة بتقرا منه.
     /// الاسم كان بيتكتب في `dep`، فالحقل الرقمي بيبقى نص والاسم بيضيع.
     func testTheDepartedLineKeepsTheNameOutOfTheNumberField() throws {
-        let before = try closed()
-        var d = MonthCorrection.Draft()
-        d.month = 3
-        d.amount = 300
-        d.reason = "نصيب متصفّى"
-        d.departedName = "سيد"
-        guard let result = written(MonthCorrection.written(before, draft: d, isManager: true)) else {
+        let before = try closedWithDepartedCorrection(300)
+        guard let result = written(MonthCorrection.written(before, draft: departedReversal(-300),
+                                                           isManager: true)) else {
             return XCTFail("ما اتكتبش")
         }
         let row = ((result.doc["offGone"] as? [[String: Any]]) ?? []).last ?? [:]
@@ -179,8 +188,8 @@ final class MonthCorrectionTests: XCTestCase {
         XCTAssertTrue(row["dep"] is Double || row["dep"] is Int,
                       "`dep` حقل رقم، مش اسم")
         let decoded = try decode(result.doc)
-        XCTAssertEqual(decoded.gone.count, 1, "السطر مايتشالش وهو بيتقرا")
-        XCTAssertEqual(decoded.gone.first?.amount ?? 0, 300, accuracy: 0.001)
+        XCTAssertEqual(decoded.gone.count, 2, "السطرين مايتشالش وهم بيتقروا")
+        XCTAssertEqual(decoded.gone.last?.amount ?? 0, -300, accuracy: 0.001)
     }
 
     // MARK: - الرفض بالاسم
@@ -230,22 +239,22 @@ final class MonthCorrectionTests: XCTestCase {
 
     /// عكسي أكبر من التصحيح اللي بيرجّعه: مرفوض، والرصيد ما بينزلش تحت الصفر.
     func testAReversalBiggerThanTheCorrectionIsRefused() throws {
-        let before = try closed()
-        guard let one = written(MonthCorrection.written(before, draft: draft(100), isManager: true))
-        else { return XCTFail("التصحيح ما اتكتبش") }
-        let why = refusal(MonthCorrection.written(one.doc,
+        let before = try closedWithCorrection(100)
+        let why = refusal(MonthCorrection.written(before,
                                                   draft: draft(-1_000, reason: "عكس", reversal: true),
                                                   isManager: true))
         XCTAssertNotNil(why, "عكسي ١٠٠٠ على تصحيح ١٠٠ مرفوض")
-        XCTAssertEqual(try standing(one.doc, "o1"), try standing(before, "o1") + 100, accuracy: 0.001,
-                       "الرصيد زي ما هو بعد الرفض")
+        XCTAssertTrue((why ?? "").contains("مفيش تصحيح"), "الجملة بتقول مفيش تصحيح بالمبلغ ده: \(why ?? "")")
+        XCTAssertNil(written(MonthCorrection.written(before,
+                                                     draft: draft(-1_000, reason: "عكس", reversal: true),
+                                                     isManager: true)),
+                     "ولا صف بيتكتب في الرفض")
     }
 
     /// ونفس التصحيح ما بيترجّعش مرتين.
     func testTheSameCorrectionIsNotReversedTwice() throws {
-        let before = try closed()
-        guard let one = written(MonthCorrection.written(before, draft: draft(100), isManager: true)),
-              let two = written(MonthCorrection.written(one.doc,
+        let before = try closedWithCorrection(100)
+        guard let two = written(MonthCorrection.written(before,
                                                         draft: draft(-100, reason: "عكس", reversal: true),
                                                         isManager: true))
         else { return XCTFail("العكسي الأول ما اتكتبش") }
@@ -254,7 +263,8 @@ final class MonthCorrectionTests: XCTestCase {
                                                   isManager: true))
         XCTAssertNotNil(why, "التصحيح اترجّع خلاص")
         XCTAssertTrue((why ?? "").contains("اترجّع"), "الجملة لازم تقول «اترجّع» زي ما الكود بيرجّعها")
-        XCTAssertEqual(try standing(two.doc, "o1"), try standing(before, "o1"), accuracy: 0.001)
+        XCTAssertEqual(try standing(two.doc, "o1"), try standing(try closed(), "o1"), accuracy: 0.001,
+                       "العكسي الأول رجّع الرقم زي ما كان")
     }
 
     func testAReversalWithAPositiveAmountIsRefused() throws {
@@ -264,9 +274,29 @@ final class MonthCorrectionTests: XCTestCase {
         XCTAssertTrue((why ?? "").contains("بالسالب"))
     }
 
-    func testAPositiveCorrectionIsStillWritten() throws {
-        let out = MonthCorrection.written(try closed(), draft: draft(100), isManager: true)
-        XCTAssertNotNil(written(out))
+    /// التصحيح الموجب في شهر مقفول مرفوض، والجملة بتقول العكسي هيعمل إيه: الشخص والشهر والمبلغ.
+    func testTheRefusalSaysWhatTheReversalWillDo() throws {
+        let why = refusal(MonthCorrection.written(try closedWithCorrection(250),
+                                                  draft: draft(250, reason: "غلطة ترحيل"),
+                                                  isManager: true)) ?? ""
+        XCTAssertTrue(why.contains("سطر عكسي"), why)
+        XCTAssertTrue(why.contains("محمود"), why)
+        XCTAssertTrue(why.contains("شهر 3"), why)
+        XCTAssertTrue(why.contains("250"), why)
+        XCTAssertTrue(why.contains("الرصيد يرجع"), why)
+    }
+
+    /// ومفيش تصحيح يترجّع خالص: الجملة بتقول كده صريح بدل ما تسيب اللي بيكتب يخمّن.
+    func testTheRefusalSaysWhenThereIsNothingToReverse() throws {
+        let why = refusal(MonthCorrection.written(try closed(), draft: draft(100), isManager: true)) ?? ""
+        XCTAssertTrue(why.contains("مفيش أي تصحيح"), why)
+    }
+
+    /// والتصحيح الموجود بمبلغ تاني: الجملة بتقول المبلغ اللي العكسي لازم يبقى بيه.
+    func testTheRefusalNamesTheAmountThatCanBeReversed() throws {
+        let why = refusal(MonthCorrection.written(try closedWithCorrection(400),
+                                                  draft: draft(100), isManager: true)) ?? ""
+        XCTAssertTrue(why.contains("400"), why)
     }
 
     /// التصحيح بيتكتب على شهر مقفول بس: الشهر المفتوح بيترفض بالاسم.
