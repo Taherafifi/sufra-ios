@@ -3,7 +3,9 @@ import Foundation
 /// عدّاد محاولات كود الكتيبة. الحد الحقيقي لازم يبقى على السيرفر (شوف الـmigration)، وده بيمنع
 /// المحاولة السهلة من التطبيق وبيقول للمستخدم يستنى بدل ما يفضل يجرّب.
 enum CodeAttempts {
-    static let maxTries = 10
+    /// عشرين محاولة في الساعة، زي حد السيرفر بالحرف. قرار «وحّد التطبيق على ٢٠ محاولة» —
+    /// قرار، مصدره مش ممسوك — مسجّل في supabase/notes/2026-12-29_door2-decisions.md. الحد الحقيقي على السيرفر، وده اللي بيمنع المحاولة السهلة من التطبيق.
+    static let maxTries = 20
     static var window: TimeInterval { 60 * 60 }
 
     static let triesKey = "sufra.code.tries"

@@ -13,6 +13,10 @@ import Foundation
 /// المرجع: ورقة القرارات `#exkzxk` بند ٣ (المعتمد `#rrftal`)، وبريف التنفيذ `#ixen27`.
 enum MonthCloseGate {
 
+    /// جملة الرفض الواحدة، للتطبيق وللسيرفر: الحارس على الطاولة بيرمي `closed_month_readonly`
+    /// (`2026-12-29_closed_month_guard.sql`) والعميل بيقرا الاسم ده ويقول نفس الجملة.
+    static let readOnlyNote = "الشهر المقفول قراءة فقط. افتح الشهر الأول لو لازم يتكتب."
+
     struct Activity {
         var meals = 0
         var pays = 0
@@ -119,7 +123,7 @@ enum MonthCloseGate {
             guard !start.isEmpty else { return true }
             return day < start
         }
-        let refused = "الشهر المقفول قراءة فقط. افتح الشهر الأول لو لازم يتكتب."
+        let refused = readOnlyNote
         // كل مصفوفة صفوف في المستند — من غير قايمة أسماء، فما فيش مصفوفة بتفلت
         for key in rowKeys(before, after) {
             let oldRows = DocRows.read(before, key).rows

@@ -95,7 +95,8 @@ struct RecoveryView: View {
                             Task { await open(row) }
                         }
                         if locked {
-                            Text("قفلنا الشاشة بعد 5 محاولات. استنى ربع ساعة وجرّب تاني، أو كلّم مسؤول الكتيبة.")
+                            // العدد من الحدّ نفسه مش مكتوب في الجملة: الجملة قالت ٥ والحد بقى ٢٠
+                            Text("قفلنا الشاشة بعد \(RecoveryLock.maxTries) محاولة. استنى ربع ساعة وجرّب تاني، أو كلّم مسؤول الكتيبة.")
                                 .font(.system(size: 12))
                                 .foregroundColor(Theme.red)
                         }

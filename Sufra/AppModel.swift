@@ -39,6 +39,12 @@ final class AppModel: ObservableObject {
     /// جملة الساعة اللي ورا أحدث حركة في الدفتر، أو نص فاضي لما الساعة زي ما هي. الكتابة اللي
     /// بتختم يوم بتتعلّم بيها بدل ما تعدّي ساكتة.
     @Published var clockWarning = ""
+    /// تاريخ السيرفر من رأس `Date` في آخر رد. مرجع ساعة الجهاز: الدفتر ما بيعرفش تاريخ النهارده،
+    /// فساعة متقدمة يوم كانت بتعدّي بلا تحذير (باب ٢، البند ٤).
+    @Published var serverDate: Date?
+    /// بوّابة الكتابة الواحدة (باب ٢، البند ٣): خمس دوسات على زرار الحفظ = كتابة واحدة.
+    /// `internal` مش `private` عشان التست يقدر يحجزها ويقيس التوصيل نفسه (ملاحظة المراجعة ٣).
+    var writing = WriteOnce()
     @Published var battalionID = "" {
         didSet { Config.currentBattalionID = battalionID }
     }
@@ -860,7 +866,35 @@ final class AppModel: ObservableObject {
     /// عبر نص الليل كان بيفضل شايل يوم أمس ويكتبه.
     func refreshToday() {
         today = BooksTime.today()
-        clockWarning = Self.clockBehindSentence(raw: rawDoc)
+        clockWarning = Self.clockSentence(raw: rawDoc, serverDate: serverDate)
+    }
+
+    /// الجملة كلها في مكان واحد: ساعة ورا الدفتر، أو ساعة قدام السيرفر. الاتنين بيتقالوا قبل أي
+    /// كتابة وبيتسجلوا في سطر السجل.
+    static func clockSentence(raw: [String: Any], serverDate: Date?, now: Date = Date()) -> String {
+        let behind = clockBehindSentence(raw: raw, now: now)
+        if !behind.isEmpty { return behind }
+        return clockAheadSentence(serverDate: serverDate, now: now)
+    }
+
+    /// ساعة الجهاز قدام ساعة السيرفر بيوم أو أكتر: الحركة اللي هتتكتب هتاخد تاريخ بعد النهارده.
+    /// المرجع رأس `Date` من آخر رد؛ في الديمو مفيش شبكة فمفيش مرجع، والجملة ما بتتنطقش هناك.
+    static func clockAheadSentence(serverDate: Date?, now: Date = Date()) -> String {
+        guard let serverDate else { return "" }
+        let ahead = now.timeIntervalSince(serverDate)
+        guard ahead >= 24 * 60 * 60 else { return "" }
+        let days = Int(ahead / (24 * 60 * 60))
+        return "ساعة الجهاز قدام ساعة السيرفر بـ" + NumberText.plain(Double(days)) + " يوم. "
+            + "الحركة اللي هتتكتب هتاخد تاريخ بعد النهارده — راجع تاريخ الجهاز قبل ما تحفظ."
+    }
+
+    /// رأس `Date` بصيغة HTTP. اللي مش مقروء بيرجع nil، وما بيتخمّنش.
+    static func httpDate(_ raw: String) -> Date? {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "GMT")
+        f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return f.date(from: raw)
     }
 
     /// جملة الساعة اللي ورا أحدث حركة في المستند، أو نص فاضي. الساعة الراجعة يوم كانت بتكتب
@@ -1095,6 +1129,14 @@ final class AppModel: ObservableObject {
     @discardableResult
     func push(_ docJSON: [String: Any], expectedVersion: Int, stamp: Bool = true) async -> [String: Any]? {
         guard let s = session else { return nil }
+        // خمس دوسات على زرار الحفظ كانت خمس نداءات، كل واحد بيبني مستنده من نفس النسخة: الأربعة
+        // الزيادة بيرفضهم حارس النسخة بـ`version_conflict`، والمستخدم بيقرأ «حد تاني عدّل» وهو اللي
+        // داس. البوّابة هنا بتخلّي الزيادة ترجع من غير نداء أصلاً، وبجملة تقول إن الحفظ شغال.
+        guard writing.take() else {
+            error = WriteOnce.busyNote
+            return nil
+        }
+        defer { writing.release() }
         let entered = docJSON
         guard let payload = await preparedForWrite(docJSON, stamp: stamp) else { return nil }
         // a demo battalion is a real document, and a write to it lands exactly as it would on the
@@ -1290,6 +1332,12 @@ final class AppModel: ObservableObject {
             throw ApiError(message: "مفيش اتصال بالإنترنت. جرّب تاني.")
         }
 
+        // تاريخ السيرفر من رأس `Date`، على أي رد — ده المرجع الوحيد لساعة الجهاز.
+        if let http = response as? HTTPURLResponse,
+           let stamp = http.value(forHTTPHeaderField: "Date"),
+           let date = Self.httpDate(stamp) {
+            serverDate = date
+        }
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         if code >= 400 {
             // The status goes onto the error now. It was computed here and dropped, so a dead

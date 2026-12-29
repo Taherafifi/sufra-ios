@@ -206,12 +206,18 @@ struct TrashView: View {
     }
 
     private func purge(_ item: Item) async {
+        if let why = TrashRestore.purgeProblem(model.rawDoc, key: item.id) {
+            model.error = why
+            return
+        }
         guard var trash = model.writableRows("trash") else { model.refuseRowsWrite(); return }
         trash.removeAll { TrashView.key($0) == item.id }
         _ = await model.writeDoc("حذف نهائي: \(item.label)") { doc in doc["trash"] = trash }
     }
 
     private func empty() async {
+        // سلة فاضية: مفيش كتابة ومفيش سطر وهمي في السجل
+        guard !TrashRestore.isEmpty(model.rawDoc) else { return }
         _ = await model.writeDoc("تفريغ السلة") { doc in
             doc["trash"] = [[String: Any]]()
         }

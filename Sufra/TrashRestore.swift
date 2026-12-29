@@ -57,6 +57,25 @@ enum TrashRestore {
         }
     }
 
+    /// السلة فاضية: مفيش كتابة ومفيش سطر في السجل. الحذف النهائي كان بيكتب «تفريغ السلة» على سلة
+    /// فاضية أصلاً، فالدفتر كان بياخد نسخة جديدة وسطر لوج على حاجة ما حصلتش (متوقع #eex86b:
+    /// لا كراش ولا سجل وهمي).
+    static func isEmpty(_ raw: [String: Any]) -> Bool {
+        let trash = DocRows.read(raw, "trash")
+        return trash.rejected == 0 && trash.rows.isEmpty
+    }
+
+    /// الصف مش في السلة: رفض بالاسم قبل أي كتابة — نفس قاعدة الاسترجاع، بس للحذف النهائي.
+    /// `nil` لما القايمة نفسها مش مقروءة: الشاشة عندها جملتها في الحالة دي.
+    static func purgeProblem(_ raw: [String: Any], key: String) -> String? {
+        let trash = DocRows.read(raw, "trash")
+        if trash.rejected > 0 { return nil }
+        guard trash.rows.contains(where: { TrashRestore.key($0) == key }) else {
+            return "الصف ده مش في السلة خلاص — يمكن اترجّع أو اتمسح."
+        }
+        return nil
+    }
+
     // MARK: - الوجبة
 
     private static func meal(_ raw: [String: Any], payload: [String: Any], trashKey: String) -> Outcome {

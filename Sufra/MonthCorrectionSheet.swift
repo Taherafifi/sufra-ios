@@ -11,6 +11,7 @@ struct MonthCorrectionSheet: View {
     @State private var amount = ""
     @State private var reason = ""
     @State private var onDeparted = false
+    @State private var reversal = false
     @State private var officerID = ""
     @State private var departedName = ""
     @State private var note = ""
@@ -28,6 +29,8 @@ struct MonthCorrectionSheet: View {
                         .accessibilityIdentifier("correction.amount")
                     TextField("السبب", text: $reason)
                         .accessibilityIdentifier("correction.reason")
+                    Toggle("سطر عكسي (يرجّع تصحيح قبله)", isOn: $reversal)
+                        .accessibilityIdentifier("correction.reversal")
                 }
                 Section("على مين") {
                     Toggle("واحد مشي (متصفّى)", isOn: $onDeparted)
@@ -68,8 +71,12 @@ struct MonthCorrectionSheet: View {
     private func save() async {
         var draft = MonthCorrection.Draft()
         draft.month = closed.per
-        draft.amount = NumberField.read(amount).value ?? 0
+        // الخانة بترفض الإشارة (`NumberField`: الإشارة مش رقم)، فالسطر العكسي بيتكتب بالمبلغ موجب
+        // في الخانة وبالسالب في المستند. الحساب هنا، والشاشة ما بتطلبش من حد يكتب «-».
+        let typed = NumberField.read(amount).value ?? 0
+        draft.amount = reversal ? -abs(typed) : typed
         draft.reason = reason
+        draft.reversal = reversal
         if onDeparted {
             draft.departedName = departedName
         } else {

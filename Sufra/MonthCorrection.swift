@@ -46,6 +46,9 @@ enum MonthCorrection {
         var departedName: String = ""
         /// أي محاولة تصحح كمية بترفض بالاسم — التصحيح فلوس بس.
         var quantity: String = ""
+        /// سطر عكسي: بيرجّع تصحيح قبله بمبلغ بالسالب. السالب مسموح في السطر ده **بس**
+        /// (قرار، مصدره مش ممسوك — مسجّل في supabase/notes/2026-12-29_door2-decisions.md).
+        var reversal: Bool = false
     }
 
     /// السطر بعد ما يتكتب، أو الرفض بجملة بالاسم. المستند ما بيتغيّرش في أي رفض.
@@ -61,6 +64,14 @@ enum MonthCorrection {
         }
         if abs(draft.amount) < 0.005 {
             return .refused("سطر التصحيح بمبلغ صفر مابيغيّرش حاجة. اكتب المبلغ.")
+        }
+        // السالب مالوش معنى إلا في سطر عكسي بيرجّع تصحيح قبله (قرار، مصدره مش ممسوك — مسجّل في supabase/notes/2026-12-29_door2-decisions.md)
+        if draft.amount < 0, !draft.reversal {
+            return .refused("المبلغ بالسالب بيتكتب في سطر عكسي بس. علّم «سطر عكسي» الأول، "
+                + "أو اكتب المبلغ موجب.")
+        }
+        if draft.reversal, draft.amount > 0 {
+            return .refused("السطر العكسي بيرجّع تصحيح قبله، فمبلغه بالسالب. اكتب المبلغ بالسالب.")
         }
         let open = (raw["per"] as? Double) ?? 0
         guard draft.month > 0, abs(draft.month - open) > 0.001 else {
@@ -78,6 +89,11 @@ enum MonthCorrection {
             guard DocRows.writable(raw["odue"]) != nil || raw["odue"] == nil else { return .refused(unreadable) }
             var doc = raw
             var dues = DocRows.read(raw, "odue").rows
+            if draft.reversal,
+               let why = reversalProblem(dues, amount: draft.amount, month: draft.month,
+                                         who: { ($0["o"] as? String) == draft.officerID }) {
+                return .refused(why)
+            }
             dues.append(["o": draft.officerID, "a": draft.amount,
                          "why": reason, "per": draft.month, markKey: true])
             doc["odue"] = dues
@@ -91,6 +107,11 @@ enum MonthCorrection {
             }
             var doc = raw
             var gone = DocRows.read(raw, "offGone").rows
+            if draft.reversal,
+               let why = reversalProblem(gone, amount: draft.amount, month: draft.month,
+                                         who: { (($0["who"] as? String) ?? "") == draft.departedName }) {
+                return .refused(why)
+            }
             // دين باسمه، بلا توزيع: صف واحد على اسمه هو، ومحدش بياخد نصيبه.
             // `how` لازم تبقى `debt`: `BalanceEngine.departedOwed` بيعدّ النوع ده بس، فسطر تصحيح
             // مكتوب بوسم تاني كان بيتكتب ومابيدخلش الرصيد أبدًا (عيب ١ في `#mhil55`).
@@ -104,6 +125,35 @@ enum MonthCorrection {
                 + " — على " + draft.departedName + " (مشي) — " + money(draft.amount) + " جنيه")
         }
         return .refused("سطر التصحيح لازم يقول على مين: ضابط على الكشف أو واحد مشي.")
+    }
+
+    /// السطر العكسي بيرجّع تصحيح قبله: لازم يكون فيه سطر تصحيح على نفس الشخص ونفس الشهر بنفس
+    /// المبلغ، ولسه ما اترجّعش. من غير الشرط ده، عكسي بـ−١٠٠٠ على تصحيح +١٠٠ كان بيعدّي ويسيب
+    /// الرصيد −٩٠٠ — يعني السطر العكسي بخصم من غير ما يرجّع حاجة (ملاحظة المراجعة ١).
+    private static func reversalProblem(_ rows: [[String: Any]], amount: Double, month: Double,
+                                        who: ([String: Any]) -> Bool) -> String? {
+        let magnitude = abs(amount)
+        let corrections = rows.filter { row in
+            (row[markKey] as? Bool) == true
+                && abs(number(row["per"]) - month) < 0.001
+                && who(row)
+        }
+        guard corrections.contains(where: { abs(number($0["a"]) - magnitude) < 0.005 }) else {
+            return "مفيش تصحيح بالمبلغ ده على الشخص ده في الشهر ده، فمفيش حاجة تترجّع. "
+                + "السطر العكسي بيرجّع تصحيح قبله بنفس المبلغ."
+        }
+        let net = corrections.reduce(0.0) { $0 + number($1["a"]) }
+        guard net >= magnitude - 0.005 else {
+            return "التصحيح ده اترجّع خلاص — السطر العكسي مابيرجّعش نفس التصحيح مرتين."
+        }
+        return nil
+    }
+
+    /// رقم من مستند JSON، أو صفر. الصفوف بتتكتب بـ`Double` وبتتقرا من نسخ قديمة بـ`Int`.
+    private static func number(_ any: Any?) -> Double {
+        if let d = any as? Double { return d }
+        if let n = any as? Int { return Double(n) }
+        return 0
     }
 
     private static let unreadable = "القايمة اللي التصحيح هيكتب فيها فيها سطر مش مقروء، فمفيش كتابة."

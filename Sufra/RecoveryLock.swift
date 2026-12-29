@@ -14,7 +14,9 @@ enum RecoveryOutcome: Equatable {
 /// عدّاد محاولات الدخول بسؤال الأمان. العدّاد عايش على الجهاز، مش في الشاشة: قبل كده كان `@State`،
 /// فقفل الشيت وفتحه تاني كان بيرجّعه صفر، والقفل عمره ما كان بيقفل حاجة.
 enum RecoveryLock {
-    static let maxTries = 5
+    /// عشرين محاولة، زي حد السيرفر في `recovery_redeem_attempts` (٢٠/ساعة). قرار «وحّد التطبيق على
+    /// ٢٠ محاولة» — قرار، مصدره مش ممسوك — مسجّل في supabase/notes/2026-12-29_door2-decisions.md. قبل كده كان ٥، فالتطبيق كان بيقفل الشاشة قبل ما حد السيرفر يوصل.
+    static let maxTries = 20
     /// نفس مهلة قفل كلمة السر
     static var window: TimeInterval { TimeInterval(Config.lockoutMinutes) * 60 }
 
