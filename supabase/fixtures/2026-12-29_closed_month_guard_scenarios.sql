@@ -1,4 +1,5 @@
--- سيناريوهات حارس الشهر المقفول — محاكية، على قاعدة فاضية.
+-- سيناريوهات حارس الشهر المقفول — محاكية، وبتتشغّل على قاعدة فيها بيانات كمان: كل ران بيكتب
+-- صفوفه هو في نطاق معرّفات `f1f1f1f1-…` (تحت)، فمابيلمسش صفوف ران قديم ولا بيصادمها.
 --
 -- بتتأكد من كل فرع في `2026-12-29_closed_month_guard.sql`: الإضافة والتعديل والحذف في الشهر
 -- المقفول بيترفضوا، سطر التصحيح الموسوم بيعدّي، الغلق والفتح برّه الحارس، والصف المتكرر اللي اتشال
@@ -16,11 +17,31 @@ create table if not exists public.battalion_data (
   data jsonb not null
 );
 
+-- **معرّفات كل ران جديدة، في نطاق محجوز للفيكستشر.** المستندات بتاخد `f1f1f1f1-…`، والذيل بيتغيّر
+-- كل ران (من توكن الران). يعني الران بيكتب صفوف جديدة دايمًا، ومابيلمسش ولا بيصادم صفوف ران قديم —
+-- والفيكستشر يتشغّل تاني وتالت على نفس القاعدة من غير حذف ولا truncate.
+select set_config('sufra.fixture_run', gen_random_uuid()::text, false);
+
+create or replace function public.fixture_id(p_n int) returns uuid
+language sql stable as $fid$
+  select ('f1f1f1f1-0000-4000-8000-' || substr(md5(coalesce(current_setting('sufra.fixture_run', true), 'default') || ':' || p_n::text), 1, 12))::uuid
+$fid$;
+
+-- الأب في `public.battalions` لو الطاولة موجودة (على قاعدة المشروع المفتاح الأجنبي بيفرضه، وعلى
+-- PG محلي الطاولة مش موجودة فالسطر بيتخطى). `do nothing` عشان إعادة التشغيل ماتقعش.
+do $seed$
+begin
+  if to_regclass('public.battalions') is not null then
+    insert into public.battalions (id, name)
+    select public.fixture_id(n), 'اختبار حارس الشهر المقفول ' || n from generate_series(1, 8) n
+    on conflict (id) do nothing;
+  end if;
+end $seed$;
+
 -- مستند مقفول: الفترة المفتوحة 4، والمقفول 3، وفيه صفوف في الاتنين
 create or replace function public.fixture_closed(p_id uuid) returns void
-language plpgsql as $f$
-declare
-  doc jsonb := $doc$
+language sql as $f$
+  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, $doc$
   {"schema":1,"bid":"b-1","per":4,"perStart":"2026-12-01","locked":true,
    "closeUndo":{"per":3,"label":"شهر 3","at":1,"st":"{}"},
    "months":[{"per":3,"approved":true}],
@@ -30,24 +51,13 @@ declare
    "meals":[{"id":"m1","p":3,"d":"2026-12-04","total":30}],
    "odue":[{"o":"o1","a":100,"why":"غلطة ترحيل","per":3,"corr":true}],
    "buys":[],"spends":[],"trash":[]}
-  $doc$::jsonb;
-begin
-  -- إعادة التشغيل على نفس المعرّف: الصف موجود من الران اللي قبله، والحارس بيرفض أي تعديل على
-  -- مستند مقفول (وده صح). الفتح مسموح، فبنفتح الأول وبعدين بنكتب المستند من الأول — النتيجة نفس
-  -- الحالة اللي الفيكستشر بيفترضها، من غير حذف ولا صفوف زيادة.
-  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, doc)
-  on conflict (battalion_id) do update
-    set version = public.battalion_data.version + 1,
-        data = jsonb_set(public.battalion_data.data, '{locked}', 'false'::jsonb);
-  update public.battalion_data set version = version + 1, data = doc where battalion_id = p_id;
-end
+  $doc$::jsonb);
 $f$;
 
 -- مستند مقفول فيه صف متكرر حرفيًا مرتين في الشهر المقفول (لاختبار فرق multiset)
 create or replace function public.fixture_duplicate(p_id uuid) returns void
-language plpgsql as $f$
-declare
-  doc jsonb := $doc$
+language sql as $f$
+  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, $doc$
   {"schema":1,"bid":"b-1","per":4,"perStart":"2026-12-01","locked":true,
    "closeUndo":{"per":3,"label":"شهر 3","at":1,"st":"{}"},
    "months":[{"per":3,"approved":true}],
@@ -55,50 +65,29 @@ declare
    "pays":[{"id":"p1","a":100,"d":"2026-12-05","p":3},
            {"id":"p1","a":100,"d":"2026-12-05","p":3}],
    "meals":[],"odue":[],"buys":[],"spends":[],"trash":[]}
-  $doc$::jsonb;
-begin
-  -- إعادة التشغيل على نفس المعرّف: الصف موجود من الران اللي قبله، والحارس بيرفض أي تعديل على
-  -- مستند مقفول (وده صح). الفتح مسموح، فبنفتح الأول وبعدين بنكتب المستند من الأول — النتيجة نفس
-  -- الحالة اللي الفيكستشر بيفترضها، من غير حذف ولا صفوف زيادة.
-  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, doc)
-  on conflict (battalion_id) do update
-    set version = public.battalion_data.version + 1,
-        data = jsonb_set(public.battalion_data.data, '{locked}', 'false'::jsonb);
-  update public.battalion_data set version = version + 1, data = doc where battalion_id = p_id;
-end
+  $doc$::jsonb);
 $f$;
 
 -- مستند مفتوح (قبل القفل)
 create or replace function public.fixture_open(p_id uuid) returns void
-language plpgsql as $f$
-declare
-  doc jsonb := $doc$
+language sql as $f$
+  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, $doc$
   {"schema":1,"bid":"b-1","per":3,"perStart":"2026-11-01","locked":false,
    "officers":[{"id":"o1","name":"محمود"}],
    "pays":[{"id":"p1","a":100,"d":"2026-11-05","p":3}],
    "meals":[],"odue":[],"buys":[],"spends":[],"trash":[]}
-  $doc$::jsonb;
-begin
-  -- إعادة التشغيل على نفس المعرّف: الصف موجود من الران اللي قبله، والحارس بيرفض أي تعديل على
-  -- مستند مقفول (وده صح). الفتح مسموح، فبنفتح الأول وبعدين بنكتب المستند من الأول — النتيجة نفس
-  -- الحالة اللي الفيكستشر بيفترضها، من غير حذف ولا صفوف زيادة.
-  insert into public.battalion_data(battalion_id, version, data) values (p_id, 100, doc)
-  on conflict (battalion_id) do update
-    set version = public.battalion_data.version + 1,
-        data = jsonb_set(public.battalion_data.data, '{locked}', 'false'::jsonb);
-  update public.battalion_data set version = version + 1, data = doc where battalion_id = p_id;
-end
+  $doc$::jsonb);
 $f$;
 
 -- ١) إضافة صف مؤرخ في الشهر المقفول
-select public.fixture_closed('00000000-0000-0000-0000-000000000001');
+select public.fixture_closed(public.fixture_id(1));
 do $$
 declare refused boolean := false;
 begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{pays}', (data->'pays') || '[{"id":"x1","a":5,"d":"2026-12-06","p":3}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000001';
+     where battalion_id = public.fixture_id(1);
   exception when others then refused := (sqlerrm like '%closed_month_readonly%');
   end;
   if not refused then raise exception 'FAIL ١: صف مؤرخ في الشهر المقفول اتضاف وعدّى'; end if;
@@ -107,12 +96,12 @@ end $$;
 -- ٢) إضافة صف في الفترة المفتوحة — بتعدّي
 update public.battalion_data set version = version + 1,
   data = jsonb_set(data, '{pays}', (data->'pays') || '[{"id":"x2","a":5,"d":"2026-12-21","p":4}]'::jsonb)
- where battalion_id = '00000000-0000-0000-0000-000000000001';
+ where battalion_id = public.fixture_id(1);
 
 -- ٣) إضافة سطر تصحيح موسوم في الشهر المقفول — بيعدّي
 update public.battalion_data set version = version + 1,
   data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
- where battalion_id = '00000000-0000-0000-0000-000000000001';
+ where battalion_id = public.fixture_id(1);
 
 -- ٤) إضافة سطر في الشهر المقفول بلا وسم تصحيح — مرفوض (حتى لو فيه `why`)
 do $$
@@ -121,7 +110,7 @@ begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":50,"why":"سبب","per":3}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000001';
+     where battalion_id = public.fixture_id(1);
   exception when others then refused := (sqlerrm like '%closed_month_readonly%');
   end;
   if not refused then raise exception 'FAIL ٤: سطر بلا وسم تصحيح عدّى في شهر مقفول'; end if;
@@ -134,7 +123,7 @@ begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{meals}', '[{"id":"m1","p":3,"d":"2026-12-04","total":999}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000001';
+     where battalion_id = public.fixture_id(1);
   exception when others then refused := (sqlerrm like '%closed_month_readonly%');
   end;
   if not refused then raise exception 'FAIL ٥: صف في الشهر المقفول اتعدّل وعدّى'; end if;
@@ -147,7 +136,7 @@ begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{meals}', '[]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000001';
+     where battalion_id = public.fixture_id(1);
   exception when others then refused := (sqlerrm like '%closed_month_readonly%');
   end;
   if not refused then raise exception 'FAIL ٦: صف من الشهر المقفول اتشال وعدّى'; end if;
@@ -156,49 +145,49 @@ end $$;
 -- ٧) حذف صف في الفترة المفتوحة — بيعدّي
 update public.battalion_data set version = version + 1,
   data = jsonb_set(data, '{pays}', (data->'pays') - 1)
- where battalion_id = '00000000-0000-0000-0000-000000000001';
+ where battalion_id = public.fixture_id(1);
 
 -- ٨) صف متكرر حرفيًا مرتين، واحد منهم اتشال — مرفوض (فرق multiset مش مجموعات)
-select public.fixture_duplicate('00000000-0000-0000-0000-000000000002');
+select public.fixture_duplicate(public.fixture_id(2));
 do $$
 declare refused boolean := false;
 begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{pays}', '[{"id":"p1","a":100,"d":"2026-12-05","p":3}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000002';
+     where battalion_id = public.fixture_id(2);
   exception when others then refused := (sqlerrm like '%closed_month_readonly%');
   end;
   if not refused then raise exception 'FAIL ٨: الصف المتكرر اتشال واحد منه وعدّى (فرق مجموعات)'; end if;
 end $$;
 
 -- ٩) الغلق نفسه: مستند مفتوح بقى مقفول — بيعدّي
-select public.fixture_open('00000000-0000-0000-0000-000000000003');
+select public.fixture_open(public.fixture_id(3));
 update public.battalion_data set version = version + 1,
   data = data || '{"locked":true,"per":4,"perStart":"2026-12-01",
                    "closeUndo":{"per":3,"label":"شهر 3","at":2,"st":"{}"}}'::jsonb
- where battalion_id = '00000000-0000-0000-0000-000000000003';
+ where battalion_id = public.fixture_id(3);
 
 -- ١٠) الفتح: القفل بيتشال — بيعدّي
 update public.battalion_data set version = version + 1,
   data = data - 'locked'
- where battalion_id = '00000000-0000-0000-0000-000000000003';
+ where battalion_id = public.fixture_id(3);
 
 -- ١١) نفس المستند ونسخة بتقدّم — بيعدّي (مسار تقديم النسخة وحده)
 update public.battalion_data set version = version + 1
- where battalion_id = '00000000-0000-0000-0000-000000000001';
+ where battalion_id = public.fixture_id(1);
 
 -- ١٢) صف مؤرخ بيوم ومالوش فترة، و`perStart` فاضي — مرفوض
-select public.fixture_closed('00000000-0000-0000-0000-000000000004');
+select public.fixture_closed(public.fixture_id(4));
 update public.battalion_data set version = version + 1, data = data - 'perStart'
- where battalion_id = '00000000-0000-0000-0000-000000000004';
+ where battalion_id = public.fixture_id(4);
 do $$
 declare refused boolean := false;
 begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{pays}', (data->'pays') || '[{"id":"x9","a":5,"d":"2026-12-06"}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000004';
+     where battalion_id = public.fixture_id(4);
   exception when others then refused := (sqlerrm like '%closed_month_readonly%');
   end;
   if not refused then raise exception 'FAIL ١٢: صف مؤرخ بلا فترة عدّى مع perStart فاضي'; end if;
@@ -212,7 +201,7 @@ begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":50,"why":"زيادة","per":3,"corr":true}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000001';
+     where battalion_id = public.fixture_id(1);
   exception when others then
     refused := (sqlerrm like '%closed_month_correction_refused%');
     get stacked diagnostics why = pg_exception_detail;
@@ -231,7 +220,7 @@ begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-50,"per":3,"corr":true}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000001';
+     where battalion_id = public.fixture_id(1);
   exception when others then
     refused := (sqlerrm like '%closed_month_correction_refused%');
     get stacked diagnostics why = pg_exception_detail;
@@ -250,7 +239,7 @@ begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{pays}', (data->'pays') || '[{"id":"x10","a":-5,"d":"2026-12-06","why":"سبب","corr":true}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000001';
+     where battalion_id = public.fixture_id(1);
   exception when others then
     refused := (sqlerrm like '%closed_month_correction_refused%');
     get stacked diagnostics why = pg_exception_detail;
@@ -269,7 +258,7 @@ begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-70,"why":"عكس","per":3,"corr":true}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000001';
+     where battalion_id = public.fixture_id(1);
   exception when others then
     refused := (sqlerrm like '%closed_month_correction_refused%');
     get stacked diagnostics why = pg_exception_detail;
@@ -288,7 +277,7 @@ begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس تاني","per":3,"corr":true}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000001';
+     where battalion_id = public.fixture_id(1);
   exception when others then
     refused := (sqlerrm like '%closed_month_correction_refused%');
     get stacked diagnostics why = pg_exception_detail;
@@ -307,7 +296,7 @@ begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-5,"why":"سبب","per":4,"corr":true}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000001';
+     where battalion_id = public.fixture_id(1);
   exception when others then
     refused := (sqlerrm like '%closed_month_correction_refused%');
     get stacked diagnostics why = pg_exception_detail;
@@ -319,13 +308,13 @@ begin
 end $$;
 
 -- ١٩) العكسي المسموح: تصحيح موجب موجود في الشهر المقفول، والعكسي بيمسك فيه — بيعدّي
-select public.fixture_closed('00000000-0000-0000-0000-000000000005');
+select public.fixture_closed(public.fixture_id(5));
 update public.battalion_data set version = version + 1,
   data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
- where battalion_id = '00000000-0000-0000-0000-000000000005';
+ where battalion_id = public.fixture_id(5);
 
 -- ٢٠) عكسان على نفس التصحيح في **كتابة واحدة** — مرفوض: المقارنة بالمخزّن وحدها كانت بتعدّي الاتنين
-select public.fixture_closed('00000000-0000-0000-0000-000000000006');
+select public.fixture_closed(public.fixture_id(6));
 do $$
 declare refused boolean := false;
         why text := '';
@@ -333,7 +322,7 @@ begin
   begin
     update public.battalion_data set version = version + 1,
       data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس أول","per":3,"corr":true},{"o":"o1","a":-100,"why":"عكس تاني","per":3,"corr":true}]'::jsonb)
-     where battalion_id = '00000000-0000-0000-0000-000000000006';
+     where battalion_id = public.fixture_id(6);
   exception when others then
     refused := (sqlerrm like '%closed_month_correction_refused%');
     get stacked diagnostics why = pg_exception_detail;
@@ -347,6 +336,6 @@ end $$;
 -- ٢١) عكسي واحد على نفس التصحيح في كتابة لوحده — بيعدّي (الرفض في ٢٠ عن التكرار مش عن العكسي)
 update public.battalion_data set version = version + 1,
   data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
- where battalion_id = '00000000-0000-0000-0000-000000000006';
+ where battalion_id = public.fixture_id(6);
 
 select 'SCENARIOS OK' as result;
