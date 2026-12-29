@@ -137,9 +137,29 @@ final class SufraShotsTests: XCTestCase {
         // [أول القايمة، حد التايل]، وأي محتوى لازم ينتهي فوق الحد ده.
         let dayFooter = app.descendants(matching: .any)["day.footer"].firstMatch
         let dayPage = page(app)
+        // **الحافة بتتقري من شاشة استقرّت، مش من قراءة واحدة.** في #567 القراءة رجعت
+        // `(0.0, 395.67)` والتايل الحقيقي كان عند ~٧٤٢: قراءة وقت ما الشاشة لسه بتتحرك، فالشرط
+        // اللي بعدها قال «الصف نازل تحت الفوتر» على صف ظاهر وسليم في اللقطة (12,463 جنيه،
+        // إجمالي المصادر) — أحمر كاذب. الحل: نقرا لحد ما قراءتين يتفقوا، والقراءة نفسها لازم
+        // تكون في نص الشاشة التحتاني (التايل مابيقفش فوق)، وإلا القياس نفسه يعتبر فاشل ويتقال.
         func dayBand() -> (top: CGFloat, bottom: CGFloat) {
-            let bottom = dayFooter.exists ? dayFooter.frame.minY : app.windows.firstMatch.frame.maxY
-            let top = dayPage.exists ? dayPage.frame.minY : app.windows.firstMatch.frame.minY
+            let window = app.windows.firstMatch.frame
+            var bottom = dayFooter.exists ? dayFooter.frame.minY : window.maxY
+            var settled = false
+            for _ in 0 ..< 24 {                                  // ~٦ ثواني
+                let now = dayFooter.exists ? dayFooter.frame.minY : window.maxY
+                if now >= window.midY, abs(now - bottom) < 0.5 {
+                    bottom = now
+                    settled = true
+                    break
+                }
+                bottom = now
+                Thread.sleep(forTimeInterval: 0.25)
+            }
+            if !settled {
+                miss("الفوتر ماتقاسش في مكانه: minY=\(bottom) والشباك \(window) — القياس نفسه فشل، مش الصف")
+            }
+            let top = dayPage.exists ? dayPage.frame.minY : window.minY
             return (top, bottom)
         }
 
