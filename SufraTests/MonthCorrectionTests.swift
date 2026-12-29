@@ -253,7 +253,7 @@ final class MonthCorrectionTests: XCTestCase {
                                                   draft: draft(-100, reason: "عكس تاني", reversal: true),
                                                   isManager: true))
         XCTAssertNotNil(why, "التصحيح اترجّع خلاص")
-        XCTAssertTrue((why ?? "").contains("اترجع"))
+        XCTAssertTrue((why ?? "").contains("اترجّع"), "الجملة لازم تقول «اترجّع» زي ما الكود بيرجّعها")
         XCTAssertEqual(try standing(two.doc, "o1"), try standing(before, "o1"), accuracy: 0.001)
     }
 
