@@ -33,5 +33,5 @@
 psql "$STAGING_URL" -f supabase/fixtures/2026-12-29_closed_month_guard_cost.sql
 ```
 السكربت بيطبع: حجم المستند، والمتوسط بالحارس ومن غيره، والفرق — والسيناريوهات في
-`supabase/fixtures/2026-12-29_closed_month_guard_scenarios.sql` بتتأكد من كل فرع (١٢ سيناريو،
-واتنفّذت كلها بنجاح على PG 14 محلي).
+`supabase/fixtures/2026-12-29_closed_month_guard_scenarios.sql` بتتأكد من كل فرع (٢١ سيناريو،
+واتنفّذت كلها بنجاح على PG 14 محلي وعلى التجريبي).

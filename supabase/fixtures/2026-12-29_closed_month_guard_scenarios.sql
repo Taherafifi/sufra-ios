@@ -4,10 +4,11 @@
 -- المقفول بيترفضوا، سطر التصحيح الموسوم بيعدّي، الغلق والفتح برّه الحارس، والصف المتكرر اللي اتشال
 -- واحد منه بيتحسب (فرق multiset مش مجموعات).
 --
--- التشغيل:  psql -f migrations/2026-12-29_closed_month_guard.sql -f fixtures/2026-12-29_closed_month_guard_scenarios.sql
--- أي فشل بيرمي استثناء والملف بيقف (`ON_ERROR_STOP`).
-
-\set ON_ERROR_STOP on
+-- التشغيل (psql): الـ`ON_ERROR_STOP` مسؤولية المتصل، مفيش أوامر psql جوه الملف:
+--   psql -v ON_ERROR_STOP=1 -f migrations/2026-12-29_closed_month_guard.sql \
+--        -f fixtures/2026-12-29_closed_month_guard_scenarios.sql
+-- التشغيل (Supabase SQL editor أو أي عميل SQL): جسم الميجريشن الأول، وبعده الملف ده كامل — الملف
+-- SQL خالص، فالمحرر بيقبله زي ما هو. أي فشل بيرمي استثناء (`raise exception 'FAIL …'`) والملف بيقف عنده.
 
 create table if not exists public.battalion_data (
   battalion_id uuid primary key,
@@ -156,7 +157,7 @@ update public.battalion_data set version = version + 1
 
 -- ١٢) صف مؤرخ بيوم ومالوش فترة، و`perStart` فاضي — مرفوض
 select public.fixture_closed('00000000-0000-0000-0000-000000000004');
-update public.battalion_data set data = data - 'perStart'
+update public.battalion_data set version = version + 1, data = data - 'perStart'
  where battalion_id = '00000000-0000-0000-0000-000000000004';
 do $$
 declare refused boolean := false;
