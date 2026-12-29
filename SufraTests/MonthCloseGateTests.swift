@@ -212,13 +212,19 @@ final class MonthCloseGateTests: XCTestCase {
         XCTAssertTrue(text.contains("شهر 3"), "الرفض بيسمّي الشهر: \(text)")
     }
 
-    /// سطر تصحيح الشهر المقفول هو الكتابة المسموحة الوحيدة جوّه الشهر، وبيمرّ بوسمه المستقل.
-    func testACorrectionLineInTheClosedMonthPasses() throws {
-        let before = try closedDoc()
+    /// سطر تصحيح الشهر المقفول هو الكتابة المسموحة الوحيدة جوّه الشهر — **وعكسي بس** (قرار طاهر،
+    /// ٢٩ ديسمبر ٢٠٢٦): بيرجّع تصحيح موجود، والموجب مابقاش يعدّي.
+    func testAReversalLineInTheClosedMonthPasses() throws {
+        let before = try closedDoc("""
+        ,"odue":[{"o":"o1","a":250,"why":"فاتورة كهربا","per":3,"corr":true}]
+        """)
         var after = before
         after["odue"] = [["o": "o1", "a": 250.0, "why": "فاتورة كهربا", "per": 3.0,
+                          MonthCorrection.markKey: true],
+                         ["o": "o1", "a": -250.0, "why": "عكس فاتورة كهربا", "per": 3.0,
                           MonthCorrection.markKey: true]]
-        XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after))
+        XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after),
+                     "العكسي على تصحيح موجود هو اللي بيعدّي")
     }
 
     /// `odue` و`offGone` كانوا برّه القايمة الثابتة (١١ اسم)، فكانت الكتابة فيهم بتعدّي — دلوقتي داخلة.
@@ -232,14 +238,15 @@ final class MonthCloseGateTests: XCTestCase {
 
     // MARK: - وسم التصحيح المستقل (نقطة لوحدها)
 
-    /// (١) سطر تصحيح موسوم في `odue` بيعدّي من البوابة — الوسم حقل مستقل (`corr: true`).
-    func testAMarkedCorrectionLineInTheClosedMonthPasses() throws {
+    /// (١) سطر تصحيح موسوم **موجب** في `odue` مابقاش بيعدّي: الشهر المقفول بيتصلح بالعكسي بس.
+    func testAPositiveCorrectionLineIsRefusedByTheGate() throws {
         let before = try closedDoc()
         var after = before
         after["odue"] = [["o": "o1", "a": 250.0, "why": "فاتورة كهربا", "per": 3.0,
                           MonthCorrection.markKey: true]]
-        XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: after),
-                     "سطر التصحيح الموسوم هو الكتابة المسموحة الوحيدة")
+        let problem = MonthCloseGate.closedMonthWriteProblem(before: before, after: after)
+        let text = try XCTUnwrap(problem, "التصحيح الموجب مابقاش يعدّي من البوابة")
+        XCTAssertTrue(text.contains("سطر عكسي"), text)
     }
 
     /// وسبب مكتوب لوحده مش وسم: سطر فيه `why` بلا `corr` بيتعامل كتابة عادية وبيترفض.
