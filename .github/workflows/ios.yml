@@ -236,7 +236,10 @@ jobs:
       # compile only: the app and both test targets, nothing run. A compile error is what a batch
       # of patches is judged on first, and this answers in about a minute and a half instead of four.
       - name: Build for testing (compile only)
-        if: inputs.suite == 'build'
+        # **بيشتغل في full كمان** (قرار طاهر، ٢٩ ديسمبر ٢٠٢٦): التست تارجت يتجمّع هنا الأول، فأي خطأ
+        # بناء في التستات (زي actor isolation في #545) يظهر في ~دقيقة بدل ما يستنى بناء الـ٤ دقايق
+        # وبعده خطوة Unit tests. في build أصلاً كان بيشتغل.
+        if: inputs.suite == 'build' || inputs.suite == 'full'
         run: |
           set -o pipefail
           xcodebuild build-for-testing \

@@ -281,3 +281,7 @@ SufraTests/StaleVersionTests.swift
 SufraTests/HandoverRefusalTests.swift
 Sufra/HomeGreeting.swift
 SufraTests/HomeGreetingTests.swift
+Sufra/WriteOnce.swift
+SufraTests/ClosedMonthServerTests.swift
+SufraTests/PurchaseTrashCycleTests.swift
+SufraTests/TrashNoopTests.swift
