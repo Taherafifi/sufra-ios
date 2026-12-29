@@ -29,11 +29,13 @@ $fid$;
 
 -- الأب في `public.battalions` لو الطاولة موجودة (على قاعدة المشروع المفتاح الأجنبي بيفرضه، وعلى
 -- PG محلي الطاولة مش موجودة فالسطر بيتخطى). `do nothing` عشان إعادة التشغيل ماتقعش.
+-- العدد **ستة** بالظبط: دول المستندات اللي السيناريوهات بتستخدمها (١ مقفول، ٢ متكرر، ٣ مفتوح،
+-- ٤ لسيناريو ١٢، ٥ و٦ لسيناريوهات التصحيح). أي رقم أكبر بيزرع آباء مالهمش مستندات.
 do $seed$
 begin
   if to_regclass('public.battalions') is not null then
     insert into public.battalions (id, name)
-    select public.fixture_id(n), 'اختبار حارس الشهر المقفول ' || n from generate_series(1, 8) n
+    select public.fixture_id(n), 'اختبار حارس الشهر المقفول ' || n from generate_series(1, 6) n
     on conflict (id) do nothing;
   end if;
 end $seed$;
