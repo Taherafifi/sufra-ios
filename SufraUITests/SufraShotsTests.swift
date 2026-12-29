@@ -146,9 +146,18 @@ final class SufraShotsTests: XCTestCase {
         // بناخد الرقم ده كحافة الفوتر الحقيقية — حتى لو عالية. ساعتها الشرط اللي بعدها بيفشل
         // بالرسالة الحقيقية «الصف نازل تحت حافة الفوتر». مفيش رقم محسوب ولا حد أدنى مفترض،
         // ومفيش تحويل الفشل الحقيقي لفشل قياس: القراءة المتحركة بتستنى، والثابتة بتحكم.
-        func dayBand() -> (top: CGFloat, bottom: CGFloat, settled: Bool) {
-            let window = app.windows.firstMatch.frame
-            func footerEdge() -> CGFloat { dayFooter.exists ? dayFooter.frame.minY : window.maxY }
+        // **العنصر الغايب بيتقال إنه غايب.** مفيش `window.maxY` ولا أي حافة بديلة: الحافة
+        // الوحيدة اللي بنقيس عليها هي `day.footer` الحقيقي، وقاع الشاشة مش فوتر. لو الفوتر
+        // أو الصفحة مش في الشجرة، القياس نفسه فشل وبيتقال بالاسم، ومفيش حكم على الصف برقم بديل.
+        func dayBand() -> (top: CGFloat, bottom: CGFloat, settled: Bool)? {
+            var missing: [String] = []
+            if !dayFooter.exists { missing.append("day.footer") }
+            if !dayPage.exists { missing.append("page (collectionViews/scrollViews)") }
+            if !missing.isEmpty {
+                miss("حافة اليومية ماتقاسش — العنصر الغايب: \(missing.joined(separator: " · "))")
+                return nil
+            }
+            func footerEdge() -> CGFloat { dayFooter.frame.minY }
             var edge = footerEdge()
             var readings: [CGFloat] = [edge]
             var agreeing = 0
@@ -167,8 +176,7 @@ final class SufraShotsTests: XCTestCase {
                 let seen = readings.suffix(8).map { String(format: "%.1f", $0) }.joined(separator: " · ")
                 miss("الفوتر مااستقرّش بعد ٦ ثواني — القياس نفسه فشل، مش الصف: آخر القراءات \(seen)")
             }
-            let top = dayPage.exists ? dayPage.frame.minY : window.minY
-            return (top, edge, agreeing >= 3)
+            return (dayPage.frame.minY, edge, agreeing >= 3)
         }
 
         // ٠٥ الميزان قبل ٠٤: الميزان قسم فوق كارت التقفيل، والعدّ بيسحب الشاشة لتحت. كل صورة
@@ -182,10 +190,11 @@ final class SufraShotsTests: XCTestCase {
         print("SHOT-WAIT: 05-balance on day.balanceLast (آخر صف في تفاصيل الميزان)")
         let reachedBalance = scroll(app, to: balanceLast)
         if reachedBalance {
-            let b = dayBand()
-            print("SHOT-CHECK: day.balanceLast frame=\(balanceLast.frame) band=(\(b.top),\(b.bottom)) settled=\(b.settled)")
-            if b.settled, balanceLast.frame.maxY > b.bottom + 0.5 {
-                miss("آخر صف ميزان نازل تحت حافة الفوتر: \(balanceLast.frame) footerTop=\(b.bottom)")
+            if let b = dayBand() {
+                print("SHOT-CHECK: day.balanceLast frame=\(balanceLast.frame) band=(\(b.top),\(b.bottom)) settled=\(b.settled)")
+                if b.settled, balanceLast.frame.maxY > b.bottom + 0.5 {
+                    miss("آخر صف ميزان نازل تحت حافة الفوتر: \(balanceLast.frame) footerTop=\(b.bottom)")
+                }
             }
             shot(app, "05-balance")
         } else {
@@ -199,10 +208,11 @@ final class SufraShotsTests: XCTestCase {
         // التست في الآخر، مش سطر في اللوج.
         let mealCard = app.descendants(matching: .any)["day.mealCard"].firstMatch
         if scroll(app, to: mealCard) {
-            let b = dayBand()
-            print("SHOT-CHECK: day.mealCard frame=\(mealCard.frame) band=(\(b.top),\(b.bottom)) settled=\(b.settled)")
-            if b.settled, mealCard.frame.maxY > b.bottom + 0.5 {
-                miss("كارت تنبيه الفطار بيتقص تحت حافة الفوتر: \(mealCard.frame) footerTop=\(b.bottom)")
+            if let b = dayBand() {
+                print("SHOT-CHECK: day.mealCard frame=(\(mealCard.frame)) band=(\(b.top),\(b.bottom)) settled=\(b.settled)")
+                if b.settled, mealCard.frame.maxY > b.bottom + 0.5 {
+                    miss("كارت تنبيه الفطار بيتقص تحت حافة الفوتر: \(mealCard.frame) footerTop=\(b.bottom)")
+                }
             }
         } else {
             miss("كارت تنبيه الفطار مش في الشجرة — «سجّل فطار» مااتقاسش")
@@ -216,13 +226,14 @@ final class SufraShotsTests: XCTestCase {
             // أصلاً، فالسحب اللي بعد الكتابة مابيلاقيهوش. هنا الكيبورد مقفول، فالسحب آمن.
             // الموضع من نافذة الليست (أول القايمة → حد التايل) مش من ارتفاع الشاشة: التايل
             // الثابت بياخد من أسفل الشاشة، فـ«٤٠٪ من الشاشة» بتقعد تحت حافته.
-            let b0 = dayBand()
-            let limit = b0.top + (b0.bottom - b0.top) * 0.40
-            for _ in 0..<4 where b0.settled && countField.frame.minY > limit {
-                // السحب من `ScrollBand` جوّه النافذة، مش من ٧٥٪ من إطار القايمة (التايل هناك).
-                app.bandDrag(page(app), app.dayFooter, towardTop: true,
-                             window: app.windows.firstMatch.frame)
-                Thread.sleep(forTimeInterval: 0.4)
+            if let b0 = dayBand() {
+                let limit = b0.top + (b0.bottom - b0.top) * 0.40
+                for _ in 0..<4 where b0.settled && countField.frame.minY > limit {
+                    // السحب من `ScrollBand` جوّه النافذة، مش من ٧٥٪ من إطار القايمة (التايل هناك).
+                    app.bandDrag(page(app), app.dayFooter, towardTop: true,
+                                 window: app.windows.firstMatch.frame)
+                    Thread.sleep(forTimeInterval: 0.4)
+                }
             }
             countField.tap()
             // الخانة بتاخد التركيز بعد الدوسة بلحظة: الكتابة قبلها بتروح هدر
