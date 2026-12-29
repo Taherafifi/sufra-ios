@@ -299,6 +299,34 @@ final class MonthCorrectionTests: XCTestCase {
         XCTAssertTrue(why.contains("400"), why)
     }
 
+    /// **عكسان في كتابة واحدة**: البوابة كانت بتقارن بالمخزّن، فسطرين عكسيين على نفس التصحيح في نفس
+    /// الدفعة كانوا بيعدّوا الاتنين ويسيبوا المجموع سالب. دلوقتي الدفعة كلها بتتحسب قبل ما تتبعت.
+    func testTwoReversalsInOneWriteAreRefused() throws {
+        let before = try closedWithCorrection(100)
+        var dues = (before["odue"] as? [[String: Any]]) ?? []
+        dues.append(["o": "o1", "a": -100.0, "why": "عكس أول", "per": 3.0, "corr": true])
+        var one = before
+        one["odue"] = dues
+        XCTAssertNil(MonthCloseGate.closedMonthWriteProblem(before: before, after: one),
+                     "عكسي واحد على تصحيح موجود بيعدّي")
+        dues.append(["o": "o1", "a": -100.0, "why": "عكس تاني", "per": 3.0, "corr": true])
+        var two = before
+        two["odue"] = dues
+        let why = MonthCloseGate.closedMonthWriteProblem(before: before, after: two)
+        XCTAssertNotNil(why, "عكسان في كتابة واحدة على نفس التصحيح لازم يترفضوا")
+        XCTAssertTrue((why ?? "").contains("أكتر من سطر عكسي"), "الجملة بتسمّي السبب: \(why ?? "")")
+    }
+
+    /// ونفس الدفعة اللي فيها تصحيح موجب في شهر مقفول مرفوضة من البوابة كمان، مش من المحرّك بس.
+    func testAPositiveCorrectionInOneWriteIsRefusedByTheGate() throws {
+        let before = try closed()
+        var after = before
+        after["odue"] = [["o": "o1", "a": 50.0, "why": "زيادة", "per": 3.0, "corr": true]]
+        let why = MonthCloseGate.closedMonthWriteProblem(before: before, after: after)
+        XCTAssertNotNil(why, "التصحيح الموجب مابقاش يعدّي من البوابة")
+        XCTAssertTrue((why ?? "").contains("سطر عكسي"), "\(why ?? "")")
+    }
+
     /// التصحيح بيتكتب على شهر مقفول بس: الشهر المفتوح بيترفض بالاسم.
     func testTheOpenMonthIsNotCorrectedFromHere() throws {
         var d = draft(100)

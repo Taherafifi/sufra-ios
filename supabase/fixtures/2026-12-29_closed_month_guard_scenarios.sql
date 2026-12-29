@@ -290,4 +290,29 @@ update public.battalion_data set version = version + 1,
   data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
  where battalion_id = '00000000-0000-0000-0000-000000000005';
 
+-- ٢٠) عكسان على نفس التصحيح في **كتابة واحدة** — مرفوض: المقارنة بالمخزّن وحدها كانت بتعدّي الاتنين
+select public.fixture_closed('00000000-0000-0000-0000-000000000006');
+do $$
+declare refused boolean := false;
+        why text := '';
+begin
+  begin
+    update public.battalion_data set version = version + 1,
+      data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس أول","per":3,"corr":true},{"o":"o1","a":-100,"why":"عكس تاني","per":3,"corr":true}]'::jsonb)
+     where battalion_id = '00000000-0000-0000-0000-000000000006';
+  exception when others then
+    refused := (sqlerrm like '%closed_month_correction_refused%');
+    get stacked diagnostics why = pg_exception_detail;
+  end;
+  if not refused then raise exception 'FAIL ٢٠: عكسان في كتابة واحدة عدّوا'; end if;
+  if why <> 'correction_already_reversed' then
+    raise exception 'FAIL ٢٠: السبب المتوقع correction_already_reversed وجاء «%»', why;
+  end if;
+end $$;
+
+-- ٢١) عكسي واحد على نفس التصحيح في كتابة لوحده — بيعدّي (الرفض في ٢٠ عن التكرار مش عن العكسي)
+update public.battalion_data set version = version + 1,
+  data = jsonb_set(data, '{odue}', (data->'odue') || '[{"o":"o1","a":-100,"why":"عكس","per":3,"corr":true}]'::jsonb)
+ where battalion_id = '00000000-0000-0000-0000-000000000006';
+
 select 'SCENARIOS OK' as result;

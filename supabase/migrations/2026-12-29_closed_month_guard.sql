@@ -80,9 +80,10 @@ end $function$;
 -- سطر التصحيح في شهر مقفول: **عكسي بس**. بيرجع كود الرفض أو null لو السطر مسوّغ.
 -- القواعد (قرار طاهر، ٢٩ ديسمبر ٢٠٢٦): المفتاح `odue`/`offGone` · `why` مكتوب · المبلغ سالب ·
 -- السطر مؤرخ في الشهر المقفول · بيرجّع تصحيح موجب موجود في نفس الشهر على نفس الشخص بنفس المبلغ ·
--- والمجموع لسه ما اترجّعش كله.
+-- والمجموع لسه ما اترجّعش كله. **العكوس اللي في نفس الكتابة بتتحسب**: المقارنة بالمخزّن وحده كانت
+-- بتخلّي سطرين عكسيين في دفعة واحدة يعدّوا الاتنين ويسيبوا المجموع سالب على نفس التصحيح.
 create or replace function public.closed_month_correction_problem(p_row jsonb, p_key text, p_old jsonb,
-        p_closed numeric, p_open numeric, p_start text)
+        p_new jsonb, p_closed numeric, p_open numeric, p_start text)
 returns text
 language plpgsql
 immutable
@@ -117,17 +118,25 @@ begin
   if person = '' then
     return 'correction_needs_person';
   end if;
-  select count(*) filter (where abs(public.closed_month_number(coalesce(r->>'a', '')) - magnitude) < 0.005),
-         coalesce(sum(public.closed_month_number(coalesce(r->>'a', ''))), 0)
-    into matching, net
+  select count(*)
+    into matching
     from jsonb_array_elements(coalesce(p_old -> p_key, '[]'::jsonb)) r
    where (r->>'corr') = 'true'
      and coalesce(r->>person_key, '') = person
-     and public.closed_month_row_in_closed(r, p_closed, p_open, p_start);
+     and public.closed_month_row_in_closed(r, p_closed, p_open, p_start)
+     and abs(public.closed_month_number(coalesce(r->>'a', '')) - magnitude) < 0.005;
   if matching = 0 then
     return 'correction_reverses_nothing';
   end if;
-  if net < magnitude - 0.005 then
+  -- المجموع **بعد** الكتابة كلها، مش المخزّن لوحده: `net` بيشمل السطر اللي بنفحصه وكل عكسي تاني
+  -- في نفس الدفعة، فالسطر التاني في دفعة فيها عكسيين بيشوف المجموع ناقص وبيترفض.
+  select coalesce(sum(public.closed_month_number(coalesce(r->>'a', ''))), 0)
+    into net
+    from jsonb_array_elements(coalesce(p_new -> p_key, '[]'::jsonb)) r
+   where (r->>'corr') = 'true'
+     and coalesce(r->>person_key, '') = person
+     and public.closed_month_row_in_closed(r, p_closed, p_open, p_start);
+  if net - amount < magnitude - 0.005 then
     return 'correction_already_reversed';
   end if;
   return null;
@@ -217,7 +226,7 @@ begin
     loop
       -- تصحيح مسوّغ؟ العكسي بس، وبالشروط كلها — وإلا رفض بالكود مش تعدية
       if (row_j -> 'corr') = 'true'::jsonb then
-        problem := public.closed_month_correction_problem(row_j, k, old.data,
+        problem := public.closed_month_correction_problem(row_j, k, old.data, new.data,
                                                           closed_per, open_per, start_day);
         if problem is not null then
           raise exception 'closed_month_correction_refused' using errcode = 'P0001',

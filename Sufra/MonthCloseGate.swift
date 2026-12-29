@@ -135,9 +135,11 @@ enum MonthCloseGate {
                 oldCount[shape(row), default: 0] += 1
             }
             var kept: [String: Int] = [:]
+            var addedRows: [[String: Any]] = []
             for row in newRows {
                 let s = shape(row)
                 kept[s, default: 0] += 1
+                if (kept[s] ?? 0) > (oldCount[s] ?? 0) { addedRows.append(row) }
                 // صف قائم زي ما هو: بالـid لو موجود، وبمحتواه لو مش موجود
                 if let id = row["id"] as? String, !id.isEmpty,
                    let was = oldByID[id], sameRow(was, row) { continue }
@@ -146,6 +148,13 @@ enum MonthCloseGate {
                 if MonthCorrection.isCorrectionLine(key: key, row: row) { continue }
                 guard closedPeriod(row) else { continue }
                 return "السطر ده مؤرخ في " + closed.label + " اللي اتقفل، و" + refused
+            }
+            // **سطر التصحيح في الدفعة**: عكسي، بسبب، وبيحسب العكوس اللي في نفس الكتابة — العكسان على
+            // تصحيح واحد في دفعة واحدة كانوا بيعدّوا الاتنين (`MonthCorrection.batchReversalProblem`).
+            if let why = MonthCorrection.batchReversalProblem(added: addedRows, old: oldRows, key: key,
+                                                              label: closed.label,
+                                                              closedPeriod: closedPeriod) {
+                return why
             }
             // المحذوف: صف كان مؤرخ في الشهر المقفول واتشال من المستند — **ومفيش استثناء لسطر
             // التصحيح**: الغلط بيترجع بسطر عكسي، مش بمسح. سطر التصحيح ليه استثناء في **الإضافة**

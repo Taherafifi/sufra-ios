@@ -162,6 +162,42 @@ enum MonthCorrection {
         return nil
     }
 
+    /// **العكوس اللي في كتابة واحدة**: بيرجّع جملة الرفض أو `nil`.
+    /// الحارس على السيرفر بيقارن بالمخزّن، فسطرين عكسيين على نفس التصحيح في دفعة واحدة كانوا
+    /// بيعدّوا الاتنين ويسيبوا المجموع سالب. هنا بنحسب الدفعة كلها قبل ما تتبعت.
+    static func batchReversalProblem(added: [[String: Any]], old: [[String: Any]], key: String,
+                                     label: String,
+                                     closedPeriod: ([String: Any]) -> Bool) -> String? {
+        guard key == "odue" || key == "offGone" else { return nil }
+        let personKey = key == "odue" ? "o" : "who"
+        let corrections = added.filter { isCorrectionLine(key: key, row: $0) }
+        guard !corrections.isEmpty else { return nil }
+        for person in Set(corrections.map { ($0[personKey] as? String) ?? "" }) {
+            var net = old.filter {
+                isCorrectionLine(key: key, row: $0)
+                    && (($0[personKey] as? String) ?? "") == person
+                    && closedPeriod($0)
+            }.reduce(0.0) { $0 + number($1["a"]) }
+            for row in corrections where (($0[personKey] as? String) ?? "") == person {
+                let amount = number(row["a"])
+                let magnitude = abs(amount)
+                let why = ((row["why"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                if why.isEmpty {
+                    return "سطر التصحيح في " + label + " لازم يقول السبب — من غير سبب مفيش تصحيح."
+                }
+                if amount >= 0 {
+                    return "الشهر المقفول بيتصلح بسطر عكسي، مش بتصحيح موجب. السطر ده ما اتحفظش."
+                }
+                guard net >= magnitude - 0.005 else {
+                    return "في الكتابة دي أكتر من سطر عكسي على نفس التصحيح في " + label
+                        + "، أو عكسي على تصحيح مش موجود. السطر ده ما اتحفظش."
+                }
+                net -= magnitude
+            }
+        }
+        return nil
+    }
+
     /// جملة الشهر المقفول: بيتصلح بالعكسي بس، وإيه اللي العكسي هيعمله بالمبلغ اللي اتكتب.
     /// نفس الجملة بتظهر في الشاشة قبل الحفظ وبتتنطق في الرفض من المحرّك — مصدر واحد للاتنين.
     static func reversalOnlyNote(_ rows: [[String: Any]], amount: Double, month: Double,
