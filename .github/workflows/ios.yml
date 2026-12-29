@@ -62,7 +62,7 @@ jobs:
     # **240 بعد #532 (قرار طاهر، ٢٨ ديسمبر ٢٠٢٦):** الران الكامل خد ١٠١:٠٦ (١٠:٤٦:١٤ → ١٢:٢٧:٢٠)،
     # وخطوة الواجهة لوحدها ٨٧:٣٩ على ٨٠ تست. السقف ١٥٠ كان فاضل منه ٤٩ دقيقة بس — مسافة رقيقة
     # قدام أي ران أطول، والقطع بيضيّع الران كله مش بيقصّره.
-    timeout-minutes: 240
+    timeout-minutes: 320
     steps:
       # full history: the build number is the commit count, and a shallow clone would count 1
       - uses: actions/checkout@v4
