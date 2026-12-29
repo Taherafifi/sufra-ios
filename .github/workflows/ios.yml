@@ -15,6 +15,11 @@ on:
         type: string
         required: false
         default: ""
+      unit:
+        description: "Unit test classes to run from SufraTests, comma separated. Empty = the whole SufraTests target. Independent of only="
+        type: string
+        required: false
+        default: ""
       device:
         description: "Simulator for the UI tests: iPhone 16 is 393pt wide, iPhone 16e is 390pt, iPhone SE (3rd generation) is 375pt (ignored on macos-26)"
         type: choice
@@ -337,11 +342,28 @@ jobs:
         run: |
           set -o pipefail
           rm -rf Unit.xcresult
+          # **unit= بيفلتر تارجت الوحدة** (قرار طاهر، ٢٩ ديسمبر ٢٠٢٦): فاضي = التارجت كله زي ما كان،
+          # وغير فاضي = `-only-testing:SufraTests/<الاسم>` لكل اسم في القايمة. مش هو `only`:
+          # `only` بيفلتر SufraUITests، و`unit` بيفلتر SufraTests، والاتنين مستقلين.
+          UNIT_ARGS="-only-testing:SufraTests"
+          UNIT_EXPECTED=0
+          if [ -n "${{ inputs.unit }}" ]; then
+            UNIT_ARGS=""
+            IFS=',' read -ra UNIT_NAMES <<< "${{ inputs.unit }}"
+            for unit_name in "${UNIT_NAMES[@]}"; do
+              unit_trimmed="$(echo "$unit_name" | xargs)"
+              if [ -n "$unit_trimmed" ]; then
+                UNIT_ARGS="$UNIT_ARGS -only-testing:SufraTests/$unit_trimmed"
+                UNIT_EXPECTED=$((UNIT_EXPECTED + 1))
+              fi
+            done
+          fi
+          echo "unit filter: $UNIT_ARGS (classes asked for: $UNIT_EXPECTED)"
           xcodebuild test \
             -project Sufra.xcodeproj \
             -scheme Sufra \
             -destination "platform=iOS Simulator,name=$SIMULATOR$SIMULATOR_OS" \
-            -only-testing:SufraTests \
+            $UNIT_ARGS \
             -resultBundlePath Unit.xcresult \
             > unit.log 2>&1 || true
           echo "--- summary ---"
@@ -353,6 +375,17 @@ jobs:
             exit 1
           fi
           grep -q "TEST SUCCEEDED" unit.log || { echo "no unit test result found"; tail -n 60 unit.log; exit 1; }
+          # **أخضر على صفر تست أحمر** — نفس درس ران ٣٣٥ بس على تارجت الوحدة: اسم كلاس غلط في
+          # `unit=` بيخلي xcodebuild يقول SUCCESS على صفر تست. الرقم لازم يكون >= عدد الأسماء المطلوبة.
+          if [ "$UNIT_EXPECTED" -gt 0 ]; then
+            unit_executed=$(grep -oE "Executed [0-9]+ tests?, with" unit.log | grep -oE "[0-9]+" | sort -n | tail -1)
+            unit_executed="${unit_executed:-0}"
+            echo "unit_executed=$unit_executed classes_asked_for=$UNIT_EXPECTED unit=«${{ inputs.unit }}»"
+            if [ "$unit_executed" -lt "$UNIT_EXPECTED" ]; then
+              echo "اتنفّذ $unit_executed تست والمطلوب على الأقل $UNIT_EXPECTED كلاس — اسم غلط في unit= أو تستات اتشالت"
+              exit 1
+            fi
+          fi
           echo "unit tests passed"
 
       - name: UI test with screenshots
