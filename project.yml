@@ -33,12 +33,12 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
         SUPPORTS_MACCATALYST: "NO"
-      # بند ٢٥٧: نفس الكوميت لازم يطلع نفس الملف. المترجم بيحط UUID عشوائي في كل ربط، فبناءين لنفس
-      # الكود بيختلفوا في بايتات. `-no_uuid` بيشيله — **في Release بس**: في Debug التطبيق بيبقى
-      # dylib + stub executor، والـstub محتاج LC_UUID بتاع الـdylib، وفيه البناء بيفشل.
-      configs:
-        Release:
-          OTHER_LDFLAGS: "$(inherited) -Wl,-no_uuid"
+      # **مفيش `-Wl,-no_uuid` هنا، وممنوع يرجع.** بند ٢٥٧ كان عايز نفس الكوميت يطلع نفس الملف،
+      # والـUUID العشوائي في كل ربط كان بيخلّي البايتات تختلف، فاتشال العلم ده. النتيجة: الملف
+      # التنفيذي في الـipa بقى **بلا LC_UUID**، وiOS بيرفض يشغّل أي Mach-O من غيره —
+      # `dlopen: ... (missing LC_UUID load command)` — فالتطبيق على الجهاز بيقفل قبل أول سطر Swift
+      # (شاشة سودا وبعدها الرئيسية). الثبات بيتحقق دلوقتي في خطوة `Build twice and compare` بعد
+      # تصفير الـUUID في البايناريين، مش بشيل الـload command من اللي بيتشحن.
     postBuildScripts:
       # رقم البناء بيتكتب من git وقت البناء، مش رقم ثابت في المشروع: كل كوميت بيغيّر الرقم،
       # والكارت في «حسابي» بيقراه من الـ Info.plist. لو git مش متاح، الرقم بيفضل زي ما هو.

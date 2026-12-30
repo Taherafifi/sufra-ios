@@ -178,6 +178,12 @@ jobs:
           unzip -l Sufra-unsigned.ipa | sed -n '1,20p'
           echo "--- binary ---"
           file Payload/Sufra.app/Sufra
+          echo "--- LC_UUID ---"
+          # **ممنوع ipa بلا LC_UUID:** iOS بيرفض يشغّل أي Mach-O من غيره
+          # (`dlopen: ... (missing LC_UUID load command)`)، والتطبيق بيقفل قبل أول سطر Swift —
+          # شاشة سودا وبعدها الرئيسية. الفحص هنا، مش على جهاز صاحب المنتج.
+          otool -l Payload/Sufra.app/Sufra | grep -A3 'cmd LC_UUID' \
+            || { echo "the binary has no LC_UUID load command: iOS will refuse to launch it"; exit 1; }
           echo "--- plist ---"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/Sufra.app/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/Sufra.app/Info.plist
@@ -281,14 +287,11 @@ jobs:
             build > build2.log 2>&1 || { echo "SECOND BUILD FAILED"; tail -n 40 build2.log; exit 1; }
           B=build/Build/Products/Release-iphoneos/Sufra.app/Sufra
           test -f "$B"
-          HA=$(shasum -a 256 /tmp/first-binary | awk '{print $1}')
-          HB=$(shasum -a 256 "$B" | awk '{print $1}')
-          echo "first  = $HA"
-          echo "second = $HB"
-          if [ "$HA" != "$HB" ]; then
-            echo "the same commit built twice is not the same binary"
-            exit 1
-          fi
+          # **الـUUID بيتصفّر قبل المقارنة، مش بيتشال من البايناري.** iOS بيرفض أي Mach-O بلا
+          # LC_UUID (`missing LC_UUID load command`)، والربط بيحط UUID جديد كل مرة. المقارنة الخام
+          # كانت بتفشل دايمًا، وشيل العلم بـ`-Wl,-no_uuid` سلّم بايناري مش بيقلع على جهاز.
+          # السكريبت بيصفّر الـ16 بايت جوّه LC_UUID في النسختين وبعدها بيقارن.
+          python3 tools/macho_uuid_compare.py /tmp/first-binary "$B"
 
       # بند ٢٥٧ — تشخيص: ليه نفس الكوميت بيطلع بايناريين مختلفين. بيشتغل في build (رخيص)
       # ومابيوقفش الران. الكاتب: وكيل الدفع، لأن م٤ مالوش صلاحية workflow.
