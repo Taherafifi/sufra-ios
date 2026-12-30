@@ -90,19 +90,13 @@ extension XCUIApplication {
                    thenDragTo: bandPoint(min(high, max(low, to)), window: window))
     }
 
-    /// تسحب لحد ما العنصر يبقى موجود وقابل للدوس.
-    ///
-    /// **الاتجاه:** أول سحبة تطلع (`true`)، وبعد كده تحت النافذة = انزل وفوقها = اطلع.
-    /// **ولو مش في الشجرة خالص** فالاتجاه بيفضل زي ما هو لحد ما السحبة تبقى بلا تقدّم، وساعتها
-    /// بس بيقلب. مش بالعدّاد: العدّاد بيقلب أعمى (والقلب كل محاولة بيلغي نفسه = صافي صفر —
-    /// ران #531). البصمة اللي التقدّم بيتقاس بيها موصوفة في `bandMark` تحت.
-    @discardableResult
     /// يكمّل السحب لحد ما العنصر يبقى **ظاهر بالكامل** جوّه النافذة، مش `isHittable` وبس.
     ///
     /// **العيب اللي بيقفله:** عنصر مستخبي تحت البانل الثابت (`footer`) بيقول عن نفسه `isHittable`،
     /// و`bandScroll` بيقف عند أول `isHittable` — فالسكرول بيخلص والحكم بيتقال على صف مش ظاهر
-    /// (seq249: `day.balanceLast` وقف عند ٦٨٠ والحافة ٣٩٥). الشرط هنا: `isHittable` **و**
-    /// `minY >= band.top` و`maxY <= band.bottom` مع بعض، والسحب بيفضل لحد ما يتحققوا.
+    /// (قرار seq249). الشرط هنا: `isHittable` **و** `minY >= band.top` و`maxY <= band.bottom`
+    /// مع بعض، والسحب بيفضل لحد ما يتحققوا.
+    @discardableResult
     func bandScrollFully(to element: XCUIElement, list: XCUIElement, footer: XCUIElement,
                          tries: Int = 10) -> Bool {
         let window = windows.firstMatch.frame
@@ -124,6 +118,13 @@ extension XCUIApplication {
         return false
     }
 
+    /// تسحب لحد ما العنصر يبقى موجود وقابل للدوس.
+    ///
+    /// **الاتجاه:** أول سحبة تطلع (`true`)، وبعد كده تحت النافذة = انزل وفوقها = اطلع.
+    /// **ولو مش في الشجرة خالص** فالاتجاه بيفضل زي ما هو لحد ما السحبة تبقى بلا تقدّم، وساعتها
+    /// بس بيقلب. مش بالعدّاد: العدّاد بيقلب أعمى (والقلب كل محاولة بيلغي نفسه = صافي صفر —
+    /// ران #531). البصمة اللي التقدّم بيتقاس بيها موصوفة في `bandMark` تحت.
+    @discardableResult
     func bandScroll(to element: XCUIElement, list: XCUIElement, footer: XCUIElement,
                     tries: Int = 12) -> Bool {
         let window = windows.firstMatch.frame
