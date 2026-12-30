@@ -150,3 +150,20 @@ enum StatementTableBuilder {
         return StatementPaper.Cell([StatementPaper.Run("خالص", bold: true)])
     }
 }
+
+/// قراءة نص الخلية كرقم — نفس القارئ اللي التستات بتستخدمه، في ملف البوابة.
+///
+/// «المتبقي» بيتطبع بالكلام («عليه 300» / «له 70» / «خالص») مش برقم مجرّد، وأي قارئ بيعامله
+/// كرقم بياخد صفر. الصفر المخفي ده هو اللي وقّع الران #581: ٣٠٠ اتقرت ٠. فأي نص مش مفهوم هنا
+/// بيرجع `nan` مش صفر — الفشل يبان بدل ما يتخفي.
+enum StatementCellText {
+
+    static func number(_ text: String) -> Double {
+        var value = text.replacingOccurrences(of: ",", with: "")
+        for prefix in ["عليه ", "له "] where value.hasPrefix(prefix) {
+            value.removeFirst(prefix.count)
+        }
+        if value == "خالص" { return 0 }
+        return Double(value) ?? .nan
+    }
+}

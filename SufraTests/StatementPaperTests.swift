@@ -143,16 +143,11 @@ final class StatementPaperTests: XCTestCase {
         XCTAssertFalse(StatementDocument.clock(1765800000000).isEmpty)
     }
 
-    /// رقم آخر خلية في الصف. «المتبقي» مش رقم مجرّد: `StatementDocument.standingCell` بيطبعه
-    /// «عليه 300» أو «له 70» أو «خالص»، فالكلمة بتتشال قبل القراءة. وأي حاجة تانية مابتتقراش
-    /// بترجع `nan` مش صفر — الصفر ده اللي خلّى ٣٠٠ تطبع ٠ وتست كامل يفشل (ران #581).
+    /// رقم آخر خلية في الصف. القارئ نفسه في `StatementCellText` جوه البوابة (ملف من غير UIKit)،
+    /// فالتستات هناك والتستات هنا بيقروا الخلية بنفس القاعدة: «عليه 300» / «له 70» / «خالص»،
+    /// وأي نص مش مفهوم بيرجع `nan` مش صفر.
     private func printed(_ row: StatementPaper.Row) -> Double {
-        var text = lastCell(row).replacingOccurrences(of: ",", with: "")
-        for prefix in ["عليه ", "له "] where text.hasPrefix(prefix) {
-            text.removeFirst(prefix.count)
-        }
-        if text == "خالص" { return 0 }
-        return Double(text) ?? .nan
+        StatementCellText.number(lastCell(row))
     }
 
     /// اللي رجع له وقت ما تصفيته اتدفعت: سطر مستقل على الورق بنفس اسم الشاشة، ورقمه هو اللي
