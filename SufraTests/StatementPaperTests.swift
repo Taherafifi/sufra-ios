@@ -187,15 +187,55 @@ final class StatementPaperTests: XCTestCase {
                      "مفيش سطر بصفر")
     }
 
-    /// Every table on the paper reaches its own last row — including the account table of a man
-    /// whose settle was paid, where «اللي أخده وقت التصفية» is the line that closes it.
+    /// الحساب **المفتوح**: صفوف الجدول بتوصل لآخر صف، والرصيد مش صفر.
     ///
-    /// العلاقة اللي التست بيأكدها، مستخرجة من المحرّك مش منقولة:
-    /// `standing = total − paid − feePaid + takenBack`
-    /// (في `BalanceEngine.accounts`: `standing = total − paid − feePaid`، و`takenBack` هو اللي
-    /// بيرجّع الحساب المقفول لصفر لأن `net` بتاع التصفية = `balance − feePaid`، والسالب منه هو
-    /// اللي بيتدفع له). يعني السطر مش زينة: من غيره المجموع بيقف عن «المتبقي» بالمبلغ ده.
-    func testTheAccountTableAddsUpToItsLastRow() throws {
+    /// `standing = total − paid − feePaid` (من `BalanceEngine.accounts`)، ومفيش سطر «اللي أخده
+    /// وقت التصفية» لأنه مالوش وجود في حساب مفتوح — والتست ده بيفشل لو السطر ظهر فيه.
+    func testTheAccountTableOfAnOpenAccountAddsUpToItsLastRow() throws {
+        let json = """
+        {"per":3,"fee":100,"cash0":1000,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
+         "pays":[{"o":"o1","a":200,"d":"2026-12-12","at":1765500000000}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":600,
+                   "eaters":["o1"],"ings":[{"n":"أرز","s":"b","q":4,"p":150}]}]}
+        """
+        let d = try doc(json)
+        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
+        XCTAssertEqual(row.feePaid, 100, accuracy: 0.001, "the fee is on his account")
+        XCTAssertEqual(row.takenBack, 0, accuracy: 0.001, "مفيش تصفية مدفوعة")
+        XCTAssertEqual(row.standing, 300, accuracy: 0.001, "٦٠٠ − ٢٠٠ − ١٠٠: الرصيد مش صفر")
+        let blocks = StatementDocument.blocks(doc: d, row: row, name: row.name,
+                                              meta: .init(issuer: "", issued: "x"))
+        let account = try XCTUnwrap(tables(blocks).first { $0.header == nil })
+        func value(_ label: String) throws -> Double {
+            let line = try XCTUnwrap(account.rows.first { $0.cells.first?.runs.first?.text == label },
+                                     "no row named \(label)")
+            return printed(line)
+        }
+        XCTAssertEqual(try value("أكله"), row.own, accuracy: 0.01)
+        XCTAssertEqual(try value("الإجمالي"), row.total, accuracy: 0.01)
+        XCTAssertEqual(try value("المدفوع"), row.paid, accuracy: 0.01)
+        XCTAssertEqual(try value("أساسي الميس المدفوع (يخصم)"), row.feePaid, accuracy: 0.01)
+        // الحساب المفتوح مالوش سطر تصفية: ظهوره هنا عيب
+        XCTAssertNil(account.rows.first { $0.cells.first?.runs.first?.text == "اللي أخده وقت التصفية" },
+                     "الحساب المفتوح مالوش سطر «اللي أخده وقت التصفية»")
+        let total = try value("الإجمالي")
+        let paid = try value("المدفوع")
+        let fee = try value("أساسي الميس المدفوع (يخصم)")
+        XCTAssertEqual(total - paid - fee, row.standing, accuracy: 0.01,
+                       "العمود بيوصل لـ«المتبقي» من غير أي سطر تصفية")
+        XCTAssertEqual(try value("المتبقي"), row.standing, accuracy: 0.01,
+                       "والرقم المطبوع تحت العمود هو الرصيد نفسه")
+        XCTAssertEqual(account.rows.last?.cells.first?.runs.first?.text, "المتبقي")
+    }
+
+    /// الحساب **المقفول** (تصفية مدفوعة): «اللي أخده وقت التصفية» هو السطر اللي بيقفل الحساب.
+    ///
+    /// العلاقة، مستخرجة من المحرّك مش منقولة: `standing = total − paid − feePaid + takenBack`.
+    /// في `BalanceEngine` الحساب المقفول `standing = 0`، و`net` بتاع التصفية = `balance − feePaid`،
+    /// والسالب منه هو اللي بيتدفع له — فالسطر **بيتضاف** مش بيتطرح، وهو اللي بيرجّع الصفر.
+    func testTheAccountTableOfAClosedAccountAddsUpToItsLastRow() throws {
         let json = """
         {"per":3,"fee":100,"cash0":1000,
          "officers":[{"id":"o1","name":"محمود","req":100}],
@@ -208,27 +248,21 @@ final class StatementPaperTests: XCTestCase {
         """
         let d = try doc(json)
         let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
-        XCTAssertEqual(row.feePaid, 100, accuracy: 0.001, "the fee is on his account")
+        XCTAssertEqual(row.feePaid, 100, accuracy: 0.001)
         XCTAssertEqual(row.takenBack, 200, accuracy: 0.001,
                        "دفع ٧٠٠ على ٦٠٠ ورسوم ١٠٠: الميس بيرجّعله ٢٠٠ — فرق موجب مش صفر")
+        XCTAssertEqual(row.standing, 0, accuracy: 0.001, "حساب مقفول")
         let blocks = StatementDocument.blocks(doc: d, row: row, name: row.name,
                                               meta: .init(issuer: "", issued: "x"))
-        // the account table is the only one with no header row
         let account = try XCTUnwrap(tables(blocks).first { $0.header == nil })
         func value(_ label: String) throws -> Double {
             let line = try XCTUnwrap(account.rows.first { $0.cells.first?.runs.first?.text == label },
                                      "no row named \(label)")
             return printed(line)
         }
-        XCTAssertEqual(try value("أكله"), row.own, accuracy: 0.01)
-        XCTAssertEqual(try value("الإجمالي"), row.total, accuracy: 0.01)
-        XCTAssertEqual(try value("المدفوع"), row.paid, accuracy: 0.01)
-        XCTAssertEqual(try value("أساسي الميس المدفوع (يخصم)"), row.feePaid, accuracy: 0.01)
-        // **السطر الجديد جزء من الحساب:** من غيره السلسلة تحت مابتوصلهاش، والتست ده بيفشل لو
-        // اتشال — `value` بترمي "no row named" لو الصف مش موجود
+        // **السطر جزء من الحساب:** لو اتشال، `value` بترمي «no row named»، والسلسلة تحت مابتوصلش
         XCTAssertEqual(try value("اللي أخده وقت التصفية"), row.takenBack, accuracy: 0.01,
                        "السطر بيطبع اللي المحرّك بيحسبه")
-        // the figures the paper prints reach the figure it prints under them
         let total = try value("الإجمالي")
         let paid = try value("المدفوع")
         let fee = try value("أساسي الميس المدفوع (يخصم)")
