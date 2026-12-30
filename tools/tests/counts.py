@@ -117,24 +117,32 @@ def expected(target, names=None):
 
 
 def declared_skips(target):
-    """الـskips المسجّلة في tools/tests/skips.txt للتارجت ده: {«Class/method»: السبب}."""
+    """الـskips المسجّلة في tools/tests/skips.txt للتارجت ده: {«Class/method»: السبب}.
+
+    السطر بلا سبب **مش مسجّل**: القاعدة مكتوبة في الملف، ولازم الأداة تفرضها مش تشرحها. سطر
+    من غير `# سبب` بيترجع في `without_reason` عشان التقرير يقول اسمه، ومابيعدّيش.
+    """
     path = os.path.join(ROOT, "tools", "tests", "skips.txt")
-    out = {}
+    out, without_reason = {}, []
     if not os.path.exists(path):
-        return out
+        return out, without_reason
     with open(path, encoding="utf-8") as fh:
         for line in fh:
-            line = line.split("#", 1)[0].strip()
-            if not line:
+            body, _, reason = line.partition("#")
+            body = body.strip()
+            if not body:
                 continue
-            bits = line.split(None, 1)
+            bits = body.split(None, 1)
             if len(bits) < 2:
                 continue
             where, who = bits[0], bits[1].strip()
             if where != target:
                 continue
-            out[who] = ""
-    return out
+            if reason.strip():
+                out[who] = reason.strip()
+            else:
+                without_reason.append(who)
+    return out, without_reason
 
 
 def wrong_log(target, text):
@@ -148,8 +156,13 @@ def wrong_log(target, text):
 
 
 def parse_log(text):
-    """آخر سطر «Executed N tests» هو الإجمالي: عدد، skips، فشل."""
-    executed, skipped, failures = 0, 0, 0
+    """آخر سطر «Executed N tests» هو الإجمالي: عدد، skips، فشل.
+
+    `skipped` بيرجع `None` لما الملخص مايذكرش العدد خالص — «غير مذكور» مش صفر. Xcode بيسكت عن
+    جملة الـskip لما بيبقى صفر، فالسكوت مش دليل؛ والدليل الوحيد اللي بيعدّي هو إن السطر بيقول
+    العدد، أو إن مفيش سطر skip في اللوج كله.
+    """
+    executed, skipped, failures = 0, None, 0
     for line in text.splitlines():
         m = EXEC_LINE.search(line)
         if not m:
@@ -160,7 +173,7 @@ def parse_log(text):
         tail = m.group(2)
         executed = n
         s = SKIP_SUM.search(tail)
-        skipped = int(s.group(1)) if s else 0
+        skipped = int(s.group(1)) if s else None
         f = FAIL_SUM.search(tail)
         failures = int(f.group(1)) if f else 0
     named = ["%s/%s" % (m.group(1), m.group(2)) for m in SKIP_CASE.finditer(text)]
@@ -207,8 +220,9 @@ def main(argv):
         return 2
 
     executed, skipped, failures, named = parse_log(text)
-    print("counts: target=%s expected=%d executed=%d skipped=%d failures=%d (%s)"
-          % (args.target, want, executed, skipped, failures, why))
+    shown = "غير مذكور" if skipped is None else str(skipped)
+    print("counts: target=%s expected=%d executed=%d skipped=%s failures=%d (%s)"
+          % (args.target, want, executed, shown, failures, why))
 
     bad = 0
     if executed == 0:
@@ -222,17 +236,32 @@ def main(argv):
         print("counts: %d فشل — الران مش أخضر" % failures)
         bad = 1
 
-    allowed = declared_skips(args.target)
+    allowed, without_reason = declared_skips(args.target)
+    for who in without_reason:
+        print("counts: سطر skip من غير سبب في skips.txt: %s — السبب إلزامي، والسطر مش محسوب"
+              % who)
+        bad = 1
+    if skipped is None:
+        # مش بنخمّن صفر: السكوت مش دليل. لو فيه سطر skip في اللوج، الملخص اللي ماذكرش العدد
+        # بيسيب skip مخفي — وده فشل. ولو مفيش أي سطر skip، بنقول «غير مذكور» ونكمّل، لأن
+        # Xcode بيسكت عن الجملة لما بيبقى صفر (شوف docs/TEST-COUNTS.md).
+        if named:
+            print("counts: عدد الـskip غير مذكور في الملخص وفيه %d سطر skip — مش هعدّيهم صفر"
+                  % len(named))
+            bad = 1
+        else:
+            print("counts: عدد الـskip غير مذكور في الملخص، ومفيش أي سطر skip — مفيش دليل على "
+                  "skip، ومش بقول صفر")
     for who in named:
         if who in allowed:
             print("counts: skip مسجّل: %s" % who)
         else:
             print("counts: skip مش مسجّل: %s — سجّله في tools/tests/skips.txt بسببه أو شيله" % who)
             bad = 1
-    if skipped > 0 and not named:
+    if skipped is not None and skipped > 0 and not named:
         print("counts: اللوج بيقول %d skip ومش قادر يسمّيهم — skip بلا اسم مرفوض" % skipped)
         bad = 1
-    if skipped != len(named) and named:
+    if skipped is not None and skipped != len(named) and named:
         print("counts: عدد الـskip في الملخص %d والمسّمّى %d — اتنين مش متطابقين"
               % (skipped, len(named)))
         bad = 1

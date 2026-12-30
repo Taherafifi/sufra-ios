@@ -302,8 +302,8 @@ final class MonthCloseGateTests: XCTestCase {
 
     // MARK: - المدة الفعلية للفترة
 
-    /// الفترة اللي بدأت ١ ديسمبر واتقفلت ٣٠ ديسمبر: السجل بيكتب بدايتها وعدد أيامها — ٣٠ يوم
-    /// بالعدّ من أول يوم لآخر يوم، مش عدد أيام الشهر.
+    /// الفترة اللي بدأت ١ ديسمبر واتقفلت ٣٠ ديسمبر: السجل بيكتب بدايتها و**الفرق** بينها وبين يوم
+    /// القفل — ٢٩ يوم — مش العدّ الشامل (٣٠) ومش عدد أيام الشهر.
     func testTheRecordKeepsTheStartAndTheActualLength() throws {
         let (folded, _) = try closed("""
         {"per":3, "perStart":"2026-12-01", "cash0":0,
@@ -315,7 +315,7 @@ final class MonthCloseGateTests: XCTestCase {
         XCTAssertEqual(rec["daysElapsed"] as? Double ?? -1, 29, accuracy: 0.001, "المخزّن فرق مش عدّ شامل: ١ ديسمبر → ٣٠ ديسمبر = ٢٩")
     }
 
-    /// فترة عدّت على آخر الشهر: ٢٠ ديسمبر ← ٥ يناير = ١٧ يوم، مش ٣١ ولا ١٢.
+    /// فترة عدّت على آخر الشهر: ٢٠ ديسمبر ← ٥ يناير = **١٦** فرق مخزّن (والمعروض ١٧)، مش ٣١ ولا ١٢.
     func testAPeriodAcrossTheMonthEndCountsTheRealDays() throws {
         let (folded, _) = try closed("""
         {"per":3, "perStart":"2026-12-20", "cash0":0,
