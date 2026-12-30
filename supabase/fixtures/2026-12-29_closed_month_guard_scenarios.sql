@@ -12,8 +12,9 @@
 -- SQL خالص، فالمحرر بيقبله زي ما هو. أي فشل بيرمي استثناء (`raise exception 'FAIL …'`) والملف بيقف عنده.
 --
 -- **النمو:** كل ران بيضيف ٦ صفوف في `public.battalions` + ٦ في `public.battalion_data` = ١٢ صف، ومفيش
--- أي حذف أو تنظيف (قرار: مفيش حذف لحد ما باب ٢ يقفل). يعني القاعدة بتكبر ١٢ صف كل تشغيل، والأرقام
--- بتتراكم. أي سقف أو تنظيف قرار برّه الفيكستشر.
+-- أي حذف أو تنظيف. **ممنوع** أي سقف بالحذف، وممنوع مسح صف قديم (قرار الناظر في seq300/٤)، والقاعدة
+-- بتكبر والأرقام بتتراكم. الملف بيطبع الأعداد قبل وبعد في نفس الران (`select 'before' …` في الأول
+-- و`select 'after' …` في الآخر) — والقاعدة كلها في `docs/TEST-COUNTS.md`.
 
 -- ===== حارس المشروع: قبل أي كتابة أو `create or replace` =====
 -- الفيكستشر بيكتب صفوف، فممنوع يتشغّل على قاعدة غلط. الحارس بيشترط حاجتين:
@@ -38,11 +39,35 @@ begin
   end if;
 end $guard$;
 
+
 create table if not exists public.battalion_data (
   battalion_id uuid primary key,
   version integer not null,
   data jsonb not null
 );
+
+-- ===== تقرير الأعداد: قبل وبعد =====
+-- قرار الناظر في seq300 (٤): مفيش سقف بالحذف، وممنوع مسح صف قديم. كل ران بيطبع أعداد الجدولين
+-- قبل أي كتابة وبعد آخر كتابة. الدالة بتقرا `battalions` بس لو موجود (على PG محلي مش موجود).
+-- المتوقع بعد الران: +٦/+٦ — أي فرق تاني وقفة.
+create or replace function public.fixture_counts(p_phase text)
+returns table (phase text, battalions bigint, battalion_data bigint,
+               fixture_battalions bigint, fixture_data bigint)
+language plpgsql as $fc$
+declare b bigint; fb bigint; d bigint; fd bigint;
+begin
+  if to_regclass('public.battalions') is null then
+    b := null; fb := null;
+  else
+    execute 'select count(*) from public.battalions' into b;
+    execute $q$select count(*) from public.battalions where id::text like 'f1f1f1f1-%'$q$ into fb;
+  end if;
+  execute 'select count(*) from public.battalion_data' into d;
+  execute $q$select count(*) from public.battalion_data where battalion_id::text like 'f1f1f1f1-%'$q$ into fd;
+  return query select p_phase, b, d, fb, fd;
+end $fc$;
+
+select * from public.fixture_counts('before');
 
 -- **معرّفات كل ران جديدة، في نطاق محجوز للفيكستشر.** المستندات بتاخد `f1f1f1f1-…`، والذيل بيتغيّر
 -- كل ران (من توكن الران). يعني الران بيكتب صفوف جديدة دايمًا، ومابيلمسش ولا بيصادم صفوف ران قديم —
@@ -463,5 +488,7 @@ begin
     raise exception 'FAIL ٢١: مفيش صف اتحدّث — المستند اللي السيناريو بيفترضه مش موجود';
   end if;
 end $$;
+
+select * from public.fixture_counts('after');
 
 select 'SCENARIOS OK' as result;

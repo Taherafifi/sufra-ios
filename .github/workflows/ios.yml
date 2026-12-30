@@ -131,9 +131,11 @@ jobs:
           # القديمة في Tools/baselines (بتصغر ومبتكبرش).
           python3 Tools/check_all.py
 
-      # البوابة: فحص ساكن + ١٢٦ تست على الملفات اللي مابتجمّعش بالـXcode (Foundation بس).
+      # البوابة: فحص ساكن + تستات الملفات اللي مابتجمّعش بالـXcode (Foundation بس).
       # بتاخد حوالي ١٥ ثانية، وبتوقف البناء قبل ما يحرق ٢٠ دقيقة على غلطة نطاق أو اسم نوع متعارض
       # أو `error =` جوّه catch — التلاتة اللي وصلوا للران في ١٨١ و١٨٢ و١٩٠.
+      # عدد تستاتها مش رقم ثابت: `gate.sh` بيشتقّه من `files.txt` وبيطبع `counts: target=gate …`
+      # (قرار الناظر في seq300/٣).
       - name: Gate (static checks + tests, no Xcode)
         run: |
           if ! command -v swift >/dev/null 2>&1; then
@@ -375,16 +377,17 @@ jobs:
             exit 1
           fi
           grep -q "TEST SUCCEEDED" unit.log || { echo "no unit test result found"; tail -n 60 unit.log; exit 1; }
-          # **أخضر على صفر تست أحمر** — نفس درس ران ٣٣٥ بس على تارجت الوحدة: اسم كلاس غلط في
-          # `unit=` بيخلي xcodebuild يقول SUCCESS على صفر تست. الرقم لازم يكون >= عدد الأسماء المطلوبة.
-          if [ "$UNIT_EXPECTED" -gt 0 ]; then
-            unit_executed=$(grep -oE "Executed [0-9]+ tests?, with" unit.log | grep -oE "[0-9]+" | sort -n | tail -1)
-            unit_executed="${unit_executed:-0}"
-            echo "unit_executed=$unit_executed classes_asked_for=$UNIT_EXPECTED unit=«${{ inputs.unit }}»"
-            if [ "$unit_executed" -lt "$UNIT_EXPECTED" ]; then
-              echo "اتنفّذ $unit_executed تست والمطلوب على الأقل $UNIT_EXPECTED كلاس — اسم غلط في unit= أو تستات اتشالت"
-              exit 1
-            fi
+          # **أخضر على صفر تست أحمر** (درس ران ٣٣٥)، والمقام **من الكود مش رقم ثابت**
+          # (قرار الناظر في seq300/٣): `counts.py` بيعدّ `func test` في ملفات SufraTests، أو في
+          # الأسماء اللي في `unit=` (كلاس = كل تستاته، Class/method = تست واحد)، وبيقارن
+          # executed، وبيسمّي أي skip مش مسجّل في `tools/tests/skips.txt`.
+          # `UNIT_EXPECTED` فوق بقى للعرض بس (عدد الأسماء المطلوبة) — مش هو الحكم.
+          if [ -n "${{ inputs.unit }}" ]; then
+            python3 tools/tests/counts.py report --target unit --log unit.log --names "${{ inputs.unit }}" \
+              || { echo "counts: مقام الوحدة أو الـskip ما عدّاش"; exit 1; }
+          else
+            python3 tools/tests/counts.py report --target unit --log unit.log \
+              || { echo "counts: مقام الوحدة أو الـskip ما عدّاش"; exit 1; }
           fi
           echo "unit tests passed"
 
@@ -479,29 +482,16 @@ jobs:
             exit 1
           fi
           grep -q "TEST SUCCEEDED" test.log || { echo "no test result found"; exit 1; }
-          # **أخضر على صفر تست أحمر.** ران ٣٣٥: `only=` اتكتب `Class.method`، وXcode بيدوّر على
-          # الميثود بالسلايش `Class/method`، فالفلتر ماطابقش ولا تست والران طلع SUCCESS على
-          # `Executed 0 tests`. الرقم اللي بيقول «عدّى» لازم يكون جواه تستات فعلًا.
-          executed=$(grep -oE "Executed [0-9]+ tests?, with" test.log | grep -oE "[0-9]+" | sort -n | tail -1)
-          executed="${executed:-0}"
-          expected=$( { grep -RhoE 'func test[A-Za-z0-9_]*\(\)' SufraUITests --include='*.swift' || true; } | wc -l | tr -d ' '); [ "$expected" -gt 0 ] || expected=1 # full run: every UI test in SufraUITests, not 1
+          # **أخضر على صفر تست أحمر** (ران ٣٣٥: `only=` بـ`Class.method` طلع SUCCESS على صفر
+          # تست)، والمقام **من الكود** (قرار الناظر في seq300/٣): `counts.py` بيعدّ تستات
+          # SufraUITests، أو الأسماء اللي في `only=` — كلاس = كل تستاته، `Class/method` = تست
+          # واحد، والاسم اللي مش موجود في الكود فشل مش صفر. وبيسمّي أي skip مش مسجّل.
           if [ -n "${{ inputs.only }}" ]; then
-            expected=0
-            IFS=',' read -ra NAMES <<< "${{ inputs.only }}"
-            for name in "${NAMES[@]}"; do
-              trimmed="$(echo "$name" | xargs)"
-              [ -z "$trimmed" ] || expected=$((expected + 1))
-            done
-            [ "$expected" -gt 0 ] || expected=1
-          fi
-          echo "executed=$executed expected_at_least=$expected only=«${{ inputs.only }}»"
-          if [ "$executed" = "0" ]; then
-            echo "صفر تست اتنفّذ: الفلتر ماطابقش ولا تست — الأخضر على صفر تست فشل مش نجاح"
-            exit 1
-          fi
-          if [ "$executed" -lt "$expected" ]; then
-            echo "اتنفّذ $executed تست والمتوقع من only= على الأقل $expected — فلتر غلط أو تستات اتشالت"
-            exit 1
+            python3 tools/tests/counts.py report --target ui --log test.log --only "${{ inputs.only }}" \
+              || { echo "counts: مقام الواجهة أو الـskip ما عدّاش"; exit 1; }
+          else
+            python3 tools/tests/counts.py report --target ui --log test.log \
+              || { echo "counts: مقام الواجهة أو الـskip ما عدّاش"; exit 1; }
           fi
           echo "tests passed"
 

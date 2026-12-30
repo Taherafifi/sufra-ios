@@ -58,4 +58,7 @@ PKG
 
 echo "البوابة: $sources ملف مصدر، $tests ملف تست — من $root"
 cd "$build"
-"$swift_bin" test "$@"
+# المقام من الكود، مش رقم مكتوب باليد (قرار الناظر في seq300/٣): العدد المتوقع بيتحسب من
+# `func test` في ملفات القايمة نفسها، واللوج بيتقرأ عليه — صفر تست أو تستات اتشالت بيفشلوا.
+"$swift_bin" test "$@" 2>&1 | tee gate.log
+python3 "$root/tools/tests/counts.py" report --target gate --log "$build/gate.log"
