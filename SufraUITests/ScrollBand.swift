@@ -97,6 +97,33 @@ extension XCUIApplication {
     /// بس بيقلب. مش بالعدّاد: العدّاد بيقلب أعمى (والقلب كل محاولة بيلغي نفسه = صافي صفر —
     /// ران #531). البصمة اللي التقدّم بيتقاس بيها موصوفة في `bandMark` تحت.
     @discardableResult
+    /// يكمّل السحب لحد ما العنصر يبقى **ظاهر بالكامل** جوّه النافذة، مش `isHittable` وبس.
+    ///
+    /// **العيب اللي بيقفله:** عنصر مستخبي تحت البانل الثابت (`footer`) بيقول عن نفسه `isHittable`،
+    /// و`bandScroll` بيقف عند أول `isHittable` — فالسكرول بيخلص والحكم بيتقال على صف مش ظاهر
+    /// (seq249: `day.balanceLast` وقف عند ٦٨٠ والحافة ٣٩٥). الشرط هنا: `isHittable` **و**
+    /// `minY >= band.top` و`maxY <= band.bottom` مع بعض، والسحب بيفضل لحد ما يتحققوا.
+    func bandScrollFully(to element: XCUIElement, list: XCUIElement, footer: XCUIElement,
+                         tries: Int = 10) -> Bool {
+        let window = windows.firstMatch.frame
+        func fullyVisible() -> Bool {
+            guard element.exists, element.isHittable,
+                  !element.frame.isNull, !element.frame.isEmpty else { return false }
+            let b = bandWindow(list, footer)
+            return element.frame.minY >= b.top && element.frame.maxY <= b.bottom + 0.5
+        }
+        if fullyVisible() { return true }
+        for _ in 0 ..< tries {
+            let b = bandWindow(list, footer)
+            // تحت النافذة = نطلع المحتوى؛ فوقها = ننزّله
+            let towardTop = element.exists && !element.frame.isNull ? element.frame.maxY > b.bottom : true
+            bandDrag(list, footer, towardTop: towardTop, window: window)
+            Thread.sleep(forTimeInterval: 0.35)
+            if fullyVisible() { return true }
+        }
+        return false
+    }
+
     func bandScroll(to element: XCUIElement, list: XCUIElement, footer: XCUIElement,
                     tries: Int = 12) -> Bool {
         let window = windows.firstMatch.frame

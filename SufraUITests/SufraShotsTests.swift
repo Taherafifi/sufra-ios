@@ -99,6 +99,16 @@ final class SufraShotsTests: XCTestCase {
         app.bandScroll(to: element, list: page(app), footer: app.dayFooter, tries: tries)
     }
 
+    /// سحب بيكمّل لحد ما العنصر يبقى **ظاهر بالكامل** جوّه النافذة، مش `isHittable` وبس:
+    /// عنصر مستخبي تحت البانل الثابت بيقول نفسه قابل للدوس، فالسكرول العادي بيقف عنده والحكم
+    /// يعدّي على صف مش ظاهر (seq249). الشرط هنا: `isHittable` **و** الإطار جوّه النافذة مع بعض.
+    @discardableResult
+    private func scrollFully(_ app: XCUIApplication, to element: XCUIElement, tries: Int = 10) -> Bool {
+        let list = page(app)
+        return app.bandScroll(to: element, list: list, footer: app.dayFooter, tries: 12)
+            && app.bandScrollFully(to: element, list: list, footer: app.dayFooter, tries: tries)
+    }
+
     /// The sign-in screen, with no demo data and no account.
     func test01_SignIn() throws {
         let app = app(demo: false)
@@ -135,11 +145,10 @@ final class SufraShotsTests: XCTestCase {
         // **المرساة القايمة والتايل، مش النافذة.** النافذة بتقول آخر الشاشة، والتايل الثابت واقف
         // فوقها — فقياس على `window` بيعدّي عنصر نازل تحت التايل. النافذة الظاهرة هي
         // [أول القايمة، حد التايل]، وأي محتوى لازم ينتهي فوق الحد ده.
-        // **حد التايل العايم نفسه، مش حاوية زرار التقفيل.** `day.footer` في `DailyCloseView`
-        // حاوية زرار «حدّث تقفيل اليوم» وقاعدها في نص الشاشة (~٣٩٦ من ٨٤٤)، فالمقارنة بيها كانت
-        // بتفشل على صف ظاهر وسليم (#567 و#568). `tab.bar` هو الكبسولة العايمة اللي الشاشة بتقف
-        // عندها فعلًا.
-        let dayFooter = app.descendants(matching: .any)["tab.bar"].firstMatch
+        // **المرساة هي `day.footer` (بانل التقفيل) — قرار seq249.** المشكلة مكانتش في المرساة،
+        // كانت في السكرول: `bandScroll` بيقف عند أول `isHittable`، والصف المستخبي تحت البانل
+        // بيقول نفسه قابل للدوس، فالسكرول بيقف والحكم يعدّي على صف مش ظاهر.
+        let dayFooter = app.descendants(matching: .any)["day.footer"].firstMatch
         let dayPage = page(app)
         // **الحافة بتتقري من الشاشة، والحكم عليها يفضل عليها هي.** في #567 القراءة رجعت
         // `(0.0, 395.67)` والتايل الحقيقي كان عند ~٧٤٢، فالشرط قال «الصف نازل تحت الفوتر» على
@@ -192,7 +201,7 @@ final class SufraShotsTests: XCTestCase {
         // لقطة ١٨ هو `day.balanceLast`، وهو اللي بيتقاس هنا.
         let balanceLast = app.descendants(matching: .any)["day.balanceLast"].firstMatch
         print("SHOT-WAIT: 05-balance on day.balanceLast (آخر صف في تفاصيل الميزان)")
-        let reachedBalance = scroll(app, to: balanceLast)
+        let reachedBalance = scrollFully(app, to: balanceLast)
         if reachedBalance {
             if let b = dayBand() {
                 print("SHOT-CHECK: day.balanceLast frame=\(balanceLast.frame) band=(\(b.top),\(b.bottom)) settled=\(b.settled)")
@@ -211,7 +220,7 @@ final class SufraShotsTests: XCTestCase {
         // فكارت مغطّى بالفوتر ماكانش يبان في أي رقم. غيابه دلوقتي `miss` — والـmiss بيفشّل
         // التست في الآخر، مش سطر في اللوج.
         let mealCard = app.descendants(matching: .any)["day.mealCard"].firstMatch
-        if scroll(app, to: mealCard) {
+        if scrollFully(app, to: mealCard) {
             if let b = dayBand() {
                 print("SHOT-CHECK: day.mealCard frame=(\(mealCard.frame)) band=(\(b.top),\(b.bottom)) settled=\(b.settled)")
                 if b.settled, mealCard.frame.maxY > b.bottom + 0.5 {
