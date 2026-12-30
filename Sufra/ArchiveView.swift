@@ -41,12 +41,12 @@ struct ArchiveView: View {
                   miscPerMeal: (row["miscPerMeal"] as? Double) ?? 0,
                   approved: (row["approved"] as? Bool) ?? false,
                   approvedBy: (row["approvedBy"] as? String) ?? "",
-                  length: MonthCloseEngine.monthLength(row),
                   audit: ((row["audit"] as? [[String: Any]]) ?? []).map { f in
                       (title: (f["title"] as? String) ?? "",
                        why: (f["why"] as? String) ?? "",
                        severity: Severity.normalized((f["severity"] as? String) ?? ""))
-                  })
+                  },
+                  length: MonthCloseEngine.monthLength(row))
         }
     }
 
