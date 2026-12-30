@@ -215,54 +215,10 @@ enum StatementDocument {
                                     rows: rows)
     }
 
+    /// الجدول نفسه بقى في `StatementTableBuilder` (ملف من غير UIKit، جوّه البوابة): اللي بيقرر
+    /// الكلام والأرقام — ومنهم «عليه 300» في سطر «المتبقي» — لازم يتجرّب على أي جهاز فيه Swift.
     private static func accountTable(_ row: AccountRow) -> StatementPaper.Table {
-        var rows: [StatementPaper.Row] = [
-            StatementPaper.Row([StatementPaper.Cell("أكله"),
-                                StatementPaper.Cell(NumberText.plain(row.own))]),
-            StatementPaper.Row([StatementPaper.Cell("نثرياته"),
-                                StatementPaper.Cell(NumberText.plain(row.nc))])
-        ]
-        let subsidised = row.share - row.nc
-        if subsidised > 0.005 || subsidised < -0.005 {
-            rows.append(StatementPaper.Row([StatementPaper.Cell("أكل مدعوم موزع"),
-                                            StatementPaper.Cell(NumberText.plain(subsidised))]))
-        }
-        rows.append(StatementPaper.Row([StatementPaper.Cell("مرحّل من قبل"),
-                                        StatementPaper.Cell(NumberText.plain(row.opening))]))
-        rows.append(StatementPaper.Row([StatementPaper.Cell("الإجمالي", bold: true),
-                                        StatementPaper.Cell(NumberText.plain(row.total), bold: true)],
-                                       total: true))
-        rows.append(StatementPaper.Row([StatementPaper.Cell("المدفوع"),
-                                        StatementPaper.Cell(NumberText.plain(row.paid))]))
-        // what he paid of his أساسي comes off the same account: «المتبقي» is his total less what
-        // he paid and less that fee, and without the line the table stopped short of its own last
-        // row by exactly that figure
-        if row.feePaid > 0.005 {
-            rows.append(StatementPaper.Row([StatementPaper.Cell("أساسي الميس المدفوع (يخصم)"),
-                                            StatementPaper.Cell(NumberText.plain(row.feePaid))]))
-        }
-        // اللي رجع له وقت ما تصفيته اتدفعت: نصيب من نفس الحساب، وبدون سطره الورق بيقف عن
-        // «المتبقي» بفرق المبلغ ده — والضابط بيوازن صفوفه مع آخر سطر. نفس اسم الشاشة بالحرف.
-        if row.takenBack > 0.005 {
-            rows.append(StatementPaper.Row([StatementPaper.Cell("اللي أخده وقت التصفية"),
-                                            StatementPaper.Cell(NumberText.plain(row.takenBack))]))
-        }
-        rows.append(StatementPaper.Row([StatementPaper.Cell("المتبقي", bold: true),
-                                        standingCell(row)], total: true))
-        return StatementPaper.Table(fractions: [0.5, 0.5], header: nil, rows: rows)
-    }
-
-    /// «عليه 633.75» in red, «له 70» in green, or «خالص».
-    private static func standingCell(_ row: AccountRow) -> StatementPaper.Cell {
-        if row.standing > 0.005 {
-            return StatementPaper.Cell([StatementPaper.Run("عليه " + NumberText.plain(row.standing),
-                                                           bold: true, color: StatementPaper.owed)])
-        }
-        if row.standing < -0.005 {
-            return StatementPaper.Cell([StatementPaper.Run("له " + NumberText.plain(-row.standing),
-                                                           bold: true, color: StatementPaper.credit)])
-        }
-        return StatementPaper.Cell([StatementPaper.Run("خالص", bold: true)])
+        StatementTableBuilder.accountTable(row)
     }
 
     private static func paymentsTable(_ pays: [Payment]) -> StatementPaper.Table {

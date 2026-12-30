@@ -1,14 +1,14 @@
 import UIKit
 
-/// The statement on paper, laid out the way the web app lays it out: the same blocks in the same
-/// order, real bordered tables, and pagination of its own.
+/// الرسم: الورق على الصفحة وفي الـPDF. الأنواع والثوابت النقطية في `StatementPaperModel.swift`
+/// (من غير UIKit، عشان البوابة تقدر تجمّعها وتختبرها).
 ///
 /// The web renders the same HTML through html2canvas, which rasters it: the text is a picture, the
 /// tops of the letters get sliced, and a scrollbar is drawn into the sheet. Nothing here copies
 /// that. Every character on this page is drawn as text, and the page breaks are ours: a row is
 /// never cut in half, a continuation page repeats its column headers, and a section title travels
 /// with the first row it names.
-enum StatementPaper {
+extension StatementPaper {
 
     // MARK: - the sheet
 
@@ -16,17 +16,6 @@ enum StatementPaper {
     static let margin: CGFloat = 18                             // 6.35mm
     static var contentWidth: CGFloat { pageSize.width - margin * 2 }
     static var contentBottom: CGFloat { pageSize.height - margin }
-
-    // the web's CSS, at 1px = 0.75pt
-    static let h1Size: CGFloat = 13.5       // 18px
-    static let h2Size: CGFloat = 10.5       // 14px
-    static let baseSize: CGFloat = 9.75     // 13px
-    static let tableSize: CGFloat = 8.6     // 11.5px
-    static let smallSize: CGFloat = 8.25    // 11px
-    static let padV: CGFloat = 3            // 4px
-    static let padH: CGFloat = 4.5          // 6px
-    static let border: CGFloat = 0.75       // 1px
-    static let lineHeight: CGFloat = 1.5
 
     static let ink = UIColor.black
     static let grey = UIColor(white: 0.45, alpha: 1)
@@ -37,66 +26,17 @@ enum StatementPaper {
     static let band = UIColor(white: 0.933, alpha: 1)                           // #eee
     static let stripFill = UIColor(white: 0.965, alpha: 1)                      // #f6f6f6
 
-    // MARK: - text
-
-    /// One line of a cell. A cell holds several: the date over its time, the meal over its kind.
-    struct Run {
-        let text: String
-        var size: CGFloat = tableSize
-        var bold: Bool = false
-        var grey: Bool = false
-        var color: UIColor? = nil
-
-        init(_ text: String, size: CGFloat = StatementPaper.tableSize, bold: Bool = false,
-             grey: Bool = false, color: UIColor? = nil) {
-            self.text = text
-            self.size = size
-            self.bold = bold
-            self.grey = grey
-            self.color = color
+    /// النغمة اللي في الموديل بقت لون هنا: الموديل مالوش UIKit، والرسم هو اللي بيعرف الألوان.
+    static func color(_ run: Run) -> UIColor {
+        if let tone = run.tone {
+            switch tone {
+            case .ink: return ink
+            case .grey: return grey
+            case .owed: return owed
+            case .credit: return credit
+            }
         }
-    }
-
-    struct Cell {
-        var runs: [Run]
-        /// how many columns this cell covers, the way the web's colspan does
-        var span: Int = 1
-
-        init(_ runs: [Run], span: Int = 1) {
-            self.runs = runs
-            self.span = span
-        }
-        init(_ text: String, bold: Bool = false, span: Int = 1) {
-            self.runs = [Run(text, bold: bold)]
-            self.span = span
-        }
-    }
-
-    struct Row {
-        var cells: [Cell]
-        var total: Bool = false
-
-        init(_ cells: [Cell], total: Bool = false) {
-            self.cells = cells
-            self.total = total
-        }
-    }
-
-    struct Table {
-        /// column widths as fractions of the content width, right to left
-        var fractions: [CGFloat]
-        var header: [Cell]?
-        var rows: [Row]
-    }
-
-    enum Block {
-        case h1(String)
-        case strip(String, String)
-        case note(String)
-        case greenNote(String)
-        case h2(String)
-        case table(Table)
-        case closing(String)
+        return run.grey ? grey : ink
     }
 
     // MARK: - measuring
@@ -110,7 +50,7 @@ enum StatementPaper {
         style.lineBreakMode = .byWordWrapping
         return [.font: font,
                 .paragraphStyle: style,
-                .foregroundColor: run.color ?? (run.grey ? grey : ink)]
+                .foregroundColor: color(run)]
     }
 
     static func textHeight(_ runs: [Run], width: CGFloat) -> CGFloat {
@@ -334,7 +274,7 @@ enum StatementPaper {
                      in: CGRect(x: inner.minX, y: inner.minY, width: half, height: inner.height),
                      align: .left)
         case .note(let text, let green):
-            drawText([Run(text, size: baseSize, color: green ? credit : ink)],
+            drawText([Run(text, size: baseSize, tone: green ? .credit : .ink)],
                      in: CGRect(x: margin, y: y, width: contentWidth, height: piece.height))
         case .h2(let text):
             drawText([Run(text, size: h2Size, bold: true)],

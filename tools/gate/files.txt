@@ -285,3 +285,5 @@ Sufra/WriteOnce.swift
 SufraTests/ClosedMonthServerTests.swift
 SufraTests/PurchaseTrashCycleTests.swift
 SufraTests/TrashNoopTests.swift
+Sufra/StatementPaperModel.swift
+SufraTests/StatementTableTests.swift
