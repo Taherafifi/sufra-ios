@@ -63,10 +63,19 @@ final class StatementsEngineTests: XCTestCase {
         XCTAssertEqual(lines.first { $0.label == "رصيد مرحّل ومبالغ افتتاحية" }?.value ?? -1, r.opening, accuracy: 0.001)
     }
 
-    /// كارت التقفيل: غاز الأنبوبة الباقي جوه النثريات وجوه المرحّل، ومش سطر برّه.
-    func testTheClosingCardCountsTheGasInsideTheCarried() throws {
+    /// كارت التقفيل فيه رقمين مختلفين اسمهم «مرحّل»، ومينفعش يتخلطوا:
+    ///
+    /// ١. **المرحّل الداخل** — `card.carried`، ومصدره `BattalionData.carried` (مفتاح `ob` في الملف)،
+    ///    يعني «رصيد مرحّل من الشهر اللي فات (فلوس الميس)»: رقم التقفيل اللي قبله هو اللي كتبه،
+    ///    ومالوش أي علاقة بباقي غاز أو نثريات الشهر ده.
+    /// ٢. **غاز ونثريات الشهر ده** — سطرين مستقلين في ليّا («غاز متبقي في الأنبوبة» و«نثريات
+    ///    متبقية»)، وبيتحوّلوا لمرحّل الشهر الجاي وقت التقفيل: `MonthCloseEngine` بيحسب المرحّل
+    ///    الجديد = كاش + بضاعة + نثريات + غاز + عهد + عجز + اللي على الناس − الموردين.
+    ///
+    /// فالفيكستشر ده مرحّله الداخل ٢٥٠ (مش ٩٠ + ٤٠)، والغاز والنثريات باينين بسطرين في ليّا.
+    func testTheClosingCardKeepsTheCarriedApartFromTheGasAndMisc() throws {
         let json = """
-        {"per":3, "perStart":"2026-12-01", "cash0":0,
+        {"per":3, "perStart":"2026-12-01", "cash0":0, "ob":250,
          "officers":[{"id":"o1","name":"محمود"}],
          "mst":{"b|صابون":{"src":"b","item":"صابون","unit":"قطعه","q":5,"v":100}},
          "mrem":{"b|صابون":2},
@@ -78,10 +87,14 @@ final class StatementsEngineTests: XCTestCase {
         XCTAssertEqual(gas, 90, accuracy: 0.01, "باقي الأنبوبة")
         let misc = BalanceEngine.recon(d, stockValue: StockEngine.compute(d).totalValue).miscRemaining
         XCTAssertEqual(misc, 40, accuracy: 0.01, "٢ من ٥ صابون")
-        XCTAssertEqual(c.carried, gas + misc, accuracy: 0.01, "المرحّل بيجمع الاتنين")
+        XCTAssertEqual(c.carried, 250, accuracy: 0.01,
+                       "المرحّل الداخل = `ob` اللي في الملف، مش غاز + نثريات (٩٠ + ٤٠)")
         let gasLine = c.liyya.first { $0.label.contains("غاز") }
         XCTAssertNotNil(gasLine, "الغاز سطر في ليّا: \(c.liyya.map { $0.label })")
         XCTAssertEqual(gasLine?.value ?? -1, 90, accuracy: 0.01)
+        let miscLine = c.liyya.first { $0.label.contains("نثريات") }
+        XCTAssertNotNil(miscLine, "النثريات سطر في ليّا: \(c.liyya.map { $0.label })")
+        XCTAssertEqual(miscLine?.value ?? -1, 40, accuracy: 0.01)
     }
 
     func testTheStampIsADateAndTime() {

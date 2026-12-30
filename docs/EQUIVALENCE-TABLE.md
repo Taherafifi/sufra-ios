@@ -45,7 +45,7 @@
 
 | الكارت (`ClosingCard`) | رقم المحرّك | الشرط |
 |---|---|---|
-| ليّا (إجمالي المصادر) | `liyyaTotal` | جواه النثريات المتبقية **وغاز الأنبوبة الباقي** — الشرط إن `carried` بيجمع `miscRemaining` و`gasRemaining` مع بعض |
+| ليّا (إجمالي المصادر) | `liyyaTotal` | جواه النثريات المتبقية **وغاز الأنبوبة الباقي** كسطرين مستقلين («نثريات متبقية» و«غاز متبقي في الأنبوبة») — مش مدموجين في `carried`؛ `carried` رقم تاني: الرصيد الداخل من الشهر اللي فات |
 | عليّا | `mineTotal` | |
 | الفرق | `difference` | لازم صفر (الكارت بيتوازن) |
 | المتبقي/المرحّل | `carried` | بيخرج من `cash + stock + miscRemaining + gasRemaining + custody + shortagesOwed + owedCarried − supplierDebt − supplierCredit` |
