@@ -143,8 +143,16 @@ final class StatementPaperTests: XCTestCase {
         XCTAssertFalse(StatementDocument.clock(1765800000000).isEmpty)
     }
 
+    /// رقم آخر خلية في الصف. «المتبقي» مش رقم مجرّد: `StatementDocument.standingCell` بيطبعه
+    /// «عليه 300» أو «له 70» أو «خالص»، فالكلمة بتتشال قبل القراءة. وأي حاجة تانية مابتتقراش
+    /// بترجع `nan` مش صفر — الصفر ده اللي خلّى ٣٠٠ تطبع ٠ وتست كامل يفشل (ران #581).
     private func printed(_ row: StatementPaper.Row) -> Double {
-        Double(lastCell(row).replacingOccurrences(of: ",", with: "")) ?? 0
+        var text = lastCell(row).replacingOccurrences(of: ",", with: "")
+        for prefix in ["عليه ", "له "] where text.hasPrefix(prefix) {
+            text.removeFirst(prefix.count)
+        }
+        if text == "خالص" { return 0 }
+        return Double(text) ?? .nan
     }
 
     /// اللي رجع له وقت ما تصفيته اتدفعت: سطر مستقل على الورق بنفس اسم الشاشة، ورقمه هو اللي
@@ -271,6 +279,8 @@ final class StatementPaperTests: XCTestCase {
                        "العمود بيوصل لـ«المتبقي» بسطر اللي أخده")
         XCTAssertEqual(total - paid - fee + took, try value("المتبقي"), accuracy: 0.01,
                        "والرقم المطبوع تحت العمود هو نفسه")
+        XCTAssertEqual(lastCell(try XCTUnwrap(account.rows.last)), "خالص",
+                       "حساب مقفول: خلية «المتبقي» نفسها «خالص» — الصفر مش قراءة فاشلة")
         XCTAssertEqual(try value("المتبقي"), 0, accuracy: 0.01, "حساب مقفول: خالص")
         XCTAssertEqual(account.rows.last?.cells.first?.runs.first?.text, "المتبقي")
     }
