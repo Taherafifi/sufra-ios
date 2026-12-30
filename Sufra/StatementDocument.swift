@@ -241,6 +241,12 @@ enum StatementDocument {
             rows.append(StatementPaper.Row([StatementPaper.Cell("أساسي الميس المدفوع (يخصم)"),
                                             StatementPaper.Cell(NumberText.plain(row.feePaid))]))
         }
+        // اللي رجع له وقت ما تصفيته اتدفعت: نصيب من نفس الحساب، وبدون سطره الورق بيقف عن
+        // «المتبقي» بفرق المبلغ ده — والضابط بيوازن صفوفه مع آخر سطر. نفس اسم الشاشة بالحرف.
+        if row.takenBack > 0.005 {
+            rows.append(StatementPaper.Row([StatementPaper.Cell("اللي أخده وقت التصفية"),
+                                            StatementPaper.Cell(NumberText.plain(row.takenBack))]))
+        }
         rows.append(StatementPaper.Row([StatementPaper.Cell("المتبقي", bold: true),
                                         standingCell(row)], total: true))
         return StatementPaper.Table(fractions: [0.5, 0.5], header: nil, rows: rows)

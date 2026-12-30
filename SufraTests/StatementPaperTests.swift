@@ -147,6 +147,46 @@ final class StatementPaperTests: XCTestCase {
         Double(lastCell(row).replacingOccurrences(of: ",", with: "")) ?? 0
     }
 
+    /// اللي رجع له وقت ما تصفيته اتدفعت: سطر مستقل على الورق بنفس اسم الشاشة، ورقمه هو اللي
+    /// المحرّك بيحسبه — الضابط بيوازن صفوف الورق مع «المتبقي»، فسطر ناقص معناه فرق مش مفهوم.
+    func testThePaperShowsWhatHeTookBackWhenTheSettleWasPaid() throws {
+        let json = """
+        {"per":3,"fee":100,"cash0":1000,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "settle":[{"id":"s1","o":"o1","n":"محمود","net":-300,"d":"2026-12-20","paid":true}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":600,
+                   "eaters":["o1"],"ings":[{"n":"أرز","s":"b","q":4,"p":150}]}]}
+        """
+        let d = try doc(json)
+        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
+        XCTAssertEqual(row.takenBack, 300, accuracy: 0.001, "المحرّك بيحسب ٣٠٠")
+        let blocks = StatementDocument.blocks(doc: d, row: row, name: row.name,
+                                              meta: .init(issuer: "", issued: "x"))
+        let account = try XCTUnwrap(tables(blocks).first { $0.header == nil })
+        let labels = account.rows.compactMap { $0.cells.first?.runs.first?.text }
+        let line = try XCTUnwrap(account.rows.first { $0.cells.first?.runs.first?.text == "اللي أخده وقت التصفية" },
+                                 "السطر موجود باسمه: \(labels)")
+        XCTAssertEqual(printed(line), 300, accuracy: 0.01, "ونفس رقم المحرّك")
+    }
+
+    /// وبيغيب لما يكون صفر — مفيش صف بصفر على كشف بيتسلّم.
+    func testTheTakenBackRowIsAbsentWhenItIsZero() throws {
+        let json = """
+        {"per":3,"fee":100,"cash0":1000,
+         "officers":[{"id":"o1","name":"محمود","req":100}],
+         "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":600,
+                   "eaters":["o1"],"ings":[{"n":"أرز","s":"b","q":4,"p":150}]}]}
+        """
+        let d = try doc(json)
+        let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
+        XCTAssertEqual(row.takenBack, 0, accuracy: 0.001, "مفيش تصفية مدفوعة")
+        let blocks = StatementDocument.blocks(doc: d, row: row, name: row.name,
+                                              meta: .init(issuer: "", issued: "x"))
+        let account = try XCTUnwrap(tables(blocks).first { $0.header == nil })
+        XCTAssertNil(account.rows.first { $0.cells.first?.runs.first?.text == "اللي أخده وقت التصفية" },
+                     "مفيش سطر بصفر")
+    }
+
     /// Every table on the paper reaches its own last row. The account table stopped short by the
     /// أساسي he paid: «المتبقي» is his total less what he paid and less that fee, and the fee was
     /// not printed at all, so the column disagreed with the row under it by exactly the fee.
