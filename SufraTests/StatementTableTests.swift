@@ -52,6 +52,15 @@ final class StatementTableTests: XCTestCase {
                "eaters":["o1"],"ings":[{"n":"أرز","s":"b","q":4,"p":150}]}]}
     """
 
+    /// وجبة مدعومة: أكله مابيتحسبش في «أكله»، ونصيبه منها (`share`) أكبر من نثرياته (`nc`)،
+    /// فسطر «أكل مدعوم موزع» بيطلع = `share − nc`.
+    private let subsidisedAccount = """
+    {"per":3,"cash0":1000,
+     "officers":[{"id":"o1","name":"محمود"}],
+     "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":600,"sub":true,
+               "eaters":["o1"],"ings":[{"n":"أرز","s":"b","q":4,"p":150}]}]}
+    """
+
     private func label(_ row: StatementPaper.Row) -> String {
         row.cells.first?.runs.first?.text ?? ""
     }
@@ -62,6 +71,17 @@ final class StatementTableTests: XCTestCase {
 
     private func line(_ table: StatementPaper.Table, _ name: String) throws -> StatementPaper.Row {
         try XCTUnwrap(table.rows.first { label($0) == name }, "مفيش سطر «\(name)» في الجدول")
+    }
+
+    /// مجموع كل الصفوف اللي قبل صف معيّن — يعني الجدول بيتجمع صف صف، مش رقم واحد.
+    private func sumBefore(_ table: StatementPaper.Table, _ name: String) throws -> Double {
+        var sum = 0.0
+        for row in table.rows {
+            if label(row) == name { return sum }
+            sum += StatementCellText.number(printed(row))
+        }
+        XCTFail("مفيش سطر «\(name)» في الجدول")
+        return .nan
     }
 
     /// الرصيد الموجب: «عليه 300» — بالكلام، والرقم جوّاه.
@@ -107,11 +127,7 @@ final class StatementTableTests: XCTestCase {
     func testTheTableRowsAddUpToTheStandingLine() throws {
         let r = try engineRow(openAccount)
         let table = StatementTableBuilder.accountTable(r)
-        let components = ["أكله", "نثرياته", "مرحّل من قبل"]
-        var sum = 0.0
-        for name in components {
-            sum += StatementCellText.number(printed(try line(table, name)))
-        }
+        let sum = try sumBefore(table, "الإجمالي")
         let total = StatementCellText.number(printed(try line(table, "الإجمالي")))
         XCTAssertEqual(sum, total, accuracy: 0.01, "مجموع الصفوف = الإجمالي")
 
@@ -144,6 +160,25 @@ final class StatementTableTests: XCTestCase {
         XCTAssertNil(open.rows.first { label($0) == "اللي أخده وقت التصفية" }, "صفر مايعملش سطر")
         let closed = StatementTableBuilder.accountTable(try engineRow(closedAccount))
         XCTAssertNotNil(closed.rows.first { label($0) == "اللي أخده وقت التصفية" })
+    }
+
+    /// **صف «أكل مدعوم»:** بيطلع لما `share > nc`، بقيمته من المحرّك (`share − nc`)، ومحسوب
+    /// جوّه الإجمالي — من غيره المجموع بيقف ناقص بالمبلغ ده بالظبط.
+    func testTheSubsidisedMealIsItsOwnRowAndCountsInTheTotal() throws {
+        let r = try engineRow(subsidisedAccount)
+        XCTAssertGreaterThan(r.share - r.nc, 0.005,
+                             "الفيكستشر لازم يطلّع نصيب المدعوم أكبر من النثريات")
+        let table = StatementTableBuilder.accountTable(r)
+        let row = try line(table, "أكل مدعوم موزع")
+        XCTAssertEqual(StatementCellText.number(printed(row)), r.share - r.nc, accuracy: 0.01,
+                       "السطر = share − nc من المحرّك")
+        let total = StatementCellText.number(printed(try line(table, "الإجمالي")))
+        let sum = try sumBefore(table, "الإجمالي")
+        XCTAssertEqual(sum, total, accuracy: 0.01, "مجموع الصفوف = الإجمالي، والمدعوم جوّاه")
+        XCTAssertEqual(total - (sum - StatementCellText.number(printed(row))), r.share - r.nc,
+                       accuracy: 0.01, "من غير سطر المدعوم المجموع بيقف ناقص بقيمته")
+        XCTAssertEqual(StatementCellText.number(printed(try XCTUnwrap(table.rows.last))),
+                       r.standing, accuracy: 0.01, "والمتبقي = رصيد المحرّك")
     }
 
     /// **حارس النص غير المفهوم:** القارئ بيرجّع `nan` مش صفر، فالفشل بيبان بدل ما يتخفي.
