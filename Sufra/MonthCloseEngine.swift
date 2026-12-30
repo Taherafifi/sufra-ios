@@ -257,6 +257,54 @@ enum MonthCloseEngine {
         }
     }
 
+    // MARK: - المدة الفعلية للفترة
+
+    /// The period a close is folding: the day it started and how many days it actually ran,
+    /// counted to the close day inclusive. «المدة الفعلية» is what the month really took, not what
+    /// a calendar month holds: a period that opened on ٢٠ ديسمبر and closed on ٥ يناير is ١٧ يوم.
+    struct PeriodLength {
+        let start: String
+        let days: Int
+    }
+
+    /// The length of the open period, or nil when there is nothing to count from.
+    ///
+    /// The start is the document's own `perStart`. A book whose start was never written falls back
+    /// to its first dated meal — the same day the ledger opens the book on (`FinanceEngine`), so
+    /// the length and the opening line agree instead of telling two stories. A start that cannot
+    /// be read, a start after the close day, and a book with no dated row at all all give nil: the
+    /// record then carries no length at all, rather than a zero that would read as «صفر يوم».
+    static func periodLength(_ doc: BattalionData, today: String) -> PeriodLength? {
+        let firstMeal = doc.meals.map { $0.date }.filter { !$0.isEmpty }.sorted().first ?? ""
+        let start = !doc.perStart.isEmpty ? doc.perStart : firstMeal
+        guard !start.isEmpty, let from = DayText.date(start), let to = DayText.date(today) else {
+            return nil
+        }
+        // بالتقويم مش بالقسمة على ٨٦٤٠٠: يوم فيه تغيير توقيت مش ٢٤ ساعة، والقسمة كانت هتطلع
+        // يوم ناقص مرة كل سنة
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = BooksTime.zone
+        let span = calendar.dateComponents([.day],
+                                           from: calendar.startOfDay(for: from),
+                                           to: calendar.startOfDay(for: to)).day ?? 0
+        guard span >= 0 else { return nil }
+        return PeriodLength(start: start, days: span + 1)
+    }
+
+    /// The length as the close screen says it: «٣٠ يوم من الأحد ١ ديسمبر». The agreement is the
+    /// same rule the gate's counts use, so a period of one day does not read «١ يوم».
+    static func lengthText(_ length: PeriodLength) -> String {
+        let figure = NumberText.plain(Double(length.days))
+        let days: String
+        switch length.days {
+        case 1: days = "يوم واحد"
+        case 2: days = "يومين"
+        case 3...10: days = figure + " أيام"
+        default: days = figure + " يوم"
+        }
+        return days + " من " + HomeEngine.dayLabel(length.start)
+    }
+
     static func monthRecord(_ doc: BattalionData, label: String, today: String) -> [String: Any] {
         let summary = MealEngine.summary(doc)
         let misc = BalanceEngine.miscUsed(doc)
@@ -265,7 +313,7 @@ enum MonthCloseEngine {
             ["id": f.id, "severity": f.severity, "title": f.title, "why": f.why,
              "fix": f.fix, "place": f.place, "d": today]
         }
-        return [
+        var record: [String: Any] = [
             "id": "m" + String(UUID().uuidString.prefix(8)),
             "label": label,
             "per": doc.per,
@@ -281,6 +329,13 @@ enum MonthCloseEngine {
             "gasRemaining": rd(BalanceEngine.gasBalance(doc)),
             "buyGas": rd(doc.buys.filter { $0.k == "gas" && $0.per == doc.per }.reduce(0.0) { $0 + $1.total })
         ]
+        // المدة الفعلية على الصف نفسه: نسخة الرجوع (`closeUndo`) بتتفضّى أول ما الشهر يتفتح تاني،
+        // فمدة محفوظة فيها بس كانت هتضيع معاها — والحساب بيتقرأ من السجل بعد كده.
+        if let length = periodLength(doc, today: today) {
+            record["perStart"] = length.start
+            record["days"] = Double(length.days)
+        }
+        return record
     }
 
     // MARK: - opening a closed month again

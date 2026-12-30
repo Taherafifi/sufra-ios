@@ -172,6 +172,10 @@ struct MonthCloseView: View {
                 CardBox {
                     TextLine(label: "الحالة", value: allDone ? "كل الخطوات خلصت." : "لسه في خطوات ناقصة.")
                     TextLine(label: "خطوات خلصت", value: "\(steps.filter { $0.ok }.count) من \(steps.count)")
+                    // المدة الفعلية للفترة اللي هتتقفل: من أول يوم لآخر يوم، مش عدد أيام الشهر
+                    if let length = MonthCloseEngine.periodLength(model.doc, today: model.today) {
+                        TextLine(label: "مدة الفترة", value: MonthCloseEngine.lengthText(length))
+                    }
                     if let lockedLine {
                         Text(lockedLine)
                             .font(.system(size: 11)).foregroundColor(Theme.muted)
