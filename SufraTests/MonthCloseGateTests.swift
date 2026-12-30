@@ -312,7 +312,7 @@ final class MonthCloseGateTests: XCTestCase {
         """, today: "2026-12-30")
         let rec = try monthRecord(folded)
         XCTAssertEqual(rec["perStart"] as? String, "2026-12-01", "بداية الفترة على الصف نفسه")
-        XCTAssertEqual(rec["days"] as? Double ?? -1, 30, accuracy: 0.001, "من ١ لـ٣٠ ديسمبر = ٣٠ يوم")
+        XCTAssertEqual(rec["daysElapsed"] as? Double ?? -1, 29, accuracy: 0.001, "المخزّن فرق مش عدّ شامل: ١ ديسمبر → ٣٠ ديسمبر = ٢٩")
     }
 
     /// فترة عدّت على آخر الشهر: ٢٠ ديسمبر ← ٥ يناير = ١٧ يوم، مش ٣١ ولا ١٢.
@@ -323,7 +323,7 @@ final class MonthCloseGateTests: XCTestCase {
          "meals":[{"id":"m1","date":"2026-12-25","name":"غدا","total":300,"eaters":["o1"]}]}
         """, today: "2027-01-05")
         let rec = try monthRecord(folded)
-        XCTAssertEqual(rec["days"] as? Double ?? -1, 17, accuracy: 0.001, "١٢ يوم في ديسمبر و٥ في يناير")
+        XCTAssertEqual(rec["daysElapsed"] as? Double ?? -1, 16, accuracy: 0.001, "١٢ يوم في ديسمبر و٤ كاملة في يناير قبل الخامس = ١٦")
     }
 
     /// القفل في يوم البداية نفسه: يوم واحد — مش صفر ومش يومين.
@@ -334,9 +334,10 @@ final class MonthCloseGateTests: XCTestCase {
          "meals":[{"id":"m1","date":"2026-12-30","name":"غدا","total":300,"eaters":["o1"]}]}
         """, today: "2026-12-30")
         let rec = try monthRecord(folded)
-        XCTAssertEqual(rec["days"] as? Double ?? -1, 1, accuracy: 0.001)
+        XCTAssertEqual(rec["daysElapsed"] as? Double ?? 1, 0, accuracy: 0.001, "قفل في يوم البداية = صفر فرق")
         let length = try XCTUnwrap(MonthCloseEngine.periodLength(before, today: "2026-12-30"))
-        XCTAssertEqual(length.days, 1)
+        XCTAssertEqual(length.daysElapsed, 0)
+        XCTAssertEqual(length.days, 1, "والعدّ الشامل يوم واحد")
         XCTAssertEqual(MonthCloseEngine.lengthText(length), "يوم واحد من " + HomeEngine.dayLabel("2026-12-30"))
     }
 
@@ -351,7 +352,7 @@ final class MonthCloseGateTests: XCTestCase {
         """, today: "2026-12-30")
         let rec = try monthRecord(folded)
         XCTAssertEqual(rec["perStart"] as? String, "2026-12-03", "أول يوم مؤرخ، مش أول صف في القايمة")
-        XCTAssertEqual(rec["days"] as? Double ?? -1, 28, accuracy: 0.001)
+        XCTAssertEqual(rec["daysElapsed"] as? Double ?? -1, 27, accuracy: 0.001)
     }
 
     /// مستند مفيهوش لا بداية ولا يوم مؤرخ: السجل مابيكتبش مدة وهمية — المفتاحين مش موجودين،
@@ -362,7 +363,7 @@ final class MonthCloseGateTests: XCTestCase {
         """, today: "2026-12-30")
         XCTAssertNil(MonthCloseEngine.periodLength(before, today: "2026-12-30"))
         let rec = try monthRecord(folded)
-        XCTAssertNil(rec["days"], "مفيش صفر متخترع")
+        XCTAssertNil(rec["daysElapsed"], "مفيش صفر متخترع")
         XCTAssertNil(rec["perStart"])
         XCTAssertEqual(rec["label"] as? String, "شهر 3", "والصف نفسه اتكتب")
     }
@@ -376,7 +377,7 @@ final class MonthCloseGateTests: XCTestCase {
         """, today: "2026-12-30")
         XCTAssertNil(MonthCloseEngine.periodLength(before, today: "2026-12-30"))
         let rec = try monthRecord(folded)
-        XCTAssertNil(rec["days"])
+        XCTAssertNil(rec["daysElapsed"])
         XCTAssertNil(rec["perStart"])
     }
 
@@ -393,18 +394,50 @@ final class MonthCloseGateTests: XCTestCase {
         folded.removeValue(forKey: "closeUndo")
         let rec = try monthRecord(folded)
         XCTAssertEqual(rec["perStart"] as? String, "2026-12-01")
-        XCTAssertEqual(rec["days"] as? Double ?? -1, 30, accuracy: 0.001)
+        XCTAssertEqual(rec["daysElapsed"] as? Double ?? -1, 29, accuracy: 0.001)
     }
 
     /// الجملة اللي بتعرضها شاشة التقفيل: العدد بإعرابه الصح، والأرقام لاتينية.
     func testTheLengthSentenceAgreesWithTheDayCount() {
         let start = "2026-12-01"
         let from = " من " + HomeEngine.dayLabel(start)
-        XCTAssertEqual(MonthCloseEngine.lengthText(.init(start: start, days: 1)), "يوم واحد" + from)
-        XCTAssertEqual(MonthCloseEngine.lengthText(.init(start: start, days: 2)), "يومين" + from)
-        XCTAssertEqual(MonthCloseEngine.lengthText(.init(start: start, days: 5)), "5 أيام" + from)
-        XCTAssertEqual(MonthCloseEngine.lengthText(.init(start: start, days: 11)), "11 يوم" + from)
-        XCTAssertEqual(MonthCloseEngine.lengthText(.init(start: start, days: 30)), "30 يوم" + from)
+        XCTAssertEqual(MonthCloseEngine.lengthText(.init(start: start, daysElapsed: 0)), "يوم واحد" + from)
+        XCTAssertEqual(MonthCloseEngine.lengthText(.init(start: start, daysElapsed: 1)), "يومين" + from)
+        XCTAssertEqual(MonthCloseEngine.lengthText(.init(start: start, daysElapsed: 4)), "5 أيام" + from)
+        XCTAssertEqual(MonthCloseEngine.lengthText(.init(start: start, daysElapsed: 10)), "11 يوم" + from)
+        XCTAssertEqual(MonthCloseEngine.lengthText(.init(start: start, daysElapsed: 29)), "30 يوم" + from)
+    }
+
+    /// الفرق المخزّن والعدّ المعروض حاجتين: الصف بيقول ٢٩، والشاشة بتقول «٣٠ يوم» — نفس الفترة.
+    func testTheStoredElapsedIsNotTheDisplayedCount() throws {
+        let (folded, _) = try closed("""
+        {"per":3, "perStart":"2026-12-01", "cash0":0,
+         "officers":[{"id":"o1","name":"محمود"}],
+         "meals":[{"id":"m1","date":"2026-12-14","name":"غدا","total":300,"eaters":["o1"]}]}
+        """, today: "2026-12-30")
+        let rec = try monthRecord(folded)
+        XCTAssertEqual(rec["daysElapsed"] as? Double ?? -1, 29, accuracy: 0.001, "المخزّن: فرق")
+        XCTAssertNil(rec["days"], "والعدّ الشامل مش مخزّن معاه")
+        let length = try XCTUnwrap(MonthCloseEngine.monthLength(rec), "القارئ بيقرا الصف نفسه")
+        XCTAssertEqual(length.daysElapsed, 29)
+        XCTAssertEqual(length.days, 30, "والمعروض ٣٠")
+        XCTAssertTrue(MonthCloseEngine.lengthText(length).hasPrefix("30 يوم"), MonthCloseEngine.lengthText(length))
+    }
+
+    /// الأرشيف بيقرا الحقلين من صف الشهر: الصف اللي فيهم بيرجّع مدة، والصف القديم اللي اتقفل قبل
+    /// ما يتكتبوا بيرجّع nil («مش مسجّلة») مش صفر.
+    func testTheArchiveReadsTheLengthFromTheMonthRow() throws {
+        XCTAssertNil(MonthCloseEngine.monthLength(["per": 3.0, "label": "شهر 3"]), "صف قديم: مفيش مدة")
+        XCTAssertNil(MonthCloseEngine.monthLength(["per": 3.0, "perStart": "2026-12-01"]), "بداية بلا فرق: مفيش مدة")
+        XCTAssertNil(MonthCloseEngine.monthLength(["per": 3.0, "daysElapsed": 29.0]), "فرق بلا بداية: مفيش مدة")
+        XCTAssertNil(MonthCloseEngine.monthLength(["per": 3.0, "perStart": "مش تاريخ", "daysElapsed": 29.0]))
+        let length = try XCTUnwrap(MonthCloseEngine.monthLength(["per": 3.0, "perStart": "2026-12-01",
+                                                                 "daysElapsed": 29.0]))
+        XCTAssertEqual(length.start, "2026-12-01")
+        XCTAssertEqual(length.daysElapsed, 29)
+        XCTAssertEqual(length.days, 30)
+        XCTAssertEqual(MonthCloseEngine.monthLength(["per": 3.0, "perStart": "2026-12-01",
+                                                     "daysElapsed": 0.0])?.days, 1, "يوم واحد مش صفر")
     }
 
     /// مستند مفتوح (مفيش قفل) البوابة مابتلمسوش.

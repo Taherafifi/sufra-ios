@@ -25,6 +25,9 @@ struct ArchiveView: View {
         let approvedBy: String
         /// what the audit said about the month at the moment it was closed
         let audit: [(title: String, why: String, severity: String)]
+        /// مدة الفترة من صف الشهر نفسه (`perStart` و`daysElapsed`). nil للصف القديم اللي اتقفل
+        /// قبل ما الحقلين يتكتبوا — يعني «مش مسجّلة»، مش صفر (حكم seq306).
+        let length: MonthCloseEngine.PeriodLength?
     }
 
     private var months: [Month] {
@@ -38,6 +41,7 @@ struct ArchiveView: View {
                   miscPerMeal: (row["miscPerMeal"] as? Double) ?? 0,
                   approved: (row["approved"] as? Bool) ?? false,
                   approvedBy: (row["approvedBy"] as? String) ?? "",
+                  length: MonthCloseEngine.monthLength(row),
                   audit: ((row["audit"] as? [[String: Any]]) ?? []).map { f in
                       (title: (f["title"] as? String) ?? "",
                        why: (f["why"] as? String) ?? "",
@@ -192,6 +196,7 @@ struct ArchiveMonthRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             figures
+            periodLine
             auditBlock
             approvedByLine
             toggleButton
@@ -209,6 +214,15 @@ struct ArchiveMonthRow: View {
                chip: approvedText,
                chipTint: approvedTint,
                divider: false)
+    }
+
+    /// مدة الفترة اللي الشهر ده قفلها: العدّ الشامل مشتق من الفرق المخزّن في الصف.
+    private var periodLine: some View {
+        Text(month.length.map { MonthCloseEngine.lengthText($0) }
+             ?? "مدة الفترة مش مسجّلة — الشهر ده اتقفل قبل ما التطبيق يكتبها.")
+            .font(.system(size: 11))
+            .foregroundColor(Theme.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder

@@ -259,12 +259,16 @@ enum MonthCloseEngine {
 
     // MARK: - المدة الفعلية للفترة
 
-    /// The period a close is folding: the day it started and how many days it actually ran,
-    /// counted to the close day inclusive. «المدة الفعلية» is what the month really took, not what
-    /// a calendar month holds: a period that opened on ٢٠ ديسمبر and closed on ٥ يناير is ١٧ يوم.
+    /// The period a close is folding: the day it started, and the elapsed difference between it
+    /// and the close day. حكم الناظر في seq306 (٣٠ ديسمبر ٢٠٢٦): **المخزّن هو الفرق** —
+    /// ١ ديسمبر → ٣٠ ديسمبر = ٢٩ — والعدّ الشامل (٣٠ يوم) بيتشتق للعرض لوحده. الاتنين مش رقم واحد:
+    /// اللي بيتكتب في السجل لازم يبقى الفرق، واللي بيتقال على الشاشة لازم يبقى طول الفترة.
     struct PeriodLength {
         let start: String
-        let days: Int
+        /// الفرق بين بداية الفترة ويوم القفل — ده اللي بيتخزّن.
+        let daysElapsed: Int
+        /// طول الفترة بالعدّ الشامل — للعرض بس، ومشتق من `daysElapsed` مش مخزّن معاه.
+        var days: Int { daysElapsed + 1 }
     }
 
     /// The length of the open period, or nil when there is nothing to count from.
@@ -288,11 +292,11 @@ enum MonthCloseEngine {
                                            from: calendar.startOfDay(for: from),
                                            to: calendar.startOfDay(for: to)).day ?? 0
         guard span >= 0 else { return nil }
-        return PeriodLength(start: start, days: span + 1)
+        return PeriodLength(start: start, daysElapsed: span)
     }
 
-    /// The length as the close screen says it: «٣٠ يوم من الأحد ١ ديسمبر». The agreement is the
-    /// same rule the gate's counts use, so a period of one day does not read «١ يوم».
+    /// The length as the screens say it: «٣٠ يوم من الأحد ١ ديسمبر». العدّ الشامل بيتشتق هنا من
+    /// `daysElapsed` (مش مخزّن)، والإعراب نفس قاعدة عدّادات البوابة، فوقت يوم واحد مايتقريش «١ يوم».
     static func lengthText(_ length: PeriodLength) -> String {
         let figure = NumberText.plain(Double(length.days))
         let days: String
@@ -333,9 +337,20 @@ enum MonthCloseEngine {
         // فمدة محفوظة فيها بس كانت هتضيع معاها — والحساب بيتقرأ من السجل بعد كده.
         if let length = periodLength(doc, today: today) {
             record["perStart"] = length.start
-            record["days"] = Double(length.days)
+            // الفرق مش العدّ الشامل: القارئ اللي عايز «٣٠ يوم» بيشتقها (+١)، واللي بيقيس المدة
+            // بياخد ٢٩ زي ما هي
+            record["daysElapsed"] = Double(length.daysElapsed)
         }
         return record
+    }
+
+    /// مدة الفترة من صف الشهر نفسه (`months`)، للقراءة بس. الصف القديم اللي اتقفل قبل ما
+    /// الحقلين يتكتبوا بيرجع nil — يعني «مش مسجّلة»، مش صفر.
+    static func monthLength(_ row: [String: Any]) -> PeriodLength? {
+        let start = (row["perStart"] as? String) ?? ""
+        guard !start.isEmpty, DayText.date(start) != nil, let elapsed = figure(row["daysElapsed"]),
+              elapsed >= 0 else { return nil }
+        return PeriodLength(start: start, daysElapsed: Int(elapsed.rounded()))
     }
 
     // MARK: - opening a closed month again
