@@ -38,6 +38,12 @@ struct DesignedTabBar: View {
             }
         }
         .padding(5)
+        // **معرّف للشريط نفسه، مش لزر جواه.** التست كان بيقيس على `day.footer` وهو حاوية زرار
+        // التقفيل في `DailyCloseView` وقاعدها في نص الشاشة (~٣٩٦ من ٨٤٤)، فالحكم على «الصف تحت
+        // الفوتر» كان بيتقارن بعنصر غلط (#567 و#568). `children: .contain` بيسيب الأزرار في شجرة
+        // الوصول زي ما هي، فـ`tab.<الاسم>` فضلت شغالة.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tab.bar")
         .background(
             Capsule()
                 .fill(Theme.card2)
