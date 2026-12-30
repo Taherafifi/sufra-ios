@@ -187,21 +187,30 @@ final class StatementPaperTests: XCTestCase {
                      "مفيش سطر بصفر")
     }
 
-    /// Every table on the paper reaches its own last row. The account table stopped short by the
-    /// أساسي he paid: «المتبقي» is his total less what he paid and less that fee, and the fee was
-    /// not printed at all, so the column disagreed with the row under it by exactly the fee.
+    /// Every table on the paper reaches its own last row — including the account table of a man
+    /// whose settle was paid, where «اللي أخده وقت التصفية» is the line that closes it.
+    ///
+    /// العلاقة اللي التست بيأكدها، مستخرجة من المحرّك مش منقولة:
+    /// `standing = total − paid − feePaid + takenBack`
+    /// (في `BalanceEngine.accounts`: `standing = total − paid − feePaid`، و`takenBack` هو اللي
+    /// بيرجّع الحساب المقفول لصفر لأن `net` بتاع التصفية = `balance − feePaid`، والسالب منه هو
+    /// اللي بيتدفع له). يعني السطر مش زينة: من غيره المجموع بيقف عن «المتبقي» بالمبلغ ده.
     func testTheAccountTableAddsUpToItsLastRow() throws {
         let json = """
         {"per":3,"fee":100,"cash0":1000,
          "officers":[{"id":"o1","name":"محمود","req":100}],
          "deps":[{"o":"o1","a":100,"cash":true,"folded":false,"d":"2026-12-02"}],
-         "pays":[{"o":"o1","a":200,"d":"2026-12-12","at":1765500000000}],
+         "pays":[{"o":"o1","a":700,"d":"2026-12-12","at":1765500000000}],
+         "settle":[{"id":"s1","o":"o1","n":"محمود","net":-200,"feePaid":100,
+                    "d":"2026-12-20","paid":true}],
          "meals":[{"id":"m1","date":"2026-12-15","t":"l","name":"غدا","total":600,
                    "eaters":["o1"],"ings":[{"n":"أرز","s":"b","q":4,"p":150}]}]}
         """
         let d = try doc(json)
         let row = try XCTUnwrap(BalanceEngine.accounts(d).rows.first { $0.officerID == "o1" })
         XCTAssertEqual(row.feePaid, 100, accuracy: 0.001, "the fee is on his account")
+        XCTAssertEqual(row.takenBack, 200, accuracy: 0.001,
+                       "دفع ٧٠٠ على ٦٠٠ ورسوم ١٠٠: الميس بيرجّعله ٢٠٠ — فرق موجب مش صفر")
         let blocks = StatementDocument.blocks(doc: d, row: row, name: row.name,
                                               meta: .init(issuer: "", issued: "x"))
         // the account table is the only one with no header row
@@ -215,12 +224,20 @@ final class StatementPaperTests: XCTestCase {
         XCTAssertEqual(try value("الإجمالي"), row.total, accuracy: 0.01)
         XCTAssertEqual(try value("المدفوع"), row.paid, accuracy: 0.01)
         XCTAssertEqual(try value("أساسي الميس المدفوع (يخصم)"), row.feePaid, accuracy: 0.01)
+        // **السطر الجديد جزء من الحساب:** من غيره السلسلة تحت مابتوصلهاش، والتست ده بيفشل لو
+        // اتشال — `value` بترمي "no row named" لو الصف مش موجود
+        XCTAssertEqual(try value("اللي أخده وقت التصفية"), row.takenBack, accuracy: 0.01,
+                       "السطر بيطبع اللي المحرّك بيحسبه")
         // the figures the paper prints reach the figure it prints under them
         let total = try value("الإجمالي")
         let paid = try value("المدفوع")
         let fee = try value("أساسي الميس المدفوع (يخصم)")
-        XCTAssertEqual(total - paid - fee, row.standing, accuracy: 0.01,
-                       "the column adds up to المتبقي")
+        let took = try value("اللي أخده وقت التصفية")
+        XCTAssertEqual(total - paid - fee + took, row.standing, accuracy: 0.01,
+                       "العمود بيوصل لـ«المتبقي» بسطر اللي أخده")
+        XCTAssertEqual(total - paid - fee + took, try value("المتبقي"), accuracy: 0.01,
+                       "والرقم المطبوع تحت العمود هو نفسه")
+        XCTAssertEqual(try value("المتبقي"), 0, accuracy: 0.01, "حساب مقفول: خالص")
         XCTAssertEqual(account.rows.last?.cells.first?.runs.first?.text, "المتبقي")
     }
 
