@@ -85,6 +85,33 @@ final class MonthCorrectionTests: XCTestCase {
         XCTAssertNil(before["odue"], "الرفض ما كتبش ولا صف")
     }
 
+    /// **حارس السلوك القديم، مش تكرار للتست اللي فوقه.**
+    ///
+    /// قبل `ingressevent-01MB1141G5CSB0WB53JKMGF0NE` (٢٩ ديسمبر ٢٠٢٦، ٣:٥١:٣٠ م، `author = user`)
+    /// كان التطبيق بيكتب التصحيح **موجب** في الشهر المقفول، وكان فيه ١٨ تست بيثبتوا كده. صاحب
+    /// المنتج أمر في نفس الحدث إن الشهر المقفول يتصلح بالعكسي بس «وعدل الشاشة والتستات مع الحارس»،
+    /// فالتستات اتقلبت. التست ده بيحرس **السلوك القديم بنفسه**: الموجب بيترفض، ومفيش صف بيتكتب،
+    /// والبديل المسموح (العكسي على تصحيح موجود) شغال — يعني التغيير قلب، ماحذفش.
+    func testTheOldBehaviourThatWroteAPositiveCorrectionInAClosedMonthIsRefusedNow() throws {
+        let before = try closed()
+        XCTAssertNil(before["odue"], "المستند قبل المحاولة مفيهوش صف تصحيح")
+
+        let positive = MonthCorrection.written(before, draft: draft(100, reason: "غلطة ترحيل"), isManager: true)
+        XCTAssertNil(written(positive), "اللي كان بيتكتب قبل القرار مابقاش بيتكتب")
+        XCTAssertTrue((refusal(positive) ?? "").contains("سطر عكسي"),
+                      "والرفض بيسمّي البديل: \(refusal(positive) ?? "")")
+        XCTAssertNil(before["odue"], "ولا صف اتكتب في المستند")
+
+        let negative = MonthCorrection.written(before, draft: draft(-100, reason: "عكس"), isManager: true)
+        XCTAssertNil(written(negative), "والسالب من غير وسم عكسي مرفوض زي الأول")
+
+        // والبديل اللي القرار سمح بيه شغال على نفس المستند: عكسي على تصحيح موجود
+        let reversal = MonthCorrection.written(try closedWithCorrection(100),
+                                               draft: draft(-100, reason: "غلطة ترحيل", reversal: true),
+                                               isManager: true)
+        XCTAssertNotNil(written(reversal), "العكسي على تصحيح موجود بيتكتب — التغيير قلب مش حذف")
+    }
+
     /// السطر العكسي بيحمل الشهر والسبب ومين عليه ووسمه، والمبلغ بالسالب.
     func testTheReversalLineCarriesTheMonthTheReasonAndWho() throws {
         let out = MonthCorrection.written(try closedWithCorrection(250),

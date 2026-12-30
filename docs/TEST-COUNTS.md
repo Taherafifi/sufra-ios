@@ -24,7 +24,7 @@
 الأرقام اللي كانت بتتقال في التقارير (١١٥٦ للبوابة، ١٣٦٦ للوحدة) **مش مقامات**: كانت قراءة لوج
 في لحظة معيّنة. المقام بيتحسب كل ران من الكود، فاللي بيزيد تستاته بيزيد مقامه في نفس الكوميت.
 
-أرقام الهيد اللي فيه الملف ده (اشتقاق، مش ثابت): `unit` = ١٣٧٤ · `ui` = ٨٠ · `gate` = ١١٦٤.
+أرقام الهيد اللي فيه الملف ده (اشتقاق، مش ثابت): `unit` = ١٣٧٧ · `ui` = ٨٠ · `gate` = ١١٦٧.
 
 ## ٢) الشرط اللي بيتحكم بيه
 
@@ -60,3 +60,47 @@
 - النمو المتوقع لكل ران: **+٦** صفوف في `public.battalions` و**+٦** في `public.battalion_data`.
   أي فرق تاني معناه إن حد كتب برّه الفيكستشر أو إن صف اتشال — والاتنين وقفة.
 - مفيش ران فيكستشر زيادة من غير سبب مكتوب في التقرير.
+
+## ٥) تغطية `files.txt`: ٣١ ملف من ١٩٥ برّه البوابة
+
+العدد على `e7c276e` (وبعده):
+
+| السؤال | الرقم | التفصيل |
+|---|---|---|
+| ملفات في هَدف `SufraTests` | **١٩٥** | `SufraTests/*.swift`، كلهم في الهدف (`project.yml` بياخد المجلد كله) |
+| منهم في `tools/gate/files.txt` | **١٦٤** | |
+| **منهم برّه البوابة** | **٣١** | دول **بيتجمّعوا وبيتنفّذوا في ران ماك** ومش داخلين البوابة — ده الرقم اللي بيتنشر |
+| ملفات `SufraUITests` | ٣٣ | هدف منفصل (XCUITest)، ومش داخل البوابة أصلًا، ومش محسوب في الـ٣١ |
+
+**ليه ٢٢١ مش ١٩٥:** `**/*Tests.swift` في الريبو كله = ٢٢١ = ١٩٥ (SufraTests) + ٢٦ (SufraUITests
+بأسماء بتنتهي بـ`Tests.swift`). الـ٢٦ دول في هدف تاني، فمش ناقصين من البوابة.
+
+### الملفات الـ٣١: متوقّع مبدئيًا (تحليل ساكن، **لسه ما اتجمّعش**)
+
+التجميع الحقيقي محتاج Swift، والبوابة بتشتغل في ران ماك. الجدول ده قراءة للاستيرادات ومن ملفات
+التعريف في البوابة، وبيتأكد أو يتنقض في أول تجربة تجميع.
+
+**مرشّح للإضافة (٧ ملفات، ٢٧ تست):** كل اللي بيستخدموه موجود في البوابة.
+`DemoDataTests` (٢) · `DemoScreensTests` (٤) · `NegativeMessageTests` (٣) · `OfficerExitTests` (٧) ·
+`SettingsStrictNumberTests` (٣) · `SettleBlockTests` (٥) · `SpendDatesDayTests` (٣).
+
+**مش هيتجمّعوا برّه Xcode (٢٤ ملف) — بالاسم والسبب:**
+
+| الملف | السبب |
+|---|---|
+| `AccountsDatesTests` · `ChatTests` · `ClockSkewTests` · `DeadSessionTests` · `DocumentLoadTests` · `IssueDeleteTrashTests` · `MealDeleteUndoTests` · `MealEditGateTests` · `MealTotalGuardTests` · `WriteOnceTests` · `ZeroSettleTests` | بيعتمدوا على `AppModel`، و`AppModel.swift` برّه البوابة (SwiftUI/مراقبة حالة) |
+| `AccountsTests` · `DemoMealPricesTests` | بيعتمدوا على `StatementDocument` |
+| `Items44Batch1Tests` | `StatementPaper` و`StatementDocument` |
+| `Items44Batch2Tests` · `TrashReaderTests` | `TrashView` (SwiftUI) |
+| `P6SimpleLayoutTests` | `MoreView` و`MoreSimpleRows` |
+| `P6StaleDestinationTests` | `RouteSlot` |
+| `P7ServicesTests` | `NotificationCentre` و`NotificationScheduler` |
+| `P7TextTests` | `AuditView` و`Components` و`CollectionView` و`Theme` وغيرهم (SwiftUI) |
+| `SecurityKeyTests` | `SecurityKeyCrypto` |
+| `StatementPaperTests` | `import UIKit` + `StatementPaper` و`Components` |
+| `TabBarClearanceTests` | `Layout` |
+| `ThemeChoiceTests` | `import SwiftUI` + `ThemeChoice` |
+
+النتيجة المتوقعة بعد إضافة المرشّحين السبعة: ملفات البوابة ١٦٤ ← **١٧١**، وتستات البوابة
+١١٦٧ ← **١١٩٤** (الرقم ده اشتقاق من الكود، مش مقام مكتوب). والرقم ده **مايتنشرش كتغطية** قبل ما
+التجميع يعدّي في ران.
