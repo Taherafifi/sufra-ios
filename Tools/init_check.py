@@ -103,13 +103,63 @@ def struct_orders():
     return orders
 
 
-def check(path, orders):
+def func_orders():
+    """name -> every label order its declarations take, for funcs in the app and the tests.
+
+    The same rule as a memberwise initialiser: a call has to write its labels in the order the
+    function takes them, or it does not compile. An overloaded name keeps every order it was
+    declared with, and a call passes if it fits any one of them.
+    """
+    orders = {}
+    for pattern in ("Sufra/*.swift", "SufraTests/*.swift"):
+        for path in sorted(glob.glob(pattern)):
+            text = mc.clean(Path(path).read_text(encoding="utf-8"))
+            for m in re.finditer(r"\bfunc\s+([a-z_][A-Za-z0-9_]*)\s*(?:<[^>]*>)?\s*\(", text):
+                name = m.group(1)
+                open_paren = text.index("(", m.end() - 1)
+                close = matching(text, open_paren)
+                if close < 0:
+                    continue
+                labels = []
+                ok = True
+                for arg in split_args(text[open_paren + 1:close]):
+                    lm = re.match(r"^([A-Za-z_]\w*)\s*:", arg)
+                    if not lm or lm.group(1) == "_":
+                        ok = False
+                        break
+                    labels.append(lm.group(1))
+                if not ok or not labels:
+                    continue
+                orders.setdefault(name, [])
+                if labels not in orders[name]:
+                    orders[name].append(labels)
+    return orders
+
+
+def ascending(labels, order):
+    """True when every label sits after the one before it, or None when the order cannot say."""
+    positions = []
+    for label in labels:
+        if label not in order:
+            return None
+        positions.append(order.index(label))
+    return positions == sorted(positions)
+
+
+def check(path, orders, funcs):
     text = mc.clean(Path(path).read_text(encoding="utf-8"))
     findings = []
-    for m in re.finditer(r"\b([A-Z][A-Za-z0-9_]*)\s*\(", text):
+    for m in re.finditer(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(", text):
         name = m.group(1)
-        order = orders.get(name) or SYSTEM_ORDER.get(name)
-        if not order:
+        candidates = []
+        if orders.get(name):
+            candidates.append(orders[name])
+        if SYSTEM_ORDER.get(name):
+            candidates.append(SYSTEM_ORDER[name])
+        if not candidates and name[:1].islower():
+            # a lowercase name is a function, never a type: only the declared parameters count
+            candidates = funcs.get(name) or []
+        if not candidates:
             continue
         open_paren = text.index("(", m.end() - 1)
         close = matching(text, open_paren)
@@ -121,26 +171,28 @@ def check(path, orders):
             labels.append(lm.group(1) if lm else None)
         if not labels or any(l is None for l in labels):
             continue
-        positions = []
-        for label in labels:
-            if label not in order:
-                positions = None
-                break
-            positions.append(order.index(label))
-        if positions is None or positions == sorted(positions):
+        verdicts = [ascending(labels, c) for c in candidates]
+        if any(v is True for v in verdicts):
+            continue
+        # a finding only when one order holds **every** label of the call: otherwise the call is
+        # for another overload this reader could not see, and guessing would report a compile
+        # error that is not there
+        shown = next((c for c in candidates if all(l in c for l in labels)), None)
+        if shown is None:
             continue
         line = text[:m.start()].count("\n") + 1
         findings.append(f"{path}:{line}: {name}({', '.join(labels)}) is out of order; "
-                        f"it takes {', '.join(order[:len(labels) + 2])}")
+                        f"it takes {', '.join(shown[:len(labels) + 2])}")
     return findings
 
 
 def main(argv):
     orders = struct_orders()
-    files = argv[1:] or sorted(glob.glob("Sufra/*.swift"))
+    funcs = func_orders()
+    files = argv[1:] or sorted(glob.glob("Sufra/*.swift") + glob.glob("SufraTests/*.swift"))
     findings = []
     for f in files:
-        findings.extend(check(f, orders))
+        findings.extend(check(f, orders, funcs))
     for f in sorted(set(findings)):
         print(f)
     print(f"--- {len(set(findings))} findings")

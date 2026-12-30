@@ -29,7 +29,7 @@ final class StatementsEngineTests: XCTestCase {
 
     /// شرط الناظر الأول: «أكل مدعوم» = `share − nc` سطر مستقل على الشاشة، مش مدموج في صف تاني.
     func testTheSubsidisedMealIsItsOwnLineOnTheScreen() {
-        let lines = StatementEngine.lines(row(share: 260, nc: 200))
+        let lines = StatementEngine.lines(row(nc: 200, share: 260))
         let line = lines.first { $0.label == "نصيب المدعوم" }
         XCTAssertNotNil(line, "السطر موجود باسمه: \(lines.map { $0.label })")
         XCTAssertEqual(line?.value ?? -1, 60, accuracy: 0.001, "share − nc = 260 − 200")
