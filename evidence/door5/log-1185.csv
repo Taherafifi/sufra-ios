@@ -117,8 +117,8 @@
 116,PurchasesView.swift,1250,أقل \(Theme.number(p.min)) · أعلى \(Theme.number(p.max)) · متوسط \(Theme.number(p.avg)),بلا,interp,المشتريات,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 117,PurchasesView.swift,1254,أرخص مورد: \(p.cheapestWho) (\(Theme.number(p.cheapestPrice))),بلا,interp,المشتريات,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 118,PurchasesView.swift,1259,الأرقام دي على \(Theme.number(Double(p.skipped))) مشتريات بوحدة تانية مش بتتحول لـ\(p.unit) — مش داخلة في الحساب.,بلا,interp,المشتريات,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
-119,PurchasesView.swift,1273,تاريخ الأسعار,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,PriceHistoryPushUITests.swift:34,XCTFail,
-120,PurchasesView.swift,1288,تم,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:305,XCTAssert,
+119,PurchasesView.swift,1273,تاريخ الأسعار,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5PurchaseDialogsUITests.swift:29,assertion واجهة,"SufraUITests/Door5PurchaseDialogsUITests.swift:29 · testThePricesHistorySheetOpens · assertion واجهة · run #605 (passed) على 2682c14 · أرقام #605: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 55.468 ثانية) · شيت «تاريخ الأسعار» اتفتح بعنوانه"
+120,PurchasesView.swift,1288,تم,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5PurchaseDialogsUITests.swift:31,assertion واجهة,"SufraUITests/Door5PurchaseDialogsUITests.swift:31 · testThePricesHistorySheetOpens · assertion واجهة · run #605 (passed) على 2682c14 · أرقام #605: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 55.468 ثانية) · زرار «تم» في شيت تاريخ الأسعار"
 121,BuyDetailView.swift,29,احذف المشتريات دي,بلا,plain,تفاصيل شراء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 122,BuyDetailView.swift,55,تم,UI,,تفاصيل شراء,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:305,XCTAssert,
 123,BuyDetailView.swift,60,احذف,UI,,تفاصيل شراء,غير مغطى,واجهة (مطلوب),لأ,AccountBalanceRefusalUITests.swift:73,XCTFail,
