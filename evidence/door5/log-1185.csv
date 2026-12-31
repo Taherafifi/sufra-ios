@@ -597,7 +597,7 @@
 596,AccountView.swift,89,تغيير إيميل الدخول,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,
 597,AccountView.swift,109,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),—,,,النص «كشف حسابي» متكرر في صفين على نفس الشاشة (109 و120)، وإحالة واحدة ما تقدرش تحدد الصف — الاتنين فضلوا غير مغطى
 598,AccountView.swift,120,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),—,,,النص «كشف حسابي» متكرر في صفين على نفس الشاشة (109 و120)، وإحالة واحدة ما تقدرش تحدد الصف — الاتنين فضلوا غير مغطى
-599,AccountView.swift,140,خروج من الحساب,UI,,حسابي,مثبت,واجهة (مطلوب),—,SufraUITests/Door5AccountTextUITests.swift:56,assertion واجهة (XCTAssertTrue + findText),SufraUITests/Door5AccountTextUITests.swift:56 · testTheAccountScreenHasSignOut · assertion واجهة · run #594 (passed) · أرقام #594: gate 1179/1179/0 · unit 1392/1392/0 · UI 11 تست/3 فاشلة/4 assertion فاشلة
+599,AccountView.swift,140,خروج من الحساب,UI,,حسابي,غير مغطى,واجهة (مطلوب),—,,,دليل متناقض: testTheAccountScreenHasSignOut نجح في #594 وفشل في #595 على نفس الكود — رجع غير مغطى بحكم seq1023 لحد ما يستقر
 600,AccountView.swift,157,الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 601,AccountView.swift,167,نسخة البرنامج,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 602,AccountView.swift,186,حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,AccountBalanceRefusalUITests.swift:40,XCTFail,
