@@ -11,12 +11,17 @@
 --
 -- اللي بيعمله الملف:
 --   ١) يشيل TRUNCATE/REFERENCES/TRIGGER من `anon` و`authenticated` على كل جداول `public`.
---   ٢) يشيل EXECUTE من `anon` (ومن PUBLIC، لأن ده اللي بيديه افتراضيًا) على كل دوال `public`
+--   ٢) يشيل EXECUTE من `anon` (ومن PUBLIC، لأن ده اللي بيديه افتراضيًا) على كل دوال **وإجراءات**
+--      `public` (`prokind in ('f','p')`، وبـ`ROUTINE` اللي بيغطي الاتنين)
 --      **ما عدا** الخمسة اللي ليها مسار من غير تسجيل دخول، وبيرجّع المنح لـ`authenticated`
 --      و`service_role` صريح: `code_kind` (تسجيل بمفتاح دعوة) · `redeem_recovery_code` (استرجاع الباسورد) ·
 --      `recover_key` (استرجاع ذاتي، ومقفولة حاليًا) · `is_usable_member` (بتتنادى جوه سياسات RLS) ·
 --      `sufra_norm_name` (دالة تطبيع بتتنادى من الدوال التانية والعميل).
 --   ٣) `fixture_*` ما بتتلمسش: بتفضل في التجريبي بمنحها، ومش بتتنقل للإنتاج.
+--
+-- ⚠ سحب المنح من `PUBLIC` بيمس **كل دور** على القاعدة، مش `anon` بس: أي دور كان معتمد على منح
+--   PUBLIC الافتراضي بيفقد EXECUTE، وبيعتمد على المنح الصريحة اللي الملف بيرجّعها
+--   (`authenticated` و`service_role`). ده أوسع تغيير في الدفعة، ومحتاج مراجعة صريحة.
 --
 -- الملف idempotent: تشغيله مرتين مش بيغيّر حاجة، وبيشتغل على القاعدتين.
 --
@@ -56,17 +61,17 @@ begin
     select p.oid, p.proname
       from pg_proc p
      where p.pronamespace = 'public'::regnamespace
-       and p.prokind = 'f'
+       and p.prokind in ('f','p')
        and p.proname <> all (v_kept)
        and p.proname not like 'fixture%'
      order by p.proname
   loop
-    execute format('revoke execute on function %s from public', r.oid::regprocedure);
+    execute format('revoke execute on routine %s from public', r.oid::regprocedure);
     if v_anon then
-      execute format('revoke execute on function %s from anon', r.oid::regprocedure);
+      execute format('revoke execute on routine %s from anon', r.oid::regprocedure);
     end if;
     foreach v_role in array v_clients loop
-      execute format('grant execute on function %s to %I', r.oid::regprocedure, v_role);
+      execute format('grant execute on routine %s to %I', r.oid::regprocedure, v_role);
     end loop;
     v_count := v_count + 1;
   end loop;
@@ -76,15 +81,15 @@ begin
     select p.oid, p.proname
       from pg_proc p
      where p.pronamespace = 'public'::regnamespace
-       and p.prokind = 'f'
+       and p.prokind in ('f','p')
        and p.proname = any (v_kept)
      order by p.proname
   loop
     if v_anon then
-      execute format('grant execute on function %s to anon', r.oid::regprocedure);
+      execute format('grant execute on routine %s to anon', r.oid::regprocedure);
     end if;
     foreach v_role in array v_clients loop
-      execute format('grant execute on function %s to %I', r.oid::regprocedure, v_role);
+      execute format('grant execute on routine %s to %I', r.oid::regprocedure, v_role);
     end loop;
     raise notice 'anon: % مسموح', r.oid::regprocedure;
   end loop;
