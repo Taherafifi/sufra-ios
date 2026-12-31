@@ -430,10 +430,10 @@
 429,OfficersView.swift,362,إضافة ضباط,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 430,OfficersView.swift,366,إلغاء,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficersUITests.swift:35,assertion واجهة,"SufraUITests/Door5OfficersUITests.swift:35 · testTheAddOfficersSheetShowsItsButtons · assertion واجهة · run #599 (passed) على 0fb7d94 · أرقام #599: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 73.861 ثانية)"
 431,OfficersView.swift,369,إضافة,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficersUITests.swift:37,assertion واجهة,"SufraUITests/Door5OfficersUITests.swift:37 · testTheAddOfficersSheetShowsItsButtons · assertion واجهة · run #599 (passed) على 0fb7d94 · أرقام #599: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 73.861 ثانية)"
-432,OfficersView.swift,396,اختار,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,,,
+432,OfficersView.swift,396,اختار,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficersUITests.swift:60,assertion واجهة,"SufraUITests/Door5OfficersUITests.swift:60 · testTheLeaveSheetShowsPickerAndButtons · assertion واجهة · run #600 (passed) على eea470f · أرقام #600: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 0 failures · «اختار» نص جوّه بيكر الضابط (الزرار لابله «الضابط، اختار»)"
 433,OfficersView.swift,408,تسجيل إجازة,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-434,OfficersView.swift,411,إلغاء,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
-435,OfficersView.swift,413,حفظ,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,Items44Batch3Tests.swift:437,XCTFail,
+434,OfficersView.swift,411,إلغاء,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficersUITests.swift:62,assertion واجهة,"SufraUITests/Door5OfficersUITests.swift:62 · testTheLeaveSheetShowsPickerAndButtons · assertion واجهة · run #600 (passed) على eea470f · أرقام #600: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 0 failures · «إلغاء» زرار شيت تسجيل إجازة (اتأكد بعد ظهور شريط تنقل «تسجيل إجازة»)"
+435,OfficersView.swift,413,حفظ,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficersUITests.swift:64,assertion واجهة,"SufraUITests/Door5OfficersUITests.swift:64 · testTheLeaveSheetShowsPickerAndButtons · assertion واجهة · run #600 (passed) على eea470f · أرقام #600: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 0 failures · «حفظ» زرار شيت تسجيل إجازة (اتأكد بعد ظهور شريط تنقل «تسجيل إجازة»)"
 436,OfficersView.swift,456,سيبها فاضية لو كان معانا من أول الشهر. اللي دخل في نص الشهر نصيبه من النثريات والأكل المدعوم بنسبة أيامه، ووجباته من يوم ما دخل.,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 437,OfficersView.swift,467,ناقص \(Theme.number(row.shortfall)) جنيه من أساسي الميس,بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 438,OfficersView.swift,483,حذف الضابط,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -1111,7 +1111,7 @@
 1110,OfficersView.swift,95,رجّعه للضباط؟,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1111,OfficersView.swift,235,مشيوا وعليهم رصيد (\(gone.count)),بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 1112,OfficersView.swift,258,اللي سابوا الميس (\(all.count)),بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
-1113,OfficersView.swift,395,الضابط,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,HomeHeaderTests.swift:44,XCTAssert,
+1113,OfficersView.swift,395,الضابط,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficersUITests.swift:57,assertion واجهة,"SufraUITests/Door5OfficersUITests.swift:57 · testTheLeaveSheetShowsPickerAndButtons · assertion واجهة · run #600 (passed) على eea470f · أرقام #600: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 0 failures · «الضابط» نص الحقل في شيت تسجيل إجازة"
 1114,OfficersView.swift,401,من (2026-12-15),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1115,OfficersView.swift,402,إلى (2026-12-20),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1116,OfficersView.swift,403,ملاحظة (اختياري),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
