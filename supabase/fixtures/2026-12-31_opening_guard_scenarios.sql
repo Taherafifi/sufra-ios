@@ -21,8 +21,11 @@
 --   ١٣  نص `sufra_is_manager` من غير `coalesce` على الحالة
 --   ١٤  عضو حالته `discharged` → الدالة false، ولما ترجع `active` → true
 --   ١٥  الحالة `null` → 23502 (NOT NULL) · الحالة `''` → 23514 (القيد)
+--   ١٦  تصحيح افتتاحي على كتيبة من غير حركة → بيعدي، و`openingLog` مش بيتحسب حركة
+--   ١٧  تعديل مباشر بعد التصحيح → مرفوض (القفل بيبدأ بأول سطر سجل)
+--   ١٨  تحديث بيغيّر updated_at/updated_by بس → بيعدي
 --
--- الحالة: ١٦ سيناريو (٠ · ١ · ٢ · ٢ب · ٣–١٢ · ١٣ · ١٤ · ١٥ · T)، وكل واحد ليه سطر في الجدول اللي في الآخر
+-- الحالة: ٢٠ سيناريو (٠ · ١ · ٢ · ٢ب · ٣–١٢ · ١٣–١٨ · T)، وكل واحد ليه سطر في الجدول اللي في الآخر
 -- بـpass = true/false.
 
 begin;
@@ -39,6 +42,7 @@ declare
   v_ok2    boolean;
   v_json   jsonb;
   v_mb     uuid;
+  v_b2     uuid;
   v_muid   uuid;
   v_mver   integer;
 begin
@@ -178,15 +182,27 @@ begin
                             v_msg like '%closed_month_readonly%');
   end;
 
-  -- ── ٨–١٢) مسار التصحيح المسجّل، بعضو مسؤول حقيقي ──────────────────────────
-  select m.battalion_id, m.user_id into v_mb, v_muid
-    from public.members m
-   where m.role in ('owner','deputy') and m.status = 'active'
-   order by m.battalion_id
-   limit 1;
+  -- ── ٨–١٢) مسار التصحيح المسجّل — على كتيبة وعضو مصطنعين جوّه المعاملة ─────
+  -- مش على بيانات حد: النتيجة حتمية، وكلها بترجع مع الـrollback.
+  begin
+    insert into auth.users(id) values (gen_random_uuid()) returning id into v_muid;
+    insert into public.battalions(name) values ('TEST — rpc opening (rollback)') returning id into v_mb;
+    insert into public.battalion_data(battalion_id, data, version)
+    values (v_mb, jsonb_build_object(
+             'officers', jsonb_build_array(jsonb_build_object('id','o-rpc','name','مسؤول اختبار')),
+             'cash0', 1000, 'per', 1, 'perStart', '2026-12-01'), 1);
+    insert into public.members(battalion_id, user_id, role, status, display_name)
+    values (v_mb, v_muid, 'owner', 'active', 'مسؤول اختبار');
+  exception when others then
+    get stacked diagnostics v_msg = message_text;
+    insert into chk(scenario, expected, actual, pass)
+    values ('٨–١٢ — عضو وكتيبة مصطنعين', 'اتعملوا جوّه المعاملة', v_msg, false);
+    v_muid := null;
+  end;
 
   if v_muid is null then
-    insert into chk(scenario, expected, actual, pass) values ('٨–١٢ — مسار التصحيح', 'فيه عضو مسؤول على المشروع', 'مفيش عضو مسؤول', false);
+    insert into chk(scenario, expected, actual, pass)
+    values ('٨–١٢ — مسار التصحيح', 'عضو مصطنع', 'مفيش', false);
   else
     perform set_config('request.jwt.claims',
                        json_build_object('sub', v_muid, 'role', 'authenticated')::text, true);
@@ -297,6 +313,59 @@ begin
       values ('١٥ب — الحالة فاضية', '23514', v_msg, v_msg like '%23514%' or v_msg like '%check constraint%');
     end;
   end if;
+
+  -- ── ١٦–١٨) openingLog مش حركة، والقفل بيبدأ بيه ─────────────────────────
+  begin
+    insert into public.battalions(name) values ('TEST — openingLog (rollback)') returning id into v_b2;
+    insert into public.battalion_data(battalion_id, data, version)
+    values (v_b2, jsonb_build_object('officers','[]'::jsonb, 'cash0', 500, 'per', 1, 'perStart','2026-12-01'), 1);
+
+    -- العضو المصطنع بيتنقل للكتيبة الجديدة: `correct_opening_balance` بيكتب على كتيبة اللي بينادي بس
+    update public.members set battalion_id = v_b2 where user_id = v_muid;
+
+    -- تصحيح افتتاحي على كتيبة من غير أي حركة: بيعدي، والـtrigger ما بيعتبرش السجل «حركة»
+    perform set_config('request.jwt.claims', json_build_object('sub', v_muid, 'role','authenticated')::text, true);
+    perform set_config('sufra.opening_correction', 'off', true);
+    v_json := public.correct_opening_balance(1, jsonb_build_object('cash0', 650),
+                'تصحيح افتتاحي على كتيبة من غير أي حركة', true);
+    select data into v_doc from public.battalion_data where battalion_id = v_b2;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٦ — تصحيح على كتيبة من غير حركة', 'ok + سطر في openingLog + cash0 = 650',
+            coalesce(v_json->>'ok','؟') || ' · ' || coalesce(v_doc->>'cash0','؟')
+              || ' · ' || coalesce(jsonb_array_length(v_doc->'openingLog'),0)::text || ' سطر',
+            (v_json->>'ok') = 'true' and (v_doc->>'cash0')::numeric = 650
+              and jsonb_array_length(v_doc->'openingLog') = 1
+              and public.battalion_has_movements(v_doc) = false);
+  exception when others then
+    get stacked diagnostics v_msg = message_text;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٦ — تصحيح على كتيبة من غير حركة', 'ok', v_msg, false);
+  end;
+
+  begin
+    update public.battalion_data set data = data || '{"cash0": 900}'::jsonb, version = version + 1
+     where battalion_id = v_b2;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٧ — تعديل مباشر بعد التصحيح', 'opening_balance_locked', 'عدّى (مرفوض!)', false);
+  exception when others then
+    get stacked diagnostics v_msg = message_text;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٧ — تعديل مباشر بعد التصحيح', 'opening_balance_locked', v_msg,
+            v_msg like '%opening_balance_locked%');
+  end;
+
+  begin
+    -- تحديث بيغيّر updated_at/updated_by بس (data زي ما هو) على الكتيبة اللي فيها حركات
+    update public.battalion_data
+       set version = version + 1, updated_at = now(), updated_by = v_muid
+     where battalion_id = v_b;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٨ — تحديث أعمدة إدارية بس', 'بيعدي', 'عدّى', true);
+  exception when others then
+    get stacked diagnostics v_msg = message_text;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٨ — تحديث أعمدة إدارية بس', 'بيعدي', v_msg, false);
+  end;
 
   -- ── الحارس متسجل على الطاولة ──────────────────────────────────────────────
   insert into chk(scenario, expected, actual, pass)
