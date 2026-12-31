@@ -597,7 +597,7 @@
 596,AccountView.swift,89,تغيير إيميل الدخول,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,
 597,AccountView.swift,109,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,,,
 598,AccountView.swift,120,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,,,
-599,AccountView.swift,140,خروج من الحساب,UI,,حسابي,مثبت,واجهة (مطلوب),—,SufraUITests/Door5TextUITests.swift:69,assertion واجهة (XCTAssertTrue + findText),SufraUITests/Door5TextUITests.swift:69 · testTheAccountScreenHasSignOut · assertion واجهة · run #593 (نجح في 2026-12-31T16:57Z)
+599,AccountView.swift,140,خروج من الحساب,UI,,حسابي,مثبت,واجهة (مطلوب),—,SufraUITests/Door5TextUITests.swift:75,assertion واجهة (XCTAssertTrue + findText),SufraUITests/SufraUITests/Door5TextUITests.swift:75 · testTheAccountScreenHasSignOut · assertion واجهة · run #593 (نجح في 2026-12-31T16:57Z)
 600,AccountView.swift,157,الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 601,AccountView.swift,167,نسخة البرنامج,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 602,AccountView.swift,186,حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,AccountBalanceRefusalUITests.swift:40,XCTFail,
