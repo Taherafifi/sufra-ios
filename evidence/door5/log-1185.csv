@@ -178,16 +178,16 @@
 177,CashBookView.swift,90,−\(Theme.number(row.o)),بلا,interp,دفتر الخزنة,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 178,CashBookView.swift,93,الرصيد \(Theme.number(row.bal)),بلا,interp,دفتر الخزنة,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 179,CashBookView.swift,104,دفتر الخزنة,UI,,دفتر الخزنة,غير مغطى,واجهة (مطلوب),لأ,,,
-180,PaymentRequestsView.swift,73,الإيصال,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),مرشّح,P6ReceiptTapUITests.swift:42,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
-181,PaymentRequestsView.swift,84,تأكيد,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),لأ,Items44Batch3Tests.swift:496,XCTAssert,
-182,PaymentRequestsView.swift,94,رفض,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),مرشّح,AccountBalanceRefusalUITests.swift:90,XCTFail,محتاج تحقق ران على نفس الشاشة (seq964)
+180,PaymentRequestsView.swift,73,الإيصال,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:30,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:30 · testTheRequestsScreenAndConfirmAlert · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · زرار «الإيصال» في صف الطلب المعلّق"
+181,PaymentRequestsView.swift,84,تأكيد,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:32,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:32 · testTheRequestsScreenAndConfirmAlert · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · زرار «تأكيد» في صف الطلب المعلّق"
+182,PaymentRequestsView.swift,94,رفض,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:34,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:34 · testTheRequestsScreenAndConfirmAlert · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · زرار «رفض» في صف الطلب المعلّق"
 183,PaymentRequestsView.swift,121,مفيش طلبات سداد مستنية قرارك.,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),مرشّح,P6TapsUITests.swift:147,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
 184,PaymentRequestsView.swift,150,القرار هنا هو اللي بيسجّل السداد في حسابات الميس. الطلب لوحده مش بيحرّك أي رقم، والطلب اللي اتقرر ما بيتقررش تاني.,بلا,plain,طلبات السداد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-185,PaymentRequestsView.swift,158,طلبات السداد,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),لأ,,,
-186,PaymentRequestsView.swift,168,تأكيد,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),لأ,Items44Batch3Tests.swift:496,XCTAssert,
-187,PaymentRequestsView.swift,172,إلغاء,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
-188,PaymentRequestsView.swift,175,رفض الطلب,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),مرشّح,P6RowEffectsUITests.swift:45,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
-189,PaymentRequestsView.swift,179,إلغاء,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
+185,PaymentRequestsView.swift,158,طلبات السداد,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:27,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:27 · testTheRequestsScreenAndConfirmAlert · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · شريط عنوان الشاشة «طلبات السداد»"
+186,PaymentRequestsView.swift,168,تأكيد,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:42,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:42 · testTheRequestsScreenAndConfirmAlert · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · زرار «تأكيد» في تنبيه التأكيد"
+187,PaymentRequestsView.swift,172,إلغاء,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:44,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:44 · testTheRequestsScreenAndConfirmAlert · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · «إلغاء» في تنبيه التأكيد"
+188,PaymentRequestsView.swift,175,رفض الطلب,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:58,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:58 · testTheRejectAlertShowsItsFieldAndButtons · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · زرار «رفض الطلب» في تنبيه الرفض"
+189,PaymentRequestsView.swift,179,إلغاء,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:60,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:60 · testTheRejectAlertShowsItsFieldAndButtons · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · «إلغاء» في تنبيه الرفض"
 190,PaymentRequestsView.swift,197,إغلاق,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),لأ,,,
 191,PaymentRequestsView.swift,205,تمام,وحدة,,طلبات السداد,غير مغطى,وحدة (مطلوب),لأ,DeviceCheckFiguresTests.swift:22,XCTAssert,
 192,PaymentRequestsView.swift,207,الصورة اتمسحت (بتتمسح بعد 30 يوم من رفعها),بلا,plain,طلبات السداد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -956,7 +956,7 @@
 955,PaymentRequestsView.swift,48,آخر قرار,بلا,plain,طلبات السداد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 956,PaymentRequestsView.swift,58,مستني قرارك: \(pending.count) طلب بإجمالي \(Theme.number(pendingTotal)) جنيه,بلا,interp,طلبات السداد,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 957,PaymentRequestsView.swift,120,طلبات السداد,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),لأ,,,
-958,PaymentRequestsView.swift,129,آخر القرارات,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),لأ,,,
+958,PaymentRequestsView.swift,129,آخر القرارات,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:36,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:36 · testTheRequestsScreenAndConfirmAlert · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · قسم «آخر القرارات»"
 959,PeopleView.swift,40,الأشخاص,UI,,حساب الأشخاص,غير مغطى,واجهة (مطلوب),مرشّح,Items44Batch3Tests.swift:386,XCTFail,محتاج تحقق ران على نفس الشاشة (seq964)
 960,PrivacyView.swift,63,الحساب,UI,,الخصوصية,غير مغطى,واجهة (مطلوب),لأ,,,
 961,PrivacyView.swift,122,الخروج,UI,,الخصوصية,غير مغطى,واجهة (مطلوب),مرشّح,DischargedExportTests.swift:26,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
@@ -1132,8 +1132,8 @@
 1131,OpeningBalanceView.swift,280,الضابط,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),لأ,HomeHeaderTests.swift:44,XCTAssert,
 1132,OpeningBalanceView.swift,297,تشيل السطر ده؟,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1133,OpeningBalanceView.swift,312,تشيل الدين ده؟,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-1134,PaymentRequestsView.swift,167,المبلغ,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),لأ,P6SilentButtonsUITests.swift:51,XCTAssert,
-1135,PaymentRequestsView.swift,174,السبب,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),لأ,,,
+1134,PaymentRequestsView.swift,167,المبلغ,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:40,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:40 · testTheRequestsScreenAndConfirmAlert · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · حقل «المبلغ» في تنبيه التأكيد"
+1135,PaymentRequestsView.swift,174,السبب,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:56,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:56 · testTheRejectAlertShowsItsFieldAndButtons · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · حقل «السبب» في تنبيه الرفض"
 1136,PaymentRequestsView.swift,204,الإيصال مش موجود,بلا,plain,طلبات السداد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1137,PeopleView.swift,61,المبلغ,UI,,حساب الأشخاص,غير مغطى,واجهة (مطلوب),لأ,P6SilentButtonsUITests.swift:51,XCTAssert,
 1138,PurchasesView.swift,137,تحذف المشتريات دي؟,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
