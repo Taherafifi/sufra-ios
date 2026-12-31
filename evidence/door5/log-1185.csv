@@ -366,7 +366,7 @@
 365,MembersView.swift,194,+ دعوة نائب مسؤول ميس,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),مرشّح,P6TapsUITests.swift:101,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
 366,MembersView.swift,214,اصدر كود استرجاع,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 367,MembersView.swift,226,انسخ,وحدة,,الدعوات والأعضاء,غير مغطى,وحدة (مطلوب),لأ,,,
-368,MembersView.swift,264,الدعوات والأعضاء,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),مرشّح,P5ScreensShots.swift:144,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
+368,MembersView.swift,264,الدعوات والأعضاء,UI,,الدعوات والأعضاء,مثبت,واجهة (assertion),—,SufraUITests/Door5ScreenTitlesUITests.swift:67,assertion واجهة (navigationBars),"SufraUITests/Door5ScreenTitlesUITests.swift:67 · testTheMembersScreenTitle · assertion واجهة · run #598 (passed) على 296aaeb · أرقام #598: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 0 failures · ملاحظة: فشل في #597 على e9ddfc5 لأن التست كان بيستنى شريط تنقل باسم «الأعضاء»؛ اتصلح في 296aaeb"
 369,MembersView.swift,275,فصل,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),لأ,,,
 370,MembersView.swift,279,إلغاء,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
 371,MembersView.swift,281,إلغاء الدعوة,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),لأ,,,
