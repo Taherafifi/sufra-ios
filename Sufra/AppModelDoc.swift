@@ -117,6 +117,32 @@ extension AppModel {
         return error == nil
     }
 
+    /// تصحيح رصيد افتتاحي بعد ما الحساب فتح.
+    ///
+    /// السيرفر بيمنع أي كتابة مباشرة على مفاتيح الافتتاحي (`cash0` · `ost` · `ogas` · `open` ·
+    /// `odebt` · `odue` · `perStart`) بعد أول حركة أو أول تصحيح — الحارس في `battalion_data`، مش
+    /// في التطبيق. المسار المسجّل هو الدالة دي: سبب مكتوب + تأكيد + سطر في `openingLog` بيتحقق منه
+    /// الـtrigger نفسه. بترجّع جملة المشكلة، أو nil لما تنجح.
+    func correctOpeningBalance(_ changes: [String: Any], reason: String) async -> String? {
+        guard let s = session else { return "مش مسجل الدخول." }
+        error = nil
+        do {
+            _ = try await sendRaw(path: "/rest/v1/rpc/correct_opening_balance", method: "POST",
+                                  body: ["p_base": version,
+                                         "p_changes": changes,
+                                         "p_reason": reason,
+                                         "p_confirm": true],
+                                  token: s.access, extraHeaders: [:])
+            return nil
+        } catch {
+            let api = error as? ApiError
+            let text = api?.message ?? ""
+            return SaveRefusal.message(code: api?.code, reason: api?.reason ?? text,
+                                       fallback: text.isEmpty
+                                         ? "التصحيح ما اتسجّلش. جرّب تاني." : text)
+        }
+    }
+
     /// Opens the last closed month again: the document goes back to what it was before the close,
     /// period, meals, payments, counts and carried figures included. The closed state is
     /// snapshotted first, so the reopen can itself be taken back with «تراجع عن آخر عملية».
@@ -214,3 +240,4 @@ extension AppModel {
         DocRows.read(rawDoc, key).rows
     }
 }
+
