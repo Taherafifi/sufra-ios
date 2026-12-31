@@ -90,7 +90,7 @@
 89,PurchasesView.swift,109,المشتريات,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5ScreenTitlesUITests.swift:43,assertion واجهة (navigationBars),"SufraUITests/Door5ScreenTitlesUITests.swift:43 · testThePurchasesScreenTitle · assertion واجهة · run #595 (passed) · أرقام #595: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 15 tests, 9 failures (6 تستات فاشلة)"
 90,PurchasesView.swift,142,تمام,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),لأ,DeviceCheckFiguresTests.swift:22,XCTAssert,
 91,PurchasesView.swift,262,احذف,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,AccountBalanceRefusalUITests.swift:73,XCTFail,
-92,PurchasesView.swift,264,إلغاء,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
+92,PurchasesView.swift,264,إلغاء,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,SufraUITests/Door5PurchaseDialogsUITests.swift:45,assertion واجهة (مش بيترندر في عرض Popover),SufraUITests/Door5PurchaseDialogsUITests.swift:45 · testThePurchaseDeleteDialogShowsItsButtons · run #605 (failed) على 2682c14 · التنبيه بيترندر Popover (Sheet label «تحذف المشتريات دي؟») وجواه Button واحد بس «احذف» — مفيش «إلغاء» في الشجرة خالص، والإغلاق عنصر PopoverDismissRegion (label «استبعاد القائمة المنبثقة»). زر role .cancel مش بيترندر في عرض الـPopover — البند متوقف على طريقة العرض، مش ناقص. مش هيتغطى غير لو العرض اتغيّر (قرار main: توثيق، وممنوع البحث عن طريق تاني)
 93,PurchasesView.swift,434,جنيه,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,,,
 94,PurchasesView.swift,531,عدّت 30 يوم على رفعها. نزّلها على تليفونك لو محتاجها.,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 95,PurchasesView.swift,540,نزّلها على التليفون,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
