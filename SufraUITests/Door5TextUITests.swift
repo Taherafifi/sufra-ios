@@ -49,13 +49,19 @@ final class Door5TextUITests: XCTestCase {
         XCTAssertTrue(findText(app, "جولة سريعة", swipes: 4), "«جولة سريعة» مش على الرئيسية (HomeView.swift:313)")
     }
 
-    /// MoreView.swift:128 — «المظهر» في قايمة المزيد (تحت الطية).
-    func testTheMoreListHasTheAppearanceRow() {
+    /// MoreView.swift:128 — «المظهر». مش صف في قايمة المزيد: هو `Picker` جوّه شاشة الإعدادات،
+    /// والران #593 فشل لأنه كان بيدوّر عليه في المزيد نفسه. التست بيفتح الإعدادات الأول.
+    func testTheSettingsScreenHasTheAppearancePicker() {
         let app = demoOwner()
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 120), "الرئيسية did not render")
         guard app.tapTab("المزيد") else { return XCTFail("the المزيد tab is not in the tab bar") }
         XCTAssertTrue(app.navigationBars["المزيد"].waitForExistence(timeout: 30), "المزيد did not open")
-        XCTAssertTrue(findText(app, "المظهر", swipes: 14), "«المظهر» مش في المزيد (MoreView.swift:128)")
+        guard findText(app, "الإعدادات", swipes: 14) else { return XCTFail("«الإعدادات» مش في المزيد") }
+        app.staticTexts["الإعدادات"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["الإعدادات"].waitForExistence(timeout: 30), "الإعدادات did not open")
+        let picker = app.descendants(matching: .any).matching(identifier: "المظهر").firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 30) || findText(app, "المظهر", swipes: 8),
+                      "«المظهر» مش على شاشة الإعدادات (MoreView.swift:128)")
     }
 
     /// RootView.swift:312/355/465 — «خروج من الحساب» في حسابي.

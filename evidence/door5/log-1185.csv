@@ -3,7 +3,7 @@
 2,RootView.swift,90,رقم شكل المستند,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 3,RootView.swift,153,الرئيسية,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),مرشّح,DayCloseHitTests.swift:62,XCTFail,محتاج تحقق ران على نفس الشاشة (seq964)
 4,RootView.swift,167,المشتريات,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),لأ,P5ScreensShots.swift:163,XCTFail,
-5,RootView.swift,178,الوجبات,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),لأ,,,
+5,RootView.swift,178,الوجبات,UI,,هيكل التطبيق والبوابة,مثبت,واجهة (مطلوب),—,,,SufraUITests/Door5TextUITests.swift:35 · testTheMealsTabIsOnScreen · assertion واجهة · run #593 (نجح في 2026-12-31T16:57Z)
 6,RootView.swift,190,المخزون,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),لأ,Items44Batch3Tests.swift:459,XCTFail,
 7,RootView.swift,208,المزيد,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),لأ,AccountBalanceRefusalUITests.swift:29,XCTFail,
 8,RootView.swift,249,فيه تعديل جديد من حد تاني,وحدة,,هيكل التطبيق والبوابة,غير مغطى,وحدة (مطلوب),لأ,,,
@@ -80,10 +80,10 @@
 79,HomeView.swift,130,إلغاء,UI,,الرئيسية,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
 80,HomeView.swift,132,هيرجع المستند لحالته قبل آخر عملية، والرجوع نفسه بيتسجل في السجل.,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 81,HomeView.swift,230,"\(min(count, 99))",بلا,interp,الرئيسية,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
-82,HomeView.swift,313,جولة سريعة,UI,,الرئيسية,غير مغطى,واجهة (مطلوب),لأ,,,
+82,HomeView.swift,313,جولة سريعة,UI,,الرئيسية,مثبت,واجهة (مطلوب),—,,,SufraUITests/Door5TextUITests.swift:49 · testTheHomeHasTheQuickTour · assertion واجهة · run #593 (نجح في 2026-12-31T16:57Z)
 83,HomeView.swift,320,خمس خطوات لأول أسبوع,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 84,HomeView.swift,382,\(MealEngine.typeLabel(mealType)) النهاردة,بلا,interp,الرئيسية,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
-85,HomeView.swift,395,الموجودين,وحدة,,الرئيسية,غير مغطى,وحدة (مطلوب),لأ,,,
+85,HomeView.swift,395,الموجودين,وحدة,,الرئيسية,مثبت,وحدة (مطلوب),—,,,SufraUITests/Door5TextUITests.swift:42 · testTheHomeHeaderShowsWhoIsPresent · assertion واجهة · run #593 (نجح في 2026-12-31T16:57Z)
 86,HomeView.swift,399,\(present) من \(s.officerCount),بلا,interp,الرئيسية,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 87,HomeView.swift,626,تاريخ الأسعار,UI,,الرئيسية,غير مغطى,واجهة (مطلوب),لأ,PriceHistoryPushUITests.swift:34,XCTFail,
 88,HomeView.swift,661,تراجع عن آخر عملية,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -597,7 +597,7 @@
 596,AccountView.swift,89,تغيير إيميل الدخول,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,
 597,AccountView.swift,109,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,,,
 598,AccountView.swift,120,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,,,
-599,AccountView.swift,140,خروج من الحساب,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,,,
+599,AccountView.swift,140,خروج من الحساب,UI,,حسابي,مثبت,واجهة (مطلوب),—,,,SufraUITests/Door5TextUITests.swift:69 · testTheAccountScreenHasSignOut · assertion واجهة · run #593 (نجح في 2026-12-31T16:57Z)
 600,AccountView.swift,157,الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 601,AccountView.swift,167,نسخة البرنامج,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 602,AccountView.swift,186,حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,AccountBalanceRefusalUITests.swift:40,XCTFail,
