@@ -12,6 +12,11 @@ A baseline is one finding per line in Tools/baselines/<checker>.txt. The line nu
 before comparing, so an edit above a known finding does not turn it into a new one. Baselines only
 ever shrink: a finding that is fixed is removed from the file, and nothing is ever added by hand.
 
+A checker that is missing fails the gate by its name (it used to be skipped), and a checker that
+dies — non-zero exit with no findings of its own, or a traceback — fails it too. A checker that
+exits non-zero only because it still reports findings already in its baseline does not: that is the
+whole point of the baseline.
+
 Behaviour tests live in Tools/tests and run before the checkers. They are not findings: no baseline
 can swallow one, so a failing test fails the build, and a test file that is gone fails it too.
 """
@@ -29,7 +34,7 @@ CHECKERS = ['row_check', 'model_check', 'member_check', 'view_check', 'binding_c
 
 # امتحانات سلوك: بتتأكد إن الحارس نفسه بيقع في الحالة اللي المفروض يقع فيها.
 # دي مش findings ومابتتدفنش في baseline — لو وقعت، البوابة تقع.
-TESTS = ['tests/test_migrations_check.py']
+TESTS = ['tests/test_migrations_check.py', 'tests/test_check_all.py']
 
 LINE_NO = re.compile(r':\d+:')
 
@@ -102,6 +107,9 @@ def main():
     for name in CHECKERS:
         path = os.path.join(HERE, name + '.py')
         if not os.path.exists(path):
+            # الحارس نفسه بيفشل بالاسم: checker ناقص مش «صفر findings»، ده باب مفتوح
+            print('--- %s: MISSING — the checker file is gone; the gate fails by its name' % name)
+            failed.append(name)
             continue
         args = [sys.executable, path]
         if name == 'error_check':
@@ -110,7 +118,7 @@ def main():
         proc = subprocess.run(args, capture_output=True, text=True)
         out = (proc.stdout or '') + (proc.stderr or '')
         found = findings_of(name, proc.stdout or '')
-        if writing and name != 'error_check':
+        if writing and name != 'error_check' and proc.returncode == 0:
             write_baseline(name, found)
             print('--- %s: baseline written (%d)' % (name, len(set(found))))
             continue
@@ -123,6 +131,15 @@ def main():
                 print(out.strip())
                 failed.append(name)
             continue
+        # exit code الحارس: الحارس اللي **بيموت** لازم يوقف البناء باسمه، والحارس اللي بيرجع
+        # غير صفر عشان عنده findings قديمة معروفة في الـbaseline مابيوقفش (وإلا البوابة تفشل على
+        # طول، وده اللي بيعلّم الناس تتجاهلها). «بيموت» = رجع غير صفر ومفيش findings منه، أو
+        # طبع traceback.
+        crashed = proc.returncode != 0 and (not found or 'Traceback (most recent call last)' in out)
+        if crashed:
+            print('--- %s: FAILED (exit %d)' % (name, proc.returncode))
+            print(out.strip()[:4000])
+            failed.append(name)
         print('--- %s: %d finding(s), %d new' % (name, len(found), len(fresh)))
         for f in fresh:
             print('    NEW ' + f)
@@ -140,3 +157,4 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
