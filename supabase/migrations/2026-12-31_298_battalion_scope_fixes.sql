@@ -74,6 +74,7 @@ declare
   c15 int;
   c60 int;
   cname int;
+  cglobal int;
   battalions int;
   target uuid;
   -- قرار المنتج (١٨ ديسمبر): الاسترجاع بكود من مسؤول الكتيبة، والسؤال مقفول.
@@ -101,7 +102,10 @@ begin
    where a.ip = v_ip and a.at > now() - interval '1 hour';
   select count(*) into cname from public.recovery_attempts a
    where a.name_norm = n and a.at > now() - interval '1 hour';
-  if c15 >= 5 or c60 >= 20 or cname >= 10 then
+  -- سقف عام صريح زي ٢٩٧: شبكة أمان ضد هجوم موزّع، مش العدّاد الوحيد
+  select count(*) into cglobal from public.recovery_attempts a
+   where a.at > now() - interval '1 hour';
+  if c15 >= 5 or c60 >= 20 or cname >= 10 or cglobal >= 200 then
     raise exception 'too_many_tries';
   end if;
   insert into public.recovery_attempts(name_norm, ip) values (n, v_ip);
