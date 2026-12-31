@@ -121,6 +121,20 @@ def md5(name, where=None):
 
 README = 'README.md'
 
+# ── كل ميجريشن جديد لازم يكون له صف في الـREADME وسيناريو في الـfixtures ─────────────
+# القاعدة من ٢٠٢٦-١٢-٣١ ورايح: الميجريشنات الأقدم اتكتبت قبل القاعدة ومش داخلة فيها.
+# الخريطة جوّه الحارس نفسه (زي `NEW`)، مش استنتاج من اسم الملف: السيناريو ممكن يغطي أكتر من
+# ميجريشن (الدفعة الواحدة ليها ملف سيناريو واحد)، والاسم في الـREADME هو اللي بيتحقق.
+SCENARIO_RULE_FROM = '2026-12-31'
+SCENARIOS = {
+    '2026-12-31_294_strict_active_status.sql': '2026-12-31_opening_guard_scenarios.sql',
+    '2026-12-31_295_opening_balance_guard.sql': '2026-12-31_opening_guard_scenarios.sql',
+    '2026-12-31_296_push_subs_lockdown.sql': '2026-12-31_security_batch_scenarios.sql',
+    '2026-12-31_297_recovery_attempt_scope.sql': '2026-12-31_security_batch_scenarios.sql',
+    '2026-12-31_298_battalion_scope_fixes.sql': '2026-12-31_security_batch_scenarios.sql',
+    '2026-12-31_299_anon_grants_hygiene.sql': '2026-12-31_security_batch_scenarios.sql',
+}
+
 
 def check(where=None, old=OLD, new=NEW, readme=README):
     """الحكم على مجلد ميجريشنز. المعاملات بتتغيّر في الامتحان عشان الحالة المستقبلية تتجرّب."""
@@ -168,6 +182,59 @@ def check(where=None, old=OLD, new=NEW, readme=README):
         bad = unbalanced_dollar_quote(read(name, where))
         if bad is not None:
             findings.append('%s: %s — the file will not run as written' % (name, bad))
+
+    findings.extend(check_new_migrations(where))
+    findings.extend(check_fixtures(where))
+    return findings
+
+
+
+def check_new_migrations(where=None):
+    """كل ميجريشن جديد: اسمه في الـREADME، وله سيناريو مسجّل موجود في `fixtures`."""
+    findings = []
+    mig = where or MIGRATIONS
+    fixtures = os.path.join(os.path.dirname(mig), 'fixtures')
+    try:
+        readme = read(README, mig)
+    except OSError:
+        return ['%s: missing — a new migration cannot be checked without it' % README]
+    for name in sorted(os.listdir(mig)):
+        if not name.endswith('.sql') or name < SCENARIO_RULE_FROM:
+            continue
+        if '`%s`' % name not in readme:
+            findings.append('%s: new migration is not named in %s' % (name, README))
+        scenario = SCENARIOS.get(name)
+        if not scenario:
+            findings.append('%s: no scenario registered in SCENARIOS of Tools/migrations_check.py'
+                            % name)
+        elif not os.path.exists(os.path.join(fixtures, scenario)):
+            findings.append('%s: scenario %s is not in supabase/fixtures' % (name, scenario))
+    return findings
+
+
+def check_fixtures(where=None):
+    """الملف اللي في `supabase/fixtures` ومحدش بيستخدمه: سيناريو مدفون.
+
+    القاعدة على ملفات السيناريو من `SCENARIO_RULE_FROM` ورايح: كل واحد لازم يكون مسجّل في
+    `SCENARIOS` (يعني ميجريشن بيشاور عليه) أو مذكور بالاسم في الـREADME. الأقدم برّه القاعدة.
+    """
+    findings = []
+    mig = where or MIGRATIONS
+    fixtures = os.path.join(os.path.dirname(mig), 'fixtures')
+    if not os.path.isdir(fixtures):
+        return findings
+    try:
+        readme = read(README, mig)
+    except OSError:
+        return ['%s: missing — a fixture cannot be checked without it' % README]
+    used = set(SCENARIOS.values())
+    for name in sorted(os.listdir(fixtures)):
+        if not name.endswith('.sql') or name < SCENARIO_RULE_FROM:
+            continue
+        if name in used or ('`%s`' % name) in readme:
+            continue
+        findings.append('%s: fixture is not used by any migration in SCENARIOS and is not named in %s'
+                        % (name, README))
     return findings
 
 
@@ -180,3 +247,4 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
