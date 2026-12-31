@@ -62,7 +62,8 @@ final class Door5ScreenTitlesUITests: XCTestCase {
     /// MembersView.swift:264 — عنوان «الدعوات والأعضاء».
     func testTheMembersScreenTitle() {
         let app = demoOwner()
-        guard openMore(app, "الأعضاء", id: "more.members") else { return XCTFail("«الأعضاء» مش في المزيد") }
+        guard openMore(app, "الدعوات والأعضاء", id: "more.members")
+        else { return XCTFail("«الدعوات والأعضاء» مش في المزيد") }
         XCTAssertTrue(app.navigationBars["الدعوات والأعضاء"].waitForExistence(timeout: 40),
                       "عنوان «الدعوات والأعضاء» مش على الشاشة (MembersView.swift:264)")
     }
