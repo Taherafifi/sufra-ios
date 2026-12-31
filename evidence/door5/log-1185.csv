@@ -2,10 +2,10 @@
 1,RootView.swift,87,المستند مكتوب بنسخة أحدث من التطبيق,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 2,RootView.swift,90,رقم شكل المستند,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 3,RootView.swift,153,الرئيسية,UI,,هيكل التطبيق والبوابة,مثبت,واجهة (assertion),DayCloseHitTests.swift:62 · test01_WhoTakesTheTapAtTheDayCloseTile · assertion · run #591,واجهة ← assertion واجهة
-4,RootView.swift,167,المشتريات,UI,,هيكل التطبيق والبوابة,مثبت,واجهة (assertion),P5ScreensShots.swift:163 · testADeletedReceiptPhotoIsSaidNotHidden · assertion · run #591,واجهة ← assertion واجهة
+4,RootView.swift,167,المشتريات,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),P5ScreensShots.swift:163 · testADeletedReceiptPhotoIsSaidNotHidden · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 5,RootView.swift,178,الوجبات,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) ArchivedMealsTests.swift:37 · testTheArchivedMealsAddUpTheWayTheMonthCountedThem,واجهة ← محتاج دليل واجهة
-6,RootView.swift,190,المخزون,UI,,هيكل التطبيق والبوابة,مثبت,واجهة (assertion),Items44Batch3Tests.swift:459 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591,واجهة ← assertion واجهة
-7,RootView.swift,208,المزيد,UI,,هيكل التطبيق والبوابة,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:29 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
+6,RootView.swift,190,المخزون,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:459 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+7,RootView.swift,208,المزيد,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:29 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 8,RootView.swift,249,فيه تعديل جديد من حد تاني,وحدة,,هيكل التطبيق والبوابة,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) StaleVersionTests.swift:6 · None,ذكر فقط
 9,RootView.swift,253,حمّل الجديد,وحدة,,هيكل التطبيق والبوابة,مثبت,وحدة (assertion),ClosedMonthServerTests.swift:24 · testAVersionConflictStillSaysLoadTheNewOne · assertion · run #591,وحدة ← assertion وحدة
 10,RootView.swift,300,لسه بنتأكد من حسابك في الكتيبة,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -15,8 +15,8 @@
 14,RootView.swift,338,حسابك اتفصل من الكتيبة,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 15,RootView.swift,340,مش مسموح لك تشوف شاشات الكتيبة بعد الفصل. تقدر تنزّل بياناتك وتقراها من الملف، أو تنضم لكتيبة تانية بكود من مسؤولها. لو الفصل حصل بالغلط، كلّم مسؤول الكتيبة.,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 16,RootView.swift,355,خروج من الحساب,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) P6SimpleLayoutTests.swift:8 · None,ذكر فقط
-17,RootView.swift,366,إلغاء,UI,,هيكل التطبيق والبوابة,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
-18,RootView.swift,391,إلغاء,UI,,هيكل التطبيق والبوابة,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+17,RootView.swift,366,إلغاء,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+18,RootView.swift,391,إلغاء,UI,,هيكل التطبيق والبوابة,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 19,RootView.swift,394,اختار الكتيبة,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 20,RootView.swift,453,مش عارفين نتأكد من حسابك في الكتيبة,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 21,RootView.swift,455,النت قطع قبل ما نعرف انت مسؤول ولا ضابط، فمفيش شاشات هتفتح لحد ما نتأكد.,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -66,9 +66,9 @@
 65,LockScreen.swift,126,سُفرة,بلا,plain,شاشة القفل وغطاء الخصوصية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 66,OfficerView.swift,48,حسابك مش مربوط بضابط في الكتيبة.,UI,,شاشة الضابط,مثبت,واجهة (assertion),OfficerRootUITests.swift:112 · test117TheUnlinkedAccountCanStillGetOut · assertion · run #591,واجهة ← assertion واجهة
 67,OfficerView.swift,51,تحديث,UI,,شاشة الضابط,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) ListStateTests.swift:14 · testLoadingWinsOnlyWhenTheListIsEmpty,ذكر فقط
-68,OfficerView.swift,57,خروج,UI,,شاشة الضابط,مثبت,واجهة (assertion),DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591,واجهة ← assertion واجهة
+68,OfficerView.swift,57,خروج,UI,,شاشة الضابط,غير مغطى,واجهة (مطلوب),DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 69,OfficerView.swift,78,"\(min(unread, 99))",بلا,interp,شاشة الضابط,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-70,OfficerView.swift,97,حسابي,UI,,شاشة الضابط,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
+70,OfficerView.swift,97,حسابي,UI,,شاشة الضابط,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 71,OfficerView.swift,111,أهلاً \(page.name),بلا,interp,شاشة الضابط,غير مغطى,وحدة على الرقم (مطلوب), [مقيّد بحكم seq952],مسمّى في seq952-C/D ← محتاج نوع دليل إضافي
 72,OfficerView.swift,128,جنيه,UI,,شاشة الضابط,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated,واجهة ← محتاج دليل واجهة
 73,OfficerView.swift,145,تفصيلة الحساب,بلا,plain,شاشة الضابط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -77,7 +77,7 @@
 76,OfficerView.swift,234,آخر دفعة \(Theme.number(last.amount)) جنيه بتاريخ \(HomeEngine.dayLabel(last.d)),بلا,interp,شاشة الضابط,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 77,OfficerView.swift,240,الدفع بيتسجل من مسؤول الميس. لو في حاجة غلط في كشفك كلّمه.,بلا,plain,شاشة الضابط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 78,HomeView.swift,129,تراجع,UI,,الرئيسية,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) IssueDeleteTrashTests.swift:67 · testTheUndoCardAppearsAfterDeletingAnIssue,واجهة ← محتاج دليل واجهة
-79,HomeView.swift,130,إلغاء,UI,,الرئيسية,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+79,HomeView.swift,130,إلغاء,UI,,الرئيسية,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 80,HomeView.swift,132,هيرجع المستند لحالته قبل آخر عملية، والرجوع نفسه بيتسجل في السجل.,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 81,HomeView.swift,230,"\(min(count, 99))",بلا,interp,الرئيسية,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 82,HomeView.swift,313,جولة سريعة,UI,,الرئيسية,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) TourTests.swift:23 · testTheHeadingAndAStaleIndex,واجهة ← محتاج دليل واجهة
@@ -85,22 +85,22 @@
 84,HomeView.swift,382,\(MealEngine.typeLabel(mealType)) النهاردة,بلا,interp,الرئيسية,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 85,HomeView.swift,395,الموجودين,وحدة,,الرئيسية,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) HandoverTests.swift:140 · testAHandoverToANameWithNoAccountDoesNotMoveTheResponsibility,ذكر فقط
 86,HomeView.swift,399,\(present) من \(s.officerCount),بلا,interp,الرئيسية,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-87,HomeView.swift,626,تاريخ الأسعار,UI,,الرئيسية,مثبت,واجهة (assertion),PriceHistoryPushUITests.swift:34 · testTheHomeTilePushesTheListWithABackButton · assertion · run #591,واجهة ← assertion واجهة
+87,HomeView.swift,626,تاريخ الأسعار,UI,,الرئيسية,غير مغطى,واجهة (مطلوب),PriceHistoryPushUITests.swift:34 · testTheHomeTilePushesTheListWithABackButton · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 88,HomeView.swift,661,تراجع عن آخر عملية,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-89,PurchasesView.swift,109,المشتريات,UI,,المشتريات,مثبت,واجهة (assertion),P5ScreensShots.swift:163 · testADeletedReceiptPhotoIsSaidNotHidden · assertion · run #591,واجهة ← assertion واجهة
-90,PurchasesView.swift,142,تمام,وحدة,,المشتريات,مثبت,وحدة (assertion),DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591,وحدة ← assertion وحدة
-91,PurchasesView.swift,262,احذف,UI,,المشتريات,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
-92,PurchasesView.swift,264,إلغاء,UI,,المشتريات,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+89,PurchasesView.swift,109,المشتريات,UI,,المشتريات,غير مغطى,واجهة (مطلوب),P5ScreensShots.swift:163 · testADeletedReceiptPhotoIsSaidNotHidden · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+90,PurchasesView.swift,142,تمام,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
+91,PurchasesView.swift,262,احذف,UI,,المشتريات,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+92,PurchasesView.swift,264,إلغاء,UI,,المشتريات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 93,PurchasesView.swift,434,جنيه,UI,,المشتريات,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated,واجهة ← محتاج دليل واجهة
 94,PurchasesView.swift,531,عدّت 30 يوم على رفعها. نزّلها على تليفونك لو محتاجها.,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 95,PurchasesView.swift,540,نزّلها على التليفون,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 96,PurchasesView.swift,663,جنيه,UI,,المشتريات,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated,واجهة ← محتاج دليل واجهة
-97,PurchasesView.swift,688,احذف,UI,,المشتريات,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
+97,PurchasesView.swift,688,احذف,UI,,المشتريات,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 98,PurchasesView.swift,700,•,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) SettleBlockTests.swift:59 · testBothAreSaidSeparatelyWithTheirOwnAmounts,ذكر فقط
 99,PurchasesView.swift,737,وحدة تانية (اكتبها),بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 100,PurchasesView.swift,853,حلّل الجملة,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 101,PurchasesView.swift,883,المخزن فاضي — الصنف الجديد ده أول واحد.,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-102,PurchasesView.swift,931,الدفع,UI,,المشتريات,مثبت,واجهة (assertion),P6RowButtonsUITests.swift:49 · None · assertion · run #591,واجهة ← assertion واجهة
+102,PurchasesView.swift,931,الدفع,UI,,المشتريات,غير مغطى,واجهة (مطلوب),P6RowButtonsUITests.swift:49 · None · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 103,PurchasesView.swift,951,الخزنة,UI,,المشتريات,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AccountsDatesTests.swift:29 · testAPaymentOnADayFromAClosedMonthIsRefusedAndWritesNoRow,ذكر فقط
 104,PurchasesView.swift,952,عهدة \($0),بلا,interp,المشتريات,غير مغطى,وحدة على الرقم (مطلوب), [مقيّد بحكم seq952],مسمّى في seq952-C/D ← محتاج نوع دليل إضافي
 105,PurchasesView.swift,974,افتح شاشة الغاز,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -110,29 +110,29 @@
 109,PurchasesView.swift,1000,افتح إعدادات الجهاز,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 110,PurchasesView.swift,1021,الحد 3 صور للفاتورة، وبتتخزن على الموبايل زي ما الويب بيخزنها في المتصفح.,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 111,PurchasesView.swift,1030,مشتريات جديدة,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-112,PurchasesView.swift,1034,إلغاء,UI,,المشتريات,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+112,PurchasesView.swift,1034,إلغاء,UI,,المشتريات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 113,PurchasesView.swift,1193,الصورة مش موجودة على الجهاز ده,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-114,PurchasesView.swift,1216,تم,UI,,المشتريات,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+114,PurchasesView.swift,1216,تم,UI,,المشتريات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 115,PurchasesView.swift,1233,مفيش مشتريات تحسب منها الأسعار.,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 116,PurchasesView.swift,1250,أقل \(Theme.number(p.min)) · أعلى \(Theme.number(p.max)) · متوسط \(Theme.number(p.avg)),بلا,interp,المشتريات,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 117,PurchasesView.swift,1254,أرخص مورد: \(p.cheapestWho) (\(Theme.number(p.cheapestPrice))),بلا,interp,المشتريات,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 118,PurchasesView.swift,1259,الأرقام دي على \(Theme.number(Double(p.skipped))) مشتريات بوحدة تانية مش بتتحول لـ\(p.unit) — مش داخلة في الحساب.,بلا,interp,المشتريات,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-119,PurchasesView.swift,1273,تاريخ الأسعار,UI,,المشتريات,مثبت,واجهة (assertion),PriceHistoryPushUITests.swift:34 · testTheHomeTilePushesTheListWithABackButton · assertion · run #591,واجهة ← assertion واجهة
-120,PurchasesView.swift,1288,تم,UI,,المشتريات,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+119,PurchasesView.swift,1273,تاريخ الأسعار,UI,,المشتريات,غير مغطى,واجهة (مطلوب),PriceHistoryPushUITests.swift:34 · testTheHomeTilePushesTheListWithABackButton · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+120,PurchasesView.swift,1288,تم,UI,,المشتريات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 121,BuyDetailView.swift,29,احذف المشتريات دي,بلا,plain,تفاصيل شراء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-122,BuyDetailView.swift,55,تم,UI,,تفاصيل شراء,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
-123,BuyDetailView.swift,60,احذف,UI,,تفاصيل شراء,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
-124,BuyDetailView.swift,61,إلغاء,UI,,تفاصيل شراء,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+122,BuyDetailView.swift,55,تم,UI,,تفاصيل شراء,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+123,BuyDetailView.swift,60,احذف,UI,,تفاصيل شراء,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+124,BuyDetailView.swift,61,إلغاء,UI,,تفاصيل شراء,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 125,BuyDetailView.swift,63,الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.,بلا,plain,تفاصيل شراء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 126,SuppliersView.swift,61,إجمالي المستحق للموردين,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 127,SuppliersView.swift,69,جنيه,UI,,الموردين والعهد,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated,واجهة ← محتاج دليل واجهة
 128,SuppliersView.swift,79,عهد مع المسؤولين,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 129,SuppliersView.swift,91,عليهم,وحدة,,الموردين والعهد,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) CustodySidesTests.swift:31 · testTheTwoSidesAreReadApartNotNetted,ذكر فقط
 130,SuppliersView.swift,183,مستحقة,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-131,SuppliersView.swift,197,سداد,UI,,الموردين والعهد,مثبت,واجهة (assertion),OfficerRootUITests.swift:103 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591,واجهة ← assertion واجهة
-132,SuppliersView.swift,202,إلغاء,UI,,الموردين والعهد,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+131,SuppliersView.swift,197,سداد,UI,,الموردين والعهد,غير مغطى,واجهة (مطلوب),OfficerRootUITests.swift:103 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+132,SuppliersView.swift,202,إلغاء,UI,,الموردين والعهد,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 133,SuppliersView.swift,211,تاريخ السداد,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-134,SuppliersView.swift,239,سداد,UI,,الموردين والعهد,مثبت,واجهة (assertion),OfficerRootUITests.swift:103 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591,واجهة ← assertion واجهة
+134,SuppliersView.swift,239,سداد,UI,,الموردين والعهد,غير مغطى,واجهة (مطلوب),OfficerRootUITests.swift:103 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 135,SuppliersView.swift,254,حساب المورد وحركاته,UI,,الموردين والعهد,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) SufraShotsCoverageTests.swift:354 · test03_SupplierSheet,ذكر فقط
 136,SuppliersView.swift,291,مفيش مستحقات.,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 137,SuppliersView.swift,328,مفيش مستحقات,وحدة,,الموردين والعهد,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P6SettledSupplierTests.swift:7 · None,ذكر فقط
@@ -147,12 +147,12 @@
 146,SupplierDetailView.swift,117,غيّر الاسم,بلا,plain,تفاصيل مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 147,SupplierDetailView.swift,127,امسحه خالص,بلا,plain,تفاصيل مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 148,SupplierDetailView.swift,141,غيّر,UI,,تفاصيل مورد,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) HandoverRefusalTests.swift:90 · testNoHandoverRefusalSaysNothingChanged,واجهة ← محتاج دليل واجهة
-149,SupplierDetailView.swift,142,إلغاء,UI,,تفاصيل مورد,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+149,SupplierDetailView.swift,142,إلغاء,UI,,تفاصيل مورد,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 150,SupplierDetailView.swift,144,الاسم بيتغيّر على كل مشترياته ودفعاته، والمستحق فضله زي ما هو.,بلا,plain,تفاصيل مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 151,SupplierDetailView.swift,147,امسح,UI,,تفاصيل مورد,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) DemoScreensTests.swift:13 · testTheDemoSpendScreenHasARowToDelete,واجهة ← محتاج دليل واجهة
-152,SupplierDetailView.swift,148,إلغاء,UI,,تفاصيل مورد,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+152,SupplierDetailView.swift,148,إلغاء,UI,,تفاصيل مورد,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 153,SupplierDetailView.swift,150,المسح للمورد اللي مالوش أي حركات. لو عليه مشتريات أو دفعات، أرشفه بدل ما تمسحه.,بلا,plain,تفاصيل مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-154,SupplierDetailView.swift,154,تم,UI,,تفاصيل مورد,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+154,SupplierDetailView.swift,154,تم,UI,,تفاصيل مورد,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 155,StatementsView.swift,46,جهّز كشف كل ضابط وشاركه، وبعدها علّم عليه «تم».,بلا,plain,إرسال الكشوف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 156,StatementsView.swift,51,التمت \(markedCount) من \(officers.count),بلا,interp,إرسال الكشوف,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 157,StatementsView.swift,54,ابدأ الإرسال بالترتيب,بلا,plain,إرسال الكشوف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -160,7 +160,7 @@
 159,StatementsView.swift,102,جهّز الكشف، شاركه من هنا، وبعدها «تم». العلامة دي اللي قفل الشهر بيقراها، فمفيش علامة من غير مشاركة.,بلا,plain,إرسال الكشوف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 160,StatementsView.swift,135,إرسال الكشوف,وحدة,,إرسال الكشوف,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) StatementsEngineTests.swift:4 · None,ذكر فقط
 161,StatementsView.swift,244,اتسجل,UI,,إرسال الكشوف,مثبت,واجهة (assertion),Items44Batch3Tests.swift:778 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591,واجهة ← assertion واجهة
-162,StatementsView.swift,263,تم,UI,,إرسال الكشوف,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+162,StatementsView.swift,263,تم,UI,,إرسال الكشوف,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 163,StatementsView.swift,268,ارجّع العلامة,بلا,plain,إرسال الكشوف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 164,SpendView.swift,77,اختار,UI,,مصروف,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte,واجهة ← محتاج دليل واجهة
 165,SpendView.swift,85,مفيش موردين عليهم مستحقات. اختار «حد تاني» واكتب الاسم.,بلا,plain,مصروف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -169,7 +169,7 @@
 168,SpendView.swift,166,المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، بتاع تلاجات) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.,بلا,plain,مصروف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 169,SpendView.swift,172,مصروف,UI,,مصروف,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AccountsDatesTests.swift:6 · None,ذكر فقط
 170,SpendView.swift,191,امسح,UI,,مصروف,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) DemoScreensTests.swift:13 · testTheDemoSpendScreenHasARowToDelete,واجهة ← محتاج دليل واجهة
-171,SpendView.swift,196,إلغاء,UI,,مصروف,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+171,SpendView.swift,196,إلغاء,UI,,مصروف,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 172,SpendView.swift,198,السطر بيروح للسلة، وتقدر ترجّعه من هناك.,بلا,plain,مصروف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 173,CashBookView.swift,52,الدفتر ده للقراءة — مفيش حركة بتتكتب منه. كل سطر جايب من الشاشة اللي حصلت فيها: التحصيل (دفعة من ضابط)، إيداع أساسي الميس وتكملته، كاش ضيف، عهدة ورجوع عهدة، شراء بضاعة، المصروف وسداد المورد، تصفية ضابط، وتحصيل عجز استلام. الرصيد الافتتاحي من رصيد البداية.,بلا,plain,دفتر الخزنة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 174,CashBookView.swift,55,العدّ اللي بتكتبه تحت بيتسجل للمقارنة بس، ومش بيحرّك الدفتر ولا بيضيف سطر في الدفتر.,بلا,plain,دفتر الخزنة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -179,17 +179,17 @@
 178,CashBookView.swift,93,الرصيد \(Theme.number(row.bal)),بلا,interp,دفتر الخزنة,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 179,CashBookView.swift,104,دفتر الخزنة,UI,,دفتر الخزنة,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) P6FindingDoorTests.swift:34 · testThePlaceIsReadWithItsWhitespace,واجهة ← محتاج دليل واجهة
 180,PaymentRequestsView.swift,73,الإيصال,UI,,طلبات السداد,مثبت,واجهة (assertion),P6ReceiptTapUITests.swift:42 · test180TappingTheReceiptThumbnailOpensTheGallery · assertion · run #591,واجهة ← assertion واجهة
-181,PaymentRequestsView.swift,84,تأكيد,UI,,طلبات السداد,مثبت,واجهة (assertion),Items44Batch3Tests.swift:496 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591,واجهة ← assertion واجهة
+181,PaymentRequestsView.swift,84,تأكيد,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:496 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 182,PaymentRequestsView.swift,94,رفض,UI,,طلبات السداد,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:90 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
 183,PaymentRequestsView.swift,121,مفيش طلبات سداد مستنية قرارك.,UI,,طلبات السداد,مثبت,واجهة (assertion),P6TapsUITests.swift:147 · test261RejectingARequestTakesItOutOfTheWaitingList · assertion · run #591,واجهة ← assertion واجهة
 184,PaymentRequestsView.swift,150,القرار هنا هو اللي بيسجّل السداد في حسابات الميس. الطلب لوحده مش بيحرّك أي رقم، والطلب اللي اتقرر ما بيتقررش تاني.,بلا,plain,طلبات السداد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 185,PaymentRequestsView.swift,158,طلبات السداد,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) DemoScreensTests.swift:4 · None,ذكر فقط
-186,PaymentRequestsView.swift,168,تأكيد,UI,,طلبات السداد,مثبت,واجهة (assertion),Items44Batch3Tests.swift:496 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591,واجهة ← assertion واجهة
-187,PaymentRequestsView.swift,172,إلغاء,UI,,طلبات السداد,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+186,PaymentRequestsView.swift,168,تأكيد,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:496 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+187,PaymentRequestsView.swift,172,إلغاء,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 188,PaymentRequestsView.swift,175,رفض الطلب,UI,,طلبات السداد,مثبت,واجهة (assertion),P6RowEffectsUITests.swift:45 · testRejectingARequestTakesItOutOfThePendingList · assertion · run #591,واجهة ← assertion واجهة
-189,PaymentRequestsView.swift,179,إلغاء,UI,,طلبات السداد,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+189,PaymentRequestsView.swift,179,إلغاء,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 190,PaymentRequestsView.swift,197,إغلاق,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) RecoveryClosedTests.swift:4 · None,ذكر فقط
-191,PaymentRequestsView.swift,205,تمام,وحدة,,طلبات السداد,مثبت,وحدة (assertion),DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591,وحدة ← assertion وحدة
+191,PaymentRequestsView.swift,205,تمام,وحدة,,طلبات السداد,غير مغطى,وحدة (مطلوب),DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 192,PaymentRequestsView.swift,207,الصورة اتمسحت (بتتمسح بعد 30 يوم من رفعها),بلا,plain,طلبات السداد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 193,SettleSheet.swift,39,حسابه مقفول بتصفية اتدفعت,بلا,plain,شيت التسوية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 194,SettleSheet.swift,49,الصافي,UI,,شيت التسوية,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) Items44Batch2Tests.swift:553 · testItem29TheTablesColumnsReachItsOwnNet,واجهة ← محتاج دليل واجهة
@@ -197,10 +197,10 @@
 196,SettleSheet.swift,83,إلغاء التصفية,بلا,plain,شيت التسوية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 197,SettleSheet.swift,92,رجّعه للضباط,بلا,plain,شيت التسوية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 198,SettleSheet.swift,95,الرجوع متاح لحد ما الشهر يتقفل. بعد القفل مفيش رجوع.,بلا,plain,شيت التسوية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-199,SettleSheet.swift,100,المبلغ,UI,,شيت التسوية,مثبت,واجهة (assertion),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591,واجهة ← assertion واجهة
-200,SettleSheet.swift,109,التاريخ,UI,,شيت التسوية,مثبت,واجهة (assertion),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+199,SettleSheet.swift,100,المبلغ,UI,,شيت التسوية,غير مغطى,واجهة (مطلوب),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+200,SettleSheet.swift,109,التاريخ,UI,,شيت التسوية,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 201,SettleSheet.swift,114,حسابه خالص، مفيش حركة تتسجل.,بلا,plain,شيت التسوية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-202,SettleSheet.swift,127,تصفية,UI,,شيت التسوية,مثبت,واجهة (assertion),RowButtonsMoneyUITests.swift:124 · testTheSettleButtonOnAnOfficerRowOpensTheSettleSheet · assertion · run #591,واجهة ← assertion واجهة
+202,SettleSheet.swift,127,تصفية,UI,,شيت التسوية,غير مغطى,واجهة (مطلوب),RowButtonsMoneyUITests.swift:124 · testTheSettleButtonOnAnOfficerRowOpensTheSettleSheet · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 203,SettleSheet.swift,130,المبلغ اتحرك,بلا,plain,شيت التسوية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 204,SettleSheet.swift,133,رجوع,UI,,شيت التسوية,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) BooksPostedTests.swift:15 · None,ذكر فقط
 205,SettleSheet.swift,135,هيتكتب خروج الفلوس من الخزنة، وهو هيخرج من الضباط ومن كل شاشة بتتعامل معاه، وبياناته تفضل في الدفاتر للقراءة بس. الرجوع متاح لحد ما الشهر يتقفل، وبعد القفل مفيش رجوع.,بلا,plain,شيت التسوية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -212,20 +212,20 @@
 211,SettleSheet.swift,151,هيتشال سطر التصفية وبس. مفيش فلوس اتحركت، فمفيش حاجة ترجع.,بلا,plain,شيت التسوية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 212,SettleSheet.swift,189,إغلاق,UI,,شيت التسوية,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) RecoveryClosedTests.swift:4 · None,ذكر فقط
 213,NewSupplierPrompt.swift,26,ضيف,وحدة,,إضافة مورد,مثبت,وحدة (assertion),FinanceEngineTests.swift:119 · testLedger · assertion · run #591,وحدة ← assertion وحدة
-214,NewSupplierPrompt.swift,27,إلغاء,UI,,إضافة مورد,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+214,NewSupplierPrompt.swift,27,إلغاء,UI,,إضافة مورد,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 215,NewSupplierPrompt.swift,29,المورد بيتسجل بالاسم، ومستحقاته بتتكتب من المشتريات أو من دين افتتاحي.,بلا,plain,إضافة مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 216,MealsView.swift,45,الوجبات,UI,,الوجبات,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) ArchivedMealsTests.swift:37 · testTheArchivedMealsAddUpTheWayTheMonthCountedThem,واجهة ← محتاج دليل واجهة
 217,MealsView.swift,72,استبدل القالب,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 218,MealsView.swift,76,سيب القديم,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) OpeningCorrectionTests.swift:4 · None,ذكر فقط
 219,MealsView.swift,78,القالب «,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-220,MealsView.swift,228,احذف,UI,,الوجبات,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
+220,MealsView.swift,228,احذف,UI,,الوجبات,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 221,MealsView.swift,233,تعديل,UI,,الوجبات,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) DemoMealPricesTests.swift:6 · None,ذكر فقط
 222,MealsView.swift,239,كقالب,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P6TemplateOverwriteTests.swift:6 · None,ذكر فقط
 223,MealsView.swift,246,رجّع توزيع الغاز,وحدة,,الوجبات,مثبت,وحدة (assertion),GasGuardTests.swift:32 · testACylinderThatDoesNotAddUpIsNamed · assertion · run #591,وحدة ← assertion وحدة
-224,MealsView.swift,256,الجدول,UI,,الوجبات,مثبت,واجهة (assertion),P6PlanSaveTapUITests.swift:66 · test166SavingAPlanSlotSticks · assertion · run #591,واجهة ← assertion واجهة
-225,MealsView.swift,257,اقتراح,وحدة,,الوجبات,مثبت,وحدة (assertion),MoneyUnitsBatch1Tests.swift:51 · testAUnitTheChefCannotSizeIsNamedNotGuessed · assertion · run #591,وحدة ← assertion وحدة
-226,MealsView.swift,283,احذف,UI,,الوجبات,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
-227,MealsView.swift,285,إلغاء,UI,,الوجبات,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+224,MealsView.swift,256,الجدول,UI,,الوجبات,غير مغطى,واجهة (مطلوب),P6PlanSaveTapUITests.swift:66 · test166SavingAPlanSlotSticks · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+225,MealsView.swift,257,اقتراح,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),MoneyUnitsBatch1Tests.swift:51 · testAUnitTheChefCannotSizeIsNamedNotGuessed · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
+226,MealsView.swift,283,احذف,UI,,الوجبات,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+227,MealsView.swift,285,إلغاء,UI,,الوجبات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 228,MealsView.swift,471,دوس على وجبة محفوظة تفتح وجبة جديدة بنفس المكوّنات.,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 229,MealsView.swift,508,امسح القالب,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 230,MealsView.swift,569,جنيه,UI,,الوجبات,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated,واجهة ← محتاج دليل واجهة
@@ -244,15 +244,15 @@
 243,MealsView.swift,951,الباقي في الأنبوبة \(Theme.number(cylinder.remainingCents / 100)) جنيه. اللي تكتبه هنا بيتقسم على اللي أكلوا، وبيتخصم من الأنبوبة.,بلا,interp,الوجبات,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 244,MealsView.swift,954,نصيب الواحد غاز \(Theme.number(draft.gasCents / 100 / Double(draft.eaters.count))) جنيه,بلا,interp,الوجبات,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 245,MealsView.swift,958,مفيش أنبوبة غاز مفتوحة دلوقتي، فمفيش غاز يتحسب على الوجبة دي. سجّل الأنبوبة من المشتريات لو الوجبة استخدمت غاز.,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-246,MealsView.swift,972,إلغاء,UI,,الوجبات,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+246,MealsView.swift,972,إلغاء,UI,,الوجبات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 247,MealsView.swift,1035,(إجازة),بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 248,MealPlanView.swift,75,الأسبوع اللي فات,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 249,MealPlanView.swift,85,الأسبوع الجاي,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 250,MealPlanView.swift,108,· \(MealEngine.kind(existing)),بلا,interp,الجدول,غير مغطى,وحدة على الرقم (مطلوب), [مقيّد بحكم seq952],مسمّى في seq952-C/D ← محتاج نوع دليل إضافي
 251,MealPlanView.swift,110,· للفرد \(Theme.number(FinanceEngine.perHead(existing))),بلا,interp,الجدول,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 252,MealPlanView.swift,116,تفاصيل,UI,,الجدول,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) AuditHeroTests.swift:21 · testAuditWithFindingsDoesNotSayItFoundNothing,واجهة ← محتاج دليل واجهة
-253,MealPlanView.swift,131,سجّل,UI,,الجدول,مثبت,واجهة (assertion),DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
-254,MealPlanView.swift,152,الجدول,UI,,الجدول,مثبت,واجهة (assertion),P6PlanSaveTapUITests.swift:66 · test166SavingAPlanSlotSticks · assertion · run #591,واجهة ← assertion واجهة
+253,MealPlanView.swift,131,سجّل,UI,,الجدول,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+254,MealPlanView.swift,152,الجدول,UI,,الجدول,غير مغطى,واجهة (مطلوب),P6PlanSaveTapUITests.swift:66 · test166SavingAPlanSlotSticks · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 255,MealPlanView.swift,161,استبدل الخطة,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 256,MealPlanView.swift,168,سيبها زي ما هي,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 257,MealPlanView.swift,170,المكتوب دلوقتي:,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -274,14 +274,14 @@
 273,SuggestView.swift,121,يكفي \(enough) فرد,بلا,interp,اقتراح,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 274,SuggestView.swift,180,الخطة بتوزّع الموجود على الأيام من غير ما تكرر نفس الأكلة قريب، وبتقف لما المخزون يخلص.,بلا,plain,اقتراح,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 275,SuggestView.swift,193,بيتكتب في الجدول اسم الأكلة بس — الحساب بيتم وقت ما تسجّل الوجبة بمكوناتها.,بلا,plain,اقتراح,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-276,SuggestView.swift,207,اقتراح,وحدة,,اقتراح,مثبت,وحدة (assertion),MoneyUnitsBatch1Tests.swift:51 · testAUnitTheChefCannotSizeIsNamedNotGuessed · assertion · run #591,وحدة ← assertion وحدة
-277,InventoryView.swift,68,جرّب تاني,وحدة,,المخزون,مثبت,وحدة (assertion),P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591,وحدة ← assertion وحدة
-278,InventoryView.swift,110,المخزون,UI,,المخزون,مثبت,واجهة (assertion),Items44Batch3Tests.swift:459 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591,واجهة ← assertion واجهة
+276,SuggestView.swift,207,اقتراح,وحدة,,اقتراح,غير مغطى,وحدة (مطلوب),MoneyUnitsBatch1Tests.swift:51 · testAUnitTheChefCannotSizeIsNamedNotGuessed · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
+277,InventoryView.swift,68,جرّب تاني,وحدة,,المخزون,غير مغطى,وحدة (مطلوب),P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
+278,InventoryView.swift,110,المخزون,UI,,المخزون,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:459 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 279,InventoryView.swift,117,تحديث المخزون,بلا,plain,المخزون,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-280,InventoryView.swift,124,جرد موجّه,UI,,المخزون,مثبت,واجهة (assertion),Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591,واجهة ← assertion واجهة
-281,InventoryView.swift,125,السلة,UI,,المخزون,مثبت,واجهة (assertion),P6RowButtonsUITests.swift:96 · testTrashPurgeTakesTheRowOut · assertion · run #591,واجهة ← assertion واجهة
+280,InventoryView.swift,124,جرد موجّه,UI,,المخزون,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+281,InventoryView.swift,125,السلة,UI,,المخزون,غير مغطى,واجهة (مطلوب),P6RowButtonsUITests.swift:96 · testTrashPurgeTakesTheRowOut · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 282,InventoryView.swift,172,جنيه في المخزن,بلا,plain,المخزون,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-283,InventoryView.swift,203,جرد موجّه,UI,,المخزون,مثبت,واجهة (assertion),Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591,واجهة ← assertion واجهة
+283,InventoryView.swift,203,جرد موجّه,UI,,المخزون,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 284,InventoryView.swift,216,اقترح وجبة من المخزون,بلا,plain,المخزون,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 285,InventoryView.swift,253,اللي اتصرف منها بيتخصم من الوجبات المسجلة. ضيفها للمشتريات عشان ترجع للمخزن.,بلا,plain,المخزون,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 286,InventoryView.swift,260,ضيفها للمشتريات,بلا,plain,المخزون,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -289,41 +289,41 @@
 288,InventoryView.swift,339,\(Theme.number(line.value)) جنيه,بلا,interp,المخزون,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 289,InventoryView.swift,352,الرصيد = اللي اتشترى − اللي اتصرف في الوجبات المسجلة. لو الرصيد الفعلي مختلف، الجرد بيعدّله.,بلا,plain,المخزون,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 290,StockDetailView.swift,18,الرصيد اللي فوق هو مجموع السطور دي. أي فرق بينه وبين الجرد الفعلي بيظهر في سطر «جرد».,بلا,plain,تفاصيل صنف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-291,StockDetailView.swift,32,تم,UI,,تفاصيل صنف,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+291,StockDetailView.swift,32,تم,UI,,تفاصيل صنف,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 292,StockDetailView.swift,42,الرصيد,UI,,تفاصيل صنف,مثبت,واجهة (assertion),P5ScreensShots.swift:130 · testTheCountFieldDoesNotShowTheBalance · assertion · run #591,واجهة ← assertion واجهة
 293,StockDetailView.swift,44,\(NumberText.quantity(line.qty)) \(line.unit),بلا,interp,تفاصيل صنف,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 294,StockDetailView.swift,50,قيمته,UI,,تفاصيل صنف,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) IssuedLineCostTests.swift:7 · None,ذكر فقط
 295,StockDetailView.swift,52,\(Theme.number(line.value)) جنيه,بلا,interp,تفاصيل صنف,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-296,StockDetailView.swift,58,بالقطعة,UI,,تفاصيل صنف,مثبت,واجهة (assertion),P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591,واجهة ← assertion واجهة
+296,StockDetailView.swift,58,بالقطعة,UI,,تفاصيل صنف,غير مغطى,واجهة (مطلوب),P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 297,StockDetailView.swift,78,\(signed(move.qty)) \(move.unit),بلا,interp,تفاصيل صنف,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 298,StocktakeView.swift,53,مفيش أصناف. سجّل مشتريات الأول.,بلا,plain,جرد موجّه,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 299,StocktakeView.swift,65,مفيش حاجة في الصرف. سجّل صرف من «المخزون» الأول.,بلا,plain,جرد موجّه,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 300,StocktakeView.swift,78,الجرد بيثبت الفعلي كرصيد: الفرق بيتسجل تسوية على الصنف. أي عجز في الجرد بيتسجّل بتمنه.,بلا,plain,جرد موجّه,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-301,StocktakeView.swift,89,سجّل,UI,,جرد موجّه,مثبت,واجهة (assertion),DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
-302,StocktakeView.swift,91,إلغاء,UI,,جرد موجّه,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
-303,StocktakeView.swift,95,جرد موجّه,UI,,جرد موجّه,مثبت,واجهة (assertion),Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591,واجهة ← assertion واجهة
+301,StocktakeView.swift,89,سجّل,UI,,جرد موجّه,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+302,StocktakeView.swift,91,إلغاء,UI,,جرد موجّه,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+303,StocktakeView.swift,95,جرد موجّه,UI,,جرد موجّه,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 304,StocktakeView.swift,108,\(NumberText.quantity(line.qty)) \(line.unit),بلا,interp,جرد موجّه,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 305,StocktakeView.swift,114,جرد فعلي,بلا,plain,جرد موجّه,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 306,StocktakeView.swift,124,جرد,UI,,جرد موجّه,مثبت,واجهة (assertion),Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591,واجهة ← assertion واجهة
 307,TrashView.swift,88,السلة فاضية.,UI,,السلة,مثبت,واجهة (assertion),RowButtonsMoneyUITests.swift:208 · testEmptyingTheTrashAsksFirstAndThenEmpties · assertion · run #591,واجهة ← assertion واجهة
 308,TrashView.swift,97,باقي \(item.daysLeft) يوم,بلا,interp,السلة,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-309,TrashView.swift,106,استرجاع,UI,,السلة,مثبت,واجهة (assertion),PurchasesDeleteUITests.swift:129 · testAPurchaseGoesToTheTrashAndComesBack · assertion · run #591,واجهة ← assertion واجهة
+309,TrashView.swift,106,استرجاع,UI,,السلة,غير مغطى,واجهة (مطلوب),PurchasesDeleteUITests.swift:129 · testAPurchaseGoesToTheTrashAndComesBack · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 310,TrashView.swift,111,حذف نهائي,UI,,السلة,مثبت,واجهة (assertion),P6RowButtonsUITests.swift:99 · testTrashPurgeTakesTheRowOut · assertion · run #591,واجهة ← assertion واجهة
 311,TrashView.swift,122,تفريغ السلة,UI,,السلة,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) RowButtonsMoneyUITests.swift:6 · None,ذكر فقط
 312,TrashView.swift,130,فرّغها,UI,,السلة,مثبت,واجهة (assertion),RowButtonsMoneyUITests.swift:206 · testEmptyingTheTrashAsksFirstAndThenEmpties · assertion · run #591,واجهة ← assertion واجهة
-313,TrashView.swift,131,إلغاء,UI,,السلة,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+313,TrashView.swift,131,إلغاء,UI,,السلة,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 314,TrashView.swift,139,احذف نهائي,UI,,السلة,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) P6RowButtonsUITests.swift:104 · testTrashPurgeTakesTheRowOut,ذكر فقط
-315,TrashView.swift,145,إلغاء,UI,,السلة,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+315,TrashView.swift,145,إلغاء,UI,,السلة,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 316,TrashView.swift,155,أي حاجة بتتمسح بتفضل هنا 30 يوم وبعدها بتتشال لوحدها.,بلا,plain,السلة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-317,TrashView.swift,161,السلة,UI,,السلة,مثبت,واجهة (assertion),P6RowButtonsUITests.swift:96 · testTrashPurgeTakesTheRowOut · assertion · run #591,واجهة ← assertion واجهة
-318,MoreView.swift,77,المزيد,UI,,المزيد,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:29 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
+317,TrashView.swift,161,السلة,UI,,السلة,غير مغطى,واجهة (مطلوب),P6RowButtonsUITests.swift:96 · testTrashPurgeTakesTheRowOut · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+318,MoreView.swift,77,المزيد,UI,,المزيد,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:29 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 319,MoreView.swift,135,«سيستم» بيمشي على إعداد الموبايل، وبيتغيّر معاه لو الموبايل اتغيّر والتطبيق مفتوح.,بلا,plain,المزيد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 320,MoreView.swift,167,باقي الشاشات متخفية في الوضع المبسّط. ترجّعها من الإعدادات ← طريقة العرض.,بلا,plain,المزيد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-321,MoreView.swift,249,الكتيبة,UI,,المزيد,مثبت,واجهة (assertion),DeadSessionUITests.swift:29 · testAMemberThatIsGoneLandsOnTheJoinScreenWithNoneOfTheBattalion · assertion · run #591,واجهة ← assertion واجهة
+321,MoreView.swift,249,الكتيبة,UI,,المزيد,غير مغطى,واجهة (مطلوب),DeadSessionUITests.swift:29 · testAMemberThatIsGoneLandsOnTheJoinScreenWithNoneOfTheBattalion · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 322,MoreView.swift,272,فيه,UI,,المزيد,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) AuditHeroTests.swift:20 · testAuditWithFindingsDoesNotSayItFoundNothing,واجهة ← محتاج دليل واجهة
 323,MoreView.swift,402,السطور دي موجودة في المستند بس التطبيق مش قادر يقراها، فمش داخلة في أي حساب. مفيش حاجة اتشالت: التطبيق بيسيبها زي ما هي وما بيكتبش فوقها.,بلا,plain,المزيد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 324,MoreView.swift,410,سطور مش مقروءة,بلا,plain,المزيد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-325,MoreView.swift,414,تمام,وحدة,,المزيد,مثبت,وحدة (assertion),DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591,وحدة ← assertion وحدة
+325,MoreView.swift,414,تمام,وحدة,,المزيد,غير مغطى,وحدة (مطلوب),DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 326,AccountsView.swift,39,ضيف الضباط الأول من «الضباط».,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 327,AccountsView.swift,49,كروت,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 328,AccountsView.swift,50,جدول,UI,,الحساب,مثبت,واجهة (assertion),P6PlanSaveTapUITests.swift:66 · test166SavingAPlanSlotSticks · assertion · run #591,واجهة ← assertion واجهة
@@ -338,9 +338,9 @@
 337,AccountsView.swift,142,مدعوم \(Theme.number(row.share - row.nc)),بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 338,AccountsView.swift,143,مرحّل \(Theme.number(row.opening)),بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 339,AccountsView.swift,169,كشف,UI,,الحساب,مثبت,واجهة (assertion),OfficerRootUITests.swift:100 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591,واجهة ← assertion واجهة
-340,AccountsView.swift,173,دفع,UI,,الحساب,مثبت,واجهة (assertion),P6RowButtonsUITests.swift:49 · None · assertion · run #591,واجهة ← assertion واجهة
-341,AccountsView.swift,177,تصفية,UI,,الحساب,مثبت,واجهة (assertion),RowButtonsMoneyUITests.swift:124 · testTheSettleButtonOnAnOfficerRowOpensTheSettleSheet · assertion · run #591,واجهة ← assertion واجهة
-342,AccountsView.swift,220,الضابط,UI,,الحساب,مثبت,واجهة (assertion),HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+340,AccountsView.swift,173,دفع,UI,,الحساب,غير مغطى,واجهة (مطلوب),P6RowButtonsUITests.swift:49 · None · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+341,AccountsView.swift,177,تصفية,UI,,الحساب,غير مغطى,واجهة (مطلوب),RowButtonsMoneyUITests.swift:124 · testTheSettleButtonOnAnOfficerRowOpensTheSettleSheet · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+342,AccountsView.swift,220,الضابط,UI,,الحساب,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 343,AccountsView.swift,221,أكل,وحدة,,الحساب,مثبت,وحدة (assertion),BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591,وحدة ← assertion وحدة
 344,AccountsView.swift,222,نثريات+غاز,وحدة,,الحساب,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P6AccountsTableTests.swift:20 · testTheOldColumnsDidNotAddUp,ذكر فقط
 345,AccountsView.swift,223,مدعوم,وحدة,,الحساب,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) AuditEngineTests.swift:90 · testMealWithoutEatersOrDate,ذكر فقط
@@ -348,33 +348,33 @@
 347,AccountsView.swift,225,مدفوع,UI,,الحساب,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) AccountsTests.swift:46 · testTheStatementLinesAddUp,واجهة ← محتاج دليل واجهة
 348,AccountsView.swift,226,الصافي,UI,,الحساب,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) Items44Batch2Tests.swift:553 · testItem29TheTablesColumnsReachItsOwnNet,واجهة ← محتاج دليل واجهة
 349,AccountsView.swift,283,مفيش دفعات.,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-350,AccountsView.swift,294,حذف,UI,,الحساب,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
-351,AccountsView.swift,328,المبلغ,UI,,الحساب,مثبت,واجهة (assertion),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591,واجهة ← assertion واجهة
+350,AccountsView.swift,294,حذف,UI,,الحساب,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+351,AccountsView.swift,328,المبلغ,UI,,الحساب,غير مغطى,واجهة (مطلوب),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 352,AccountsView.swift,338,الصافي عليه دلوقتي \(Theme.number(row.standing)) جنيه. الدفعة بتتخصم من حسابه في سطره. وتصفية حسابه مع أساسي الميس ليها شاشتها: «تصفية» جنب اسمه.,بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-353,AccountsView.swift,343,دفع,UI,,الحساب,مثبت,واجهة (assertion),P6RowButtonsUITests.swift:49 · None · assertion · run #591,واجهة ← assertion واجهة
-354,AccountsView.swift,346,إلغاء,UI,,الحساب,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+353,AccountsView.swift,343,دفع,UI,,الحساب,غير مغطى,واجهة (مطلوب),P6RowButtonsUITests.swift:49 · None · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+354,AccountsView.swift,346,إلغاء,UI,,الحساب,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 355,AccountsView.swift,409,مفيش وجبات على حسابه.,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 356,AccountsView.swift,429,مشاركة الكشف PDF,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 357,AccountsView.swift,434,مقدرتش أجهّز ملف الكشف. جرّب تفتحه تاني.,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 358,AccountsView.swift,441,كشف \(row.name),بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-359,AccountsView.swift,445,تم,UI,,الحساب,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+359,AccountsView.swift,445,تم,UI,,الحساب,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 360,MembersView.swift,118,دي شاشة الدعوات زي ما بتظهر مع كتيبة حقيقية — الدعوات بتبعت لما تسجل دخول بكتيبتك.,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 361,MembersView.swift,159,دعوة نائب:,وحدة,,الدعوات والأعضاء,مثبت,وحدة (assertion),InvitesEngineTests.swift:168 · testTheTakenNumberIsSaidDifferentlyToWhoIssuesAndWhoJoins · assertion · run #591,وحدة ← assertion وحدة
 362,MembersView.swift,172,انسخ,وحدة,,الدعوات والأعضاء,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P7TextTests.swift:159 · test173BothScreensUseTheirOwnLimit,ذكر فقط
-363,MembersView.swift,175,إلغاء,UI,,الدعوات والأعضاء,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+363,MembersView.swift,175,إلغاء,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 364,MembersView.swift,185,اختار ضابط,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 365,MembersView.swift,194,+ دعوة نائب مسؤول ميس,UI,,الدعوات والأعضاء,مثبت,واجهة (assertion),P6TapsUITests.swift:101 · test145ABattalionWithNoDeputySaysSoInsteadOfHidingTheSection · assertion · run #591,واجهة ← assertion واجهة
 366,MembersView.swift,214,اصدر كود استرجاع,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 367,MembersView.swift,226,انسخ,وحدة,,الدعوات والأعضاء,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P7TextTests.swift:159 · test173BothScreensUseTheirOwnLimit,ذكر فقط
 368,MembersView.swift,264,الدعوات والأعضاء,UI,,الدعوات والأعضاء,مثبت,واجهة (assertion),P5ScreensShots.swift:144 · testTheAdminsSectionStaysWhenItIsEmpty · assertion · run #591,واجهة ← assertion واجهة
 369,MembersView.swift,275,فصل,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AccountDeletionTests.swift:44 · testTheOwnersRefusalSaysWhatToDo,ذكر فقط
-370,MembersView.swift,279,إلغاء,UI,,الدعوات والأعضاء,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+370,MembersView.swift,279,إلغاء,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 371,MembersView.swift,281,إلغاء الدعوة,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) P6RowEffectsUITests.swift:69 · testRevokingAnInviteTakesTheCodeAway,ذكر فقط
 372,MembersView.swift,285,رجوع,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) BooksPostedTests.swift:15 · None,ذكر فقط
 373,MembersView.swift,287,إلغاء الكود,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 374,MembersView.swift,291,رجوع,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) BooksPostedTests.swift:15 · None,ذكر فقط
 375,MembersView.swift,319,انسخ,وحدة,,الدعوات والأعضاء,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P7TextTests.swift:159 · test173BothScreensUseTheirOwnLimit,ذكر فقط
-376,MembersView.swift,321,إلغاء,UI,,الدعوات والأعضاء,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+376,MembersView.swift,321,إلغاء,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 377,MembersView.swift,329,كوّد كتيبة جديدة,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 378,MembersView.swift,341,\(b.members) عضو,بلا,interp,الدعوات والأعضاء,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 379,MembersView.swift,345,بتشوف الأسماء والأعداد بس، مش بيانات الميس.,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -428,26 +428,26 @@
 427,OfficersView.swift,329,تسجيل الإجازة,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 428,OfficersView.swift,356,\(parsed.count) اسم جاهز للإضافة,بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 429,OfficersView.swift,362,إضافة ضباط,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-430,OfficersView.swift,366,إلغاء,UI,,الضباط,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
-431,OfficersView.swift,369,إضافة,UI,,الضباط,مثبت,واجهة (assertion),Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591,واجهة ← assertion واجهة
+430,OfficersView.swift,366,إلغاء,UI,,الضباط,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+431,OfficersView.swift,369,إضافة,UI,,الضباط,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 432,OfficersView.swift,396,اختار,UI,,الضباط,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte,واجهة ← محتاج دليل واجهة
 433,OfficersView.swift,408,تسجيل إجازة,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-434,OfficersView.swift,411,إلغاء,UI,,الضباط,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
-435,OfficersView.swift,413,حفظ,UI,,الضباط,مثبت,واجهة (assertion),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591,واجهة ← assertion واجهة
+434,OfficersView.swift,411,إلغاء,UI,,الضباط,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+435,OfficersView.swift,413,حفظ,UI,,الضباط,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 436,OfficersView.swift,456,سيبها فاضية لو كان معانا من أول الشهر. اللي دخل في نص الشهر نصيبه من النثريات والأكل المدعوم بنسبة أيامه، ووجباته من يوم ما دخل.,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 437,OfficersView.swift,467,ناقص \(Theme.number(row.shortfall)) جنيه من أساسي الميس,بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 438,OfficersView.swift,483,حذف الضابط,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 439,OfficersView.swift,487,حذفه,UI,,الضباط,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) PurchaseTrashCycleTests.swift:4 · None,ذكر فقط
-440,OfficersView.swift,491,إلغاء,UI,,الضباط,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+440,OfficersView.swift,491,إلغاء,UI,,الضباط,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 441,OfficersView.swift,494,مينفعش يتمسح دلوقتي:,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 442,OfficersView.swift,498,•,وحدة,,الضباط,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) SettleBlockTests.swift:59 · testBothAreSaidSeparatelyWithTheirOwnAmounts,ذكر فقط
-443,OfficersView.swift,510,إلغاء,UI,,الضباط,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
-444,OfficersView.swift,512,حفظ,UI,,الضباط,مثبت,واجهة (assertion),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591,واجهة ← assertion واجهة
+443,OfficersView.swift,510,إلغاء,UI,,الضباط,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+444,OfficersView.swift,512,حفظ,UI,,الضباط,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 445,OfficerPayView.swift,39,سداد بإيصال تحويل,وحدة,,أجر ضابط,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P6PaymentSendGateTests.swift:6 · None,ذكر فقط
-446,OfficerPayView.swift,47,تمام,وحدة,,أجر ضابط,مثبت,وحدة (assertion),DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591,وحدة ← assertion وحدة
+446,OfficerPayView.swift,47,تمام,وحدة,,أجر ضابط,غير مغطى,وحدة (مطلوب),DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 447,OfficerPayView.swift,83,الطلب مش بيتحسب في حسابك غير لما المسؤول يأكده. تقدر تلغيه طول ما هو مستني.,بلا,plain,أجر ضابط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 448,OfficerPayView.swift,86,مستني تأكيد المسؤول: \(Theme.number(pendingTotal)) جنيه — مش محسوب في المدفوع ولا متشال من اللي عليك لحد ما يتأكد.,بلا,interp,أجر ضابط,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-449,OfficerPayView.swift,102,إلغاء,UI,,أجر ضابط,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+449,OfficerPayView.swift,102,إلغاء,UI,,أجر ضابط,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 450,GoneOfficersView.swift,42,اللي على ضابط مشي:,بلا,plain,مشيوا وعليهم رصيد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 451,GoneOfficersView.swift,45,الرقم ده هو نفسه اللي في التقفيل باسم «اللي على ضابط مشي (دين مسجّل عليه)». السطور اللي تحت هي اللي بتعمله — مفيش رقم هنا برّه الحساب.,بلا,plain,مشيوا وعليهم رصيد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 452,GoneOfficersView.swift,54,مفيش سجل لضابط مشي برصيد.,بلا,plain,مشيوا وعليهم رصيد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -458,7 +458,7 @@
 457,HandoversView.swift,51,المسؤول الحالي,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 458,HandoversView.swift,63,اختار المسلّم عشان يبان اللي في إيده.,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 459,HandoversView.swift,76,لازم ضابطين على الأقل.,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-460,HandoversView.swift,87,التاريخ,UI,,التسليم,مثبت,واجهة (assertion),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+460,HandoversView.swift,87,التاريخ,UI,,التسليم,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 461,HandoversView.swift,144,لسه مفيش تسليمات.,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 462,HandoversView.swift,154,\(record.from) ← \(record.to),بلا,interp,التسليم,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 463,HandoversView.swift,160,فرق \(Theme.number(record.diff)) — \(record.reason),بلا,interp,التسليم,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
@@ -470,13 +470,13 @@
 469,HandoversView.swift,344,\(record.from) ← \(record.to),بلا,interp,التسليم,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 470,HandoversView.swift,349,فرق \(Theme.number(record.diff)) — \(record.reason),بلا,interp,التسليم,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 471,HandoversView.swift,360,تسليم ميس,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-472,MiscView.swift,44,غاز الأنبوبة,وحدة,,النثريات,مثبت,وحدة (assertion),GasGuardTests.swift:121 · testAnUnsettledCylinderIsAnsweredInArabic · assertion · run #591,وحدة ← assertion وحدة
+472,MiscView.swift,44,غاز الأنبوبة,وحدة,,النثريات,غير مغطى,وحدة (مطلوب),GasGuardTests.swift:121 · testAnUnsettledCylinderIsAnsweredInArabic · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 473,MiscView.swift,57,لسه مفيش نثريات مسجلة.,بلا,plain,النثريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 474,MiscView.swift,70,المتبقي آخر الشهر,بلا,plain,النثريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 475,MiscView.swift,80,مستهلك \(Theme.number(row.usedValue)) جنيه,بلا,interp,النثريات,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 476,MiscView.swift,102,لسه مفيش ضباط في الكتيبة.,بلا,plain,النثريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 477,MiscView.swift,116,نثرياته = حصته من النثريات المستهلكة بالتساوي على كل الضباط + حصته من الهالك الموزّع، بعدد الوجبات اللي أكلها. غازه رقم لوحده: اللي وجباته سحبته من الأنبوبة، بيتحسب على اللي أكل. وسعر الوجبة اللي فوق رقم تاني بيوصف الشهر، مش حصة أحد.,بلا,plain,النثريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-478,MiscView.swift,122,النثريات,UI,,النثريات,مثبت,واجهة (assertion),Items44Batch3Tests.swift:425 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591,واجهة ← assertion واجهة
+478,MiscView.swift,122,النثريات,UI,,النثريات,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:425 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 479,MiscView.swift,140,سعر الوجبة من النثريات,بلا,plain,النثريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 480,MiscView.swift,148,جنيه,UI,,النثريات,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated,واجهة ← محتاج دليل واجهة
 481,IssuesView.swift,56,الصرف مبيتحسبش عليه فلوس ومبيدخلش في تكلفة الوجبة. الرصيد = اللي اتصرف − اللي استُخدم في وجبات مصدرها صرف.,بلا,plain,الصرف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -492,12 +492,12 @@
 491,IssuesView.swift,258,عيب في البيانات: مستهلك أكتر من المصروف بـ \(NumberText.quantity(row.overUsed)),بلا,interp,الصرف,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 492,IssuesView.swift,273,لسه مفيش صرف.,بلا,plain,الصرف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 493,IssuesView.swift,293,\(NumberText.quantity(issue.qty)) \(issue.unit),بلا,interp,الصرف,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-494,IssuesView.swift,304,حذف,UI,,الصرف,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
+494,IssuesView.swift,304,حذف,UI,,الصرف,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 495,TasksView.swift,52,لسه مفيش مهمات.,بلا,plain,المهمات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 496,TasksView.swift,61,\(Theme.number(task.count)),بلا,interp,المهمات,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-497,TasksView.swift,68,الفعلي,وحدة,,المهمات,مثبت,وحدة (assertion),IssueEngineTests.swift:29 · testBalanceIsIssuedMinusWhatTheMealsTook · assertion · run #591,وحدة ← assertion وحدة
+497,TasksView.swift,68,الفعلي,وحدة,,المهمات,غير مغطى,وحدة (مطلوب),IssueEngineTests.swift:29 · testBalanceIsIssuedMinusWhatTheMealsTook · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 498,TasksView.swift,76,اعتمد الفعلي,بلا,plain,المهمات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-499,TasksView.swift,91,حذف,UI,,المهمات,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
+499,TasksView.swift,91,حذف,UI,,المهمات,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 500,TasksView.swift,119,المهمات,بلا,plain,المهمات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 501,ArchiveView.swift,76,الأرشيف,وحدة,,الأرشيف,مثبت,وحدة (assertion),RestoreGuardTests.swift:179 · testTheLossLineNamesWhatGoesAndCountsIt · assertion · run #591,وحدة ← assertion وحدة
 502,ArchiveView.swift,238,وقت القفل ما كانش فيه ملاحظات.,بلا,plain,الأرشيف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -513,14 +513,14 @@
 512,MonthCloseView.swift,284,غاز الأنبوبة — وزّع التكلفة على الوجبات,بلا,plain,قفل الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 513,MonthCloseView.swift,335,القفل بياخد نسخة من الشهر قبل ما يرحّله. لو فيه غلط، فتحه بيرجّع الوجبات والدفعات والعدّ والأرصدة والمرحّل زي ما كانوا بالظبط، ويمسح القفل. العملية نفسها بتتسجل في «تراجع عن آخر عملية».,بلا,plain,قفل الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 514,MonthCloseView.swift,339,الشهر ده معتمد في الأرشيف. فك الاعتماد الأول وبعدها افتحه.,بلا,plain,قفل الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-515,MonthCloseView.swift,348,تصحيح شهر مقفول,وحدة,,قفل الشهر,مثبت,وحدة (assertion),MonthCorrectionTests.swift:127 · testTheReversalLineCarriesTheMonthTheReasonAndWho · assertion · run #591,وحدة ← assertion وحدة
+515,MonthCloseView.swift,348,تصحيح شهر مقفول,وحدة,,قفل الشهر,غير مغطى,وحدة (مطلوب),MonthCorrectionTests.swift:127 · testTheReversalLineCarriesTheMonthTheReasonAndWho · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 516,MonthCloseView.swift,383,القفل بيحفظ الشهر بأرقامه، وبيرحّل اللي ليّا كله للشهر الجديد — الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر والضباط والموردين، يعني رقم كارت «ليّا». الوجبات والدفعات بتتقفل وتتأرشف بأرقام فترتها، وما بتيجيش مع الشهر الجديد.,بلا,plain,قفل الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-517,MonthCloseView.swift,389,قفل الشهر,وحدة,,قفل الشهر,مثبت,وحدة (assertion),P7TextTests.swift:50 · test182TheOpenPeriodFindingPointsAtTheMonthCloseScreen · assertion · run #591,وحدة ← assertion وحدة
+517,MonthCloseView.swift,389,قفل الشهر,وحدة,,قفل الشهر,غير مغطى,وحدة (مطلوب),P7TextTests.swift:50 · test182TheOpenPeriodFindingPointsAtTheMonthCloseScreen · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 518,ClosingView.swift,81,أساسي الميس اللي لسه واقف: اللي دفعوه وما أكلوهوش لسه. تصفية اتدفعت بتقفله هو كمان، لأن الفلوس اللي كان بيحتفظ بيها الميس خرجت وقتها.,بلا,plain,التقفيل,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 519,ClosingView.swift,103,من اللي على الضباط \(Theme.number(card.wasteDistributed)) هالك موزّع على الوجبات، اتحسب عليهم زي الأكل. الهالك اللي على الميس بيتخصم لوحده تحت.,بلا,interp,التقفيل,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 520,ClosingView.swift,147,ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط قبل أساسي الميس اللي دفعوه، بما فيهم اللي مرحّل عليهم من الشهر اللي فات + اللي على ضابط مشي. «قبل أساسي الميس» مقصودة: اللي دفعه واقف على الناحية التانية في «أساسي الميس اللي دخل الخزنة»، فلو اتخصم هنا كمان يبقى محسوب مرتين. وده غير «متبقى على الضباط» في الرئيسية: هناك السؤال هو اللي لسه بيتحصّل بعد الدفعة المقدّمة. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي لسه واقف + الرصيد المرحّل − الهالك − الضيوف.,بلا,plain,التقفيل,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 521,ClosingView.swift,165,لو العدّ مختلف، الفرق بيتسجل قيد باسمه (عجز جرد) — يتسجل مش يتفسر.,بلا,plain,التقفيل,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-522,ClosingView.swift,171,التقفيل,UI,,التقفيل,مثبت,واجهة (assertion),DayCloseHitTests.swift:261 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+522,ClosingView.swift,171,التقفيل,UI,,التقفيل,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:261 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 523,MonitorView.swift,48,حاجة محتاجة انتباهك,وحدة,,المراقبة,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) MonitorEngineTests.swift:28 · testCleanDocumentHasNoFindings,ذكر فقط
 524,MonitorView.swift,54,\(findings.count),وحدة,,المراقبة,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) DemoDataTests.swift:44 · testTheDemoReviewIsClean,ذكر فقط
 525,MonitorView.swift,59,بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -531,19 +531,19 @@
 530,MonitorView.swift,215,المراقبة,UI,,المراقبة,مثبت,واجهة (assertion),SufraShotsCoverageTests.swift:6 · None · assertion · run #591,واجهة ← assertion واجهة
 531,MonitorView.swift,222,راجع تاني,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 532,MonitorView.swift,289,تنبيه,UI,,المراقبة,مثبت,واجهة (assertion),DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
-533,MonitorView.swift,293,تم,UI,,المراقبة,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+533,MonitorView.swift,293,تم,UI,,المراقبة,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 534,MonitorView.swift,299,تراجع,UI,,المراقبة,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) IssueDeleteTrashTests.swift:67 · testTheUndoCardAppearsAfterDeletingAnIssue,واجهة ← محتاج دليل واجهة
-535,MonitorView.swift,306,إلغاء,UI,,المراقبة,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+535,MonitorView.swift,306,إلغاء,UI,,المراقبة,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 536,MonitorView.swift,308,هيرجع المستند لحالته قبل آخر عملية، والرجوع نفسه بيتسجل في السجل.,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 537,MonitorView.swift,330,المكان: \(f.place),بلا,interp,المراقبة,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 538,MonitorView.swift,384,مفيش حاجة هتتنفذ غير لما توافق. التنفيذ بيتسجل في السجل، وتقدر ترجع عنه.,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 539,MonitorView.swift,398,نفّذ,UI,,المراقبة,مثبت,واجهة (assertion),Items44Batch3Tests.swift:283 · testItem03TheDayCloseTakesTheShortageOutOnce · assertion · run #591,واجهة ← assertion واجهة
-540,MonitorView.swift,413,إلغاء,UI,,المراقبة,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+540,MonitorView.swift,413,إلغاء,UI,,المراقبة,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 541,LogView.swift,32,التصنيف,وحدة,,السجل,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) LogFilterTests.swift:6 · None,ذكر فقط
-542,LogView.swift,37,الكل,UI,,السجل,مثبت,واجهة (assertion),Items44Batch3Tests.swift:766 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591,واجهة ← assertion واجهة
+542,LogView.swift,37,الكل,UI,,السجل,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:766 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 543,LogView.swift,59,الشخص,UI,,السجل,مثبت,واجهة (assertion),P5ScreensShots.swift:72 · testTheLogHasAPersonFilter · assertion · run #591,واجهة ← assertion واجهة
-544,LogView.swift,64,الكل,UI,,السجل,مثبت,واجهة (assertion),Items44Batch3Tests.swift:766 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591,واجهة ← assertion واجهة
-545,LogView.swift,119,السجل,UI,,السجل,مثبت,واجهة (assertion),P5ScreensShots.swift:66 · testTheLogHasAPersonFilter · assertion · run #591,واجهة ← assertion واجهة
+544,LogView.swift,64,الكل,UI,,السجل,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:766 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+545,LogView.swift,119,السجل,UI,,السجل,غير مغطى,واجهة (مطلوب),P5ScreensShots.swift:66 · testTheLogHasAPersonFilter · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 546,AuditView.swift,76,آخر فحص,UI,,مراجعة الأرقام والمراجع,مثبت,واجهة (assertion),P5AuditShots.swift:119 · testAuditHeroAndLastRun · assertion · run #591,واجهة ← assertion واجهة
 547,AuditView.swift,90,إعادة الفحص,بلا,plain,مراجعة الأرقام والمراجع,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 548,AuditView.swift,122,مراجعة الأرقام,UI,,مراجعة الأرقام والمراجع,مثبت,واجهة (assertion),P5AuditShots.swift:97 · testAuditHeroAndLastRun · assertion · run #591,واجهة ← assertion واجهة
@@ -557,7 +557,7 @@
 556,GuideView.swift,170,مكانها:,UI,,الدليل,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) P6FindingDoorTests.swift:4 · None,ذكر فقط
 557,SettingsView.swift,46,الوضع المبسّط,وحدة,,الإعدادات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P6SimpleLayoutTests.swift:4 · None,ذكر فقط
 558,SettingsView.swift,72,مفيش خانة للغاز: الغاز بيتوزّع من الأنبوبة على الوجبات اللي استخدمته. ولو دفعت غاز من غير أنبوبة، سجّله من شاشة «مصروف» في المزيد.,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-559,SettingsView.swift,87,التنبيهات,وحدة,,الإعدادات,مثبت,وحدة (assertion),P7ServicesTests.swift:89 · test255TwoFailedSchedulesSayPlural · assertion · run #591,وحدة ← assertion وحدة
+559,SettingsView.swift,87,التنبيهات,وحدة,,الإعدادات,غير مغطى,وحدة (مطلوب),P7ServicesTests.swift:89 · test255TwoFailedSchedulesSayPlural · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 560,SettingsView.swift,90,تنبيهات الموبايل: قفل الشهر، جرد المخزن، وتنبيه من عندك. بترن من الموبايل نفسه حتى لو التطبيق مقفول.,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 561,SettingsView.swift,105,النسخة الاحتياطية,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 562,SettingsView.swift,108,السلة والسجل ودليل الاستخدام ومعالج القفل في «المزيد»، عشان كل حاجة ليها باب واحد.,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -569,7 +569,7 @@
 568,SettingsView.swift,313,مشاركة النسخة,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 569,SettingsView.swift,332,استرجاع من النص,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 570,SettingsView.swift,338,استرجع,وحدة,,الإعدادات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) RestoreGuardTests.swift:141 · testACopyFromBeforeTheLastClosedMonthIsRefused,ذكر فقط
-571,SettingsView.swift,339,إلغاء,UI,,الإعدادات,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+571,SettingsView.swift,339,إلغاء,UI,,الإعدادات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 572,SettingsView.swift,345,النسخة الاحتياطية,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 573,PrivacyView.swift,33,اللي بيتخزن,وحدة,,الخصوصية,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) SecurityKeyTests.swift:4 · None,ذكر فقط
 574,PrivacyView.swift,35,بيانات الكتيبة: الضباط، الوجبات، المشتريات، الصرف، النثريات، الخزنة، العهد، والتسليمات. كلها في حساب الكتيبة على السيرفر، ومحدش بيشوفها غير أعضائها.,بلا,plain,الخصوصية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -586,13 +586,13 @@
 585,PrivacyView.swift,73,حذف حسابي,UI,,الخصوصية,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
 586,PrivacyView.swift,88,حذف الحساب نهائي ومفيش رجوع,UI,,الخصوصية,مثبت,واجهة (assertion),RowButtonsMoneyUITests.swift:174 · testTheDeleteAccountButtonAsksBeforeItDeletes · assertion · run #591,واجهة ← assertion واجهة
 587,PrivacyView.swift,103,احذف حسابي,UI,,الخصوصية,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
-588,PrivacyView.swift,111,إلغاء,UI,,الخصوصية,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+588,PrivacyView.swift,111,إلغاء,UI,,الخصوصية,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 589,PrivacyView.swift,126,تسجيل الخروج,بلا,plain,الخصوصية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 590,PrivacyView.swift,130,الخروج بيمسح الجلسة من الجهاز. بيانات الكتيبة على السيرفر مش بتتأثر.,بلا,plain,الخصوصية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 591,PrivacyView.swift,135,الخصوصية,UI,,الخصوصية,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AccountBalanceRefusalUITests.swift:36 · testTheRefusalShowsTheAmountAndKeepsTheAccount,ذكر فقط
 592,AccountView.swift,27,الاسم,UI,,حسابي,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) ClosedMonthServerTests.swift:4 · None,ذكر فقط
 593,AccountView.swift,38,الدور,UI,,حسابي,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) HandoverRefusalTests.swift:7 · None,ذكر فقط
-594,AccountView.swift,49,الكتيبة,UI,,حسابي,مثبت,واجهة (assertion),DeadSessionUITests.swift:29 · testAMemberThatIsGoneLandsOnTheJoinScreenWithNoneOfTheBattalion · assertion · run #591,واجهة ← assertion واجهة
+594,AccountView.swift,49,الكتيبة,UI,,حسابي,غير مغطى,واجهة (مطلوب),DeadSessionUITests.swift:29 · testAMemberThatIsGoneLandsOnTheJoinScreenWithNoneOfTheBattalion · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 595,AccountView.swift,72,سؤال الأمان,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) RecoveryLockTests.swift:4 · None,ذكر فقط
 596,AccountView.swift,89,تغيير إيميل الدخول,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) EmailChangeTests.swift:4 · None,ذكر فقط
 597,AccountView.swift,109,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) P5ScreensShots.swift:179 · testADeletedReceiptPhotoIsSaidNotHidden,ذكر فقط
@@ -600,9 +600,9 @@
 599,AccountView.swift,140,خروج من الحساب,UI,,حسابي,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) P6SimpleLayoutTests.swift:8 · None,ذكر فقط
 600,AccountView.swift,157,الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 601,AccountView.swift,167,نسخة البرنامج,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-602,AccountView.swift,186,حسابي,UI,,حسابي,مثبت,واجهة (assertion),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591,واجهة ← assertion واجهة
-603,AccountView.swift,189,خروج,UI,,حسابي,مثبت,واجهة (assertion),DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591,واجهة ← assertion واجهة
-604,AccountView.swift,190,إلغاء,UI,,حسابي,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+602,AccountView.swift,186,حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+603,AccountView.swift,189,خروج,UI,,حسابي,غير مغطى,واجهة (مطلوب),DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+604,AccountView.swift,190,إلغاء,UI,,حسابي,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 605,AccountView.swift,192,هتحتاج تسجل دخول تاني في المرة الجاية.,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 606,AccountView.swift,225,كلمة السر صح. اكتب الإيميل الجديد.,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 607,AccountView.swift,262,تغيير الإيميل,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) EmailChangeTests.swift:7 · None,ذكر فقط
@@ -616,20 +616,20 @@
 615,OpeningBalanceView.swift,281,اختار,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte,واجهة ← محتاج دليل واجهة
 616,OpeningBalanceView.swift,295,رصيد البداية,UI,,رصيد البداية,مثبت,واجهة (assertion),P6SilentButtonsUITests.swift:61 · test166AddingStockWaitsForAName · assertion · run #591,واجهة ← assertion واجهة
 617,OpeningBalanceView.swift,304,امسح,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) DemoScreensTests.swift:13 · testTheDemoSpendScreenHasARowToDelete,واجهة ← محتاج دليل واجهة
-618,OpeningBalanceView.swift,308,إلغاء,UI,,رصيد البداية,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+618,OpeningBalanceView.swift,308,إلغاء,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 619,OpeningBalanceView.swift,317,امسح,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) DemoScreensTests.swift:13 · testTheDemoSpendScreenHasARowToDelete,واجهة ← محتاج دليل واجهة
-620,OpeningBalanceView.swift,321,إلغاء,UI,,رصيد البداية,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+620,OpeningBalanceView.swift,321,إلغاء,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 621,OpenBooksView.swift,120,فرق لسه,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) Items44Batch3Tests.swift:659 · testItem16cAddingASupplierDebtPutsItOnTheCard,ذكر فقط
 622,OpenBooksView.swift,146,مقفولة بعد الفتح — الأرصدة الافتتاحية بتتعدل بتسوية، مش من هنا.,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 623,OpenBooksView.swift,218,اختار,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte,واجهة ← محتاج دليل واجهة
 624,OpenBooksView.swift,228,ضيف الضباط الأول.,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-625,OpenBooksView.swift,239,افتح الحساب,UI,,بداية الحساب,مثبت,واجهة (assertion),Items44Batch3Tests.swift:593 · testItem28TheBooksCanBeOpenedWithStockOnCredit · assertion · run #591,واجهة ← assertion واجهة
-626,OpenBooksView.swift,240,إلغاء,UI,,بداية الحساب,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+625,OpenBooksView.swift,239,افتح الحساب,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:593 · testItem28TheBooksCanBeOpenedWithStockOnCredit · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+626,OpenBooksView.swift,240,إلغاء,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 627,OpenBooksView.swift,248,افتح من صفر,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-628,OpenBooksView.swift,249,إلغاء,UI,,بداية الحساب,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+628,OpenBooksView.swift,249,إلغاء,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 629,OpenBooksView.swift,256,املا شهر تجريبي (بيانات وهمية),بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 630,OpenBooksView.swift,265,املا شهر تجريبي,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-631,OpenBooksView.swift,266,إلغاء,UI,,بداية الحساب,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+631,OpenBooksView.swift,266,إلغاء,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 632,OpenBooksView.swift,272,حق الميس مش رقم بتحسبه — هو الفرق بين الطرفين. لو الفرق مش صفر بيظهر هنا، ويتسجل مش يتفسر.,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 633,OpenBooksView.swift,278,بداية الحساب,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) DemoBooksTests.swift:4 · None,ذكر فقط
 634,GasView.swift,68,مفيش أنبوبة غاز مفتوحة. سجّل أنبوبة من المشتريات، وهي هتفتح لوحدها.,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -649,11 +649,11 @@
 648,GasView.swift,213,ابدأ استخدام الأنبوبة \(String(c.id.suffix(4))),بلا,interp,غاز الأنبوبة,غير مغطى,وحدة على الرقم (مطلوب), [مقيّد بحكم seq952],مسمّى في seq952-C/D ← محتاج نوع دليل إضافي
 649,GasView.swift,235,\(meal.eaters.count) أكلوا,بلا,interp,غاز الأنبوبة,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 650,GasView.swift,267,غاز الأنبوبة بيتحسب على اللي أكل الوجبة بس. اللي بتكتبه هنا هو اللي فاضل في الأنبوبة، والفرق هو اللي بيتوزّع.,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-651,GasView.swift,274,غاز الأنبوبة,وحدة,,غاز الأنبوبة,مثبت,وحدة (assertion),GasGuardTests.swift:121 · testAnUnsettledCylinderIsAnsweredInArabic · assertion · run #591,وحدة ← assertion وحدة
+651,GasView.swift,274,غاز الأنبوبة,وحدة,,غاز الأنبوبة,غير مغطى,وحدة (مطلوب),GasGuardTests.swift:121 · testAnUnsettledCylinderIsAnsweredInArabic · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 652,GasView.swift,277,وزّع,UI,,غاز الأنبوبة,مثبت,واجهة (assertion),Items44Batch3Tests.swift:283 · testItem03TheDayCloseTakesTheShortageOutOnce · assertion · run #591,واجهة ← assertion واجهة
-653,GasView.swift,278,إلغاء,UI,,غاز الأنبوبة,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+653,GasView.swift,278,إلغاء,UI,,غاز الأنبوبة,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 654,GasView.swift,283,الغي,UI,,غاز الأنبوبة,مثبت,واجهة (assertion),DayCloseHitTests.swift:272 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
-655,GasView.swift,287,إلغاء,UI,,غاز الأنبوبة,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+655,GasView.swift,287,إلغاء,UI,,غاز الأنبوبة,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 656,ChatView.swift,42,دي رسايل مثال — الشات بيفتح لما تسجل دخول بكتيبتك.,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 657,ChatView.swift,51,مثال,وحدة,,الشات,مثبت,وحدة (assertion),P6ActionReplyTests.swift:24 · testNothingMissingMeansTheButtonWorks · assertion · run #591,وحدة ← assertion وحدة
 658,ChatView.swift,149,رد على,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -661,7 +661,7 @@
 660,ChatView.swift,179,@,UI,,الشات,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AccountDeletionTests.swift:2 · None,ذكر فقط
 661,ChatView.swift,188,@,UI,,الشات,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AccountDeletionTests.swift:2 · None,ذكر فقط
 662,ChatView.swift,226,الشات,UI,,الشات,مثبت,واجهة (assertion),HomeHeaderTests.swift:125 · test04_TheChatMarkOpensTheChat · assertion · run #591,واجهة ← assertion واجهة
-663,ChatView.swift,229,تم,UI,,الشات,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+663,ChatView.swift,229,تم,UI,,الشات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 664,ChatView.swift,232,سجل الشكاوى,وحدة,,الشات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) ChatFeatureTests.swift:4 · None,ذكر فقط
 665,ChatView.swift,239,في حاجة غلط؟,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 666,ChatView.swift,289,شكوى,وحدة,,الشات,مثبت,وحدة (assertion),ChatFeatureTests.swift:96 · testAComplaintIsReadOutOfItsLine · assertion · run #591,وحدة ← assertion وحدة
@@ -689,7 +689,7 @@
 688,ChatView.swift,908,اختار السطر الغلط، واكتب السبب، وبعدها ابعته للمسؤول.,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 689,ChatView.swift,942,الشكوى بتوصل في شات الكتيبة، والمسؤول بيرد عليها من سجل الشكاوى.,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 690,ChatView.swift,948,في حاجة غلط؟,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-691,ChatView.swift,952,إلغاء,UI,,الشات,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+691,ChatView.swift,952,إلغاء,UI,,الشات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 692,RemindersView.swift,22,فكّرني بقفل الشهر,بلا,plain,التنبيهات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 693,RemindersView.swift,28,يوم \(day),بلا,interp,التنبيهات,غير مغطى,وحدة على الرقم (مطلوب), [مقيّد بحكم seq952],مسمّى في seq952-C/D ← محتاج نوع دليل إضافي
 694,RemindersView.swift,38,الشهر بيقفل بعد آخر يوم فيه، واليوم اللي بتختاره من 1 لـ 28 عشان موجود في كل الشهور.,بلا,plain,التنبيهات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -700,9 +700,9 @@
 699,RemindersView.swift,128,افتح إعدادات الموبايل,بلا,plain,التنبيهات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 700,RemindersView.swift,137,التنبيهات دي الموبايل بيطلعها بنفسه، فبترن حتى لو التطبيق مقفول. مفيش حاجة بتيجي من السيرفر: مفيش تنبيه بيوصلك عن حركة حد تاني، ومفيش تنبيه بيوصل لضابط تاني من اللي بتعمله هنا.,بلا,plain,التنبيهات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 701,RemindersView.swift,140,التنبيهات متسجلة على الموبايل ده بس. لو غيّرت الموبايل، سجّلها تاني من هنا.,بلا,plain,التنبيهات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-702,RemindersView.swift,146,التنبيهات,وحدة,,التنبيهات,مثبت,وحدة (assertion),P7ServicesTests.swift:89 · test255TwoFailedSchedulesSayPlural · assertion · run #591,وحدة ← assertion وحدة
+702,RemindersView.swift,146,التنبيهات,وحدة,,التنبيهات,غير مغطى,وحدة (مطلوب),P7ServicesTests.swift:89 · test255TwoFailedSchedulesSayPlural · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 703,DailyCloseView.swift,116,تقفيل اليوم,UI,,تقفيل اليوم,مثبت,واجهة (assertion),DayCloseHitTests.swift:167 · test02_TheDayCloseTileClearsTheBarAndTheOpenTabReturnsToRoot · assertion · run #591,واجهة ← assertion واجهة
-704,DailyCloseView.swift,124,تم,UI,,تقفيل اليوم,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+704,DailyCloseView.swift,124,تم,UI,,تقفيل اليوم,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 705,DailyCloseView.swift,204,تفاصيل الميزان,UI,,تقفيل اليوم,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) DayCloseHitTests.swift:326 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp,ذكر فقط
 706,DailyCloseView.swift,209,الأصول,UI,,تقفيل اليوم,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) P6RowEffectsUITests.swift:119 · testSpreadingTheGapChangesTheFigure,ذكر فقط
 707,DailyCloseView.swift,219,المصادر,UI,,تقفيل اليوم,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) P6RowEffectsUITests.swift:119 · testSpreadingTheGapChangesTheFigure,ذكر فقط
@@ -720,17 +720,17 @@
 719,MonthCorrectionSheet.swift,39,الشهر المقفول بيتصلح بسطر عكسي بس: بيرجّع تصحيح موجود على,بلا,plain,شيت تصحيح الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 720,MonthCorrectionSheet.swift,58,اختار,UI,,شيت تصحيح الشهر,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte,واجهة ← محتاج دليل واجهة
 721,MonthCorrectionSheet.swift,79,اكتب التصحيح,بلا,plain,شيت تصحيح الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-722,MonthCorrectionSheet.swift,83,تصحيح شهر مقفول,وحدة,,شيت تصحيح الشهر,مثبت,وحدة (assertion),MonthCorrectionTests.swift:127 · testTheReversalLineCarriesTheMonthTheReasonAndWho · assertion · run #591,وحدة ← assertion وحدة
-723,MonthCorrectionSheet.swift,87,إلغاء,UI,,شيت تصحيح الشهر,مثبت,واجهة (assertion),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+722,MonthCorrectionSheet.swift,83,تصحيح شهر مقفول,وحدة,,شيت تصحيح الشهر,غير مغطى,وحدة (مطلوب),MonthCorrectionTests.swift:127 · testTheReversalLineCarriesTheMonthTheReasonAndWho · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
+723,MonthCorrectionSheet.swift,87,إلغاء,UI,,شيت تصحيح الشهر,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 724,DebugProjectPicker.swift,38,استخدم المشروع ده,بلا,plain,منتقي مشروع (ديبج),غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 725,DebugProjectPicker.swift,53,رجّع الإنتاج,بلا,plain,منتقي مشروع (ديبج),غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 726,DebugProjectPicker.swift,73,اللوحة دي موجودة في نسخة الاختبار بس. النسخة اللي بتطلع للناس مابتشوفهاش ومابتشوفش القيم دي.,بلا,plain,منتقي مشروع (ديبج),غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 727,MonitorDestination.swift,27,مفيش شاشة بالاسم ده,بلا,plain,وجهة تنبيه,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 728,Components.swift,404,✓,UI,,مكوّنات مشتركة,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) ChatFeatureTests.swift:67 · testTickTextIsTheWebAppsOwn,واجهة ← محتاج دليل واجهة
 729,Components.swift,936,بيحمّل...,بلا,plain,مكوّنات مشتركة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-730,ScreenKit.swift,255,تم,UI,,أدوات تخطيط,مثبت,واجهة (assertion),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+730,ScreenKit.swift,255,تم,UI,,أدوات تخطيط,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 731,AccountsView.swift,348,بيحفظ...,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-732,AccountsView.swift,348,حفظ,UI,,الحساب,مثبت,واجهة (assertion),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591,واجهة ← assertion واجهة
+732,AccountsView.swift,348,حفظ,UI,,الحساب,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 733,CashBookView.swift,79,من غير تاريخ,وحدة,,دفتر الخزنة,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) InvitesEngineTests.swift:127 · testAnAdminCodeIsUsedOpenOrExpired,ذكر فقط
 734,ChatView.swift,91,مفيش شكاوى.,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 735,ChatView.swift,91,مفيش رسايل لسه.,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -754,13 +754,13 @@
 753,IssuesView.swift,206,حفظ التعديل,بلا,plain,الصرف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 754,IssuesView.swift,241,فاضي,UI,,الصرف,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AccountDeletionTests.swift:16 · testTheWordHasToBeTypedExactly,ذكر فقط
 755,IssuesView.swift,284,من غير تاريخ,وحدة,,الصرف,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) InvitesEngineTests.swift:127 · testAnAdminCodeIsUsedOpenOrExpired,ذكر فقط
-756,LogView.swift,70,الكل,UI,,السجل,مثبت,واجهة (assertion),Items44Batch3Tests.swift:766 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591,واجهة ← assertion واجهة
+756,LogView.swift,70,الكل,UI,,السجل,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:766 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 757,MealPlanView.swift,263, قطعة,وحدة,,الجدول,مثبت,وحدة (assertion),ChefEngineTests.swift:37 · testAmountsReadInTheStoreLanguage · assertion · run #591,وحدة ← assertion وحدة
 758,MealsView.swift,663,اختار الصنف,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 759,MealsView.swift,968,وجبة جديدة,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 760,MealsView.swift,968,تعديل وجبة,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) MealEditTests.swift:4 · None,ذكر فقط
 761,MealsView.swift,975,بيحفظ...,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-762,MealsView.swift,975,سجّل,UI,,الوجبات,مثبت,واجهة (assertion),DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+762,MealsView.swift,975,سجّل,UI,,الوجبات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 763,MealsView.swift,975,احفظ,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P6SettingsSaveTests.swift:7 · None,ذكر فقط
 764,MiscView.swift,46,مفيش أنبوبة,وحدة,,النثريات,مثبت,وحدة (assertion),GasEngineTests.swift:92 · testTheSwapNeedsAnOpenCylinderAndAWaitingOne · assertion · run #591,وحدة ← assertion وحدة
 765,MonitorView.swift,89,الفترة مفتوحة من يوم,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -773,20 +773,20 @@
 772,MonthCloseView.swift,355,افتح الشهر اللي اتقفل,بلا,plain,قفل الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب), [مقيّد بحكم seq952],مسمّى في seq952-C/D ← محتاج نوع دليل إضافي
 773,OfficerPayView.swift,59,ارفع صورة إثبات التحويل,وحدة,,أجر ضابط,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) PaymentsEngineTests.swift:47 · testASubmitNeedsAnAmountAndAProof,ذكر فقط
 774,OfficerPayView.swift,59,الصورة مختارة ✓,بلا,plain,أجر ضابط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-775,OfficerView.swift,36,خروج,UI,,شاشة الضابط,مثبت,واجهة (assertion),DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591,واجهة ← assertion واجهة
-776,OpenBooksView.swift,168,إضافة,UI,,بداية الحساب,مثبت,واجهة (assertion),Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591,واجهة ← assertion واجهة
+775,OfficerView.swift,36,خروج,UI,,شاشة الضابط,غير مغطى,واجهة (مطلوب),DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+776,OpenBooksView.swift,168,إضافة,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 777,OpenBooksView.swift,185,إضافة عجز,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 778,OpenBooksView.swift,202,إضافة دين,UI,,بداية الحساب,مثبت,واجهة (assertion),Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591,واجهة ← assertion واجهة
 779,OpenBooksView.swift,224,إضافة فلوس على ضابط,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 780,OpenBooksView.swift,244,افتح من صفر (مفيش أرصدة قديمة),بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 781,OpeningBalanceView.swift,213,إضافة بضاعة,UI,,رصيد البداية,مثبت,واجهة (assertion),P6SilentButtonsUITests.swift:61 · test166AddingStockWaitsForAName · assertion · run #591,واجهة ← assertion واجهة
-782,OpeningBalanceView.swift,227,إضافة,UI,,رصيد البداية,مثبت,واجهة (assertion),Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591,واجهة ← assertion واجهة
+782,OpeningBalanceView.swift,227,إضافة,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 783,OpeningBalanceView.swift,242,إضافة عجز,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 784,OpeningBalanceView.swift,270,إضافة دين مورد,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 785,OpeningBalanceView.swift,287,إضافة فلوس على ضابط,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 786,PurchasesView.swift,740,اختار الوحدة,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 787,PurchasesView.swift,1037,بيحفظ...,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-788,PurchasesView.swift,1037,سجّل,UI,,المشتريات,مثبت,واجهة (assertion),DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
+788,PurchasesView.swift,1037,سجّل,UI,,المشتريات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 789,SettingsView.swift,307,مفيش نسخة.,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 790,SettingsView.swift,307,\(json.count) حرف,بلا,interp,الإعدادات,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 791,StatementsView.swift,254,شارك الكشف,بلا,plain,إرسال الكشوف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -798,7 +798,7 @@
 797,SuggestView.swift,163,مفيش مخزون يكفي \(head) فرد,بلا,interp,اقتراح,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 798,SuggestView.swift,169,تكلفة \(Theme.number(slot.cost)),بلا,interp,اقتراح,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 799,SuggestView.swift,169,من المخزون/الصرف,بلا,plain,اقتراح,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-800,SupplierDetailView.swift,101,سداد,UI,,تفاصيل مورد,مثبت,واجهة (assertion),OfficerRootUITests.swift:103 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591,واجهة ← assertion واجهة
+800,SupplierDetailView.swift,101,سداد,UI,,تفاصيل مورد,غير مغطى,واجهة (مطلوب),OfficerRootUITests.swift:103 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 801,SupplierDetailView.swift,121,رجّعه للقوايم,بلا,plain,تفاصيل مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 802,SupplierDetailView.swift,121,أرشفه — مش بتتعامل معاه,بلا,plain,تفاصيل مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 803,TasksView.swift,81,ناقص \(Theme.number(task.diff)),بلا,interp,المهمات,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
@@ -836,7 +836,7 @@
 835,CollectionView.swift,257,تسجيل التحصيل,UI,,التحصيل,مثبت,واجهة (assertion),Items44Batch3Tests.swift:771 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591,واجهة ← assertion واجهة
 836,DailyCloseView.swift,200,الميزان,UI,,تقفيل اليوم,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) DayCloseHitTests.swift:326 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp,ذكر فقط
 837,DailyCloseView.swift,323,حركة اليوم من دفتر الخزنة,بلا,plain,تقفيل اليوم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-838,DailyCloseView.swift,365,التقفيل,UI,,تقفيل اليوم,مثبت,واجهة (assertion),DayCloseHitTests.swift:261 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+838,DailyCloseView.swift,365,التقفيل,UI,,تقفيل اليوم,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:261 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 839,DailyCloseView.swift,483,أيام مقفولة,UI,,تقفيل اليوم,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) SufraUITests.swift:55 · testA_SignInAndScreens,ذكر فقط
 840,DebugProjectPicker.swift,17,المشروع (نسخة الاختبار),بلا,plain,منتقي مشروع (ديبج),غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 841,DeviceCheckView.swift,22,الفحص,UI,,فحص الجهاز,مثبت,واجهة (assertion),P5AuditShots.swift:110 · testAuditHeroAndLastRun · assertion · run #591,واجهة ← assertion واجهة
@@ -873,13 +873,13 @@
 872,HandoversView.swift,296,تسليم من شخص,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 873,HandoversView.swift,304,المفروض في إيده,وحدة,,التسليم,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) Items44Batch2Tests.swift:621 · testItem37TheDeleteRefusalNamesTheAccountsFigure,ذكر فقط
 874,HandoversView.swift,313,المستلِم,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-875,HandoversView.swift,315,التاريخ,UI,,التسليم,مثبت,واجهة (assertion),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+875,HandoversView.swift,315,التاريخ,UI,,التسليم,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 876,HandoversView.swift,317,اللي اتسلّم فعلاً,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 877,HandoversView.swift,321,سبب الفرق,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 878,HandoversView.swift,321,مثال: مصروف نقدي مش مسجل,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-879,HandoversView.swift,324,ملاحظة,UI,,التسليم,مثبت,واجهة (assertion),DayCloseHitTests.swift:314 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
+879,HandoversView.swift,324,ملاحظة,UI,,التسليم,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:314 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 880,HandoversView.swift,327,تسجيل التسليم,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-881,HandoversView.swift,337,السجل,UI,,التسليم,مثبت,واجهة (assertion),P5ScreensShots.swift:66 · testTheLogHasAPersonFilter · assertion · run #591,واجهة ← assertion واجهة
+881,HandoversView.swift,337,السجل,UI,,التسليم,غير مغطى,واجهة (مطلوب),P5ScreensShots.swift:66 · testTheLogHasAPersonFilter · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 882,HomeView.swift,481,اختصارات,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 883,HomeView.swift,611,أرقام الفترة,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 884,InventoryView.swift,239,محتاج انتباه,وحدة,,المخزون,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) FinishedStockTests.swift:6 · None,ذكر فقط
@@ -891,17 +891,17 @@
 890,JoinBattalionView.swift,25,الكود,UI,,الانضمام لكتيبة,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AuditHeroTests.swift:6 · None,ذكر فقط
 891,JoinBattalionView.swift,30,بيتحقق...,بلا,plain,الانضمام لكتيبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 892,JoinBattalionView.swift,30,انضم للكتيبة,بلا,plain,الانضمام لكتيبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-893,MealPlanView.swift,256,المكونات,وحدة,,الجدول,مثبت,وحدة (assertion),MealNumbersTests.swift:32 · testZeroCostWithLinesIsRefused · assertion · run #591,وحدة ← assertion وحدة
+893,MealPlanView.swift,256,المكونات,وحدة,,الجدول,غير مغطى,وحدة (مطلوب),MealNumbersTests.swift:32 · testZeroCostWithLinesIsRefused · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 894,MealPlanView.swift,280,الحساب,UI,,الجدول,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AccountDeletionTests.swift:4 · None,ذكر فقط
 895,MealPlanView.swift,281,إجمالي التكلفة,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 896,MealPlanView.swift,284,مدعومة، موزعة على كل الضباط,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 897,MealPlanView.swift,287,نصيب كل ضابط,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-898,MealPlanView.swift,306,غاز الأنبوبة,وحدة,,الجدول,مثبت,وحدة (assertion),GasGuardTests.swift:121 · testAnUnsettledCylinderIsAnsweredInArabic · assertion · run #591,وحدة ← assertion وحدة
+898,MealPlanView.swift,306,غاز الأنبوبة,وحدة,,الجدول,غير مغطى,وحدة (مطلوب),GasGuardTests.swift:121 · testAnUnsettledCylinderIsAnsweredInArabic · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 899,MealPlanView.swift,310,نصيب الغاز — ,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 900,MealPlanView.swift,318,الآكلين,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 901,MealsView.swift,450,وجبات محفوظة,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 902,MealsView.swift,809,الوجبة,UI,,الوجبات,مثبت,واجهة (assertion),DayCloseHitTests.swift:795 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591,واجهة ← assertion واجهة
-903,MealsView.swift,825,المكونات,وحدة,,الوجبات,مثبت,وحدة (assertion),MealNumbersTests.swift:32 · testZeroCostWithLinesIsRefused · assertion · run #591,وحدة ← assertion وحدة
+903,MealsView.swift,825,المكونات,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),MealNumbersTests.swift:32 · testZeroCostWithLinesIsRefused · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 904,MealsView.swift,883,مين أكل,وحدة,,الوجبات,مثبت,وحدة (assertion),BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591,وحدة ← assertion وحدة
 905,MealsView.swift,893,الضيوف,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) MoneyGuestCashTests.swift:4 · None,ذكر فقط
 906,MealsView.swift,914,الحساب,UI,,الوجبات,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AccountDeletionTests.swift:4 · None,ذكر فقط
@@ -916,7 +916,7 @@
 915,MembersView.swift,336,الكتائب (\(battalions.count)),بلا,interp,الدعوات والأعضاء,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 916,MiscView.swift,39,غاز,وحدة,,النثريات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) AuditEngineTests.swift:218 · testMoreThanOneCylinderInAMonthIsFlagged,ذكر فقط
 917,MiscView.swift,55,أصناف النثريات,بلا,plain,النثريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-918,MiscView.swift,85,حفظ,UI,,النثريات,مثبت,واجهة (assertion),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591,واجهة ← assertion واجهة
+918,MiscView.swift,85,حفظ,UI,,النثريات,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 919,MiscView.swift,96,توزيعها على الضباط,بلا,plain,النثريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 920,MonthCloseView.swift,173,الحالة,UI,,قفل الشهر,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AuthorityTests.swift:55 · testADeputyCannotDischargeHimself,ذكر فقط
 921,MonthCloseView.swift,173,كل الخطوات خلصت.,بلا,plain,قفل الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -933,7 +933,7 @@
 932,MonthCloseView.swift,301,القفل,وحدة,,قفل الشهر,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) IssuedStoreCarryTests.swift:4 · None,ذكر فقط
 933,MonthCloseView.swift,333,فتح الشهر المقفول,بلا,plain,قفل الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 934,MonthCloseView.swift,334,آخر شهر مقفول,وحدة,,قفل الشهر,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) RestoreGuardTests.swift:158 · testTheSameMonthPasses,ذكر فقط
-935,OfficerPayView.swift,55,المبلغ,UI,,أجر ضابط,مثبت,واجهة (assertion),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591,واجهة ← assertion واجهة
+935,OfficerPayView.swift,55,المبلغ,UI,,أجر ضابط,غير مغطى,واجهة (مطلوب),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 936,OfficerPayView.swift,57,ملاحظة (اختياري),بلا,plain,أجر ضابط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 937,OfficerPayView.swift,65,بيتبعت...,وحدة,,أجر ضابط,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P6PaymentSendGateTests.swift:29 · testWhileSendingItSaysSo,ذكر فقط
 938,OfficerPayView.swift,65,ابعت طلب السداد,بلا,plain,أجر ضابط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -945,7 +945,7 @@
 944,OpenBooksView.swift,177,عجز على مين,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 945,OpenBooksView.swift,194,مدين لمين,UI,,بداية الحساب,مثبت,واجهة (assertion),Items44Batch3Tests.swift:618 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591,واجهة ← assertion واجهة
 946,OpenBooksView.swift,211,فلوس على ضباط من قبل,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-947,OpenBooksView.swift,237,افتح الحساب,UI,,بداية الحساب,مثبت,واجهة (assertion),Items44Batch3Tests.swift:593 · testItem28TheBooksCanBeOpenedWithStockOnCredit · assertion · run #591,واجهة ← assertion واجهة
+947,OpenBooksView.swift,237,افتح الحساب,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:593 · testItem28TheBooksCanBeOpenedWithStockOnCredit · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 948,OpeningBalanceView.swift,152,1. الكاش,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 949,OpeningBalanceView.swift,165,حفظ الكاش والغاز,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 950,OpeningBalanceView.swift,179,2. بضاعة في المخزن (\(openingStock.count)),بلا,interp,رصيد البداية,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
@@ -962,7 +962,7 @@
 961,PrivacyView.swift,122,الخروج,UI,,الخصوصية,مثبت,واجهة (assertion),DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591,واجهة ← assertion واجهة
 962,PurchasesView.swift,492,صور على وشك المسح,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 963,PurchasesView.swift,848,الأصناف,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) FinishedStockTests.swift:4 · None,ذكر فقط
-964,PurchasesView.swift,916,الدفع,UI,,المشتريات,مثبت,واجهة (assertion),P6RowButtonsUITests.swift:49 · None · assertion · run #591,واجهة ← assertion واجهة
+964,PurchasesView.swift,916,الدفع,UI,,المشتريات,غير مغطى,واجهة (مطلوب),P6RowButtonsUITests.swift:49 · None · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 965,PurchasesView.swift,965,التصنيف,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) LogFilterTests.swift:6 · None,ذكر فقط
 966,PurchasesView.swift,984,صورة الفاتورة,UI,,المشتريات,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) MissingLinesTests.swift:7 · None,ذكر فقط
 967,RecoveryCodeView.swift,27,الكود من مسؤول الكتيبة,بلا,plain,استرجاع بكود,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -973,20 +973,20 @@
 972,RecoveryView.swift,47,فيه أكتر من واحد بالاسم ده,بلا,plain,دخلت بسؤال الأمان,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 973,RecoveryView.swift,70,سؤال الأمان,وحدة,,دخلت بسؤال الأمان,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) RecoveryLockTests.swift:4 · None,ذكر فقط
 974,RecoveryView.swift,94,ادخل,UI,,دخلت بسؤال الأمان,مثبت,واجهة (assertion),TabPathOwnedTests.swift:112 · testThePurchasesTabKeepsItsRootAlive · assertion · run #591,واجهة ← assertion واجهة
-975,RemindersView.swift,20,قفل الشهر,وحدة,,التنبيهات,مثبت,وحدة (assertion),P7TextTests.swift:50 · test182TheOpenPeriodFindingPointsAtTheMonthCloseScreen · assertion · run #591,وحدة ← assertion وحدة
+975,RemindersView.swift,20,قفل الشهر,وحدة,,التنبيهات,غير مغطى,وحدة (مطلوب),P7TextTests.swift:50 · test182TheOpenPeriodFindingPointsAtTheMonthCloseScreen · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 976,RemindersView.swift,47,جرد المخزن,بلا,plain,التنبيهات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 977,RemindersView.swift,70,تنبيه خاص,بلا,plain,التنبيهات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 978,RemindersView.swift,102,بيسجّل...,بلا,plain,التنبيهات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-979,RemindersView.swift,102,حفظ,UI,,التنبيهات,مثبت,واجهة (assertion),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591,واجهة ← assertion واجهة
+979,RemindersView.swift,102,حفظ,UI,,التنبيهات,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 980,RootView.swift,95,بيحاول...,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-981,RootView.swift,95,جرّب تاني,وحدة,,هيكل التطبيق والبوابة,مثبت,وحدة (assertion),P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591,وحدة ← assertion وحدة
+981,RootView.swift,95,جرّب تاني,وحدة,,هيكل التطبيق والبوابة,غير مغطى,وحدة (مطلوب),P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 982,RootView.swift,309,بيحاول...,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-983,RootView.swift,309,جرّب تاني,وحدة,,هيكل التطبيق والبوابة,مثبت,وحدة (assertion),P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591,وحدة ← assertion وحدة
+983,RootView.swift,309,جرّب تاني,وحدة,,هيكل التطبيق والبوابة,غير مغطى,وحدة (مطلوب),P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 984,RootView.swift,343,بنجهّز الملف...,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 985,RootView.swift,343,نزّل بياناتي,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 986,RootView.swift,353,انضم بكود,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 987,RootView.swift,462,بيحاول...,بلا,plain,هيكل التطبيق والبوابة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-988,RootView.swift,462,جرّب تاني,وحدة,,هيكل التطبيق والبوابة,مثبت,وحدة (assertion),P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591,وحدة ← assertion وحدة
+988,RootView.swift,462,جرّب تاني,وحدة,,هيكل التطبيق والبوابة,غير مغطى,وحدة (مطلوب),P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 989,SecurityQuestionView.swift,27,سؤال الأمان,وحدة,,سؤال الأمان,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) RecoveryLockTests.swift:4 · None,ذكر فقط
 990,SecurityQuestionView.swift,76,احفظ السؤال,وحدة,,سؤال الأمان,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) SecurityKeyTests.swift:8 · None,ذكر فقط
 991,SettingsView.swift,44,طريقة العرض,وحدة,,الإعدادات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) AppModeTests.swift:4 · None,ذكر فقط
@@ -995,15 +995,15 @@
 994,SettingsView.swift,60,رقم واتساب المسؤول,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 995,SettingsView.swift,62,أساسي الميس الافتراضي,وحدة,,الإعدادات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) SettingsStrictNumberTests.swift:10 · None,ذكر فقط
 996,SettingsView.swift,65,رصيد الخزنة الافتتاحي,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-997,SettingsView.swift,71,النثريات,UI,,الإعدادات,مثبت,واجهة (assertion),Items44Batch3Tests.swift:425 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591,واجهة ← assertion واجهة
-998,SettingsView.swift,79,حفظ,UI,,الإعدادات,مثبت,واجهة (assertion),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591,واجهة ← assertion واجهة
-999,SettingsView.swift,85,التنبيهات,وحدة,,الإعدادات,مثبت,وحدة (assertion),P7ServicesTests.swift:89 · test255TwoFailedSchedulesSayPlural · assertion · run #591,وحدة ← assertion وحدة
+997,SettingsView.swift,71,النثريات,UI,,الإعدادات,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:425 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+998,SettingsView.swift,79,حفظ,UI,,الإعدادات,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+999,SettingsView.swift,85,التنبيهات,وحدة,,الإعدادات,غير مغطى,وحدة (مطلوب),P7ServicesTests.swift:89 · test255TwoFailedSchedulesSayPlural · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 1000,SettingsView.swift,100,النسخة والصيانة,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1001,SettingsView.swift,101,فكّرني بالنسخة كل (أيام),بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1002,SettingsView.swift,306,النسخة الحالية,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1003,SettingsView.swift,322,استرجاع,UI,,الإعدادات,مثبت,واجهة (assertion),PurchasesDeleteUITests.swift:129 · testAPurchaseGoesToTheTrashAndComesBack · assertion · run #591,واجهة ← assertion واجهة
+1003,SettingsView.swift,322,استرجاع,UI,,الإعدادات,غير مغطى,واجهة (مطلوب),PurchasesDeleteUITests.swift:129 · testAPurchaseGoesToTheTrashAndComesBack · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1004,SpendView.swift,72,مصروف جديد,بلا,plain,مصروف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1005,SpendView.swift,73,المبلغ,UI,,مصروف,مثبت,واجهة (assertion),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591,واجهة ← assertion واجهة
+1005,SpendView.swift,73,المبلغ,UI,,مصروف,غير مغطى,واجهة (مطلوب),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1006,SpendView.swift,90,اسم اللي استلم,وحدة,,مصروف,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) SettleLineReceiverTests.swift:5 · None,ذكر فقط
 1007,SpendView.swift,103,سجّل المصروف,بلا,plain,مصروف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1008,SpendView.swift,111,المصاريف المسجلة,بلا,plain,مصروف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -1033,11 +1033,11 @@
 1032,SuppliersView.swift,407,العهد مع المسؤولين,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1033,TasksView.swift,50,القايمة (\(tasks.count)),بلا,interp,المهمات,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 1034,TasksView.swift,98,إضافة مهمة,بلا,plain,المهمات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1035,TasksView.swift,99,الصنف,UI,,المهمات,مثبت,واجهة (assertion),P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591,واجهة ← assertion واجهة
+1035,TasksView.swift,99,الصنف,UI,,المهمات,غير مغطى,واجهة (مطلوب),P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1036,TasksView.swift,99,تلاجة، بوتجاز، حلة...,بلا,plain,المهمات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1037,TasksView.swift,101,العدد,UI,,المهمات,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) MonthCloseGateTests.swift:94 · testTheWarningNamesTheActivityWithCountsAndAmounts,واجهة ← محتاج دليل واجهة
-1038,TasksView.swift,108,ملاحظة,UI,,المهمات,مثبت,واجهة (assertion),DayCloseHitTests.swift:314 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
-1039,TasksView.swift,110,إضافة,UI,,المهمات,مثبت,واجهة (assertion),Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591,واجهة ← assertion واجهة
+1038,TasksView.swift,108,ملاحظة,UI,,المهمات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:314 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
+1039,TasksView.swift,110,إضافة,UI,,المهمات,غير مغطى,واجهة (مطلوب),Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1040,TourView.swift,16,الخطوات,وحدة,,جولة سريعة,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) P6LockEscapeTests.swift:13 · None,ذكر فقط
 1041,TrashView.swift,86,المحذوفات (\(items.count)),بلا,interp,السلة,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 1042,AccountView.swift,188,تخرج من الحساب؟,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -1064,10 +1064,10 @@
 1063,GasView.swift,276,تقفل الأنبوبة وتوزّع الباقي؟,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1064,GasView.swift,282,تلغي التوزيع؟,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1065,GuideView.swift,124,اكتب كلمة: آجل، عهدة، قفل...,بلا,plain,الدليل,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1066,HandoversView.swift,104,التاريخ,UI,,التسليم,مثبت,واجهة (assertion),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+1066,HandoversView.swift,104,التاريخ,UI,,التسليم,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1067,HandoversView.swift,297,المسلِّم,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1068,HomeView.swift,128,ترجع عن: \(s.undoLabel),بلا,interp,الرئيسية,غير مغطى,وحدة على الرقم (مطلوب), [مقيّد بحكم seq952],مسمّى في seq952-C/D ← محتاج نوع دليل إضافي
-1069,IssuesView.swift,97,التاريخ,UI,,الصرف,مثبت,واجهة (assertion),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+1069,IssuesView.swift,97,التاريخ,UI,,الصرف,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1070,IssuesView.swift,111,مشتريات (بفلوس),بلا,plain,الصرف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1071,IssuesView.swift,119,صرف (من غير فلوس),بلا,plain,الصرف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1072,IssuesView.swift,200,اختياري,UI,,الصرف,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) SufraShotsTests.swift:219 · test02_ManagerScreens,ذكر فقط
@@ -1082,7 +1082,7 @@
 1081,MealsView.swift,816,وجبة مدعومة,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) StatementTableTests.swift:55 · None,ذكر فقط
 1082,MealsView.swift,852,صرف — بدون سعر,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1083,MealsView.swift,852,سعر الوحدة,UI,,الوجبات,مثبت,واجهة (assertion),P5ScreensShots.swift:216 · testTheUnitPriceIsLabelledAsAPrice · assertion · run #591,واجهة ← assertion واجهة
-1084,MealsView.swift,859,بالقطعة,UI,,الوجبات,مثبت,واجهة (assertion),P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591,واجهة ← assertion واجهة
+1084,MealsView.swift,859,بالقطعة,UI,,الوجبات,غير مغطى,واجهة (مطلوب),P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1085,MealsView.swift,873,أو اكتب تكلفة الوجبة جاهزة,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1086,MealsView.swift,894,عدد الضيوف,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1087,MealsView.swift,897,الضيوف,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) MoneyGuestCashTests.swift:4 · None,ذكر فقط
@@ -1103,7 +1103,7 @@
 1102,MonthCorrectionSheet.swift,50,على مين,بلا,plain,شيت تصحيح الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1103,MonthCorrectionSheet.swift,51,واحد مشي (متصفّى),بلا,plain,شيت تصحيح الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1104,MonthCorrectionSheet.swift,54,اسم اللي مشي,بلا,plain,شيت تصحيح الشهر,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1105,MonthCorrectionSheet.swift,57,الضابط,UI,,شيت تصحيح الشهر,مثبت,واجهة (assertion),HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+1105,MonthCorrectionSheet.swift,57,الضابط,UI,,شيت تصحيح الشهر,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1106,MoreView.swift,128,المظهر,وحدة,,المزيد,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) ThemeChoiceTests.swift:5 · None,ذكر فقط
 1107,NewSupplierPrompt.swift,24,مورد جديد,بلا,plain,إضافة مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1108,NewSupplierPrompt.swift,25,اسم المورد,وحدة,,إضافة مورد,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) SupplierLifecycleTests.swift:47 · testRenamingRewritesEveryRowAndTheDebtIsTheSame,ذكر فقط
@@ -1111,7 +1111,7 @@
 1110,OfficersView.swift,95,رجّعه للضباط؟,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1111,OfficersView.swift,235,مشيوا وعليهم رصيد (\(gone.count)),بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
 1112,OfficersView.swift,258,اللي سابوا الميس (\(all.count)),بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),,مفيش أي إشارة في تست
-1113,OfficersView.swift,395,الضابط,UI,,الضباط,مثبت,واجهة (assertion),HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+1113,OfficersView.swift,395,الضابط,UI,,الضباط,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1114,OfficersView.swift,401,من (2026-12-15),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1115,OfficersView.swift,402,إلى (2026-12-20),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1116,OfficersView.swift,403,ملاحظة (اختياري),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -1124,23 +1124,23 @@
 1123,OfficersView.swift,463,اللي دفعه,وحدة,,الضباط,مثبت,وحدة (assertion),AccountsTests.swift:47 · testTheStatementLinesAddUp · assertion · run #591,وحدة ← assertion وحدة
 1124,OfficersView.swift,471,حسابه,UI,,الضباط,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AccountsDatesTests.swift:57 · testASettleOnADayFromAClosedMonthIsRefusedAndWritesNoRecord,ذكر فقط
 1125,OfficersView.swift,485,ينفع ترجّعه من السلة في خلال 30 يوم,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1126,OpenBooksView.swift,217,الضابط,UI,,بداية الحساب,مثبت,واجهة (assertion),HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+1126,OpenBooksView.swift,217,الضابط,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1127,OpenBooksView.swift,238,افتح الحساب؟,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1128,OpenBooksView.swift,247,افتح الحساب من صفر؟,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1129,OpenBooksView.swift,263,الشهر التجريبي بيتملى في نفس الشهر، وممكن تمسحه بعدها,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1130,OpenBooksView.swift,406,الخانة,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) NumberFieldTests.swift:100 · testTheOneReaderFoldsAndRefusesInsteadOfAnsweringZero,واجهة ← محتاج دليل واجهة
-1131,OpeningBalanceView.swift,280,الضابط,UI,,رصيد البداية,مثبت,واجهة (assertion),HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+1131,OpeningBalanceView.swift,280,الضابط,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1132,OpeningBalanceView.swift,297,تشيل السطر ده؟,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1133,OpeningBalanceView.swift,312,تشيل الدين ده؟,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1134,PaymentRequestsView.swift,167,المبلغ,UI,,طلبات السداد,مثبت,واجهة (assertion),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591,واجهة ← assertion واجهة
+1134,PaymentRequestsView.swift,167,المبلغ,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1135,PaymentRequestsView.swift,174,السبب,UI,,طلبات السداد,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AuthorityTests.swift:64 · testTheNewRuleDoesNotTouchTheAllowedCases,ذكر فقط
 1136,PaymentRequestsView.swift,204,الإيصال مش موجود,بلا,plain,طلبات السداد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1137,PeopleView.swift,61,المبلغ,UI,,حساب الأشخاص,مثبت,واجهة (assertion),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591,واجهة ← assertion واجهة
+1137,PeopleView.swift,61,المبلغ,UI,,حساب الأشخاص,غير مغطى,واجهة (مطلوب),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1138,PurchasesView.swift,137,تحذف المشتريات دي؟,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1139,PurchasesView.swift,140,الحذف ما اتنفذش,UI,,المشتريات,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) P6RowButtonsUITests.swift:77 · None,ذكر فقط
 1140,PurchasesView.swift,727,الوحدة,UI,,المشتريات,مثبت,واجهة (assertion),P5ScreensShots.swift:216 · testTheUnitPriceIsLabelledAsAPrice · assertion · run #591,واجهة ← assertion واجهة
 1141,PurchasesView.swift,850,اشتريت خمسة كيلو طماطم بخمسين جنيه,وحدة,,المشتريات,مثبت,وحدة (assertion),ReaderTests.swift:8 · testReadsASentenceTheWayItIsWritten · assertion · run #591,وحدة ← assertion وحدة
-1142,PurchasesView.swift,877,الصنف,UI,,المشتريات,مثبت,واجهة (assertion),P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591,واجهة ← assertion واجهة
+1142,PurchasesView.swift,877,الصنف,UI,,المشتريات,غير مغطى,واجهة (مطلوب),P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1143,PurchasesView.swift,897,الكمية,وحدة,,المشتريات,مثبت,وحدة (assertion),MealNumbersTests.swift:46 · testNegativeQuantityIsRefused · assertion · run #591,وحدة ← assertion وحدة
 1144,PurchasesView.swift,904,عدد القطع (اختياري),بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1145,PurchasesView.swift,906,الإجمالي,وحدة,,المشتريات,مثبت,وحدة (assertion),AccountsTests.swift:45 · testTheStatementLinesAddUp · assertion · run #591,وحدة ← assertion وحدة
@@ -1153,17 +1153,17 @@
 1152,RecoveryCodeView.swift,59,كلمة السر تاني,بلا,plain,استرجاع بكود,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1153,RecoveryCodeView.swift,63,كلمة السر تاني,بلا,plain,استرجاع بكود,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1154,RecoveryView.swift,29,الاسم زي ما هو في الكتيبة,بلا,plain,دخلت بسؤال الأمان,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1155,RecoveryView.swift,77,الجواب,وحدة,,دخلت بسؤال الأمان,مثبت,وحدة (assertion),SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591,وحدة ← assertion وحدة
-1156,RecoveryView.swift,81,الجواب,وحدة,,دخلت بسؤال الأمان,مثبت,وحدة (assertion),SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591,وحدة ← assertion وحدة
-1157,RemindersView.swift,26,اليوم,UI,,التنبيهات,مثبت,واجهة (assertion),DayCloseHitTests.swift:167 · test02_TheDayCloseTileClearsTheBarAndTheOpenTabReturnsToRoot · assertion · run #591,واجهة ← assertion واجهة
+1155,RecoveryView.swift,77,الجواب,وحدة,,دخلت بسؤال الأمان,غير مغطى,وحدة (مطلوب),SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
+1156,RecoveryView.swift,81,الجواب,وحدة,,دخلت بسؤال الأمان,غير مغطى,وحدة (مطلوب),SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
+1157,RemindersView.swift,26,اليوم,UI,,التنبيهات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:167 · test02_TheDayCloseTileClearsTheBarAndTheOpenTabReturnsToRoot · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1158,RemindersView.swift,32,الساعة,UI,,التنبيهات,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) HomeGreetingTests.swift:23 · testMorningRunsFromFiveToEleven,واجهة ← محتاج دليل واجهة
-1159,RemindersView.swift,53,اليوم,UI,,التنبيهات,مثبت,واجهة (assertion),DayCloseHitTests.swift:167 · test02_TheDayCloseTileClearsTheBarAndTheOpenTabReturnsToRoot · assertion · run #591,واجهة ← assertion واجهة
+1159,RemindersView.swift,53,اليوم,UI,,التنبيهات,غير مغطى,واجهة (مطلوب),DayCloseHitTests.swift:167 · test02_TheDayCloseTileClearsTheBarAndTheOpenTabReturnsToRoot · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1160,RemindersView.swift,59,الساعة,UI,,التنبيهات,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) HomeGreetingTests.swift:23 · testMorningRunsFromFiveToEleven,واجهة ← محتاج دليل واجهة
 1161,RemindersView.swift,76,نص التنبيه,بلا,plain,التنبيهات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1162,RemindersView.swift,80,الساعة,UI,,التنبيهات,غير مغطى,واجهة (مطلوب),(وحدة فقط، مش كفاية لـUI) HomeGreetingTests.swift:23 · testMorningRunsFromFiveToEleven,واجهة ← محتاج دليل واجهة
 1163,SecurityQuestionView.swift,28,اكتب سؤالك بكلامك,بلا,plain,سؤال الأمان,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1164,SecurityQuestionView.swift,32,الجواب,وحدة,,سؤال الأمان,مثبت,وحدة (assertion),SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591,وحدة ← assertion وحدة
-1165,SecurityQuestionView.swift,35,الجواب,وحدة,,سؤال الأمان,مثبت,وحدة (assertion),SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591,وحدة ← assertion وحدة
+1164,SecurityQuestionView.swift,32,الجواب,وحدة,,سؤال الأمان,غير مغطى,وحدة (مطلوب),SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
+1165,SecurityQuestionView.swift,35,الجواب,وحدة,,سؤال الأمان,غير مغطى,وحدة (مطلوب),SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 1166,SecurityQuestionView.swift,49,كلمة السر الحالية,بلا,plain,سؤال الأمان,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1167,SecurityQuestionView.swift,53,كلمة السر الحالية,بلا,plain,سؤال الأمان,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1168,SettingsView.swift,140,فيه خانة اتغيرت من حد تاني,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
@@ -1172,15 +1172,15 @@
 1171,SettleSheet.swift,137,رجّعه للضباط؟,بلا,plain,شيت التسوية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1172,SettleSheet.swift,145,إلغاء التصفية؟,بلا,plain,شيت التسوية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1173,SpendView.swift,76,اتدفع لمين,بلا,plain,مصروف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1174,SpendView.swift,99,التاريخ,UI,,مصروف,مثبت,واجهة (assertion),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591,واجهة ← assertion واجهة
+1174,SpendView.swift,99,التاريخ,UI,,مصروف,غير مغطى,واجهة (مطلوب),HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1175,SpendView.swift,184,تمسح السطر ده؟,بلا,plain,مصروف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1176,StocktakeView.swift,84,تأكيد الجرد,UI,,جرد موجّه,مثبت,واجهة (assertion),Items44Batch3Tests.swift:496 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591,واجهة ← assertion واجهة
 1177,StocktakeView.swift,116,العدّ,UI,,جرد موجّه,مثبت,واجهة (assertion),DayCloseHitTests.swift:273 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591,واجهة ← assertion واجهة
 1178,SupplierDetailView.swift,139,اسم المورد,وحدة,,تفاصيل مورد,غير مغطى,وحدة (مطلوب),(ذكر بلا assertion) SupplierLifecycleTests.swift:47 · testRenamingRewritesEveryRowAndTheDebtIsTheSame,ذكر فقط
 1179,SupplierDetailView.swift,140,الاسم الجديد,بلا,plain,تفاصيل مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
 1180,SupplierDetailView.swift,146,تمسح «\(name)»؟,بلا,interp,تفاصيل مورد,غير مغطى,وحدة على الرقم (مطلوب), [مقيّد بحكم seq952],مسمّى في seq952-C/D ← محتاج نوع دليل إضافي
-1181,SuppliersView.swift,193,المبلغ,UI,,الموردين والعهد,مثبت,واجهة (assertion),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591,واجهة ← assertion واجهة
+1181,SuppliersView.swift,193,المبلغ,UI,,الموردين والعهد,غير مغطى,واجهة (مطلوب),P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) واجهة ← assertion واجهة
 1182,SuppliersView.swift,224,تاريخ السداد,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
-1183,TasksView.swift,69,الفعلي,وحدة,,المهمات,مثبت,وحدة (assertion),IssueEngineTests.swift:29 · testBalanceIsIssuedMinusWhatTheMealsTook · assertion · run #591,وحدة ← assertion وحدة
+1183,TasksView.swift,69,الفعلي,وحدة,,المهمات,غير مغطى,وحدة (مطلوب),IssueEngineTests.swift:29 · testBalanceIsIssuedMinusWhatTheMealsTook · assertion · run #591 [مش إثبات — seq957/958],(إحالة مشتركة: نص متكرر على أكتر من شاشة) وحدة ← assertion وحدة
 1184,TasksView.swift,103,الحالة,UI,,المهمات,غير مغطى,واجهة (مطلوب),(ذكر بلا assertion) AuthorityTests.swift:55 · testADeputyCannotDischargeHimself,ذكر فقط
 1185,TrashView.swift,128,ده بيمسح كل حاجة في السلة نهائي,بلا,plain,السلة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),,مفيش أي إشارة في تست
