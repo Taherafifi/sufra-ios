@@ -22,10 +22,11 @@
 --   ١٤  عضو حالته `discharged` → الدالة false، ولما ترجع `active` → true
 --   ١٥  الحالة `null` → 23502 (NOT NULL) · الحالة `''` → 23514 (القيد)
 --   ١٦  تصحيح افتتاحي على كتيبة من غير حركة → بيعدي، و`openingLog` مش بيتحسب حركة
---   ١٧  تعديل مباشر بعد التصحيح → مرفوض (القفل بيبدأ بأول سطر سجل)
+--   ١٧  بعد التصحيح وقبل أي حركة: تعديل مباشر للافتتاحي → بيعدي (لسه حر — السجل مش بداية قفل)
 --   ١٨  تحديث بيغيّر updated_at/updated_by بس → بيعدي
+--   ١٩  أول حركة حقيقية على نفس الكتيبة، وبعدها تعديل مباشر للافتتاحي → opening_balance_locked
 --
--- الحالة: ٢٠ سيناريو (٠ · ١ · ٢ · ٢ب · ٣–١٢ · ١٣–١٨ · T)، وكل واحد ليه سطر في الجدول اللي في الآخر
+-- الحالة: ٢١ سيناريو (٠ · ١ · ٢ · ٢ب · ٣–١٢ · ١٣–١٩ · T)، وكل واحد ليه سطر في الجدول اللي في الآخر
 -- بـpass = true/false.
 
 begin;
@@ -190,6 +191,9 @@ begin
     insert into public.battalion_data(battalion_id, data, version)
     values (v_mb, jsonb_build_object(
              'officers', jsonb_build_array(jsonb_build_object('id','o-rpc','name','مسؤول اختبار')),
+             -- حركة حقيقية: كتيبة ٨–١٢ لازم تكون «مفتوحة» عشان مسار التصحيح وقفل ما بعده يبقوا
+             -- معنى حقيقي. قبل الحركة الرصيد حر، والتصحيح مش محتاج يتفتح عليه قفل أصلًا.
+             'buys', jsonb_build_array(jsonb_build_object('id','b-rpc','item','تحميل اختبار','total',50)),
              'cash0', 1000, 'per', 1, 'perStart', '2026-12-01'), 1);
     insert into public.members(battalion_id, user_id, role, status, display_name)
     values (v_mb, v_muid, 'owner', 'active', 'مسؤول اختبار');
@@ -314,7 +318,7 @@ begin
     end;
   end if;
 
-  -- ── ١٦–١٨) openingLog مش حركة، والقفل بيبدأ بيه ─────────────────────────
+  -- ── ١٦–١٩) openingLog مش حركة، والقفل بيبدأ بأول حركة بس ────────────────
   begin
     insert into public.battalions(name) values ('TEST — openingLog (rollback)') returning id into v_b2;
     insert into public.battalion_data(battalion_id, data, version)
@@ -342,16 +346,20 @@ begin
     values ('١٦ — تصحيح على كتيبة من غير حركة', 'ok', v_msg, false);
   end;
 
+  -- ١٧) بعد التصحيح وقبل أي حركة: الافتتاحي لسه حر، والتعديل المباشر بيعدي.
+  -- القرار المسجّل: القفل من أول حركة حقيقية، مش من سطر السجل.
   begin
     update public.battalion_data set data = data || '{"cash0": 900}'::jsonb, version = version + 1
      where battalion_id = v_b2;
+    select data into v_doc from public.battalion_data where battalion_id = v_b2;
     insert into chk(scenario, expected, actual, pass)
-    values ('١٧ — تعديل مباشر بعد التصحيح', 'opening_balance_locked', 'عدّى (مرفوض!)', false);
+    values ('١٧ — تعديل مباشر بعد التصحيح وقبل أي حركة', 'بيعدي و cash0 = 900',
+            'cash0 ' || coalesce(v_doc->>'cash0','؟'),
+            (v_doc->>'cash0')::numeric = 900 and public.battalion_has_movements(v_doc) = false);
   exception when others then
     get stacked diagnostics v_msg = message_text;
     insert into chk(scenario, expected, actual, pass)
-    values ('١٧ — تعديل مباشر بعد التصحيح', 'opening_balance_locked', v_msg,
-            v_msg like '%opening_balance_locked%');
+    values ('١٧ — تعديل مباشر بعد التصحيح وقبل أي حركة', 'بيعدي', v_msg, false);
   end;
 
   begin
@@ -365,6 +373,26 @@ begin
     get stacked diagnostics v_msg = message_text;
     insert into chk(scenario, expected, actual, pass)
     values ('١٨ — تحديث أعمدة إدارية بس', 'بيعدي', v_msg, false);
+  end;
+
+  -- ١٩) أول حركة حقيقية على نفس الكتيبة، وبعدها التعديل المباشر للافتتاحي مرفوض
+  begin
+    update public.battalion_data
+       set data = data || '{"buys": [{"id": "b-1", "item": "تحميل", "total": 25}]}'::jsonb,
+           version = version + 1
+     where battalion_id = v_b2;
+    if public.battalion_has_movements((select data from public.battalion_data where battalion_id = v_b2)) = false then
+      raise exception 'الحركة ماتسجلتش';
+    end if;
+    update public.battalion_data set data = data || '{"cash0": 1111}'::jsonb, version = version + 1
+     where battalion_id = v_b2;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٩ — تعديل مباشر بعد أول حركة', 'opening_balance_locked', 'عدّى (مرفوض!)', false);
+  exception when others then
+    get stacked diagnostics v_msg = message_text;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٩ — تعديل مباشر بعد أول حركة', 'opening_balance_locked', v_msg,
+            v_msg like '%opening_balance_locked%');
   end;
 
   -- ── الحارس متسجل على الطاولة ──────────────────────────────────────────────
