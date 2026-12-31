@@ -36,6 +36,27 @@ enum SaveRefusal {
             return "الشهر المقفول بيتصلح بسطر عكسي بس: مبلغ بالسالب بيرجّع تصحيح موجود على نفس الشخص "
                 + "بنفس المبلغ، والسبب مكتوب. السطر ده ما اتحفظش."
         }
+        // حارس الرصيد الافتتاحي على السيرفر (باب ٤): بعد أول حركة أو أول تصحيح، التعديل المباشر مرفوض
+        if code == "opening_balance_locked" || reason == "opening_balance_locked" {
+            return "الرصيد الافتتاحي مقفول بعد ما الحساب فتح. التعديل بيتم من «صحّح الأرصدة الافتتاحية»: "
+                + "بسبب مكتوب، والسطر بيتسجل في السجل. الحفظ العادي ما بيمشيش على الأرقام دي."
+        }
+        if code == "opening_correction_invalid" || reason == "opening_correction_invalid" {
+            return "التصحيح ما اتسجلش: السيرفر محتاج سبب مكتوب (١٠ حروف على الأقل) وسطر سجل مطابق "
+                + "للقيم اللي شافها. جرّب تاني من شاشة التصحيح."
+        }
+        if code == "reason_required" || reason == "reason_required" {
+            return "التصحيح محتاج سبب مكتوب — ١٠ حروف على الأقل — قبل ما يتسجل."
+        }
+        if code == "confirmation_required" || reason == "confirmation_required" {
+            return "التصحيح محتاج تأكيد صريح قبل ما يتسجل."
+        }
+        if code == "bad_changes" || reason == "bad_changes" {
+            return "التصحيح بيتكتب في الأرصدة الافتتاحية بس. اللي طلبت تعديله مش منها، فما اتسجلش حاجة."
+        }
+        if code == "nothing_to_change" || reason == "nothing_to_change" {
+            return "الرقم اللي كتبته هو نفسه الموجود، فمفيش حاجة تتسجل."
+        }
         if reason == "too_large" {
             return "المستند كبير أكتر من الحد اللي السيرفر بيقبله، فما اتحفظش. "
                 + "قلّل الصور المرفوعة مع الحركات وجرّب تاني."
@@ -77,3 +98,4 @@ struct StaleVersion: Equatable {
     /// المستند نزل: اللي كان قديم بقى هو المستند اللي في الإيد، فالبانر يقفل.
     mutating func loaded() { isStale = false }
 }
+
