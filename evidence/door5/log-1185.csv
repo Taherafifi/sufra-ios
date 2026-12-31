@@ -100,8 +100,8 @@
 99,PurchasesView.swift,737,وحدة تانية (اكتبها),بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 100,PurchasesView.swift,853,حلّل الجملة,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 101,PurchasesView.swift,883,المخزن فاضي — الصنف الجديد ده أول واحد.,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-102,PurchasesView.swift,931,الدفع,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,P6RowButtonsUITests.swift:49,XCTFail,
-103,PurchasesView.swift,951,الخزنة,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,,,
+102,PurchasesView.swift,931,الدفع,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5PurchaseSheetUITests.swift:29,assertion واجهة,"SufraUITests/Door5PurchaseSheetUITests.swift:29 · testTheAddPurchaseSheetShowsItsFieldsAndButtons · assertion واجهة · run #604 (passed) على d9315f7 · أرقام #604: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · قسم «الدفع» في شيت الشراء"
+103,PurchasesView.swift,951,الخزنة,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5PurchaseSheetUITests.swift:31,assertion واجهة,"SufraUITests/Door5PurchaseSheetUITests.swift:31 · testTheAddPurchaseSheetShowsItsFieldsAndButtons · assertion واجهة · run #604 (passed) على d9315f7 · أرقام #604: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · «الخزنة» في اختيار مصدر الدفع"
 104,PurchasesView.swift,952,عهدة \($0),بلا,interp,المشتريات,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 105,PurchasesView.swift,974,افتح شاشة الغاز,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 106,PurchasesView.swift,978,التوزيع على الوجبات بيتم من شاشة الغاز: هي اللي بتخصم من الأنبوبة وتحسب نصيب كل اللي أكل.,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -110,7 +110,7 @@
 109,PurchasesView.swift,1000,افتح إعدادات الجهاز,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 110,PurchasesView.swift,1021,الحد 3 صور للفاتورة، وبتتخزن على الموبايل زي ما الويب بيخزنها في المتصفح.,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 111,PurchasesView.swift,1030,مشتريات جديدة,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-112,PurchasesView.swift,1034,إلغاء,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
+112,PurchasesView.swift,1034,إلغاء,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5PurchaseSheetUITests.swift:39,assertion واجهة,"SufraUITests/Door5PurchaseSheetUITests.swift:39 · testTheAddPurchaseSheetShowsItsFieldsAndButtons · assertion واجهة · run #604 (passed) على d9315f7 · أرقام #604: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · «إلغاء» في شيت الشراء"
 113,PurchasesView.swift,1193,الصورة مش موجودة على الجهاز ده,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 114,PurchasesView.swift,1216,تم,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:305,XCTAssert,
 115,PurchasesView.swift,1233,مفيش مشتريات تحسب منها الأسعار.,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -786,7 +786,7 @@
 785,OpeningBalanceView.swift,287,إضافة فلوس على ضابط,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 786,PurchasesView.swift,740,اختار الوحدة,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 787,PurchasesView.swift,1037,بيحفظ...,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-788,PurchasesView.swift,1037,سجّل,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:791,XCTFail,
+788,PurchasesView.swift,1037,سجّل,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5PurchaseSheetUITests.swift:41,assertion واجهة,"SufraUITests/Door5PurchaseSheetUITests.swift:41 · testTheAddPurchaseSheetShowsItsFieldsAndButtons · assertion واجهة · run #604 (passed) على d9315f7 · أرقام #604: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · «سجّل» في شيت الشراء"
 789,SettingsView.swift,307,مفيش نسخة.,بلا,plain,الإعدادات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 790,SettingsView.swift,307,\(json.count) حرف,بلا,interp,الإعدادات,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 791,StatementsView.swift,254,شارك الكشف,بلا,plain,إرسال الكشوف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -964,7 +964,7 @@
 963,PurchasesView.swift,848,الأصناف,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),لأ,,,
 964,PurchasesView.swift,916,الدفع,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,P6RowButtonsUITests.swift:49,XCTFail,
 965,PurchasesView.swift,965,التصنيف,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),لأ,,,
-966,PurchasesView.swift,984,صورة الفاتورة,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,,,
+966,PurchasesView.swift,984,صورة الفاتورة,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5PurchaseSheetUITests.swift:37,assertion واجهة,"SufraUITests/Door5PurchaseSheetUITests.swift:37 · testTheAddPurchaseSheetShowsItsFieldsAndButtons · assertion واجهة · run #604 (passed) على d9315f7 · أرقام #604: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · قسم «صورة الفاتورة»"
 967,RecoveryCodeView.swift,27,الكود من مسؤول الكتيبة,بلا,plain,استرجاع بكود,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 968,RecoveryCodeView.swift,38,كلمة السر الجديدة,وحدة,,استرجاع بكود,غير مغطى,وحدة (مطلوب),لأ,,,
 969,RecoveryCodeView.swift,90,غيّر كلمة السر,وحدة,,استرجاع بكود,غير مغطى,وحدة (مطلوب),لأ,,,
@@ -1140,14 +1140,14 @@
 1139,PurchasesView.swift,140,الحذف ما اتنفذش,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,,,
 1140,PurchasesView.swift,727,الوحدة,UI,,المشتريات,غير مغطى,واجهة (مطلوب),مرشّح,P5ScreensShots.swift:216,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
 1141,PurchasesView.swift,850,اشتريت خمسة كيلو طماطم بخمسين جنيه,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),مرشّح,ReaderTests.swift:8,XCTUnwrap,محتاج تحقق ران على نفس الشاشة (seq964)
-1142,PurchasesView.swift,877,الصنف,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,P5ScreensShots.swift:103,XCTAssert,
+1142,PurchasesView.swift,877,الصنف,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5PurchaseSheetUITests.swift:27,assertion واجهة,"SufraUITests/Door5PurchaseSheetUITests.swift:27 · testTheAddPurchaseSheetShowsItsFieldsAndButtons · assertion واجهة · run #604 (passed) على d9315f7 · أرقام #604: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · حقل «الصنف» في شيت الشراء"
 1143,PurchasesView.swift,897,الكمية,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),مرشّح,MealNumbersTests.swift:46,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
 1144,PurchasesView.swift,904,عدد القطع (اختياري),بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1145,PurchasesView.swift,906,الإجمالي,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),مرشّح,AccountsTests.swift:45,XCTUnwrap,محتاج تحقق ران على نفس الشاشة (seq964)
 1146,PurchasesView.swift,946,المبلغ المدفوع,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1147,PurchasesView.swift,950,تُدفع من,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1148,PurchasesView.swift,958,اشتريناها من / اللي دفع,بلا,plain,المشتريات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-1149,PurchasesView.swift,966,النوع,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,,,
+1149,PurchasesView.swift,966,النوع,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5PurchaseSheetUITests.swift:34,assertion واجهة,"SufraUITests/Door5PurchaseSheetUITests.swift:34 · testTheAddPurchaseSheetShowsItsFieldsAndButtons · assertion واجهة · run #604 (passed) على d9315f7 · أرقام #604: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · عنوان «النوع» في قسم التصنيف (مطابقة احتواء لأن لابل الـPicker بيجمع العنوان والقيمة)"
 1150,RecoveryCodeView.swift,41,كلمة السر الجديدة,وحدة,,استرجاع بكود,غير مغطى,وحدة (مطلوب),لأ,,,
 1151,RecoveryCodeView.swift,45,كلمة السر الجديدة,وحدة,,استرجاع بكود,غير مغطى,وحدة (مطلوب),لأ,,,
 1152,RecoveryCodeView.swift,59,كلمة السر تاني,بلا,plain,استرجاع بكود,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
