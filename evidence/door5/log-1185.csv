@@ -83,7 +83,7 @@
 82,HomeView.swift,313,جولة سريعة,UI,,الرئيسية,مثبت,واجهة (مطلوب),—,SufraUITests/Door5TextUITests.swift:49,assertion واجهة (XCTAssertTrue + findText),SufraUITests/Door5TextUITests.swift:49 · testTheHomeHasTheQuickTour · assertion واجهة · run #593 (نجح في 2026-12-31T16:57Z)
 83,HomeView.swift,320,خمس خطوات لأول أسبوع,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 84,HomeView.swift,382,\(MealEngine.typeLabel(mealType)) النهاردة,بلا,interp,الرئيسية,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
-85,HomeView.swift,395,الموجودين,UI,,الرئيسية,مثبت,وحدة (مطلوب),—,SufraUITests/Door5TextUITests.swift:42,assertion واجهة (XCTAssertTrue + findText),SufraUITests/Door5TextUITests.swift:42 · testTheHomeHeaderShowsWhoIsPresent · assertion واجهة · run #593 (نجح في 2026-12-31T16:57Z) · تصنيف مصحّح إلى UI بحكم المعاون seq979 واعتماد المفتش seq980
+85,HomeView.swift,395,الموجودين,UI,,الرئيسية,مثبت,واجهة (assertion),—,SufraUITests/Door5TextUITests.swift:42,assertion واجهة (XCTAssertTrue + findText),SufraUITests/Door5TextUITests.swift:42 · testTheHomeHeaderShowsWhoIsPresent · assertion واجهة · run #593 (نجح في 2026-12-31T16:57Z) · تصنيف مصحّح إلى UI بحكم المعاون seq979 واعتماد المفتش seq980
 86,HomeView.swift,399,\(present) من \(s.officerCount),بلا,interp,الرئيسية,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 87,HomeView.swift,626,تاريخ الأسعار,UI,,الرئيسية,غير مغطى,واجهة (مطلوب),لأ,PriceHistoryPushUITests.swift:34,XCTFail,
 88,HomeView.swift,661,تراجع عن آخر عملية,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
