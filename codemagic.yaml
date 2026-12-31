@@ -39,6 +39,15 @@ workflows:
         - pattern: main
           include: true
     scripts:
+      # البوابة الأولى: فحوص بايثون الساكنة وامتحاناتها، قبل أي بناء. نفس اللي بيشتغل في
+      # `.github/workflows/ios.yml` — نفس الأمر ونفس معنى الفشل، فالبوابتين ما يفترقوش.
+      # بتاخد ثواني، وبتمنع بناء ٢٠ دقيقة على غلطة كان الحارس بيلقطها في الثانية الأولى.
+      - name: Python gate (check_all)
+        script: |
+          set -e
+          python3 --version
+          python3 Tools/check_all.py
+
       - name: Install XcodeGen and generate the project
         script: |
           set -e
@@ -272,3 +281,4 @@ workflows:
       - test.log
       - ui-test.log
       - build.log
+
