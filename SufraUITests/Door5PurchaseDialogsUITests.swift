@@ -42,8 +42,9 @@ final class Door5PurchaseDialogsUITests: XCTestCase {
         del.tap()
         XCTAssertTrue(app.buttons["احذف"].waitForExistence(timeout: 15),
                       "«احذف» مش في تنبيه الحذف (PurchasesView.swift:262)")
-        XCTAssertTrue(app.buttons["إلغاء"].waitForExistence(timeout: 10),
-                      "«إلغاء» مش في تنبيه الحذف (PurchasesView.swift:264)")
-        app.buttons["إلغاء"].firstMatch.tap()
+        // التنبيه بيطلع Popover (ران #605)، وفي العرض ده زر «إلغاء» (role .cancel) مش بيترندر —
+        // الإغلاق بيبقى «PopoverDismissRegion». فالتست بيقفل التنبيه من غير ما يدوس «احذف».
+        let dismiss = app.descendants(matching: .any)["PopoverDismissRegion"].firstMatch
+        if dismiss.waitForExistence(timeout: 5) { dismiss.tap() }
     }
 }
