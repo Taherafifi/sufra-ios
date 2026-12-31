@@ -72,11 +72,11 @@
 | البند | الملف | بيعمل إيه | ترتيبه |
 |---|---|---|---|
 | الحالة | `2026-12-31_294_strict_active_status.sql` | `sufra_is_manager` بقت `status = 'active'` صريح، من غير `coalesce(me.status,'active')` — أي حالة غير `active` تترفض. `is_manager` و`my_role` و`is_usable_member` و`my_battalion` أصلًا صريحة وما اتلمستش | مستقل |
-| الرصيد الافتتاحي | `2026-12-31_295_opening_balance_guard.sql` | trigger `battalion_data_opening_guard`: الافتتاحي (`cash0` · `ost` · `ogas` · `open` · `odebt` · `odue` · `perStart`) مفتوح قبل أول حركة حقيقية ومقفول بعدها. التصحيح بس من `correct_opening_balance`: سبب ١٠ حروف + تأكيد صريح + سطر في `openingLog` بيتحقق منه الـtrigger نفسه | مستقل |
+| الرصيد الافتتاحي | `2026-12-31_295_opening_balance_guard.sql` | trigger `battalion_data_opening_guard`: الافتتاحي (`cash0` · `ost` · `ogas` · `open` · `odebt` · `odue` · `perStart`) مفتوح قبل أول حركة حقيقية **وقبل أول سطر في `openingLog`**، ومقفول بعديهم. التصحيح بس من `correct_opening_balance`: سبب ١٠ حروف + تأكيد صريح + سطر في `openingLog` بيتحقق منه الـtrigger نفسه. `openingLog` مستثنى من عدّ الحركات (السجل مش حركة)، والأعمدة الإدارية (`updated_at`/`updated_by`/`version`) برّه المقارنة | مستقل |
 
-**«أول حركة حقيقية»** = أي مفتاح في المستند فيه مصفوفة مش فاضية أو كائن مش فاضي، ما عدا الافتتاحي والبيانات الأساسية (`officers` · `settings` · `templates` · `mealTemplates` · `items` · `suppliers`). أي نوع بيانات أساسية جديد لازم يتضاف في `public.battalion_master_keys()` وإلا هيتحسب حركة ويقفل الافتتاحي بدري.
+**«أول حركة حقيقية»** = أي مفتاح في المستند فيه مصفوفة مش فاضية أو كائن مش فاضي، ما عدا الافتتاحي والبيانات الأساسية (`officers` · `settings` · `templates` · `mealTemplates` · `items` · `suppliers` · `openingLog`). أي نوع بيانات أساسية جديد لازم يتضاف في `public.battalion_master_keys()` وإلا هيتحسب حركة ويقفل الافتتاحي بدري.
 
-**السيناريوهات:** `supabase/fixtures/2026-12-31_opening_guard_scenarios.sql` — معاملة واحدة بتترجع `rollback`، ١٦ سيناريو + سطر التريجر، والناتج جدول `pass = true/false`.
+**السيناريوهات:** `supabase/fixtures/2026-12-31_opening_guard_scenarios.sql` — معاملة واحدة بتترجع `rollback`، ٢٠ سيناريو + سطر التريجر، والناتج جدول `pass = true/false`. سيناريوهات التصحيح (٨–١٢) بتشتغل على كتيبة وعضو **مصطنعين جوّه المعاملة**، مش على بيانات حد.
 
 **حالة التطبيق:** مفيش تنفيذ على أي قاعدة بيانات. الملفين اتفحصوا على Postgres محلي بنفس أجسام دوال التجريبي (١٩ فحص، كلهم نجحوا)، والتطبيق على التجريبي مستني كلمة الاعتماد.
 
@@ -86,10 +86,10 @@
 |---|---|---|---|
 | `push_subs` | `2026-12-31_296_push_subs_lockdown.sql` | يشيل صلاحيات `anon` من الجدول والتسلسل، ويعيد السياسات الأربعة على `authenticated` بنفس الشروط. المسار الفعلي للكتابة (`save_push_sub`/`del_push_sub`) SECURITY DEFINER ومش متأثر | بعد ٢٩٥ |
 | عدّاد الاسترجاع | `2026-12-31_297_recovery_attempt_scope.sql` | `recovery_redeem_attempts.ip` + حد لكل IP (٥/١٥ دقيقة · ٢٠/ساعة) ولكل كود (١٠/ساعة) وسقف عام ٢٠٠/ساعة — بدل العدّاد العالمي ٢٠/ساعة | بعد ٢٩٦ |
-| نطاق الكتائب | `2026-12-31_298_battalion_scope_fixes.sql` | `recover_key` بنطاق كتيبة (و`name_ambiguous`) ومقفولة زي الإنتاج بالحرف؛ `msg_is_complaint` بنطاق الكتيبة. بيوسم `2026-12-18_recover_key_battalion_scope.sql` كـ**متجاوَز** | بعد ٢٩٧ |
-| منح `anon` | `2026-12-31_299_anon_grants_hygiene.sql` | يسحب `TRUNCATE/REFERENCES/TRIGGER` من الجداول، ويسحب `EXECUTE` من `PUBLIC` و`anon` على كل الدوال ما عدا الخمسة المسموحين، ويعيد المنح لـ`authenticated`/`service_role`. `fixture_*` ما بتتلمسش | الآخر |
+| نطاق الكتائب | `2026-12-31_298_battalion_scope_fixes.sql` | `recover_key` بنطاق كتيبة (و`name_ambiguous`) ومقفولة زي الإنتاج بالحرف؛ `msg_is_complaint` بنطاق الكتائب. الحد لكل IP (٥/١٥ دقيقة · ٢٠/ساعة) ولكل اسم (١٠/ساعة) مع **سقف عام ٢٠٠/ساعة** زي ٢٩٧. بيوسم `2026-12-18_recover_key_battalion_scope.sql` كـ**متجاوَز** | بعد ٢٩٧ |
+| منح `anon` | `2026-12-31_299_anon_grants_hygiene.sql` | يسحب `TRUNCATE/REFERENCES/TRIGGER` من الجداول، ويسحب `EXECUTE` من `PUBLIC` و`anon` على كل **الدوال والإجراءات** (`prokind in ('f','p')`، بـ`ROUTINE`) ما عدا الخمسة المسموحين، ويعيد المنح لـ`authenticated`/`service_role`. `fixture_*` ما بتتلمسش. ⚠ سحب منح `PUBLIC` بيمس كل دور على القاعدة | الآخر |
 
-**السيناريوهات:** `supabase/fixtures/2026-12-31_security_batch_scenarios.sql` — معاملة واحدة بـ`rollback`، ٩ سيناريوهات + سطر.
+**السيناريوهات:** `supabase/fixtures/2026-12-31_security_batch_scenarios.sql` — معاملة واحدة بـ`rollback`، ١٤ سيناريو + سطر: `push_subs` مقفول و`anon` مش قادر يكتب فيه · منح `anon` الخمسة بس · صفر `TRUNCATE/REFERENCES/TRIGGER` · عدّاد لكل IP ولكل كود · غياب الهيدرز = `unknown` · السقف العام ٢٠٠/ساعة · `msg_is_complaint` بنطاق الكتيبة · `recover_key` مقفولة · `authenticated` لسه معاه DML.
 
 **ترتيب التطبيق على الإنتاج (بعد كلمة طاهر، ومفيش تنفيذ من هنا):**
 
@@ -99,3 +99,22 @@
 4. `2026-12-31_294` و`2026-12-31_295`.
 
 `2026-12-18_recover_key_battalion_scope.sql` **متجاوَز**: الـ٢٩٨ بياخد مكانه (بيفتح توقيع `p_battalion` ويضيف `name_ambiguous` والحد لكل IP)، والملف القديم بيفضل في التاريخ زي ما هو.
+
+## البوابة (`check_all` · `migrations_check` · Codemagic)
+
+**`Tools/check_all.py`** — الحالتين اللي كانت البوابة بتعدّيهم:
+
+1. **checker ناقص** كان `continue` (صفر findings = عدّى). بقى يفشل **بالاسم**.
+2. **`returncode != 0`** كان بيتقرا لـ`error_check` بس. بقى أي حارس **بيموت** (رجع غير صفر ومفيش findings منه، أو طبع traceback) بيفشل البناء باسمه. الحارس اللي بيرجع غير صفر عشان عنده findings قديمة في الـbaseline **مابيفشلش** — وإلا البوابة تفشل على طول وده اللي بيعلّم الناس تتجاهلها (ده حال `row_check` على الفرع: ٥ findings قديمة، exit 1).
+
+**امتحانات سلوك جديدة:** `Tools/tests/test_check_all.py` (ناقص · موت · findings قديمة · سليم) مسجّل في `TESTS`، و`Tools/tests/test_migrations_check.py` زاد فيه `ScenarioRule` و`FixtureRule`.
+
+**`Tools/migrations_check.py`** — قاعدة الميجريشن الجديد من `2026-12-31` ورايح:
+
+- كل ملف `YYYY-MM-DD_*.sql` أحدث من أو يساوي التاريخ ده لازم يكون **مذكور بالاسم في الـREADME**، وله سيناريو مسجّل في `SCENARIOS` جوّه الحارس نفسه، والملف ده موجود في `supabase/fixtures`. ناقص أي واحد = finding باسمه.
+- كل ملف في `supabase/fixtures` أحدث من التاريخ ده لازم يكون مستخدم في `SCENARIOS` أو مذكور في الـREADME — سيناريو مدفون = finding.
+- الميجريشنات الأقدم برّه القاعدة (اتكتبت قبلها).
+
+**بوابة Codemagic:** خطوة أولى `Python gate (check_all)` قبل أي بناء في `codemagic.yaml`، بنفس أمر `.github/workflows/ios.yml` ونفس معنى الفشل. مفيش ران اتشغّل.
+
+**حد صريح:** الفحوص دي بايثون؛ **مش** مترجم Swift. تعديلات `Sufra/*.swift` في الدفعة دي (جمل الرفض + مسار التصحيح) محتاجة بناء حقيقي على جهاز/رانر قبل أي اعتماد.
