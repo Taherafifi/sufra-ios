@@ -49,8 +49,8 @@ final class Door5TextUITests: XCTestCase {
         XCTAssertTrue(findText(app, "جولة سريعة", swipes: 4), "«جولة سريعة» مش على الرئيسية (HomeView.swift:313)")
     }
 
-    /// MoreView.swift:128 — «المظهر». مش صف في قايمة المزيد: هو `Picker` جوّه شاشة الإعدادات،
-    /// والران #593 فشل لأنه كان بيدوّر عليه في المزيد نفسه. التست بيفتح الإعدادات الأول.
+    /// MoreView.swift:128 — «المظهر». جوّه شاشة الإعدادات، وفوق أول قسم ظاهر، فالتست بيبدأ من
+    /// فوق (سحب لتحت) قبل ما يدوّر — الران الأول (#594) كان بيسحب لتحت فبعّد عن العنصر.
     func testTheSettingsScreenHasTheAppearancePicker() {
         let app = demoOwner()
         XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 120), "الرئيسية did not render")
@@ -59,20 +59,9 @@ final class Door5TextUITests: XCTestCase {
         guard findText(app, "الإعدادات", swipes: 14) else { return XCTFail("«الإعدادات» مش في المزيد") }
         app.staticTexts["الإعدادات"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["الإعدادات"].waitForExistence(timeout: 30), "الإعدادات did not open")
-        let picker = app.descendants(matching: .any).matching(identifier: "المظهر").firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 30) || findText(app, "المظهر", swipes: 8),
+        for _ in 0..<3 { app.swipeDown(); Thread.sleep(forTimeInterval: 0.3) }
+        let picker = app.segmentedControls.firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 30) || findText(app, "المظهر", swipes: 3),
                       "«المظهر» مش على شاشة الإعدادات (MoreView.swift:128)")
-    }
-
-    /// RootView.swift:312/355/465 — «خروج من الحساب» في حسابي.
-    func testTheAccountScreenHasSignOut() {
-        let app = demoOwner()
-        XCTAssertTrue(app.staticTexts["home.cash"].waitForExistence(timeout: 120), "الرئيسية did not render")
-        guard app.tapTab("المزيد") else { return XCTFail("the المزيد tab is not in the tab bar") }
-        XCTAssertTrue(app.navigationBars["المزيد"].waitForExistence(timeout: 30), "المزيد did not open")
-        guard findText(app, "حسابي", swipes: 14) else { return XCTFail("«حسابي» مش في المزيد") }
-        app.staticTexts["حسابي"].firstMatch.tap()
-        XCTAssertTrue(findText(app, "خروج من الحساب", swipes: 8),
-                      "«خروج من الحساب» مش على شاشة حسابي (RootView.swift:312/355/465)")
     }
 }

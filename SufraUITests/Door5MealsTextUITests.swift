@@ -27,23 +27,37 @@ final class Door5MealsTextUITests: XCTestCase {
                       "شاشة الوجبات مش مفتوحة بعنوانها (MealsView.swift:45)")
     }
 
-    /// MealsView.swift:831/832 — «مخزن» و«صرف» على شاشة الوجبات.
-    func testTheMealsScreenShowsStoreAndSpend() {
+    /// MealsView.swift:831/832 — «مخزن» و«صرف». مش على الشاشة الأولى: دول جوّه شيت «وجبة جديدة»
+    /// اللي بيفتحه زر +، فالران الأول (#594) فشل لأنه كان بيدوّر عليهم في القايمة نفسها.
+    func testTheNewMealSheetShowsStoreAndSpend() {
         let app = demoOwner()
         guard openMeals(app) else { return XCTFail("the الوجبات tab is not in the tab bar") }
         XCTAssertTrue(app.navigationBars["الوجبات"].waitForExistence(timeout: 40), "الوجبات did not open")
-        XCTAssertTrue(app.staticTexts["مخزن"].waitForExistence(timeout: 30),
-                      "«مخزن» مش على شاشة الوجبات (MealsView.swift:831)")
-        XCTAssertTrue(app.staticTexts["صرف"].waitForExistence(timeout: 30),
-                      "«صرف» مش على شاشة الوجبات (MealsView.swift:832)")
+        let plus = app.buttons.matching(NSPredicate(format: "label == %@", "إضافة")).firstMatch
+        if plus.waitForExistence(timeout: 15) {
+            plus.tap()
+        } else {
+            // زر + في الشريط العلوي مالوش ليبل نصي؛ بندوس أول زر في شريط التنقّل.
+            let barButtons = app.navigationBars["الوجبات"].buttons
+            guard barButtons.count > 0 else { return XCTFail("مفيش زر إضافة على شاشة الوجبات") }
+            barButtons.element(boundBy: barButtons.count - 1).tap()
+        }
+        XCTAssertTrue(app.staticTexts["مخزن"].waitForExistence(timeout: 40),
+                      "«مخزن» مش في شيت الوجبة الجديدة (MealsView.swift:831)")
+        XCTAssertTrue(app.staticTexts["صرف"].waitForExistence(timeout: 40),
+                      "«صرف» مش في شيت الوجبة الجديدة (MealsView.swift:832)")
     }
 
-    /// MealsView.swift:233 — «تعديل» على شاشة الوجبات.
-    func testTheMealsScreenShowsEdit() {
+    /// MealsView.swift:233 — «تعديل». بيظهر بعد ما تفتح وجبة محفوظة، مش على القايمة نفسها؛
+    /// الران الأول (#594) فشل لأنه كان بيدوّر عليه من غير ما يفتح وجبة.
+    func testTheSavedMealOpensWithEdit() {
         let app = demoOwner()
         guard openMeals(app) else { return XCTFail("the الوجبات tab is not in the tab bar") }
         XCTAssertTrue(app.navigationBars["الوجبات"].waitForExistence(timeout: 40), "الوجبات did not open")
-        XCTAssertTrue(app.staticTexts["تعديل"].waitForExistence(timeout: 30),
-                      "«تعديل» مش على شاشة الوجبات (MealsView.swift:233)")
+        let cells = app.cells
+        guard cells.count > 0 else { return XCTFail("مفيش وجبة محفوظة على شاشة الوجبات") }
+        cells.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["تعديل"].waitForExistence(timeout: 40),
+                      "«تعديل» مش بعد فتح وجبة محفوظة (MealsView.swift:233)")
     }
 }
