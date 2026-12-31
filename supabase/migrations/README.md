@@ -72,7 +72,7 @@
 | البند | الملف | بيعمل إيه | ترتيبه |
 |---|---|---|---|
 | الحالة | `2026-12-31_294_strict_active_status.sql` | `sufra_is_manager` بقت `status = 'active'` صريح، من غير `coalesce(me.status,'active')` — أي حالة غير `active` تترفض. `is_manager` و`my_role` و`is_usable_member` و`my_battalion` أصلًا صريحة وما اتلمستش | مستقل |
-| الرصيد الافتتاحي | `2026-12-31_295_opening_balance_guard.sql` | trigger `battalion_data_opening_guard`: الافتتاحي (`cash0` · `ost` · `ogas` · `open` · `odebt` · `odue` · `perStart`) مفتوح قبل أول حركة حقيقية **وقبل أول سطر في `openingLog`**، ومقفول بعديهم. التصحيح بس من `correct_opening_balance`: سبب ١٠ حروف + تأكيد صريح + سطر في `openingLog` بيتحقق منه الـtrigger نفسه. `openingLog` مستثنى من عدّ الحركات (السجل مش حركة)، والأعمدة الإدارية (`updated_at`/`updated_by`/`version`) برّه المقارنة | مستقل |
+| الرصيد الافتتاحي | `2026-12-31_295_opening_balance_guard.sql` | trigger `battalion_data_opening_guard`: الافتتاحي (`cash0` · `ost` · `ogas` · `open` · `odebt` · `odue` · `perStart`) مفتوح قبل أول حركة حقيقية، ومقفول بعدها (سطر `openingLog` لوحده مش بيقفل — القفل من الحركة مش من السجل). التصحيح بس من `correct_opening_balance`: سبب ١٠ حروف + تأكيد صريح + سطر في `openingLog` بيتحقق منه الـtrigger نفسه. `openingLog` مستثنى من عدّ الحركات (السجل مش حركة)، والأعمدة الإدارية (`updated_at`/`updated_by`/`version`) برّه المقارنة | مستقل |
 
 **«أول حركة حقيقية»** = أي مفتاح في المستند فيه مصفوفة مش فاضية أو كائن مش فاضي، ما عدا الافتتاحي والبيانات الأساسية (`officers` · `settings` · `templates` · `mealTemplates` · `items` · `suppliers` · `openingLog`). أي نوع بيانات أساسية جديد لازم يتضاف في `public.battalion_master_keys()` وإلا هيتحسب حركة ويقفل الافتتاحي بدري.
 
