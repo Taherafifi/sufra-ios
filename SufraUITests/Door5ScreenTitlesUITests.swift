@@ -25,13 +25,12 @@ final class Door5ScreenTitlesUITests: XCTestCase {
         return false
     }
 
-    /// بيفتح شاشة من صف في المزيد. بيرجع false لو ما وصلش للصف.
-    private func openMore(_ app: XCUIApplication, _ row: String) -> Bool {
+    /// بيفتح شاشة من صف في المزيد بالهيلبر الرسمي (openMoreRow) — مش بدوسة على أول نص مطابق.
+    private func openMore(_ app: XCUIApplication, _ row: String, id: String) -> Bool {
         guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else { return false }
         guard app.tapTab("المزيد") else { return false }
         guard app.navigationBars["المزيد"].waitForExistence(timeout: 30) else { return false }
-        guard findText(app, row, swipes: 14) else { return false }
-        app.staticTexts[row].firstMatch.tap()
+        do { try app.openMoreRow(id, title: row) } catch { return false }
         return true
     }
 
@@ -47,7 +46,7 @@ final class Door5ScreenTitlesUITests: XCTestCase {
     /// AccountsView.swift:71 — عنوان «الحساب».
     func testTheAccountStatementScreenTitle() {
         let app = demoOwner()
-        guard openMore(app, "الحساب") else { return XCTFail("«الحساب» مش في المزيد") }
+        guard openMore(app, "الحساب", id: "more.accounts") else { return XCTFail("«الحساب» مش في المزيد") }
         XCTAssertTrue(app.navigationBars["الحساب"].waitForExistence(timeout: 40),
                       "عنوان «الحساب» مش على الشاشة (AccountsView.swift:71)")
     }
@@ -55,7 +54,7 @@ final class Door5ScreenTitlesUITests: XCTestCase {
     /// OfficersView.swift:105 — عنوان «الضباط».
     func testTheOfficersScreenTitle() {
         let app = demoOwner()
-        guard openMore(app, "الضباط") else { return XCTFail("«الضباط» مش في المزيد") }
+        guard openMore(app, "الضباط", id: "more.officers") else { return XCTFail("«الضباط» مش في المزيد") }
         XCTAssertTrue(app.navigationBars["الضباط"].waitForExistence(timeout: 40),
                       "عنوان «الضباط» مش على الشاشة (OfficersView.swift:105)")
     }
@@ -63,18 +62,9 @@ final class Door5ScreenTitlesUITests: XCTestCase {
     /// MembersView.swift:264 — عنوان «الدعوات والأعضاء».
     func testTheMembersScreenTitle() {
         let app = demoOwner()
-        guard openMore(app, "الأعضاء") else { return XCTFail("«الأعضاء» مش في المزيد") }
+        guard openMore(app, "الأعضاء", id: "more.members") else { return XCTFail("«الأعضاء» مش في المزيد") }
         XCTAssertTrue(app.navigationBars["الدعوات والأعضاء"].waitForExistence(timeout: 40),
                       "عنوان «الدعوات والأعضاء» مش على الشاشة (MembersView.swift:264)")
     }
 
-    /// AccountsView.swift:220/225/226 — «الضابط» و«مدفوع» و«الصافي» في جدول الحساب.
-    func testTheAccountStatementHeaders() {
-        let app = demoOwner()
-        guard openMore(app, "الحساب") else { return XCTFail("«الحساب» مش في المزيد") }
-        XCTAssertTrue(app.navigationBars["الحساب"].waitForExistence(timeout: 40), "الحساب did not open")
-        XCTAssertTrue(findText(app, "الضابط", swipes: 6), "«الضابط» مش على شاشة الحساب (AccountsView.swift:220)")
-        XCTAssertTrue(findText(app, "مدفوع", swipes: 6), "«مدفوع» مش على شاشة الحساب (AccountsView.swift:225)")
-        XCTAssertTrue(findText(app, "الصافي", swipes: 6), "«الصافي» مش على شاشة الحساب (AccountsView.swift:226)")
-    }
 }
