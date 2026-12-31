@@ -441,8 +441,8 @@
 440,OfficersView.swift,491,إلغاء,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
 441,OfficersView.swift,494,مينفعش يتمسح دلوقتي:,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 442,OfficersView.swift,498,•,وحدة,,الضباط,غير مغطى,وحدة (مطلوب),لأ,,,
-443,OfficersView.swift,510,إلغاء,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
-444,OfficersView.swift,512,حفظ,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,Items44Batch3Tests.swift:437,XCTFail,
+443,OfficersView.swift,510,إلغاء,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficerSheetUITests.swift:46,assertion واجهة,"SufraUITests/Door5OfficerSheetUITests.swift:46 · testTheOfficerSheetShowsFieldsAndButtons · assertion واجهة · run #601 (passed) على a59aa12 · أرقام #601: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 49.242 ثانية) · «إلغاء» زرار شيت تعديل الضابط"
+444,OfficersView.swift,512,حفظ,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficerSheetUITests.swift:48,assertion واجهة,"SufraUITests/Door5OfficerSheetUITests.swift:48 · testTheOfficerSheetShowsFieldsAndButtons · assertion واجهة · run #601 (passed) على a59aa12 · أرقام #601: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 49.242 ثانية) · «حفظ» زرار شيت تعديل الضابط"
 445,OfficerPayView.swift,39,سداد بإيصال تحويل,وحدة,,أجر ضابط,غير مغطى,وحدة (مطلوب),لأ,,,
 446,OfficerPayView.swift,47,تمام,وحدة,,أجر ضابط,غير مغطى,وحدة (مطلوب),لأ,DeviceCheckFiguresTests.swift:22,XCTAssert,
 447,OfficerPayView.swift,83,الطلب مش بيتحسب في حسابك غير لما المسؤول يأكده. تقدر تلغيه طول ما هو مستني.,بلا,plain,أجر ضابط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -1116,13 +1116,13 @@
 1115,OfficersView.swift,402,إلى (2026-12-20),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1116,OfficersView.swift,403,ملاحظة (اختياري),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1117,OfficersView.swift,448,بياناته,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-1118,OfficersView.swift,449,الاسم,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,,,
+1118,OfficersView.swift,449,الاسم,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficerSheetUITests.swift:42,assertion واجهة,"SufraUITests/Door5OfficerSheetUITests.swift:42 · testTheOfficerSheetShowsFieldsAndButtons · assertion واجهة · run #601 (passed) على a59aa12 · أرقام #601: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 49.242 ثانية) · حقل «الاسم» في شيت تعديل الضابط"
 1119,OfficersView.swift,450,التليفون (01...),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1120,OfficersView.swift,452,داخل الميس من يوم (2026-12-15),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1121,OfficersView.swift,459,أساسي الميس,وحدة,,الضباط,غير مغطى,وحدة (مطلوب),مرشّح,AccountsTests.swift:47,XCTUnwrap,محتاج تحقق ران على نفس الشاشة (seq964)
 1122,OfficersView.swift,460,المطلوب منه,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1123,OfficersView.swift,463,اللي دفعه,وحدة,,الضباط,غير مغطى,وحدة (مطلوب),مرشّح,AccountsTests.swift:47,XCTUnwrap,محتاج تحقق ران على نفس الشاشة (seq964)
-1124,OfficersView.swift,471,حسابه,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,,,
+1124,OfficersView.swift,471,حسابه,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficerSheetUITests.swift:44,assertion واجهة,"SufraUITests/Door5OfficerSheetUITests.swift:44 · testTheOfficerSheetShowsFieldsAndButtons · assertion واجهة · run #601 (passed) على a59aa12 · أرقام #601: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 49.242 ثانية) · قسم «حسابه» في شيت تعديل الضابط"
 1125,OfficersView.swift,485,ينفع ترجّعه من السلة في خلال 30 يوم,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1126,OpenBooksView.swift,217,الضابط,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),لأ,HomeHeaderTests.swift:44,XCTAssert,
 1127,OpenBooksView.swift,238,افتح الحساب؟,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
