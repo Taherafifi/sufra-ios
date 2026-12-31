@@ -56,12 +56,13 @@ final class Door5OfficersUITests: XCTestCase {
                       "شيت «تسجيل إجازة» مافتحش")
         XCTAssertTrue(app.staticTexts["الضابط"].waitForExistence(timeout: 10),
                       "عنوان الحقل «الضابط» مش في شيت الإجازة (OfficersView.swift:1113)")
-        XCTAssertTrue(app.buttons["اختار"].waitForExistence(timeout: 10),
+        // البيكر بيترندر زرار لابله «الضابط، اختار» (شجرة الوصول في ران #599)، فبنشيك على النص جوّاه.
+        XCTAssertTrue(app.staticTexts["اختار"].waitForExistence(timeout: 10),
                       "«اختار» مش في بيكر الضابط (OfficersView.swift:432)")
         XCTAssertTrue(app.buttons["إلغاء"].waitForExistence(timeout: 10),
                       "«إلغاء» مش في شيت الإجازة (OfficersView.swift:434)")
         XCTAssertTrue(app.buttons["حفظ"].waitForExistence(timeout: 10),
                       "«حفظ» مش في شيت الإجازة (OfficersView.swift:435)")
-        app.buttons["إلغاء"].tap()
+        app.buttons["إلغاء"].firstMatch.tap()
     }
 }
