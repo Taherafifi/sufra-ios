@@ -443,10 +443,27 @@ private struct OpeningCorrectionSheet: View {
         let from = current
         guard abs(figure - from) >= 0.005 else { return }
         busy = true
-        // سطر واحد في السجل، بيتكتب وقت «صحّح» بس
-        _ = await model.writeDoc(OpeningCorrection.logLine(field, from: from, to: figure)) { doc in
+        // سطر واحد في السجل، بيتكتب وقت «صحّح» بس — وهو نفسه السبب اللي السيرفر بيسجله
+        let reason = OpeningCorrection.logLine(field, from: from, to: figure)
+
+        // الرصيد الافتتاحي اللي على السيرفر بيتكتب من مسار التصحيح المسجّل. بعد ما الحساب يفتح،
+        // الحفظ العادي على المفتاح ده مرفوض (`opening_balance_locked`)، فبنكتبه من هنا الأول،
+        // وبعدها بنكمّل `books` والسجل في الحفظ العادي.
+        let drawerOnServer = OpeningCorrection.serverOpeningKey(field) != nil
+        if let key = OpeningCorrection.serverOpeningKey(field) {
+            if let problem = await model.correctOpeningBalance([key: figure], reason: reason) {
+                model.error = problem
+                busy = false
+                return
+            }
+            // المستند المحلي لسه على النسخة القديمة: بنقراه من جديد قبل الحفظ اللي بعده
+            await model.reloadNow()
+        }
+
+        _ = await model.writeDoc(reason) { doc in
             if let next = OpeningCorrection.corrected(doc, field: field, to: figure,
-                                                      at: Date().timeIntervalSince1970 * 1000) {
+                                                      at: Date().timeIntervalSince1970 * 1000,
+                                                      moveDrawer: !drawerOnServer) {
                 doc = next
             }
         }
@@ -454,3 +471,4 @@ private struct OpeningCorrectionSheet: View {
         if model.error == nil { dismiss() }
     }
 }
+
