@@ -63,7 +63,8 @@ final class Door5OfficerSheetUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 20), "زرار + مش على شاشة الضباط")
         add.tap()
         XCTAssertTrue(app.navigationBars["إضافة ضباط"].waitForExistence(timeout: 20), "شيت «إضافة ضباط» مافتحش")
-        let field = app.textFields["officers.add.text"]
+        // الحقل ده `TextEditor` (OfficersView.swift:348) فبيتعرّف كـtextViews، مش textFields.
+        let field = app.textViews["officers.add.text"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "حقل الأسماء مش في شيت الإضافة")
         field.tap()
         field.typeText(name)
