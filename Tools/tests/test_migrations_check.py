@@ -117,5 +117,106 @@ class DollarQuote(unittest.TestCase):
         self.assertEqual(findings, [], findings)
 
 
+class ScenarioRule(unittest.TestCase):
+    """كل ميجريشن جديد لازم يكون له صف في الـREADME وسيناريو مسجّل في `SCENARIOS`.
+
+    القاعدة من `2026-12-31` ورايح؛ الميجريشنات الأقدم اتكتبت قبلها ومش داخلة.
+    """
+
+    MIG = '2026-12-31_300_example.sql'
+    FIX = '2026-12-31_example_scenarios.sql'
+
+    def setUp(self):
+        self.guard = load_guard()
+        self.dir = tempfile.mkdtemp()
+        self.mig = os.path.join(self.dir, 'migrations')
+        self.fix = os.path.join(self.dir, 'fixtures')
+        os.makedirs(self.mig)
+        os.makedirs(self.fix)
+        self.write(self.mig, 'README.md', '# ميجريشنز\n\n')
+        self.write(self.mig, self.MIG, '-- ميجريشن جديد\nselect 1;\n')
+        self.guard.SCENARIOS = {}
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def write(self, where, name, text):
+        with open(os.path.join(where, name), 'w', encoding='utf-8') as fh:
+            fh.write(text)
+
+    def testANewMigrationWithoutAReadmeRowFails(self):
+        findings = self.guard.check_new_migrations(self.mig)
+        self.assertTrue(any(self.MIG in f and 'not named in' in f for f in findings), findings)
+
+    def testANewMigrationWithoutAScenarioFails(self):
+        self.write(self.mig, 'README.md', '`%s`\n' % self.MIG)
+        findings = self.guard.check_new_migrations(self.mig)
+        self.assertTrue(any(self.MIG in f and 'no scenario registered' in f for f in findings),
+                        findings)
+
+    def testAScenarioRegisteredButMissingFromFixturesFails(self):
+        self.write(self.mig, 'README.md', '`%s`\n' % self.MIG)
+        self.guard.SCENARIOS = {self.MIG: self.FIX}
+        findings = self.guard.check_new_migrations(self.mig)
+        self.assertTrue(any(self.FIX in f and 'not in supabase/fixtures' in f for f in findings),
+                        findings)
+
+    def testANamedMigrationWithItsScenarioPasses(self):
+        self.write(self.mig, 'README.md', '`%s`\n' % self.MIG)
+        self.guard.SCENARIOS = {self.MIG: self.FIX}
+        self.write(self.fix, self.FIX, 'begin; rollback;\n')
+        self.assertEqual(self.guard.check_new_migrations(self.mig), [])
+
+    def testAnOlderMigrationIsNotSubjectToTheRule(self):
+        os.remove(os.path.join(self.mig, self.MIG))
+        self.write(self.mig, '2026-12-19_old_thing.sql', 'select 1;\n')
+        self.assertEqual(self.guard.check_new_migrations(self.mig), [])
+
+
+class FixtureRule(unittest.TestCase):
+    """ملف سيناريو جديد ومحدش بيشاور عليه = سيناريو مدفون."""
+
+    FIX = '2026-12-31_orphan_scenarios.sql'
+
+    def setUp(self):
+        self.guard = load_guard()
+        self.dir = tempfile.mkdtemp()
+        self.mig = os.path.join(self.dir, 'migrations')
+        self.fix = os.path.join(self.dir, 'fixtures')
+        os.makedirs(self.mig)
+        os.makedirs(self.fix)
+        with open(os.path.join(self.mig, 'README.md'), 'w', encoding='utf-8') as fh:
+            fh.write('# ميجريشنز\n')
+        self.guard.SCENARIOS = {}
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def testAnUnusedFixtureFails(self):
+        with open(os.path.join(self.fix, self.FIX), 'w', encoding='utf-8') as fh:
+            fh.write('begin; rollback;\n')
+        findings = self.guard.check_fixtures(self.mig)
+        self.assertTrue(any(self.FIX in f for f in findings), findings)
+
+    def testAFixtureUsedByAMigrationPasses(self):
+        with open(os.path.join(self.fix, self.FIX), 'w', encoding='utf-8') as fh:
+            fh.write('begin; rollback;\n')
+        self.guard.SCENARIOS = {'2026-12-31_300_x.sql': self.FIX}
+        self.assertEqual(self.guard.check_fixtures(self.mig), [])
+
+    def testAFixtureNamedInTheReadmePasses(self):
+        with open(os.path.join(self.fix, self.FIX), 'w', encoding='utf-8') as fh:
+            fh.write('begin; rollback;\n')
+        with open(os.path.join(self.mig, 'README.md'), 'a', encoding='utf-8') as fh:
+            fh.write('`%s`\n' % self.FIX)
+        self.assertEqual(self.guard.check_fixtures(self.mig), [])
+
+    def testAnOlderFixtureIsNotSubjectToTheRule(self):
+        with open(os.path.join(self.fix, '2026-12-19_old_fixture.sql'), 'w', encoding='utf-8') as fh:
+            fh.write('begin; rollback;\n')
+        self.assertEqual(self.guard.check_fixtures(self.mig), [])
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
+
