@@ -17,6 +17,9 @@
 -- المجرّدة (per · fee · misc · gas) مش حركة. أي نوع بيانات أساسية جديد لازم يتضاف في
 -- `public.battalion_master_keys()` وإلا هيتحسب حركة ويقفل الافتتاحي بدري.
 --
+-- القفل بيبدأ بأول حركة حقيقية **أو** بأول سطر في `openingLog`: بعد تصحيح مسجّل، التعديل المباشر
+-- مرفوض — وإلا كان التصحيح بابًا خلفيًا (صحّح مرة، وبعدها عدّل براحتك).
+--
 -- ⚠ الحارس بيمنع التغيير **المباشر** بس. مسار التصحيح المسجّل هو `public.correct_opening_balance`:
 --   سبب (١٠ حروف على الأقل) + تأكيد صريح + سطر في `openingLog` بيتحقق منه الـtrigger نفسه.
 --
@@ -57,12 +60,15 @@ as $function$
 $function$;
 
 -- البيانات الأساسية: موجودة من إنشاء الكتيبة، وتغيّرها مش حركة.
+-- `openingLog` جواه: التصحيح الافتتاحي بيكتبه، ولو اتحسب «حركة» كان أول تصحيح بيقفل الكتيبة
+-- على نفسها (الحارس بيشوف السجل اللي التصحيح نفسه كتبه). السجل مش حركة — هو دليل على تصحيح.
 create or replace function public.battalion_master_keys()
 returns text[]
 language sql
 immutable
 as $function$
-  select array['officers','settings','templates','mealTemplates','items','suppliers']::text[]
+  select array['officers','settings','templates','mealTemplates','items','suppliers',
+               'openingLog']::text[]
 $function$;
 
 -- هل المستند فيه حركة حقيقية واحدة على الأقل؟
@@ -98,7 +104,9 @@ begin
   if tg_op <> 'UPDATE' then
     return new;
   end if;
-  -- نفس المستند: مفيش حاجة تتقارن
+  -- الأعمدة الإدارية (`updated_at` · `updated_by` · `version`) برّه المقارنة: الحارس بيقارن
+  -- المستند (`data`) بس. تحديث بيغيّر الأعمدة دي لوحدها مش كتابة افتتاحي، وبيخرج من هنا قبل أي
+  -- مقارنة لقطة.
   if new.data is null or new.data = old.data then
     return new;
   end if;
@@ -107,8 +115,11 @@ begin
     return new;
   end if;
 
-  -- لسه مفيش حركة حقيقية: الافتتاحي مفتوح
-  if not public.battalion_has_movements(old.data) then
+  -- لسه مفيش حركة حقيقية ولا سطر تصحيح مسجّل: الافتتاحي مفتوح
+  if not public.battalion_has_movements(old.data)
+     and coalesce(jsonb_array_length(
+           case when jsonb_typeof(old.data -> 'openingLog') = 'array'
+                then old.data -> 'openingLog' end), 0) = 0 then
     return new;
   end if;
 
