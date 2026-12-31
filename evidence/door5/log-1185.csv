@@ -214,7 +214,7 @@
 213,NewSupplierPrompt.swift,26,ضيف,وحدة,,إضافة مورد,غير مغطى,وحدة (مطلوب),مرشّح,FinanceEngineTests.swift:119,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
 214,NewSupplierPrompt.swift,27,إلغاء,UI,,إضافة مورد,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
 215,NewSupplierPrompt.swift,29,المورد بيتسجل بالاسم، ومستحقاته بتتكتب من المشتريات أو من دين افتتاحي.,بلا,plain,إضافة مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-216,MealsView.swift,45,الوجبات,UI,,الوجبات,غير مغطى,واجهة (مطلوب),لأ,,,
+216,MealsView.swift,45,الوجبات,UI,,الوجبات,مثبت,واجهة (assertion),—,SufraUITests/Door5MealsTextUITests.swift:26,assertion واجهة,"SufraUITests/Door5MealsTextUITests.swift:26 · testTheMealsScreenTitle · assertion واجهة · run #594 (passed) · أرقام #594: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 11 tests, 4 failures"
 217,MealsView.swift,72,استبدل القالب,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 218,MealsView.swift,76,سيب القديم,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,
 219,MealsView.swift,78,القالب «,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -590,13 +590,13 @@
 589,PrivacyView.swift,126,تسجيل الخروج,بلا,plain,الخصوصية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 590,PrivacyView.swift,130,الخروج بيمسح الجلسة من الجهاز. بيانات الكتيبة على السيرفر مش بتتأثر.,بلا,plain,الخصوصية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 591,PrivacyView.swift,135,الخصوصية,UI,,الخصوصية,غير مغطى,واجهة (مطلوب),لأ,,,
-592,AccountView.swift,27,الاسم,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,,,
-593,AccountView.swift,38,الدور,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,,,
+592,AccountView.swift,27,الاسم,UI,,حسابي,مثبت,واجهة (assertion),—,SufraUITests/Door5AccountTextUITests.swift:42,assertion واجهة,"SufraUITests/Door5AccountTextUITests.swift:42 · testTheAccountScreenShowsNameAndRole · assertion واجهة · run #594 (passed) · أرقام #594: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 11 tests, 4 failures"
+593,AccountView.swift,38,الدور,UI,,حسابي,مثبت,واجهة (assertion),—,SufraUITests/Door5AccountTextUITests.swift:43,assertion واجهة,"SufraUITests/Door5AccountTextUITests.swift:43 · testTheAccountScreenShowsNameAndRole · assertion واجهة · run #594 (passed) · أرقام #594: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 11 tests, 4 failures"
 594,AccountView.swift,49,الكتيبة,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,DeadSessionUITests.swift:29,XCTAssert,
 595,AccountView.swift,72,سؤال الأمان,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,
 596,AccountView.swift,89,تغيير إيميل الدخول,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,
-597,AccountView.swift,109,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,,,
-598,AccountView.swift,120,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,,,
+597,AccountView.swift,109,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),—,,,النص «كشف حسابي» متكرر في صفين على نفس الشاشة (109 و120)، وإحالة واحدة ما تقدرش تحدد الصف — الاتنين فضلوا غير مغطى
+598,AccountView.swift,120,كشف حسابي,UI,,حسابي,غير مغطى,واجهة (مطلوب),—,,,النص «كشف حسابي» متكرر في صفين على نفس الشاشة (109 و120)، وإحالة واحدة ما تقدرش تحدد الصف — الاتنين فضلوا غير مغطى
 599,AccountView.swift,140,خروج من الحساب,UI,,حسابي,مثبت,واجهة (مطلوب),—,SufraUITests/Door5TextUITests.swift:75,assertion واجهة (XCTAssertTrue + findText),SufraUITests/SufraUITests/Door5TextUITests.swift:75 · testTheAccountScreenHasSignOut · assertion واجهة · run #593 (نجح في 2026-12-31T16:57Z)
 600,AccountView.swift,157,الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 601,AccountView.swift,167,نسخة البرنامج,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
