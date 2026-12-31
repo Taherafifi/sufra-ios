@@ -17,8 +17,10 @@
 -- المجرّدة (per · fee · misc · gas) مش حركة. أي نوع بيانات أساسية جديد لازم يتضاف في
 -- `public.battalion_master_keys()` وإلا هيتحسب حركة ويقفل الافتتاحي بدري.
 --
--- القفل بيبدأ بأول حركة حقيقية **أو** بأول سطر في `openingLog`: بعد تصحيح مسجّل، التعديل المباشر
--- مرفوض — وإلا كان التصحيح بابًا خلفيًا (صحّح مرة، وبعدها عدّل براحتك).
+-- القفل بيبدأ بـ**أول حركة حقيقية بس**. `openingLog` مستثنى من `battalion_has_movements` (مش حركة)
+-- ومش بداية قفل بذاته: قبل أول حركة الرصيد حر أصلًا، فتصحيح قبل الحركة مايقفلش الكتيبة. والباب
+-- الخلفي مقفول من جهة الحركة مش من جهة السجل: بعد أول حركة الـtrigger بيرفض أي تعديل مباشر،
+-- والتصحيح بيمشي بس من `correct_opening_balance` بسبب وتأكيد وسطر سجل.
 --
 -- ⚠ الحارس بيمنع التغيير **المباشر** بس. مسار التصحيح المسجّل هو `public.correct_opening_balance`:
 --   سبب (١٠ حروف على الأقل) + تأكيد صريح + سطر في `openingLog` بيتحقق منه الـtrigger نفسه.
@@ -115,11 +117,9 @@ begin
     return new;
   end if;
 
-  -- لسه مفيش حركة حقيقية ولا سطر تصحيح مسجّل: الافتتاحي مفتوح
-  if not public.battalion_has_movements(old.data)
-     and coalesce(jsonb_array_length(
-           case when jsonb_typeof(old.data -> 'openingLog') = 'array'
-                then old.data -> 'openingLog' end), 0) = 0 then
+  -- لسه مفيش حركة حقيقية: الافتتاحي حر. وسطر `openingLog` لوحده مش بداية قفل — التصحيح قبل أول
+  -- حركة مايقفلش الكتيبة، لأن القفل من الحركة مش من السجل.
+  if not public.battalion_has_movements(old.data) then
     return new;
   end if;
 
