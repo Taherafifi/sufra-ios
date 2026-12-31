@@ -67,4 +67,14 @@ final class Door5ScreenTitlesUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["الدعوات والأعضاء"].waitForExistence(timeout: 40),
                       "عنوان «الدعوات والأعضاء» مش على الشاشة (MembersView.swift:264)")
     }
+
+    /// AccountsView.swift:220/225/226 — «الضابط» و«مدفوع» و«الصافي» في جدول الحساب.
+    func testTheAccountStatementHeaders() {
+        let app = demoOwner()
+        guard openMore(app, "الحساب") else { return XCTFail("«الحساب» مش في المزيد") }
+        XCTAssertTrue(app.navigationBars["الحساب"].waitForExistence(timeout: 40), "الحساب did not open")
+        XCTAssertTrue(findText(app, "الضابط", swipes: 6), "«الضابط» مش على شاشة الحساب (AccountsView.swift:220)")
+        XCTAssertTrue(findText(app, "مدفوع", swipes: 6), "«مدفوع» مش على شاشة الحساب (AccountsView.swift:225)")
+        XCTAssertTrue(findText(app, "الصافي", swipes: 6), "«الصافي» مش على شاشة الحساب (AccountsView.swift:226)")
+    }
 }
