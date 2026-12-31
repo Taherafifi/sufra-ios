@@ -1,0 +1,1186 @@
+#,file,line,text,type,status,evidence
+1,RootView.swift,87,المستند مكتوب بنسخة أحدث من التطبيق,بلا,غير مغطى,
+2,RootView.swift,90,رقم شكل المستند,بلا,غير مغطى,
+3,RootView.swift,153,الرئيسية,UI,مثبت,DayCloseHitTests.swift:62 · test01_WhoTakesTheTapAtTheDayCloseTile · assertion · run #591
+4,RootView.swift,167,المشتريات,UI,مثبت,P5ScreensShots.swift:163 · testADeletedReceiptPhotoIsSaidNotHidden · assertion · run #591
+5,RootView.swift,178,الوجبات,UI,مثبت,ArchivedMealsTests.swift:37 · testTheArchivedMealsAddUpTheWayTheMonthCountedThem · assertion · run #591
+6,RootView.swift,190,المخزون,UI,مثبت,Items44Batch3Tests.swift:459 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591
+7,RootView.swift,208,المزيد,UI,مثبت,AccountBalanceRefusalUITests.swift:29 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+8,RootView.swift,249,فيه تعديل جديد من حد تاني,وحدة,غير مغطى,(ذكر بلا assertion) StaleVersionTests.swift:6 · None
+9,RootView.swift,253,حمّل الجديد,وحدة,مثبت,ClosedMonthServerTests.swift:24 · testAVersionConflictStillSaysLoadTheNewOne · assertion · run #591
+10,RootView.swift,300,لسه بنتأكد من حسابك في الكتيبة,بلا,غير مغطى,
+11,RootView.swift,302,السيرفر ما جاوبش على السؤال اللي بيسأل: الحساب ده مربوط بضابط ولا لسه؟ لحد ما يجاوب، مفيش شاشة بتفتح.,بلا,غير مغطى,
+12,RootView.swift,312,خروج من الحساب,UI,غير مغطى,(ذكر بلا assertion) P6SimpleLayoutTests.swift:8 · None
+13,RootView.swift,316,بنتأكد من حسابك في الكتيبة...,بلا,غير مغطى,
+14,RootView.swift,338,حسابك اتفصل من الكتيبة,بلا,غير مغطى,
+15,RootView.swift,340,مش مسموح لك تشوف شاشات الكتيبة بعد الفصل. تقدر تنزّل بياناتك وتقراها من الملف، أو تنضم لكتيبة تانية بكود من مسؤولها. لو الفصل حصل بالغلط، كلّم مسؤول الكتيبة.,بلا,غير مغطى,
+16,RootView.swift,355,خروج من الحساب,UI,غير مغطى,(ذكر بلا assertion) P6SimpleLayoutTests.swift:8 · None
+17,RootView.swift,366,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+18,RootView.swift,391,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+19,RootView.swift,394,اختار الكتيبة,بلا,غير مغطى,
+20,RootView.swift,453,مش عارفين نتأكد من حسابك في الكتيبة,بلا,غير مغطى,
+21,RootView.swift,455,النت قطع قبل ما نعرف انت مسؤول ولا ضابط، فمفيش شاشات هتفتح لحد ما نتأكد.,بلا,غير مغطى,
+22,RootView.swift,465,خروج من الحساب,UI,غير مغطى,(ذكر بلا assertion) P6SimpleLayoutTests.swift:8 · None
+23,SignInView.swift,123,سفرة,بلا,غير مغطى,
+24,SignInView.swift,126,مخزون ووجبات وقفل يومية,بلا,غير مغطى,
+25,SignInView.swift,224,مش معاك كود؟ كلّم المطور,بلا,غير مغطى,
+26,SignInView.swift,243,تغيير,UI,غير مغطى,(ذكر بلا assertion) EmailChangeTests.swift:4 · None
+27,SignInView.swift,258,الإيميل,UI,غير مغطى,(ذكر بلا assertion) EmailChangeTests.swift:7 · None
+28,SignInView.swift,292,كلمة السر,وحدة,غير مغطى,(ذكر بلا assertion) EmailChangeTests.swift:8 · None
+29,SignInView.swift,335,الإيميل تاني,بلا,غير مغطى,
+30,SignInView.swift,357,الإيميلين مش زي بعض — اتأكد من الإيميل فوق,بلا,غير مغطى,
+31,SignInView.swift,369,كلمة السر تاني,بلا,غير مغطى,
+32,SignInView.swift,390,كلمتي السر مش زي بعض — اتأكد من كلمة السر فوق,بلا,غير مغطى,
+33,SignInView.swift,443,نسيت كلمة السر؟,وحدة,غير مغطى,(ذكر بلا assertion) SignInRulesTests.swift:7 · None
+34,SignInView.swift,457,عندك كود استرجاع من مسؤول الكتيبة؟,بلا,غير مغطى,
+35,SignInView.swift,581,نفس حساب سفرة اللي بتستخدمه على الويب,بلا,غير مغطى,
+36,JoinBattalionView.swift,20,حسابك مش مربوط بكتيبة,UI,مثبت,DeadSessionUITests.swift:25 · testAMemberThatIsGoneLandsOnTheJoinScreenWithNoneOfTheBattalion · assertion · run #591
+37,JoinBattalionView.swift,22,اكتب كود الدعوة اللي المسؤول بعتهولك، أو كود الكتيبة لو بتبدأ كتيبة جديدة.,بلا,غير مغطى,
+38,JoinBattalionView.swift,37,خروج من الحساب,UI,غير مغطى,(ذكر بلا assertion) P6SimpleLayoutTests.swift:8 · None
+39,RecoveryCodeView.swift,33,اطلب من مسؤول الكتيبة كود استرجاع. صلاحيته ساعة، وبيدخل مرة واحدة.,بلا,غير مغطى,
+40,RecoveryCodeView.swift,94,رجوع لتسجيل الدخول,بلا,غير مغطى,
+41,RecoveryCodeView.swift,101,استرجاع بكود,وحدة,غير مغطى,(ذكر بلا assertion) RecoveryCodeTests.swift:4 · None
+42,RecoveryView.swift,39,مفيش حساب بالاسم ده، أو الحساب ملوش سؤال أمان متسجل. كلّم القائد.,بلا,غير مغطى,
+43,RecoveryView.swift,99,قفلنا الشاشة بعد \(RecoveryLock.maxTries) محاولة. استنى ربع ساعة وجرّب تاني، أو كلّم مسؤول الكتيبة.,بلا,غير مغطى,
+44,RecoveryView.swift,116,دخلت بسؤال الأمان,بلا,غير مغطى,
+45,SecurityQuestionView.swift,72,الجواب لازم 8 حروف على الأقل. الجواب القصير بيتخمّن بسهولة، والباقي على السيرفر مجرد نص مشفّر.,بلا,غير مغطى,
+46,SecurityQuestionView.swift,94,لو نسيت كلمة السر، هتكتب اسمك في شاشة الدخول وتجاوب سؤالك، والتطبيق بيفتح الحساب من غير ما حد يشوف كلمة السر.,بلا,غير مغطى,
+47,SecurityQuestionView.swift,100,سؤال الأمان,وحدة,غير مغطى,(ذكر بلا assertion) RecoveryLockTests.swift:4 · None
+48,DepartedView.swift,32,السطور دي للقراءة بس. هو مش على القايمة، فمفيش تعديل من هنا.,بلا,غير مغطى,
+49,DepartedView.swift,55,الضابط ما يخرجش ولا يتفصل غير لما يصفّي وتبقى ذمته صفر. الأرقام دي هي اللي اتسجلت وقت ما خرج، وبتفضل للقراءة. اللي يتسجل عليه دين بيفضل محسوب في «اللي على الضباط» لحد ما يتقفل، ومش بيتشال بخروجه.,بلا,غير مغطى,
+50,DepartedView.swift,64,مفيش أكل مسجل باسمه.,بلا,غير مغطى,
+51,DepartedView.swift,79,مفيش دفعات مسجلة باسمه.,بلا,غير مغطى,
+52,DepartedView.swift,93,مفيش سطور أساسي باسمه.,بلا,غير مغطى,
+53,DeviceCheckView.swift,26,بيفحص...,بلا,غير مغطى,
+54,DeviceCheckView.swift,39,ابدأ الفحص: بيجرّب على الجهاز ده الاتصال بالسيرفر، والجلسة، والملف اللي محمّل، وصلاحية الكتابة، والتخزين، والمشاركة، والأرقام بالعربي.,بلا,غير مغطى,
+55,DeviceCheckView.swift,66,شارك التقرير,بلا,غير مغطى,
+56,DeviceCheckView.swift,73,فحص الجهاز,وحدة,غير مغطى,(ذكر بلا assertion) DeviceCheckNetTests.swift:7 · None
+57,TourView.swift,43,السابق,بلا,غير مغطى,
+58,TourView.swift,49,خلصت,UI,مثبت,MonitorEngineTests.swift:116 · testMealTaggedToAClosedCylinder · assertion · run #591
+59,TourView.swift,57,التالي,بلا,غير مغطى,
+60,TourView.swift,62,تخطّي الجولة,بلا,غير مغطى,
+61,TourView.swift,69,الجولة بتظهر مرة واحدة في الرئيسية. تقدر ترجعها من «الدليل» في أي وقت.,بلا,غير مغطى,
+62,TourView.swift,76,جولة سريعة,UI,مثبت,TourTests.swift:23 · testTheHeadingAndAStaleIndex · assertion · run #591
+63,LockScreen.swift,23,سُفرة مقفولة,بلا,غير مغطى,
+64,LockScreen.swift,46,استخدم كلمة السر,بلا,غير مغطى,
+65,LockScreen.swift,126,سُفرة,بلا,غير مغطى,
+66,OfficerView.swift,48,حسابك مش مربوط بضابط في الكتيبة.,UI,مثبت,OfficerRootUITests.swift:112 · test117TheUnlinkedAccountCanStillGetOut · assertion · run #591
+67,OfficerView.swift,51,تحديث,UI,غير مغطى,(ذكر بلا assertion) ListStateTests.swift:14 · testLoadingWinsOnlyWhenTheListIsEmpty
+68,OfficerView.swift,57,خروج,UI,مثبت,DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591
+69,OfficerView.swift,78,"\(min(unread, 99))",بلا,غير مغطى,
+70,OfficerView.swift,97,حسابي,UI,مثبت,AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+71,OfficerView.swift,111,أهلاً \(page.name),بلا,غير مغطى,
+72,OfficerView.swift,128,جنيه,UI,مثبت,DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated · assertion · run #591
+73,OfficerView.swift,145,تفصيلة الحساب,بلا,غير مغطى,
+74,OfficerView.swift,150,بنود عليك,بلا,غير مغطى,
+75,OfficerView.swift,154,بالجنيه,بلا,غير مغطى,
+76,OfficerView.swift,234,آخر دفعة \(Theme.number(last.amount)) جنيه بتاريخ \(HomeEngine.dayLabel(last.d)),بلا,غير مغطى,
+77,OfficerView.swift,240,الدفع بيتسجل من مسؤول الميس. لو في حاجة غلط في كشفك كلّمه.,بلا,غير مغطى,
+78,HomeView.swift,129,تراجع,UI,مثبت,IssueDeleteTrashTests.swift:67 · testTheUndoCardAppearsAfterDeletingAnIssue · assertion · run #591
+79,HomeView.swift,130,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+80,HomeView.swift,132,هيرجع المستند لحالته قبل آخر عملية، والرجوع نفسه بيتسجل في السجل.,بلا,غير مغطى,
+81,HomeView.swift,230,"\(min(count, 99))",بلا,غير مغطى,
+82,HomeView.swift,313,جولة سريعة,UI,مثبت,TourTests.swift:23 · testTheHeadingAndAStaleIndex · assertion · run #591
+83,HomeView.swift,320,خمس خطوات لأول أسبوع,بلا,غير مغطى,
+84,HomeView.swift,382,\(MealEngine.typeLabel(mealType)) النهاردة,بلا,غير مغطى,
+85,HomeView.swift,395,الموجودين,وحدة,غير مغطى,(ذكر بلا assertion) HandoverTests.swift:140 · testAHandoverToANameWithNoAccountDoesNotMoveTheResponsibility
+86,HomeView.swift,399,\(present) من \(s.officerCount),بلا,غير مغطى,
+87,HomeView.swift,626,تاريخ الأسعار,UI,مثبت,PriceHistoryPushUITests.swift:34 · testTheHomeTilePushesTheListWithABackButton · assertion · run #591
+88,HomeView.swift,661,تراجع عن آخر عملية,بلا,غير مغطى,
+89,PurchasesView.swift,109,المشتريات,UI,مثبت,P5ScreensShots.swift:163 · testADeletedReceiptPhotoIsSaidNotHidden · assertion · run #591
+90,PurchasesView.swift,142,تمام,وحدة,مثبت,DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591
+91,PurchasesView.swift,262,احذف,UI,مثبت,AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+92,PurchasesView.swift,264,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+93,PurchasesView.swift,434,جنيه,UI,مثبت,DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated · assertion · run #591
+94,PurchasesView.swift,531,عدّت 30 يوم على رفعها. نزّلها على تليفونك لو محتاجها.,بلا,غير مغطى,
+95,PurchasesView.swift,540,نزّلها على التليفون,بلا,غير مغطى,
+96,PurchasesView.swift,663,جنيه,UI,مثبت,DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated · assertion · run #591
+97,PurchasesView.swift,688,احذف,UI,مثبت,AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+98,PurchasesView.swift,700,•,وحدة,غير مغطى,(ذكر بلا assertion) SettleBlockTests.swift:59 · testBothAreSaidSeparatelyWithTheirOwnAmounts
+99,PurchasesView.swift,737,وحدة تانية (اكتبها),بلا,غير مغطى,
+100,PurchasesView.swift,853,حلّل الجملة,بلا,غير مغطى,
+101,PurchasesView.swift,883,المخزن فاضي — الصنف الجديد ده أول واحد.,بلا,غير مغطى,
+102,PurchasesView.swift,931,الدفع,UI,مثبت,P6RowButtonsUITests.swift:49 · None · assertion · run #591
+103,PurchasesView.swift,951,الخزنة,UI,غير مغطى,(ذكر بلا assertion) AccountsDatesTests.swift:29 · testAPaymentOnADayFromAClosedMonthIsRefusedAndWritesNoRow
+104,PurchasesView.swift,952,عهدة \($0),بلا,غير مغطى,
+105,PurchasesView.swift,974,افتح شاشة الغاز,بلا,غير مغطى,
+106,PurchasesView.swift,978,التوزيع على الوجبات بيتم من شاشة الغاز: هي اللي بتخصم من الأنبوبة وتحسب نصيب كل اللي أكل.,بلا,غير مغطى,
+107,PurchasesView.swift,986,اختار صور الفاتورة,وحدة,مثبت,CameraAccessTests.swift:35 · testADeviceWithNoCameraSaysSoAndPointsAtThePicker · assertion · run #591
+108,PurchasesView.swift,992,صوّر الفاتورة,وحدة,غير مغطى,(ذكر بلا assertion) CameraAccessTests.swift:4 · None
+109,PurchasesView.swift,1000,افتح إعدادات الجهاز,بلا,غير مغطى,
+110,PurchasesView.swift,1021,الحد 3 صور للفاتورة، وبتتخزن على الموبايل زي ما الويب بيخزنها في المتصفح.,بلا,غير مغطى,
+111,PurchasesView.swift,1030,مشتريات جديدة,بلا,غير مغطى,
+112,PurchasesView.swift,1034,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+113,PurchasesView.swift,1193,الصورة مش موجودة على الجهاز ده,بلا,غير مغطى,
+114,PurchasesView.swift,1216,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+115,PurchasesView.swift,1233,مفيش مشتريات تحسب منها الأسعار.,بلا,غير مغطى,
+116,PurchasesView.swift,1250,أقل \(Theme.number(p.min)) · أعلى \(Theme.number(p.max)) · متوسط \(Theme.number(p.avg)),بلا,غير مغطى,
+117,PurchasesView.swift,1254,أرخص مورد: \(p.cheapestWho) (\(Theme.number(p.cheapestPrice))),بلا,غير مغطى,
+118,PurchasesView.swift,1259,الأرقام دي على \(Theme.number(Double(p.skipped))) مشتريات بوحدة تانية مش بتتحول لـ\(p.unit) — مش داخلة في الحساب.,بلا,غير مغطى,
+119,PurchasesView.swift,1273,تاريخ الأسعار,UI,مثبت,PriceHistoryPushUITests.swift:34 · testTheHomeTilePushesTheListWithABackButton · assertion · run #591
+120,PurchasesView.swift,1288,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+121,BuyDetailView.swift,29,احذف المشتريات دي,بلا,غير مغطى,
+122,BuyDetailView.swift,55,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+123,BuyDetailView.swift,60,احذف,UI,مثبت,AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+124,BuyDetailView.swift,61,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+125,BuyDetailView.swift,63,الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.,بلا,غير مغطى,
+126,SuppliersView.swift,61,إجمالي المستحق للموردين,بلا,غير مغطى,
+127,SuppliersView.swift,69,جنيه,UI,مثبت,DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated · assertion · run #591
+128,SuppliersView.swift,79,عهد مع المسؤولين,بلا,غير مغطى,
+129,SuppliersView.swift,91,عليهم,وحدة,غير مغطى,(ذكر بلا assertion) CustodySidesTests.swift:31 · testTheTwoSidesAreReadApartNotNetted
+130,SuppliersView.swift,183,مستحقة,بلا,غير مغطى,
+131,SuppliersView.swift,197,سداد,UI,مثبت,OfficerRootUITests.swift:103 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591
+132,SuppliersView.swift,202,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+133,SuppliersView.swift,211,تاريخ السداد,بلا,غير مغطى,
+134,SuppliersView.swift,239,سداد,UI,مثبت,OfficerRootUITests.swift:103 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591
+135,SuppliersView.swift,254,حساب المورد وحركاته,UI,غير مغطى,(ذكر بلا assertion) SufraShotsCoverageTests.swift:354 · test03_SupplierSheet
+136,SuppliersView.swift,291,مفيش مستحقات.,بلا,غير مغطى,
+137,SuppliersView.swift,328,مفيش مستحقات,وحدة,غير مغطى,(ذكر بلا assertion) P6SettledSupplierTests.swift:7 · None
+138,SuppliersView.swift,332,حركاته,UI,غير مغطى,(ذكر بلا assertion) P6SettledSupplierTests.swift:4 · None
+139,SuppliersView.swift,364,دفع زيادة,بلا,غير مغطى,
+140,SuppliersView.swift,420,مفيش مستحقات ولا عهد.,بلا,غير مغطى,
+141,SuppliersView.swift,446,سداد المورد بيخرج من الخزنة وبينقص اللي ليه. اللي ليه = ديون افتتاحية + اللي لسه على كل شراء − كل اللي اتدفع له من الخزنة. لو اتدفع له أكتر من اللي ليه بيظهر «دفع زيادة».,بلا,غير مغطى,
+142,SuppliersView.swift,467,الموردين والعهد,UI,غير مغطى,(ذكر بلا assertion) P6RowButtonsUITests.swift:121 · testSupplierSettleOpensTheSheet
+143,SuppliersView.swift,481,مورد جديد,بلا,غير مغطى,
+144,SupplierDetailView.swift,77,قيد مستحق,بلا,غير مغطى,
+145,SupplierDetailView.swift,108,الدفعة بتتخصم من أول بضاعة ليه لآخرها.,بلا,غير مغطى,
+146,SupplierDetailView.swift,117,غيّر الاسم,بلا,غير مغطى,
+147,SupplierDetailView.swift,127,امسحه خالص,بلا,غير مغطى,
+148,SupplierDetailView.swift,141,غيّر,UI,مثبت,HandoverRefusalTests.swift:90 · testNoHandoverRefusalSaysNothingChanged · assertion · run #591
+149,SupplierDetailView.swift,142,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+150,SupplierDetailView.swift,144,الاسم بيتغيّر على كل مشترياته ودفعاته، والمستحق فضله زي ما هو.,بلا,غير مغطى,
+151,SupplierDetailView.swift,147,امسح,UI,مثبت,DemoScreensTests.swift:13 · testTheDemoSpendScreenHasARowToDelete · assertion · run #591
+152,SupplierDetailView.swift,148,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+153,SupplierDetailView.swift,150,المسح للمورد اللي مالوش أي حركات. لو عليه مشتريات أو دفعات، أرشفه بدل ما تمسحه.,بلا,غير مغطى,
+154,SupplierDetailView.swift,154,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+155,StatementsView.swift,46,جهّز كشف كل ضابط وشاركه، وبعدها علّم عليه «تم».,بلا,غير مغطى,
+156,StatementsView.swift,51,التمت \(markedCount) من \(officers.count),بلا,غير مغطى,
+157,StatementsView.swift,54,ابدأ الإرسال بالترتيب,بلا,غير مغطى,
+158,StatementsView.swift,62,هتمشي عليهم واحد واحد، وكل كشف هيتشارك لوحده,بلا,غير مغطى,
+159,StatementsView.swift,102,جهّز الكشف، شاركه من هنا، وبعدها «تم». العلامة دي اللي قفل الشهر بيقراها، فمفيش علامة من غير مشاركة.,بلا,غير مغطى,
+160,StatementsView.swift,135,إرسال الكشوف,وحدة,غير مغطى,(ذكر بلا assertion) StatementsEngineTests.swift:4 · None
+161,StatementsView.swift,244,اتسجل,UI,مثبت,Items44Batch3Tests.swift:778 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591
+162,StatementsView.swift,263,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+163,StatementsView.swift,268,ارجّع العلامة,بلا,غير مغطى,
+164,SpendView.swift,77,اختار,UI,مثبت,BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591
+165,SpendView.swift,85,مفيش موردين عليهم مستحقات. اختار «حد تاني» واكتب الاسم.,بلا,غير مغطى,
+166,SpendView.swift,94,+ مورد جديد,بلا,غير مغطى,
+167,SpendView.swift,123,لسه مفيش مصاريف مسجلة.,بلا,غير مغطى,
+168,SpendView.swift,166,المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، بتاع تلاجات) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.,بلا,غير مغطى,
+169,SpendView.swift,172,مصروف,UI,غير مغطى,(ذكر بلا assertion) AccountsDatesTests.swift:6 · None
+170,SpendView.swift,191,امسح,UI,مثبت,DemoScreensTests.swift:13 · testTheDemoSpendScreenHasARowToDelete · assertion · run #591
+171,SpendView.swift,196,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+172,SpendView.swift,198,السطر بيروح للسلة، وتقدر ترجّعه من هناك.,بلا,غير مغطى,
+173,CashBookView.swift,52,الدفتر ده للقراءة — مفيش حركة بتتكتب منه. كل سطر جايب من الشاشة اللي حصلت فيها: التحصيل (دفعة من ضابط)، إيداع أساسي الميس وتكملته، كاش ضيف، عهدة ورجوع عهدة، شراء بضاعة، المصروف وسداد المورد، تصفية ضابط، وتحصيل عجز استلام. الرصيد الافتتاحي من رصيد البداية.,بلا,غير مغطى,
+174,CashBookView.swift,55,العدّ اللي بتكتبه تحت بيتسجل للمقارنة بس، ومش بيحرّك الدفتر ولا بيضيف سطر في الدفتر.,بلا,غير مغطى,
+175,CashBookView.swift,65,سجّل العدّ,بلا,غير مغطى,
+176,CashBookView.swift,86,+\(Theme.number(row.i)),بلا,غير مغطى,
+177,CashBookView.swift,90,−\(Theme.number(row.o)),بلا,غير مغطى,
+178,CashBookView.swift,93,الرصيد \(Theme.number(row.bal)),بلا,غير مغطى,
+179,CashBookView.swift,104,دفتر الخزنة,UI,مثبت,P6FindingDoorTests.swift:34 · testThePlaceIsReadWithItsWhitespace · assertion · run #591
+180,PaymentRequestsView.swift,73,الإيصال,UI,مثبت,P6ReceiptTapUITests.swift:42 · test180TappingTheReceiptThumbnailOpensTheGallery · assertion · run #591
+181,PaymentRequestsView.swift,84,تأكيد,UI,مثبت,Items44Batch3Tests.swift:496 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591
+182,PaymentRequestsView.swift,94,رفض,UI,مثبت,AccountBalanceRefusalUITests.swift:90 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+183,PaymentRequestsView.swift,121,مفيش طلبات سداد مستنية قرارك.,UI,مثبت,P6TapsUITests.swift:147 · test261RejectingARequestTakesItOutOfTheWaitingList · assertion · run #591
+184,PaymentRequestsView.swift,150,القرار هنا هو اللي بيسجّل السداد في حسابات الميس. الطلب لوحده مش بيحرّك أي رقم، والطلب اللي اتقرر ما بيتقررش تاني.,بلا,غير مغطى,
+185,PaymentRequestsView.swift,158,طلبات السداد,UI,غير مغطى,(ذكر بلا assertion) DemoScreensTests.swift:4 · None
+186,PaymentRequestsView.swift,168,تأكيد,UI,مثبت,Items44Batch3Tests.swift:496 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591
+187,PaymentRequestsView.swift,172,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+188,PaymentRequestsView.swift,175,رفض الطلب,UI,مثبت,P6RowEffectsUITests.swift:45 · testRejectingARequestTakesItOutOfThePendingList · assertion · run #591
+189,PaymentRequestsView.swift,179,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+190,PaymentRequestsView.swift,197,إغلاق,UI,غير مغطى,(ذكر بلا assertion) RecoveryClosedTests.swift:4 · None
+191,PaymentRequestsView.swift,205,تمام,وحدة,مثبت,DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591
+192,PaymentRequestsView.swift,207,الصورة اتمسحت (بتتمسح بعد 30 يوم من رفعها),بلا,غير مغطى,
+193,SettleSheet.swift,39,حسابه مقفول بتصفية اتدفعت,بلا,غير مغطى,
+194,SettleSheet.swift,49,الصافي,UI,مثبت,Items44Batch2Tests.swift:553 · testItem29TheTablesColumnsReachItsOwnNet · assertion · run #591
+195,SettleSheet.swift,61,الصافي = حسابه الحالي − أساسي الميس اللي دفعه. اللي دفعه بيتحسب دفعة مقدّمة على اللي أكله، فمش بيتخصم مرتين.,بلا,غير مغطى,
+196,SettleSheet.swift,83,إلغاء التصفية,بلا,غير مغطى,
+197,SettleSheet.swift,92,رجّعه للضباط,بلا,غير مغطى,
+198,SettleSheet.swift,95,الرجوع متاح لحد ما الشهر يتقفل. بعد القفل مفيش رجوع.,بلا,غير مغطى,
+199,SettleSheet.swift,100,المبلغ,UI,مثبت,P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591
+200,SettleSheet.swift,109,التاريخ,UI,مثبت,HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+201,SettleSheet.swift,114,حسابه خالص، مفيش حركة تتسجل.,بلا,غير مغطى,
+202,SettleSheet.swift,127,تصفية,UI,مثبت,RowButtonsMoneyUITests.swift:124 · testTheSettleButtonOnAnOfficerRowOpensTheSettleSheet · assertion · run #591
+203,SettleSheet.swift,130,المبلغ اتحرك,بلا,غير مغطى,
+204,SettleSheet.swift,133,رجوع,UI,غير مغطى,(ذكر بلا assertion) BooksPostedTests.swift:15 · None
+205,SettleSheet.swift,135,هيتكتب خروج الفلوس من الخزنة، وهو هيخرج من الضباط ومن كل شاشة بتتعامل معاه، وبياناته تفضل في الدفاتر للقراءة بس. الرجوع متاح لحد ما الشهر يتقفل، وبعد القفل مفيش رجوع.,بلا,غير مغطى,
+206,SettleSheet.swift,138,رجّعه للضباط,بلا,غير مغطى,
+207,SettleSheet.swift,141,رجوع,UI,غير مغطى,(ذكر بلا assertion) BooksPostedTests.swift:15 · None
+208,SettleSheet.swift,143,هيرجع على القايمة ببياناته وحسابه زي ما كان، والفلوس اللي اتحركت في التصفية هتتشال من الخزنة. بعد قفل الشهر مفيش رجوع.,بلا,غير مغطى,
+209,SettleSheet.swift,146,إلغاء التصفية,بلا,غير مغطى,
+210,SettleSheet.swift,149,رجوع,UI,غير مغطى,(ذكر بلا assertion) BooksPostedTests.swift:15 · None
+211,SettleSheet.swift,151,هيتشال سطر التصفية وبس. مفيش فلوس اتحركت، فمفيش حاجة ترجع.,بلا,غير مغطى,
+212,SettleSheet.swift,189,إغلاق,UI,غير مغطى,(ذكر بلا assertion) RecoveryClosedTests.swift:4 · None
+213,NewSupplierPrompt.swift,26,ضيف,وحدة,مثبت,FinanceEngineTests.swift:119 · testLedger · assertion · run #591
+214,NewSupplierPrompt.swift,27,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+215,NewSupplierPrompt.swift,29,المورد بيتسجل بالاسم، ومستحقاته بتتكتب من المشتريات أو من دين افتتاحي.,بلا,غير مغطى,
+216,MealsView.swift,45,الوجبات,UI,مثبت,ArchivedMealsTests.swift:37 · testTheArchivedMealsAddUpTheWayTheMonthCountedThem · assertion · run #591
+217,MealsView.swift,72,استبدل القالب,بلا,غير مغطى,
+218,MealsView.swift,76,سيب القديم,وحدة,غير مغطى,(ذكر بلا assertion) OpeningCorrectionTests.swift:4 · None
+219,MealsView.swift,78,القالب «,بلا,غير مغطى,
+220,MealsView.swift,228,احذف,UI,مثبت,AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+221,MealsView.swift,233,تعديل,UI,غير مغطى,(ذكر بلا assertion) DemoMealPricesTests.swift:6 · None
+222,MealsView.swift,239,كقالب,وحدة,غير مغطى,(ذكر بلا assertion) P6TemplateOverwriteTests.swift:6 · None
+223,MealsView.swift,246,رجّع توزيع الغاز,وحدة,مثبت,GasGuardTests.swift:32 · testACylinderThatDoesNotAddUpIsNamed · assertion · run #591
+224,MealsView.swift,256,الجدول,UI,مثبت,P6PlanSaveTapUITests.swift:66 · test166SavingAPlanSlotSticks · assertion · run #591
+225,MealsView.swift,257,اقتراح,وحدة,مثبت,MoneyUnitsBatch1Tests.swift:51 · testAUnitTheChefCannotSizeIsNamedNotGuessed · assertion · run #591
+226,MealsView.swift,283,احذف,UI,مثبت,AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+227,MealsView.swift,285,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+228,MealsView.swift,471,دوس على وجبة محفوظة تفتح وجبة جديدة بنفس المكوّنات.,بلا,غير مغطى,
+229,MealsView.swift,508,امسح القالب,بلا,غير مغطى,
+230,MealsView.swift,569,جنيه,UI,مثبت,DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated · assertion · run #591
+231,MealsView.swift,576,للفرد,بلا,غير مغطى,
+232,MealsView.swift,624,اختار الصنف,بلا,غير مغطى,
+233,MealsView.swift,659,مفيش أصناف في المخزن. سجّل المشتريات الأول.,بلا,غير مغطى,
+234,MealsView.swift,818,مجانية للي أكلها، وتكلفتها بتتقسم بالتساوي على كل الضباط — فاللي ماكلش بيدفع نصيب اللي أكل.,بلا,غير مغطى,
+235,MealsView.swift,831,مخزن,UI,مثبت,IssuedStoreCarryTests.swift:184 · testACarryBiggerThanTheIssueStopsAtZero · assertion · run #591
+236,MealsView.swift,832,صرف,UI,مثبت,ChefFreePoolTests.swift:22 · testTheChefSeesBothShelves · assertion · run #591
+237,MealsView.swift,868,ضيف صنف,بلا,غير مغطى,
+238,MealsView.swift,877,التكلفة الجاهزة بتُستخدم بس لو مفيش أصناف مسجلة.,بلا,غير مغطى,
+239,MealsView.swift,887,\(draft.eaters.count) من \(model.doc.officers.count) ضابط,بلا,غير مغطى,
+240,MealsView.swift,905,اختار الضابط,وحدة,مثبت,BooksRequiredFieldsTests.swift:29 · testBlankOfficerIsRefused · assertion · run #591
+241,MealsView.swift,916,إجمالي التكلفة,بلا,غير مغطى,
+242,MealsView.swift,940,غاز من الأنبوبة,بلا,غير مغطى,
+243,MealsView.swift,951,الباقي في الأنبوبة \(Theme.number(cylinder.remainingCents / 100)) جنيه. اللي تكتبه هنا بيتقسم على اللي أكلوا، وبيتخصم من الأنبوبة.,بلا,غير مغطى,
+244,MealsView.swift,954,نصيب الواحد غاز \(Theme.number(draft.gasCents / 100 / Double(draft.eaters.count))) جنيه,بلا,غير مغطى,
+245,MealsView.swift,958,مفيش أنبوبة غاز مفتوحة دلوقتي، فمفيش غاز يتحسب على الوجبة دي. سجّل الأنبوبة من المشتريات لو الوجبة استخدمت غاز.,بلا,غير مغطى,
+246,MealsView.swift,972,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+247,MealsView.swift,1035,(إجازة),بلا,غير مغطى,
+248,MealPlanView.swift,75,الأسبوع اللي فات,بلا,غير مغطى,
+249,MealPlanView.swift,85,الأسبوع الجاي,بلا,غير مغطى,
+250,MealPlanView.swift,108,· \(MealEngine.kind(existing)),بلا,غير مغطى,
+251,MealPlanView.swift,110,· للفرد \(Theme.number(FinanceEngine.perHead(existing))),بلا,غير مغطى,
+252,MealPlanView.swift,116,تفاصيل,UI,مثبت,AuditHeroTests.swift:21 · testAuditWithFindingsDoesNotSayItFoundNothing · assertion · run #591
+253,MealPlanView.swift,131,سجّل,UI,مثبت,DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+254,MealPlanView.swift,152,الجدول,UI,مثبت,P6PlanSaveTapUITests.swift:66 · test166SavingAPlanSlotSticks · assertion · run #591
+255,MealPlanView.swift,161,استبدل الخطة,بلا,غير مغطى,
+256,MealPlanView.swift,168,سيبها زي ما هي,بلا,غير مغطى,
+257,MealPlanView.swift,170,المكتوب دلوقتي:,بلا,غير مغطى,
+258,MealPlanView.swift,320,مفيش آكلين مسجلين.,بلا,غير مغطى,
+259,MealPlanView.swift,332,تفاصيل الوجبة,وحدة,غير مغطى,(ذكر بلا assertion) MealDetailsCurrentTests.swift:4 · None
+260,MealPlanView.swift,336,تعديل الوجبة,وحدة,غير مغطى,(ذكر بلا assertion) MealDetailsCurrentTests.swift:6 · None
+261,MealPlanView.swift,341,إغلاق,UI,غير مغطى,(ذكر بلا assertion) RecoveryClosedTests.swift:4 · None
+262,ArchivedMealsView.swift,22,مفيش وجبات محفوظة للشهر ده.,بلا,غير مغطى,
+263,ArchivedMealsView.swift,28,\(rows.count) وجبة · \(Theme.number(portions)) نصيب,بلا,غير مغطى,
+264,ArchivedMealsView.swift,30,الشهر مقفول — بتتقرا بس,بلا,غير مغطى,
+265,ArchivedMealsView.swift,39,جنيه,UI,مثبت,DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated · assertion · run #591
+266,ArchivedMealsView.swift,57,وجبات,UI,مثبت,ArchivedMealsTests.swift:37 · testTheArchivedMealsAddUpTheWayTheMonthCountedThem · assertion · run #591
+267,ArchivedMealsView.swift,68,مدعومة,وحدة,غير مغطى,(ذكر بلا assertion) AuditEngineTests.swift:90 · testMealWithoutEatersOrDate
+268,ArchivedMealsView.swift,78,+ غاز \(Theme.number(row.gas)),بلا,غير مغطى,
+269,ArchivedMealsView.swift,89,\(MealEngine.ingredientsLine(row.meal)) · \(row.kind),بلا,غير مغطى,
+270,SuggestView.swift,84,المخزون فاضي. سجّل مشتريات أو صرف الأول.,بلا,غير مغطى,
+271,SuggestView.swift,95,أصناف مش داخلة في الاقتراح:,بلا,غير مغطى,
+272,SuggestView.swift,105,الموجود مش كفاية لأي أكلة.,بلا,غير مغطى,
+273,SuggestView.swift,121,يكفي \(enough) فرد,بلا,غير مغطى,
+274,SuggestView.swift,180,الخطة بتوزّع الموجود على الأيام من غير ما تكرر نفس الأكلة قريب، وبتقف لما المخزون يخلص.,بلا,غير مغطى,
+275,SuggestView.swift,193,بيتكتب في الجدول اسم الأكلة بس — الحساب بيتم وقت ما تسجّل الوجبة بمكوناتها.,بلا,غير مغطى,
+276,SuggestView.swift,207,اقتراح,وحدة,مثبت,MoneyUnitsBatch1Tests.swift:51 · testAUnitTheChefCannotSizeIsNamedNotGuessed · assertion · run #591
+277,InventoryView.swift,68,جرّب تاني,وحدة,مثبت,P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591
+278,InventoryView.swift,110,المخزون,UI,مثبت,Items44Batch3Tests.swift:459 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591
+279,InventoryView.swift,117,تحديث المخزون,بلا,غير مغطى,
+280,InventoryView.swift,124,جرد موجّه,UI,مثبت,Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591
+281,InventoryView.swift,125,السلة,UI,مثبت,P6RowButtonsUITests.swift:96 · testTrashPurgeTakesTheRowOut · assertion · run #591
+282,InventoryView.swift,172,جنيه في المخزن,بلا,غير مغطى,
+283,InventoryView.swift,203,جرد موجّه,UI,مثبت,Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591
+284,InventoryView.swift,216,اقترح وجبة من المخزون,بلا,غير مغطى,
+285,InventoryView.swift,253,اللي اتصرف منها بيتخصم من الوجبات المسجلة. ضيفها للمشتريات عشان ترجع للمخزن.,بلا,غير مغطى,
+286,InventoryView.swift,260,ضيفها للمشتريات,بلا,غير مغطى,
+287,InventoryView.swift,322,باقي: بيتخصم من استهلاك الوجبات,بلا,غير مغطى,
+288,InventoryView.swift,339,\(Theme.number(line.value)) جنيه,بلا,غير مغطى,
+289,InventoryView.swift,352,الرصيد = اللي اتشترى − اللي اتصرف في الوجبات المسجلة. لو الرصيد الفعلي مختلف، الجرد بيعدّله.,بلا,غير مغطى,
+290,StockDetailView.swift,18,الرصيد اللي فوق هو مجموع السطور دي. أي فرق بينه وبين الجرد الفعلي بيظهر في سطر «جرد».,بلا,غير مغطى,
+291,StockDetailView.swift,32,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+292,StockDetailView.swift,42,الرصيد,UI,مثبت,P5ScreensShots.swift:130 · testTheCountFieldDoesNotShowTheBalance · assertion · run #591
+293,StockDetailView.swift,44,\(NumberText.quantity(line.qty)) \(line.unit),بلا,غير مغطى,
+294,StockDetailView.swift,50,قيمته,UI,غير مغطى,(ذكر بلا assertion) IssuedLineCostTests.swift:7 · None
+295,StockDetailView.swift,52,\(Theme.number(line.value)) جنيه,بلا,غير مغطى,
+296,StockDetailView.swift,58,بالقطعة,UI,مثبت,P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591
+297,StockDetailView.swift,78,\(signed(move.qty)) \(move.unit),بلا,غير مغطى,
+298,StocktakeView.swift,53,مفيش أصناف. سجّل مشتريات الأول.,بلا,غير مغطى,
+299,StocktakeView.swift,65,مفيش حاجة في الصرف. سجّل صرف من «المخزون» الأول.,بلا,غير مغطى,
+300,StocktakeView.swift,78,الجرد بيثبت الفعلي كرصيد: الفرق بيتسجل تسوية على الصنف. أي عجز في الجرد بيتسجّل بتمنه.,بلا,غير مغطى,
+301,StocktakeView.swift,89,سجّل,UI,مثبت,DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+302,StocktakeView.swift,91,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+303,StocktakeView.swift,95,جرد موجّه,UI,مثبت,Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591
+304,StocktakeView.swift,108,\(NumberText.quantity(line.qty)) \(line.unit),بلا,غير مغطى,
+305,StocktakeView.swift,114,جرد فعلي,بلا,غير مغطى,
+306,StocktakeView.swift,124,جرد,UI,مثبت,Items44Batch3Tests.swift:467 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591
+307,TrashView.swift,88,السلة فاضية.,UI,مثبت,RowButtonsMoneyUITests.swift:208 · testEmptyingTheTrashAsksFirstAndThenEmpties · assertion · run #591
+308,TrashView.swift,97,باقي \(item.daysLeft) يوم,بلا,غير مغطى,
+309,TrashView.swift,106,استرجاع,UI,مثبت,PurchasesDeleteUITests.swift:129 · testAPurchaseGoesToTheTrashAndComesBack · assertion · run #591
+310,TrashView.swift,111,حذف نهائي,UI,مثبت,P6RowButtonsUITests.swift:99 · testTrashPurgeTakesTheRowOut · assertion · run #591
+311,TrashView.swift,122,تفريغ السلة,UI,غير مغطى,(ذكر بلا assertion) RowButtonsMoneyUITests.swift:6 · None
+312,TrashView.swift,130,فرّغها,UI,مثبت,RowButtonsMoneyUITests.swift:206 · testEmptyingTheTrashAsksFirstAndThenEmpties · assertion · run #591
+313,TrashView.swift,131,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+314,TrashView.swift,139,احذف نهائي,UI,غير مغطى,(ذكر بلا assertion) P6RowButtonsUITests.swift:104 · testTrashPurgeTakesTheRowOut
+315,TrashView.swift,145,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+316,TrashView.swift,155,أي حاجة بتتمسح بتفضل هنا 30 يوم وبعدها بتتشال لوحدها.,بلا,غير مغطى,
+317,TrashView.swift,161,السلة,UI,مثبت,P6RowButtonsUITests.swift:96 · testTrashPurgeTakesTheRowOut · assertion · run #591
+318,MoreView.swift,77,المزيد,UI,مثبت,AccountBalanceRefusalUITests.swift:29 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+319,MoreView.swift,135,«سيستم» بيمشي على إعداد الموبايل، وبيتغيّر معاه لو الموبايل اتغيّر والتطبيق مفتوح.,بلا,غير مغطى,
+320,MoreView.swift,167,باقي الشاشات متخفية في الوضع المبسّط. ترجّعها من الإعدادات ← طريقة العرض.,بلا,غير مغطى,
+321,MoreView.swift,249,الكتيبة,UI,مثبت,DeadSessionUITests.swift:29 · testAMemberThatIsGoneLandsOnTheJoinScreenWithNoneOfTheBattalion · assertion · run #591
+322,MoreView.swift,272,فيه,UI,مثبت,AuditHeroTests.swift:20 · testAuditWithFindingsDoesNotSayItFoundNothing · assertion · run #591
+323,MoreView.swift,402,السطور دي موجودة في المستند بس التطبيق مش قادر يقراها، فمش داخلة في أي حساب. مفيش حاجة اتشالت: التطبيق بيسيبها زي ما هي وما بيكتبش فوقها.,بلا,غير مغطى,
+324,MoreView.swift,410,سطور مش مقروءة,بلا,غير مغطى,
+325,MoreView.swift,414,تمام,وحدة,مثبت,DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591
+326,AccountsView.swift,39,ضيف الضباط الأول من «الضباط».,بلا,غير مغطى,
+327,AccountsView.swift,49,كروت,بلا,غير مغطى,
+328,AccountsView.swift,50,جدول,UI,مثبت,P6PlanSaveTapUITests.swift:66 · test166SavingAPlanSlotSticks · assertion · run #591
+329,AccountsView.swift,71,الحساب,UI,غير مغطى,(ذكر بلا assertion) AccountDeletionTests.swift:4 · None
+330,AccountsView.swift,99,النثريات المستهلكة بتتقسم بالتساوي على كل الضباط. الغاز والهالك الموزّع بيتحسبوا على الوجبات، يعني على اللي أكل. وأكل الوجبة على اللي أكلها. وأساسي الميس اللي الضابط دفعه بيتحسب دفعة مقدّمة على اللي أكله: الصافي في التصفية = حسابه − اللي دفعه.,بلا,غير مغطى,
+331,AccountsView.swift,103,نصيب الفرد من النثريات: \(Theme.number(accounts.rate)),بلا,غير مغطى,
+332,AccountsView.swift,104,وجبات مسجلة: \(Theme.number(accounts.portions)) نصيب,بلا,غير مغطى,
+333,AccountsView.swift,105,مدعوم: \(Theme.number(accounts.subsTotal)),بلا,غير مغطى,
+334,AccountsView.swift,139,أكل \(Theme.number(row.own)),بلا,غير مغطى,
+335,AccountsView.swift,140,نثريات \(Theme.number(row.incidentals)),بلا,غير مغطى,
+336,AccountsView.swift,141,غاز \(Theme.number(row.gas)),بلا,غير مغطى,
+337,AccountsView.swift,142,مدعوم \(Theme.number(row.share - row.nc)),بلا,غير مغطى,
+338,AccountsView.swift,143,مرحّل \(Theme.number(row.opening)),بلا,غير مغطى,
+339,AccountsView.swift,169,كشف,UI,مثبت,OfficerRootUITests.swift:100 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591
+340,AccountsView.swift,173,دفع,UI,مثبت,P6RowButtonsUITests.swift:49 · None · assertion · run #591
+341,AccountsView.swift,177,تصفية,UI,مثبت,RowButtonsMoneyUITests.swift:124 · testTheSettleButtonOnAnOfficerRowOpensTheSettleSheet · assertion · run #591
+342,AccountsView.swift,220,الضابط,UI,مثبت,HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+343,AccountsView.swift,221,أكل,وحدة,مثبت,BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591
+344,AccountsView.swift,222,نثريات+غاز,وحدة,غير مغطى,(ذكر بلا assertion) P6AccountsTableTests.swift:20 · testTheOldColumnsDidNotAddUp
+345,AccountsView.swift,223,مدعوم,وحدة,غير مغطى,(ذكر بلا assertion) AuditEngineTests.swift:90 · testMealWithoutEatersOrDate
+346,AccountsView.swift,224,مرحّل,وحدة,مثبت,BalanceEngineTests.swift:377 · testTheClosingCardIsLiyyaMinusAleyyaAndItEqualsWhatCameInPlusTheCarried · assertion · run #591
+347,AccountsView.swift,225,مدفوع,UI,مثبت,AccountsTests.swift:46 · testTheStatementLinesAddUp · assertion · run #591
+348,AccountsView.swift,226,الصافي,UI,مثبت,Items44Batch2Tests.swift:553 · testItem29TheTablesColumnsReachItsOwnNet · assertion · run #591
+349,AccountsView.swift,283,مفيش دفعات.,بلا,غير مغطى,
+350,AccountsView.swift,294,حذف,UI,مثبت,AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+351,AccountsView.swift,328,المبلغ,UI,مثبت,P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591
+352,AccountsView.swift,338,الصافي عليه دلوقتي \(Theme.number(row.standing)) جنيه. الدفعة بتتخصم من حسابه في سطره. وتصفية حسابه مع أساسي الميس ليها شاشتها: «تصفية» جنب اسمه.,بلا,غير مغطى,
+353,AccountsView.swift,343,دفع,UI,مثبت,P6RowButtonsUITests.swift:49 · None · assertion · run #591
+354,AccountsView.swift,346,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+355,AccountsView.swift,409,مفيش وجبات على حسابه.,بلا,غير مغطى,
+356,AccountsView.swift,429,مشاركة الكشف PDF,بلا,غير مغطى,
+357,AccountsView.swift,434,مقدرتش أجهّز ملف الكشف. جرّب تفتحه تاني.,بلا,غير مغطى,
+358,AccountsView.swift,441,كشف \(row.name),بلا,غير مغطى,
+359,AccountsView.swift,445,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+360,MembersView.swift,118,دي شاشة الدعوات زي ما بتظهر مع كتيبة حقيقية — الدعوات بتبعت لما تسجل دخول بكتيبتك.,بلا,غير مغطى,
+361,MembersView.swift,159,دعوة نائب:,وحدة,مثبت,InvitesEngineTests.swift:168 · testTheTakenNumberIsSaidDifferentlyToWhoIssuesAndWhoJoins · assertion · run #591
+362,MembersView.swift,172,انسخ,وحدة,غير مغطى,(ذكر بلا assertion) P7TextTests.swift:159 · test173BothScreensUseTheirOwnLimit
+363,MembersView.swift,175,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+364,MembersView.swift,185,اختار ضابط,بلا,غير مغطى,
+365,MembersView.swift,194,+ دعوة نائب مسؤول ميس,UI,مثبت,P6TapsUITests.swift:101 · test145ABattalionWithNoDeputySaysSoInsteadOfHidingTheSection · assertion · run #591
+366,MembersView.swift,214,اصدر كود استرجاع,بلا,غير مغطى,
+367,MembersView.swift,226,انسخ,وحدة,غير مغطى,(ذكر بلا assertion) P7TextTests.swift:159 · test173BothScreensUseTheirOwnLimit
+368,MembersView.swift,264,الدعوات والأعضاء,UI,مثبت,P5ScreensShots.swift:144 · testTheAdminsSectionStaysWhenItIsEmpty · assertion · run #591
+369,MembersView.swift,275,فصل,UI,غير مغطى,(ذكر بلا assertion) AccountDeletionTests.swift:44 · testTheOwnersRefusalSaysWhatToDo
+370,MembersView.swift,279,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+371,MembersView.swift,281,إلغاء الدعوة,UI,غير مغطى,(ذكر بلا assertion) P6RowEffectsUITests.swift:69 · testRevokingAnInviteTakesTheCodeAway
+372,MembersView.swift,285,رجوع,UI,غير مغطى,(ذكر بلا assertion) BooksPostedTests.swift:15 · None
+373,MembersView.swift,287,إلغاء الكود,بلا,غير مغطى,
+374,MembersView.swift,291,رجوع,UI,غير مغطى,(ذكر بلا assertion) BooksPostedTests.swift:15 · None
+375,MembersView.swift,319,انسخ,وحدة,غير مغطى,(ذكر بلا assertion) P7TextTests.swift:159 · test173BothScreensUseTheirOwnLimit
+376,MembersView.swift,321,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+377,MembersView.swift,329,كوّد كتيبة جديدة,بلا,غير مغطى,
+378,MembersView.swift,341,\(b.members) عضو,بلا,غير مغطى,
+379,MembersView.swift,345,بتشوف الأسماء والأعداد بس، مش بيانات الميس.,بلا,غير مغطى,
+380,MembersView.swift,556,دعوة,UI,مثبت,P6TapsUITests.swift:101 · test145ABattalionWithNoDeputySaysSoInsteadOfHidingTheSection · assertion · run #591
+381,MembersView.swift,561,انسخ الكود,بلا,غير مغطى,
+382,MembersView.swift,564,إلغاء الكود,بلا,غير مغطى,
+383,MembersView.swift,607,فصل,UI,غير مغطى,(ذكر بلا assertion) AccountDeletionTests.swift:44 · testTheOwnersRefusalSaysWhatToDo
+384,PeopleView.swift,55,عهدة,UI,مثبت,P6SilentButtonsUITests.swift:74 · test166AddingACustodyWaitsForAName · assertion · run #591
+385,PeopleView.swift,56,بضاعة,UI,مثبت,BalanceEngineTests.swift:379 · testTheClosingCardIsLiyyaMinusAleyyaAndItEqualsWhatCameInPlusTheCarried · assertion · run #591
+386,PeopleView.swift,57,عجز كاش,وحدة,غير مغطى,(ذكر بلا assertion) Items44Batch2Tests.swift:621 · testItem37TheDeleteRefusalNamesTheAccountsFigure
+387,PeopleView.swift,64,سدّد,UI,مثبت,P6SupplierAccountTests.swift:22 · testASettledPurchaseStaysOnTheAccount · assertion · run #591
+388,PeopleView.swift,80,سدّد,UI,مثبت,P6SupplierAccountTests.swift:22 · testASettledPurchaseStaysOnTheAccount · assertion · run #591
+389,PeopleView.swift,92,معاه = العهدة اللي استلمها − اللي رجّعه، والعجز الكاش داخل فيها لأنه مسجّل باسمه. بضاعة = نقص الجرد المسجل باسمه. حسابه = أكله ونثرياته ومرحّله − اللي دفعه.,بلا,غير مغطى,
+390,PeopleView.swift,98,حساب الأشخاص,UI,مثبت,Items44Batch3Tests.swift:386 · testItem10ThePersonRowCountsTheShortageOnce · assertion · run #591
+391,CollectionView.swift,83,املا الكل بالمتبقي,UI,مثبت,Items44Batch3Tests.swift:766 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591
+392,CollectionView.swift,103,ضيف الضباط الأول.,بلا,غير مغطى,
+393,CollectionView.swift,124,كامل,UI,مثبت,Items44Batch2Tests.swift:444 · testItem22CollectionNeverAsksAManInCredit · assertion · run #591
+394,CollectionView.swift,163,قرار التفريغ,بلا,غير مغطى,
+395,CollectionView.swift,199,الفلوس استلمها مين؟,وحدة,غير مغطى,(ذكر بلا assertion) SettleLineReceiverTests.swift:38 · testASettleLineCannotBeDeletedButAnOrdinarySpendCan
+396,CollectionView.swift,230,تاريخ التحصيل,بلا,غير مغطى,
+397,CollectionView.swift,268,اتسجل ✓ —,UI,غير مغطى,(ذكر بلا assertion) Items44Batch3Tests.swift:775 · testItem30ADoubleTapOnCollectRecordsOneWrite
+398,CollectionView.swift,278,الدفعة بتتخصم من حساب الضابط في سطره، فمفيش دفعة من غير ضابط. المبلغ اللي بتكتبه قابل للتعديل قبل الحفظ.,بلا,غير مغطى,
+399,CollectionView.swift,284,التحصيل,UI,مثبت,Items44Batch3Tests.swift:762 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591
+400,CollectionView.swift,303,إجمالي المتبقي على الضباط,بلا,غير مغطى,
+401,CollectionView.swift,311,جنيه,UI,مثبت,DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated · assertion · run #591
+402,CollectionView.swift,481,واقف \(Theme.number(row.standing)),بلا,غير مغطى,
+403,CollectionView.swift,484,−\(Theme.number(row.dropped)),بلا,غير مغطى,
+404,CollectionView.swift,487,= \(Theme.number(row.after)),بلا,غير مغطى,
+405,CollectionView.swift,494,فرّغ الكسور واملا الخانات,بلا,غير مغطى,
+406,CollectionView.swift,501,سيبها زي ما هي,بلا,غير مغطى,
+407,CollectionView.swift,504,بيملا كل اللي عليه متبقي برقمه، ويسيب اللي ملهوش متبقي ويقولك مين اتساب. أي رقم كتبته بنفسك بيتبدّل باللي بيتملى — عدّله قبل ما تسجّل.,بلا,غير مغطى,
+408,CollectionView.swift,508,قرار التفريغ,بلا,غير مغطى,
+409,OfficersView.swift,62,مفيش ضباط لسه. ضيف الأسماء من + فوق، وبعدها الشاشات التانية هتشتغل.,بلا,غير مغطى,
+410,OfficersView.swift,81,اللي على الضابط = صافي حسابه + اللي ناقص من أساسي الميس. أقل من 0.5 جنيه مسدّد.,بلا,غير مغطى,
+411,OfficersView.swift,96,رجّعه للضباط,بلا,غير مغطى,
+412,OfficersView.swift,99,رجوع,UI,غير مغطى,(ذكر بلا assertion) BooksPostedTests.swift:15 · None
+413,OfficersView.swift,101,هيرجع على القايمة ببياناته وحسابه زي ما كان، والفلوس اللي اتحركت في التصفية هتتشال من الخزنة. بعد قفل الشهر مفيش رجوع.,بلا,غير مغطى,
+414,OfficersView.swift,105,الضباط,UI,مثبت,AuditEngineTests.swift:119 · testAFeeWithNothingInTheDrawerIsNamed · assertion · run #591
+415,OfficersView.swift,144,\(rows.count) ضابط,بلا,غير مغطى,
+416,OfficersView.swift,149,\(model.doc.leaves.count) إجازة,بلا,غير مغطى,
+417,OfficersView.swift,186,إجازة,وحدة,مثبت,P7TextTests.swift:350 · test196cArabicIsNormalisedForSearch · assertion · run #591
+418,OfficersView.swift,200,المطلوب \(Theme.number(row.required)),بلا,غير مغطى,
+419,OfficersView.swift,201,دفع \(Theme.number(row.paid)),بلا,غير مغطى,
+420,OfficersView.swift,202,ناقص \(Theme.number(row.shortfall)),بلا,غير مغطى,
+421,OfficersView.swift,207,بياكل ومش دافع أساسي الميس,بلا,غير مغطى,
+422,OfficersView.swift,238,افتح السجل,بلا,غير مغطى,
+423,OfficersView.swift,269,رصيد متبقّي:,بلا,غير مغطى,
+424,OfficersView.swift,279,رجّعه,UI,مثبت,MonthCorrectionTests.swift:292 · testTheSameCorrectionIsNotReversedTwice · assertion · run #591
+425,OfficersView.swift,307,مفيش إجازات مسجلة.,بلا,غير مغطى,
+426,OfficersView.swift,316,\(leave.from) ← \(leave.to),بلا,غير مغطى,
+427,OfficersView.swift,329,تسجيل الإجازة,بلا,غير مغطى,
+428,OfficersView.swift,356,\(parsed.count) اسم جاهز للإضافة,بلا,غير مغطى,
+429,OfficersView.swift,362,إضافة ضباط,بلا,غير مغطى,
+430,OfficersView.swift,366,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+431,OfficersView.swift,369,إضافة,UI,مثبت,Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591
+432,OfficersView.swift,396,اختار,UI,مثبت,BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591
+433,OfficersView.swift,408,تسجيل إجازة,بلا,غير مغطى,
+434,OfficersView.swift,411,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+435,OfficersView.swift,413,حفظ,UI,مثبت,Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591
+436,OfficersView.swift,456,سيبها فاضية لو كان معانا من أول الشهر. اللي دخل في نص الشهر نصيبه من النثريات والأكل المدعوم بنسبة أيامه، ووجباته من يوم ما دخل.,بلا,غير مغطى,
+437,OfficersView.swift,467,ناقص \(Theme.number(row.shortfall)) جنيه من أساسي الميس,بلا,غير مغطى,
+438,OfficersView.swift,483,حذف الضابط,بلا,غير مغطى,
+439,OfficersView.swift,487,حذفه,UI,غير مغطى,(ذكر بلا assertion) PurchaseTrashCycleTests.swift:4 · None
+440,OfficersView.swift,491,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+441,OfficersView.swift,494,مينفعش يتمسح دلوقتي:,بلا,غير مغطى,
+442,OfficersView.swift,498,•,وحدة,غير مغطى,(ذكر بلا assertion) SettleBlockTests.swift:59 · testBothAreSaidSeparatelyWithTheirOwnAmounts
+443,OfficersView.swift,510,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+444,OfficersView.swift,512,حفظ,UI,مثبت,Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591
+445,OfficerPayView.swift,39,سداد بإيصال تحويل,وحدة,غير مغطى,(ذكر بلا assertion) P6PaymentSendGateTests.swift:6 · None
+446,OfficerPayView.swift,47,تمام,وحدة,مثبت,DeviceCheckFiguresTests.swift:22 · testLatinLocaleWarnsAndSaysWhy · assertion · run #591
+447,OfficerPayView.swift,83,الطلب مش بيتحسب في حسابك غير لما المسؤول يأكده. تقدر تلغيه طول ما هو مستني.,بلا,غير مغطى,
+448,OfficerPayView.swift,86,مستني تأكيد المسؤول: \(Theme.number(pendingTotal)) جنيه — مش محسوب في المدفوع ولا متشال من اللي عليك لحد ما يتأكد.,بلا,غير مغطى,
+449,OfficerPayView.swift,102,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+450,GoneOfficersView.swift,42,اللي على ضابط مشي:,بلا,غير مغطى,
+451,GoneOfficersView.swift,45,الرقم ده هو نفسه اللي في التقفيل باسم «اللي على ضابط مشي (دين مسجّل عليه)». السطور اللي تحت هي اللي بتعمله — مفيش رقم هنا برّه الحساب.,بلا,غير مغطى,
+452,GoneOfficersView.swift,54,مفيش سجل لضابط مشي برصيد.,بلا,غير مغطى,
+453,GoneOfficersView.swift,65,السطور دي للقراءة بس: مش بتتعدّل ومش بتتمسح من هنا، ومفيش تصفية بتتعمل عليها.,بلا,غير مغطى,
+454,GoneOfficersView.swift,70,مشيوا وعليهم رصيد,وحدة,غير مغطى,(ذكر بلا assertion) MonthCorrectionTests.swift:147 · testAReversingRowPutsTheFigureBack
+455,GoneOfficersView.swift,78,بلا اسم,UI,غير مغطى,(ذكر بلا assertion) EngineOutOfScreensTests.swift:14 · None
+456,GoneOfficersView.swift,97,مش داخل في الإجمالي: نوعه مش دين مسجّل,بلا,غير مغطى,
+457,HandoversView.swift,51,المسؤول الحالي,بلا,غير مغطى,
+458,HandoversView.swift,63,اختار المسلّم عشان يبان اللي في إيده.,بلا,غير مغطى,
+459,HandoversView.swift,76,لازم ضابطين على الأقل.,بلا,غير مغطى,
+460,HandoversView.swift,87,التاريخ,UI,مثبت,HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+461,HandoversView.swift,144,لسه مفيش تسليمات.,بلا,غير مغطى,
+462,HandoversView.swift,154,\(record.from) ← \(record.to),بلا,غير مغطى,
+463,HandoversView.swift,160,فرق \(Theme.number(record.diff)) — \(record.reason),بلا,غير مغطى,
+464,HandoversView.swift,171,التسليم,UI,مثبت,HandoverRulesTests.swift:14 · testZeroHandoverIsRefused · assertion · run #591
+465,HandoversView.swift,183,اختار,UI,مثبت,BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591
+466,HandoversView.swift,298,اختار,UI,مثبت,BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591
+467,HandoversView.swift,308,من ضمن اللي في إيده عجز كاش قديم \(Theme.number(old)),بلا,غير مغطى,
+468,HandoversView.swift,339,لسه مفيش تسليمات.,بلا,غير مغطى,
+469,HandoversView.swift,344,\(record.from) ← \(record.to),بلا,غير مغطى,
+470,HandoversView.swift,349,فرق \(Theme.number(record.diff)) — \(record.reason),بلا,غير مغطى,
+471,HandoversView.swift,360,تسليم ميس,بلا,غير مغطى,
+472,MiscView.swift,44,غاز الأنبوبة,وحدة,مثبت,GasGuardTests.swift:121 · testAnUnsettledCylinderIsAnsweredInArabic · assertion · run #591
+473,MiscView.swift,57,لسه مفيش نثريات مسجلة.,بلا,غير مغطى,
+474,MiscView.swift,70,المتبقي آخر الشهر,بلا,غير مغطى,
+475,MiscView.swift,80,مستهلك \(Theme.number(row.usedValue)) جنيه,بلا,غير مغطى,
+476,MiscView.swift,102,لسه مفيش ضباط في الكتيبة.,بلا,غير مغطى,
+477,MiscView.swift,116,نثرياته = حصته من النثريات المستهلكة بالتساوي على كل الضباط + حصته من الهالك الموزّع، بعدد الوجبات اللي أكلها. غازه رقم لوحده: اللي وجباته سحبته من الأنبوبة، بيتحسب على اللي أكل. وسعر الوجبة اللي فوق رقم تاني بيوصف الشهر، مش حصة أحد.,بلا,غير مغطى,
+478,MiscView.swift,122,النثريات,UI,مثبت,Items44Batch3Tests.swift:425 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591
+479,MiscView.swift,140,سعر الوجبة من النثريات,بلا,غير مغطى,
+480,MiscView.swift,148,جنيه,UI,مثبت,DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated · assertion · run #591
+481,IssuesView.swift,56,الصرف مبيتحسبش عليه فلوس ومبيدخلش في تكلفة الوجبة. الرصيد = اللي اتصرف − اللي استُخدم في وجبات مصدرها صرف.,بلا,غير مغطى,
+482,IssuesView.swift,71,الصرف,UI,مثبت,ChefFreePoolTests.swift:22 · testTheChefSeesBothShelves · assertion · run #591
+483,IssuesView.swift,126,مفيش أصناف في المخزن. سجّل المشتريات الأول.,بلا,غير مغطى,
+484,IssuesView.swift,217,إلغاء التعديل,بلا,غير مغطى,
+485,IssuesView.swift,233,لسه مفيش صرف.,بلا,غير مغطى,
+486,IssuesView.swift,247,اتصرف \(NumberText.quantity(row.issued)),بلا,غير مغطى,
+487,IssuesView.swift,248,استُخدم \(NumberText.quantity(row.usedInMeals)),بلا,غير مغطى,
+488,IssuesView.swift,249,هلك \(NumberText.quantity(row.spoiled)),بلا,غير مغطى,
+489,IssuesView.swift,250,جرد \(NumberText.quantity(row.counted)),بلا,غير مغطى,
+490,IssuesView.swift,251,الفعلي \(NumberText.quantity(row.actual)),بلا,غير مغطى,
+491,IssuesView.swift,258,عيب في البيانات: مستهلك أكتر من المصروف بـ \(NumberText.quantity(row.overUsed)),بلا,غير مغطى,
+492,IssuesView.swift,273,لسه مفيش صرف.,بلا,غير مغطى,
+493,IssuesView.swift,293,\(NumberText.quantity(issue.qty)) \(issue.unit),بلا,غير مغطى,
+494,IssuesView.swift,304,حذف,UI,مثبت,AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+495,TasksView.swift,52,لسه مفيش مهمات.,بلا,غير مغطى,
+496,TasksView.swift,61,\(Theme.number(task.count)),بلا,غير مغطى,
+497,TasksView.swift,68,الفعلي,وحدة,مثبت,IssueEngineTests.swift:29 · testBalanceIsIssuedMinusWhatTheMealsTook · assertion · run #591
+498,TasksView.swift,76,اعتمد الفعلي,بلا,غير مغطى,
+499,TasksView.swift,91,حذف,UI,مثبت,AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+500,TasksView.swift,119,المهمات,بلا,غير مغطى,
+501,ArchiveView.swift,76,الأرشيف,وحدة,مثبت,RestoreGuardTests.swift:179 · testTheLossLineNamesWhatGoesAndCountsIt · assertion · run #591
+502,ArchiveView.swift,238,وقت القفل ما كانش فيه ملاحظات.,بلا,غير مغطى,
+503,ArchiveView.swift,259,معتمدة من,بلا,غير مغطى,
+504,ArchiveView.swift,337,•,وحدة,غير مغطى,(ذكر بلا assertion) SettleBlockTests.swift:59 · testBothAreSaidSeparatelyWithTheirOwnAmounts
+505,MonthCloseView.swift,196,\(index + 1). \(step.title),بلا,غير مغطى,
+506,MonthCloseView.swift,211,غاز الأنبوبة — وزّع التكلفة,بلا,غير مغطى,
+507,MonthCloseView.swift,223,\(line.name): رصيد \(Theme.number(line.qty)) — بالسالب,بلا,غير مغطى,
+508,MonthCloseView.swift,229,نثريات ما اتكتبش متبقيها (هتتحسب اتستهلكت كلها):,بلا,غير مغطى,
+509,MonthCloseView.swift,239,خلّصت الجرد,بلا,غير مغطى,
+510,MonthCloseView.swift,247,افتح إرسال الكشوف,بلا,غير مغطى,
+511,MonthCloseView.swift,268,غاز الأنبوبة — افتحها أو سجّل إن الباقي خلص,بلا,غير مغطى,
+512,MonthCloseView.swift,284,غاز الأنبوبة — وزّع التكلفة على الوجبات,بلا,غير مغطى,
+513,MonthCloseView.swift,335,القفل بياخد نسخة من الشهر قبل ما يرحّله. لو فيه غلط، فتحه بيرجّع الوجبات والدفعات والعدّ والأرصدة والمرحّل زي ما كانوا بالظبط، ويمسح القفل. العملية نفسها بتتسجل في «تراجع عن آخر عملية».,بلا,غير مغطى,
+514,MonthCloseView.swift,339,الشهر ده معتمد في الأرشيف. فك الاعتماد الأول وبعدها افتحه.,بلا,غير مغطى,
+515,MonthCloseView.swift,348,تصحيح شهر مقفول,وحدة,مثبت,MonthCorrectionTests.swift:127 · testTheReversalLineCarriesTheMonthTheReasonAndWho · assertion · run #591
+516,MonthCloseView.swift,383,القفل بيحفظ الشهر بأرقامه، وبيرحّل اللي ليّا كله للشهر الجديد — الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر والضباط والموردين، يعني رقم كارت «ليّا». الوجبات والدفعات بتتقفل وتتأرشف بأرقام فترتها، وما بتيجيش مع الشهر الجديد.,بلا,غير مغطى,
+517,MonthCloseView.swift,389,قفل الشهر,وحدة,مثبت,P7TextTests.swift:50 · test182TheOpenPeriodFindingPointsAtTheMonthCloseScreen · assertion · run #591
+518,ClosingView.swift,81,أساسي الميس اللي لسه واقف: اللي دفعوه وما أكلوهوش لسه. تصفية اتدفعت بتقفله هو كمان، لأن الفلوس اللي كان بيحتفظ بيها الميس خرجت وقتها.,بلا,غير مغطى,
+519,ClosingView.swift,103,من اللي على الضباط \(Theme.number(card.wasteDistributed)) هالك موزّع على الوجبات، اتحسب عليهم زي الأكل. الهالك اللي على الميس بيتخصم لوحده تحت.,بلا,غير مغطى,
+520,ClosingView.swift,147,ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط قبل أساسي الميس اللي دفعوه، بما فيهم اللي مرحّل عليهم من الشهر اللي فات + اللي على ضابط مشي. «قبل أساسي الميس» مقصودة: اللي دفعه واقف على الناحية التانية في «أساسي الميس اللي دخل الخزنة»، فلو اتخصم هنا كمان يبقى محسوب مرتين. وده غير «متبقى على الضباط» في الرئيسية: هناك السؤال هو اللي لسه بيتحصّل بعد الدفعة المقدّمة. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي لسه واقف + الرصيد المرحّل − الهالك − الضيوف.,بلا,غير مغطى,
+521,ClosingView.swift,165,لو العدّ مختلف، الفرق بيتسجل قيد باسمه (عجز جرد) — يتسجل مش يتفسر.,بلا,غير مغطى,
+522,ClosingView.swift,171,التقفيل,UI,مثبت,DayCloseHitTests.swift:261 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+523,MonitorView.swift,48,حاجة محتاجة انتباهك,وحدة,غير مغطى,(ذكر بلا assertion) MonitorEngineTests.swift:28 · testCleanDocumentHasNoFindings
+524,MonitorView.swift,54,\(findings.count),وحدة,غير مغطى,(ذكر بلا assertion) DemoDataTests.swift:44 · testTheDemoReviewIsClean
+525,MonitorView.swift,59,بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.,بلا,غير مغطى,
+526,MonitorView.swift,128,كل حاجة مظبوطة,بلا,غير مغطى,
+527,MonitorView.swift,131,بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.,بلا,غير مغطى,
+528,MonitorView.swift,154,تراجع عن آخر عملية,بلا,غير مغطى,
+529,MonitorView.swift,182,مفيش حاجة محتاجة انتباهك دلوقتي.,بلا,غير مغطى,
+530,MonitorView.swift,215,المراقبة,UI,مثبت,SufraShotsCoverageTests.swift:6 · None · assertion · run #591
+531,MonitorView.swift,222,راجع تاني,بلا,غير مغطى,
+532,MonitorView.swift,289,تنبيه,UI,مثبت,DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+533,MonitorView.swift,293,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+534,MonitorView.swift,299,تراجع,UI,مثبت,IssueDeleteTrashTests.swift:67 · testTheUndoCardAppearsAfterDeletingAnIssue · assertion · run #591
+535,MonitorView.swift,306,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+536,MonitorView.swift,308,هيرجع المستند لحالته قبل آخر عملية، والرجوع نفسه بيتسجل في السجل.,بلا,غير مغطى,
+537,MonitorView.swift,330,المكان: \(f.place),بلا,غير مغطى,
+538,MonitorView.swift,384,مفيش حاجة هتتنفذ غير لما توافق. التنفيذ بيتسجل في السجل، وتقدر ترجع عنه.,بلا,غير مغطى,
+539,MonitorView.swift,398,نفّذ,UI,مثبت,Items44Batch3Tests.swift:283 · testItem03TheDayCloseTakesTheShortageOutOnce · assertion · run #591
+540,MonitorView.swift,413,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+541,LogView.swift,32,التصنيف,وحدة,غير مغطى,(ذكر بلا assertion) LogFilterTests.swift:6 · None
+542,LogView.swift,37,الكل,UI,مثبت,Items44Batch3Tests.swift:766 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591
+543,LogView.swift,59,الشخص,UI,مثبت,P5ScreensShots.swift:72 · testTheLogHasAPersonFilter · assertion · run #591
+544,LogView.swift,64,الكل,UI,مثبت,Items44Batch3Tests.swift:766 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591
+545,LogView.swift,119,السجل,UI,مثبت,P5ScreensShots.swift:66 · testTheLogHasAPersonFilter · assertion · run #591
+546,AuditView.swift,76,آخر فحص,UI,مثبت,P5AuditShots.swift:119 · testAuditHeroAndLastRun · assertion · run #591
+547,AuditView.swift,90,إعادة الفحص,بلا,غير مغطى,
+548,AuditView.swift,122,مراجعة الأرقام,UI,مثبت,P5AuditShots.swift:97 · testAuditHeroAndLastRun · assertion · run #591
+549,AuditView.swift,298,التجميع بالقسم بس — مفيش تجميع بالشخص ولا باليوم.,بلا,غير مغطى,
+550,AuditView.swift,330,كل حاجة متطابقة. مفيش ملاحظات على البيانات.,بلا,غير مغطى,
+551,AuditView.swift,342,المراجع,UI,مثبت,P5AuditShots.swift:130 · testReferencesGroupingNote · assertion · run #591
+552,GuideView.swift,91,جولة سريعة,UI,مثبت,TourTests.swift:23 · testTheHeadingAndAStaleIndex · assertion · run #591
+553,GuideView.swift,95,خمس خطوات لأول أسبوع، وكل خطوة بتفتح الشاشة اللي بتتكلم عنها. تقدر تمشيها تاني من هنا في أي وقت.,بلا,غير مغطى,
+554,GuideView.swift,103,مفيش نتائج.,بلا,غير مغطى,
+555,GuideView.swift,114,الدليل,UI,مثبت,P7TextTests.swift:283 · test183TheGuideOpensTheScreensItTalksAbout · assertion · run #591
+556,GuideView.swift,170,مكانها:,UI,غير مغطى,(ذكر بلا assertion) P6FindingDoorTests.swift:4 · None
+557,SettingsView.swift,46,الوضع المبسّط,وحدة,غير مغطى,(ذكر بلا assertion) P6SimpleLayoutTests.swift:4 · None
+558,SettingsView.swift,72,مفيش خانة للغاز: الغاز بيتوزّع من الأنبوبة على الوجبات اللي استخدمته. ولو دفعت غاز من غير أنبوبة، سجّله من شاشة «مصروف» في المزيد.,بلا,غير مغطى,
+559,SettingsView.swift,87,التنبيهات,وحدة,مثبت,P7ServicesTests.swift:89 · test255TwoFailedSchedulesSayPlural · assertion · run #591
+560,SettingsView.swift,90,تنبيهات الموبايل: قفل الشهر، جرد المخزن، وتنبيه من عندك. بترن من الموبايل نفسه حتى لو التطبيق مقفول.,بلا,غير مغطى,
+561,SettingsView.swift,105,النسخة الاحتياطية,بلا,غير مغطى,
+562,SettingsView.swift,108,السلة والسجل ودليل الاستخدام ومعالج القفل في «المزيد»، عشان كل حاجة ليها باب واحد.,بلا,غير مغطى,
+563,SettingsView.swift,116,الخانات دي لازم تكون أرقام:,بلا,غير مغطى,
+564,SettingsView.swift,131,تغيير أساسي الميس مش بيغيّر اللي دفعوه، بس بيحدد المطلوب من كل ضابط ليه رقمه الخاص.,بلا,غير مغطى,
+565,SettingsView.swift,137,الإعدادات,وحدة,غير مغطى,(ذكر بلا assertion) AppModeTests.swift:12 · None
+566,SettingsView.swift,142,اكتب اللي أنا كتبته,بلا,غير مغطى,
+567,SettingsView.swift,147,سيبها زي ما هي,بلا,غير مغطى,
+568,SettingsView.swift,313,مشاركة النسخة,بلا,غير مغطى,
+569,SettingsView.swift,332,استرجاع من النص,بلا,غير مغطى,
+570,SettingsView.swift,338,استرجع,وحدة,غير مغطى,(ذكر بلا assertion) RestoreGuardTests.swift:141 · testACopyFromBeforeTheLastClosedMonthIsRefused
+571,SettingsView.swift,339,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+572,SettingsView.swift,345,النسخة الاحتياطية,بلا,غير مغطى,
+573,PrivacyView.swift,33,اللي بيتخزن,وحدة,غير مغطى,(ذكر بلا assertion) SecurityKeyTests.swift:4 · None
+574,PrivacyView.swift,35,بيانات الكتيبة: الضباط، الوجبات، المشتريات، الصرف، النثريات، الخزنة، العهد، والتسليمات. كلها في حساب الكتيبة على السيرفر، ومحدش بيشوفها غير أعضائها.,بلا,غير مغطى,
+575,PrivacyView.swift,37,صور الفواتير,وحدة,غير مغطى,(ذكر بلا assertion) PurchaseTrashTests.swift:8 · None
+576,PrivacyView.swift,39,بتتحفظ مضغوطة على مساحة الكتيبة، وبتتمسح بعد 30 يوم مع تنبيه قبلها بيوم.,بلا,غير مغطى,
+577,PrivacyView.swift,41,الشات والرسايل,بلا,غير مغطى,
+578,PrivacyView.swift,43,رسايل الشات بين أعضاء الكتيبة بتتخزن على السيرفر مع اسم اللي كتبها ووقتها، وأعضاء الكتيبة بس اللي بيشوفوها.,بلا,غير مغطى,
+579,PrivacyView.swift,45,سؤال الأمان,وحدة,غير مغطى,(ذكر بلا assertion) RecoveryLockTests.swift:4 · None
+580,PrivacyView.swift,47,لو ظبّطت سؤال أمان، بيتخزن السؤال، وطول الجواب، وملح عشوائي، وإيميلك وكلمة سرك مشفّرين بمفتاح بيتعمل من الجواب. الجواب نفسه مش بيتخزن، والسيرفر مش بيقدر يقرا الإيميل ولا كلمة السر. النص المشفّر ده بيتقرا من غير تسجيل دخول، واللي بيحميه إن الجواب مش مكتوب في أي مكان.,بلا,غير مغطى,
+581,PrivacyView.swift,49,الجلسة على الموبايل,بلا,غير مغطى,
+582,PrivacyView.swift,51,جلسة الدخول بتتحفظ في كيتشين الجهاز بس، مش في السيرفر. لو خرجت من الحساب بتتمسح، ولو مسحت التطبيق بتتمسح معاه.,بلا,غير مغطى,
+583,PrivacyView.swift,53,اللي مش بنعمله,بلا,غير مغطى,
+584,PrivacyView.swift,55,مفيش بيع بيانات، مفيش إعلانات، ومفيش مشاركة مع أي طرف تالت.,بلا,غير مغطى,
+585,PrivacyView.swift,73,حذف حسابي,UI,مثبت,AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+586,PrivacyView.swift,88,حذف الحساب نهائي ومفيش رجوع,UI,مثبت,RowButtonsMoneyUITests.swift:174 · testTheDeleteAccountButtonAsksBeforeItDeletes · assertion · run #591
+587,PrivacyView.swift,103,احذف حسابي,UI,مثبت,AccountBalanceRefusalUITests.swift:73 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+588,PrivacyView.swift,111,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+589,PrivacyView.swift,126,تسجيل الخروج,بلا,غير مغطى,
+590,PrivacyView.swift,130,الخروج بيمسح الجلسة من الجهاز. بيانات الكتيبة على السيرفر مش بتتأثر.,بلا,غير مغطى,
+591,PrivacyView.swift,135,الخصوصية,UI,غير مغطى,(ذكر بلا assertion) AccountBalanceRefusalUITests.swift:36 · testTheRefusalShowsTheAmountAndKeepsTheAccount
+592,AccountView.swift,27,الاسم,UI,غير مغطى,(ذكر بلا assertion) ClosedMonthServerTests.swift:4 · None
+593,AccountView.swift,38,الدور,UI,غير مغطى,(ذكر بلا assertion) HandoverRefusalTests.swift:7 · None
+594,AccountView.swift,49,الكتيبة,UI,مثبت,DeadSessionUITests.swift:29 · testAMemberThatIsGoneLandsOnTheJoinScreenWithNoneOfTheBattalion · assertion · run #591
+595,AccountView.swift,72,سؤال الأمان,وحدة,غير مغطى,(ذكر بلا assertion) RecoveryLockTests.swift:4 · None
+596,AccountView.swift,89,تغيير إيميل الدخول,وحدة,غير مغطى,(ذكر بلا assertion) EmailChangeTests.swift:4 · None
+597,AccountView.swift,109,كشف حسابي,UI,غير مغطى,(ذكر بلا assertion) P5ScreensShots.swift:179 · testADeletedReceiptPhotoIsSaidNotHidden
+598,AccountView.swift,120,كشف حسابي,UI,غير مغطى,(ذكر بلا assertion) P5ScreensShots.swift:179 · testADeletedReceiptPhotoIsSaidNotHidden
+599,AccountView.swift,140,خروج من الحساب,UI,غير مغطى,(ذكر بلا assertion) P6SimpleLayoutTests.swift:8 · None
+600,AccountView.swift,157,الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.,بلا,غير مغطى,
+601,AccountView.swift,167,نسخة البرنامج,بلا,غير مغطى,
+602,AccountView.swift,186,حسابي,UI,مثبت,AccountBalanceRefusalUITests.swift:40 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+603,AccountView.swift,189,خروج,UI,مثبت,DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591
+604,AccountView.swift,190,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+605,AccountView.swift,192,هتحتاج تسجل دخول تاني في المرة الجاية.,بلا,غير مغطى,
+606,AccountView.swift,225,كلمة السر صح. اكتب الإيميل الجديد.,بلا,غير مغطى,
+607,AccountView.swift,262,تغيير الإيميل,وحدة,غير مغطى,(ذكر بلا assertion) EmailChangeTests.swift:7 · None
+608,OpeningBalanceView.swift,117,آخر تحديث,بلا,غير مغطى,
+609,OpeningBalanceView.swift,122,إجمالي الموجود في الخزنة,بلا,غير مغطى,
+610,OpeningBalanceView.swift,129,في الصندوق,بلا,غير مغطى,
+611,OpeningBalanceView.swift,146,نفس أرقام كارت التقفيل. الطرف التاني = أساسي الميس اللي دخل الخزنة + رصيد مرحّل + ديون الموردين − هالك وتالف − ضيوف على الميس.,بلا,غير مغطى,
+612,OpeningBalanceView.swift,173,ده الكاش اللي في الصندوق بس، من غير الفلوس اللي في إيد حد.,بلا,غير مغطى,
+613,OpeningBalanceView.swift,186,\(Theme.number(row.q)) \(row.u) × \(Theme.number(row.uv)),بلا,غير مغطى,
+614,OpeningBalanceView.swift,228,فلوس كانت مع حد قبل البرنامج: مش استلام عهدة جديد ولا حركة في الخزنة.,بلا,غير مغطى,
+615,OpeningBalanceView.swift,281,اختار,UI,مثبت,BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591
+616,OpeningBalanceView.swift,295,رصيد البداية,UI,مثبت,P6SilentButtonsUITests.swift:61 · test166AddingStockWaitsForAName · assertion · run #591
+617,OpeningBalanceView.swift,304,امسح,UI,مثبت,DemoScreensTests.swift:13 · testTheDemoSpendScreenHasARowToDelete · assertion · run #591
+618,OpeningBalanceView.swift,308,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+619,OpeningBalanceView.swift,317,امسح,UI,مثبت,DemoScreensTests.swift:13 · testTheDemoSpendScreenHasARowToDelete · assertion · run #591
+620,OpeningBalanceView.swift,321,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+621,OpenBooksView.swift,120,فرق لسه,UI,غير مغطى,(ذكر بلا assertion) Items44Batch3Tests.swift:659 · testItem16cAddingASupplierDebtPutsItOnTheCard
+622,OpenBooksView.swift,146,مقفولة بعد الفتح — الأرصدة الافتتاحية بتتعدل بتسوية، مش من هنا.,بلا,غير مغطى,
+623,OpenBooksView.swift,218,اختار,UI,مثبت,BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591
+624,OpenBooksView.swift,228,ضيف الضباط الأول.,بلا,غير مغطى,
+625,OpenBooksView.swift,239,افتح الحساب,UI,مثبت,Items44Batch3Tests.swift:593 · testItem28TheBooksCanBeOpenedWithStockOnCredit · assertion · run #591
+626,OpenBooksView.swift,240,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+627,OpenBooksView.swift,248,افتح من صفر,بلا,غير مغطى,
+628,OpenBooksView.swift,249,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+629,OpenBooksView.swift,256,املا شهر تجريبي (بيانات وهمية),بلا,غير مغطى,
+630,OpenBooksView.swift,265,املا شهر تجريبي,بلا,غير مغطى,
+631,OpenBooksView.swift,266,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+632,OpenBooksView.swift,272,حق الميس مش رقم بتحسبه — هو الفرق بين الطرفين. لو الفرق مش صفر بيظهر هنا، ويتسجل مش يتفسر.,بلا,غير مغطى,
+633,OpenBooksView.swift,278,بداية الحساب,UI,غير مغطى,(ذكر بلا assertion) DemoBooksTests.swift:4 · None
+634,GasView.swift,68,مفيش أنبوبة غاز مفتوحة. سجّل أنبوبة من المشتريات، وهي هتفتح لوحدها.,بلا,غير مغطى,
+635,GasView.swift,86,افتح الأنبوبة تاني,بلا,غير مغطى,
+636,GasView.swift,98,أنبوبة صرف — مجانية: مفيش مبلغ فيها، فمفيش حاجة تتحمّل على الوجبات.,بلا,غير مغطى,
+637,GasView.swift,103,\(waiting.count) وجبة متعلّم عليها استخدام الغاز وهيتشال عنها لما تقفلها.,بلا,غير مغطى,
+638,GasView.swift,139,الأنبوبة خلصت — وزّع الباقي كله,بلا,غير مغطى,
+639,GasView.swift,151,توزيع في الفترة المفتوحة,بلا,غير مغطى,
+640,GasView.swift,153,آخر توزيع حطّ \(Theme.number(reversible.cents / 100)) جنيه على \(reversible.mealIds.count) وجبة. تقدر تلغيه وترجّع الباقي للأنبوبة طول ما الفترة دي مفتوحة.,بلا,غير مغطى,
+641,GasView.swift,159,إلغاء التوزيع,وحدة,غير مغطى,(ذكر بلا assertion) ReceiptStorageTests.swift:150 · testRemovingAnOpeningDebtNamesTheManAndTheFigure
+642,GasView.swift,170,خلصت — سجّلها,بلا,غير مغطى,
+643,GasView.swift,175,لسه شغالة,وحدة,غير مغطى,(ذكر بلا assertion) GasReminderTests.swift:48 · testTheThresholdsComeFromTheLearnedLife
+644,GasView.swift,188,مستنية دورها · لسه مقفولة، ومفيش وجبة اتحسب عليها,بلا,غير مغطى,
+645,GasView.swift,190,فاضل فيها \(Theme.number(c.remainingCents / 100)) جنيه، وباقيها هيفضل على الميس لحد ما تبدأها.,بلا,غير مغطى,
+646,GasView.swift,200,اقفل الشغالة على الباقي وابدأ المستنية,بلا,غير مغطى,
+647,GasView.swift,206,ابدأ استخدامها,بلا,غير مغطى,
+648,GasView.swift,213,ابدأ استخدام الأنبوبة \(String(c.id.suffix(4))),بلا,غير مغطى,
+649,GasView.swift,235,\(meal.eaters.count) أكلوا,بلا,غير مغطى,
+650,GasView.swift,267,غاز الأنبوبة بيتحسب على اللي أكل الوجبة بس. اللي بتكتبه هنا هو اللي فاضل في الأنبوبة، والفرق هو اللي بيتوزّع.,بلا,غير مغطى,
+651,GasView.swift,274,غاز الأنبوبة,وحدة,مثبت,GasGuardTests.swift:121 · testAnUnsettledCylinderIsAnsweredInArabic · assertion · run #591
+652,GasView.swift,277,وزّع,UI,مثبت,Items44Batch3Tests.swift:283 · testItem03TheDayCloseTakesTheShortageOutOnce · assertion · run #591
+653,GasView.swift,278,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+654,GasView.swift,283,الغي,UI,مثبت,DayCloseHitTests.swift:272 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+655,GasView.swift,287,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+656,ChatView.swift,42,دي رسايل مثال — الشات بيفتح لما تسجل دخول بكتيبتك.,بلا,غير مغطى,
+657,ChatView.swift,51,مثال,وحدة,مثبت,P6ActionReplyTests.swift:24 · testNothingMissingMeansTheButtonWorks · assertion · run #591
+658,ChatView.swift,149,رد على,بلا,غير مغطى,
+659,ChatView.swift,175,مفيش أعضاء,بلا,غير مغطى,
+660,ChatView.swift,179,@,UI,غير مغطى,(ذكر بلا assertion) AccountDeletionTests.swift:2 · None
+661,ChatView.swift,188,@,UI,غير مغطى,(ذكر بلا assertion) AccountDeletionTests.swift:2 · None
+662,ChatView.swift,226,الشات,UI,مثبت,HomeHeaderTests.swift:125 · test04_TheChatMarkOpensTheChat · assertion · run #591
+663,ChatView.swift,229,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+664,ChatView.swift,232,سجل الشكاوى,وحدة,غير مغطى,(ذكر بلا assertion) ChatFeatureTests.swift:4 · None
+665,ChatView.swift,239,في حاجة غلط؟,بلا,غير مغطى,
+666,ChatView.swift,289,شكوى,وحدة,مثبت,ChatFeatureTests.swift:96 · testAComplaintIsReadOutOfItsLine · assertion · run #591
+667,ChatView.swift,297,مفصول,UI,غير مغطى,(ذكر بلا assertion) AuthorityTests.swift:94 · testOnlyTheTwoManagerRolesAreManagers
+668,ChatView.swift,306,ذكرك,بلا,غير مغطى,
+669,ChatView.swift,314,رد عليك,بلا,غير مغطى,
+670,ChatView.swift,359,رد,UI,مثبت,AuditEngineTests.swift:259 · testSupplierOverpaymentAndCustodyDebt · assertion · run #591
+671,ChatView.swift,364,نسخ النص,بلا,غير مغطى,
+672,ChatView.swift,566,الحالة,UI,غير مغطى,(ذكر بلا assertion) AuthorityTests.swift:55 · testADeputyCannotDischargeHimself
+673,ChatView.swift,623,مفيش شكاوى في الحالة دي.,بلا,غير مغطى,
+674,ChatView.swift,645,سجل الشكاوى,وحدة,غير مغطى,(ذكر بلا assertion) ChatFeatureTests.swift:4 · None
+675,ChatView.swift,675,افتح الوجبة,بلا,غير مغطى,
+676,ChatView.swift,689,الرد:,بلا,غير مغطى,
+677,ChatView.swift,693,قرار:,UI,غير مغطى,(ذكر بلا assertion) P6TapsUITests.swift:66 · test260DischargingADeputyRemovesHimFromTheList
+678,ChatView.swift,718,القرار في الشكوى بيتكتب من مسؤول الكتيبة.,بلا,غير مغطى,
+679,ChatView.swift,740,\(value),وحدة,غير مغطى,(ذكر بلا assertion) NumberFieldTests.swift:90 · testWhatPlainPrintsReadsBackAsTheSameFigure
+680,ChatView.swift,780,مفيش حد تاني في الشات لسه.,بلا,غير مغطى,
+681,ChatView.swift,789,شوف مين شاف,وحدة,غير مغطى,(ذكر بلا assertion) ChatFeatureTests.swift:142 · testAnAnsweredComplaintIsNoLongerOpen
+682,ChatView.swift,803,\(names.count),بلا,غير مغطى,
+683,ChatView.swift,832,الوجبة \(mealID) مش في البيانات المحمّلة هنا.,بلا,غير مغطى,
+684,ChatView.swift,838,حدّث البيانات,بلا,غير مغطى,
+685,ChatView.swift,842,لو الوجبة في كتيبة تانية، مش هتظهر هنا: الشاشة دي بتقرا بيانات كتيبتك.,بلا,غير مغطى,
+686,ChatView.swift,849,مرجع وجبة,بلا,غير مغطى,
+687,ChatView.swift,853,إغلاق,UI,غير مغطى,(ذكر بلا assertion) RecoveryClosedTests.swift:4 · None
+688,ChatView.swift,908,اختار السطر الغلط، واكتب السبب، وبعدها ابعته للمسؤول.,بلا,غير مغطى,
+689,ChatView.swift,942,الشكوى بتوصل في شات الكتيبة، والمسؤول بيرد عليها من سجل الشكاوى.,بلا,غير مغطى,
+690,ChatView.swift,948,في حاجة غلط؟,بلا,غير مغطى,
+691,ChatView.swift,952,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+692,RemindersView.swift,22,فكّرني بقفل الشهر,بلا,غير مغطى,
+693,RemindersView.swift,28,يوم \(day),بلا,غير مغطى,
+694,RemindersView.swift,38,الشهر بيقفل بعد آخر يوم فيه، واليوم اللي بتختاره من 1 لـ 28 عشان موجود في كل الشهور.,بلا,غير مغطى,
+695,RemindersView.swift,49,فكّرني بجرد المخزن,بلا,غير مغطى,
+696,RemindersView.swift,72,تنبيه من عندي,بلا,غير مغطى,
+697,RemindersView.swift,84,مرة واحدة بس,UI,غير مغطى,(ذكر بلا assertion) MoreNavigation.swift:256 · None
+698,RemindersView.swift,122,الإشعارات مقفولة للتطبيق من إعدادات الموبايل، فمفيش تنبيه هيرن.,بلا,غير مغطى,
+699,RemindersView.swift,128,افتح إعدادات الموبايل,بلا,غير مغطى,
+700,RemindersView.swift,137,التنبيهات دي الموبايل بيطلعها بنفسه، فبترن حتى لو التطبيق مقفول. مفيش حاجة بتيجي من السيرفر: مفيش تنبيه بيوصلك عن حركة حد تاني، ومفيش تنبيه بيوصل لضابط تاني من اللي بتعمله هنا.,بلا,غير مغطى,
+701,RemindersView.swift,140,التنبيهات متسجلة على الموبايل ده بس. لو غيّرت الموبايل، سجّلها تاني من هنا.,بلا,غير مغطى,
+702,RemindersView.swift,146,التنبيهات,وحدة,مثبت,P7ServicesTests.swift:89 · test255TwoFailedSchedulesSayPlural · assertion · run #591
+703,DailyCloseView.swift,116,تقفيل اليوم,UI,مثبت,DayCloseHitTests.swift:167 · test02_TheDayCloseTileClearsTheBarAndTheOpenTabReturnsToRoot · assertion · run #591
+704,DailyCloseView.swift,124,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+705,DailyCloseView.swift,204,تفاصيل الميزان,UI,غير مغطى,(ذكر بلا assertion) DayCloseHitTests.swift:326 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp
+706,DailyCloseView.swift,209,الأصول,UI,غير مغطى,(ذكر بلا assertion) P6RowEffectsUITests.swift:119 · testSpreadingTheGapChangesTheFigure
+707,DailyCloseView.swift,219,المصادر,UI,غير مغطى,(ذكر بلا assertion) P6RowEffectsUITests.swift:119 · testSpreadingTheGapChangesTheFigure
+708,DailyCloseView.swift,268,الأصول والمصادر متساويين,UI,غير مغطى,(ذكر بلا assertion) P6RowEffectsUITests.swift:119 · testSpreadingTheGapChangesTheFigure
+709,DailyCloseView.swift,284,فرق \(Theme.number(abs(model.balance.gap))) جنيه,بلا,غير مغطى,
+710,DailyCloseView.swift,287,الفرق بين اللي في الإيد واللي المفروض يكون — بيظهر لما العهد أو الهالك مش مسجلين كاملين,بلا,غير مغطى,
+711,DailyCloseView.swift,459,جنيه,UI,مثبت,DailyCloseEngineTests.swift:56 · testTheRefusalNamesWhatIsStillUnallocated · assertion · run #591
+712,DailyCloseView.swift,486,لسه ما اتقفلش أي يوم. اقفل يومك من الزرار اللي فوق، وكل يوم تقفله هيتسجل هنا.,بلا,غير مغطى,
+713,DailyCloseView.swift,525,\(d.net < 0 ?,بلا,غير مغطى,
+714,DailyCloseView.swift,613,\(deficitTitle) \(Theme.number(abs(deficit))) جنيه,بلا,غير مغطى,
+715,DailyCloseView.swift,616,· عدّ \(Theme.number(countValue ?? 0)) من \(Theme.number(model.drawerCash)),بلا,غير مغطى,
+716,DailyCloseView.swift,627,وزّع بالتساوي,UI,مثبت,Items44Batch3Tests.swift:283 · testItem03TheDayCloseTakesTheShortageOutOnce · assertion · run #591
+717,DailyCloseView.swift,632,كله على الميس,بلا,غير مغطى,
+718,DailyCloseView.swift,780,عدّ الخزنة (اختياري),بلا,غير مغطى,
+719,MonthCorrectionSheet.swift,39,الشهر المقفول بيتصلح بسطر عكسي بس: بيرجّع تصحيح موجود على,بلا,غير مغطى,
+720,MonthCorrectionSheet.swift,58,اختار,UI,مثبت,BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591
+721,MonthCorrectionSheet.swift,79,اكتب التصحيح,بلا,غير مغطى,
+722,MonthCorrectionSheet.swift,83,تصحيح شهر مقفول,وحدة,مثبت,MonthCorrectionTests.swift:127 · testTheReversalLineCarriesTheMonthTheReasonAndWho · assertion · run #591
+723,MonthCorrectionSheet.swift,87,إلغاء,UI,مثبت,DayCloseHitTests.swift:803 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+724,DebugProjectPicker.swift,38,استخدم المشروع ده,بلا,غير مغطى,
+725,DebugProjectPicker.swift,53,رجّع الإنتاج,بلا,غير مغطى,
+726,DebugProjectPicker.swift,73,اللوحة دي موجودة في نسخة الاختبار بس. النسخة اللي بتطلع للناس مابتشوفهاش ومابتشوفش القيم دي.,بلا,غير مغطى,
+727,MonitorDestination.swift,27,مفيش شاشة بالاسم ده,بلا,غير مغطى,
+728,Components.swift,404,✓,UI,مثبت,ChatFeatureTests.swift:67 · testTickTextIsTheWebAppsOwn · assertion · run #591
+729,Components.swift,936,بيحمّل...,بلا,غير مغطى,
+730,ScreenKit.swift,255,تم,UI,مثبت,DayCloseHitTests.swift:305 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+731,AccountsView.swift,348,بيحفظ...,بلا,غير مغطى,
+732,AccountsView.swift,348,حفظ,UI,مثبت,Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591
+733,CashBookView.swift,79,من غير تاريخ,وحدة,غير مغطى,(ذكر بلا assertion) InvitesEngineTests.swift:127 · testAnAdminCodeIsUsedOpenOrExpired
+734,ChatView.swift,91,مفيش شكاوى.,بلا,غير مغطى,
+735,ChatView.swift,91,مفيش رسايل لسه.,بلا,غير مغطى,
+736,ChatView.swift,128,رسالة جديدة,بلا,غير مغطى,
+737,ChatView.swift,128,\(pendingNew) رسايل جديدة,بلا,غير مغطى,
+738,ChatView.swift,249,إلغاء كتم ,بلا,غير مغطى,
+739,ChatView.swift,249,اكتم ,بلا,غير مغطى,
+740,ChatView.swift,442,رسالة,UI,مثبت,AccountBalanceRefusalUITests.swift:90 · testTheRefusalShowsTheAmountAndKeepsTheAccount · assertion · run #591
+741,ChatView.swift,669, · وجبة ,بلا,غير مغطى,
+742,CollectionView.swift,209,الخزنة,UI,غير مغطى,(ذكر بلا assertion) AccountsDatesTests.swift:29 · testAPaymentOnADayFromAClosedMonthIsRefusedAndWritesNoRow
+743,DailyCloseView.swift,142,بتقفل يوم اليوم,بلا,غير مغطى,
+744,DailyCloseView.swift,403,اقفل اليوم,UI,غير مغطى,(ذكر بلا assertion) DailyCloseEngineTests.swift:134 · testABigShortageIsReadFromTheTextTheBlockWrites
+745,DailyCloseView.swift,403,حدّث تقفيل اليوم,UI,مثبت,DayCloseHitTests.swift:316 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+746,DailyCloseView.swift,437,المبلغ المعدود,بلا,غير مغطى,
+747,DepartedView.swift,98, — مش نقدي,بلا,غير مغطى,
+748,GasView.swift,230,من غير تاريخ,وحدة,غير مغطى,(ذكر بلا assertion) InvitesEngineTests.swift:127 · testAnAdminCodeIsUsedOpenOrExpired
+749,GasView.swift,250,من غير تاريخ,وحدة,غير مغطى,(ذكر بلا assertion) InvitesEngineTests.swift:127 · testAnAdminCodeIsUsedOpenOrExpired
+750,HandoversView.swift,189,اختار,UI,مثبت,BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591
+751,IssuesView.swift,130,مثال: أرز,بلا,غير مغطى,
+752,IssuesView.swift,206,تسجيل الصرف,وحدة,غير مغطى,(ذكر بلا assertion) IssueEditTests.swift:6 · None
+753,IssuesView.swift,206,حفظ التعديل,بلا,غير مغطى,
+754,IssuesView.swift,241,فاضي,UI,غير مغطى,(ذكر بلا assertion) AccountDeletionTests.swift:16 · testTheWordHasToBeTypedExactly
+755,IssuesView.swift,284,من غير تاريخ,وحدة,غير مغطى,(ذكر بلا assertion) InvitesEngineTests.swift:127 · testAnAdminCodeIsUsedOpenOrExpired
+756,LogView.swift,70,الكل,UI,مثبت,Items44Batch3Tests.swift:766 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591
+757,MealPlanView.swift,263, قطعة,وحدة,مثبت,ChefEngineTests.swift:37 · testAmountsReadInTheStoreLanguage · assertion · run #591
+758,MealsView.swift,663,اختار الصنف,بلا,غير مغطى,
+759,MealsView.swift,968,وجبة جديدة,بلا,غير مغطى,
+760,MealsView.swift,968,تعديل وجبة,وحدة,غير مغطى,(ذكر بلا assertion) MealEditTests.swift:4 · None
+761,MealsView.swift,975,بيحفظ...,بلا,غير مغطى,
+762,MealsView.swift,975,سجّل,UI,مثبت,DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+763,MealsView.swift,975,احفظ,وحدة,غير مغطى,(ذكر بلا assertion) P6SettingsSaveTests.swift:7 · None
+764,MiscView.swift,46,مفيش أنبوبة,وحدة,مثبت,GasEngineTests.swift:92 · testTheSwapNeedsAnOpenCylinderAndAWaitingOne · assertion · run #591
+765,MonitorView.swift,89,الفترة مفتوحة من يوم,بلا,غير مغطى,
+766,MonitorView.swift,89,الفترة مفتوحة من \(days) يوم,بلا,غير مغطى,
+767,MonitorView.swift,283,خطأ,UI,مثبت,SeverityTests.swift:12 · testTheArabicWordForAnErrorReadsAsAnError · assertion · run #591
+768,MonitorView.swift,283,ملاحظة عادية,بلا,غير مغطى,
+769,MonthCloseView.swift,251,إلغاء تخطي إرسال الكشوف,بلا,غير مغطى,
+770,MonthCloseView.swift,251,هتخطى إرسال الكشوف,بلا,غير مغطى,
+771,MonthCloseView.swift,355,اضغط تاني وده هيفتح \(closed.label),بلا,غير مغطى,
+772,MonthCloseView.swift,355,افتح الشهر اللي اتقفل,بلا,غير مغطى,
+773,OfficerPayView.swift,59,ارفع صورة إثبات التحويل,وحدة,غير مغطى,(ذكر بلا assertion) PaymentsEngineTests.swift:47 · testASubmitNeedsAnAmountAndAProof
+774,OfficerPayView.swift,59,الصورة مختارة ✓,بلا,غير مغطى,
+775,OfficerView.swift,36,خروج,UI,مثبت,DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591
+776,OpenBooksView.swift,168,إضافة,UI,مثبت,Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591
+777,OpenBooksView.swift,185,إضافة عجز,بلا,غير مغطى,
+778,OpenBooksView.swift,202,إضافة دين,UI,مثبت,Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591
+779,OpenBooksView.swift,224,إضافة فلوس على ضابط,بلا,غير مغطى,
+780,OpenBooksView.swift,244,افتح من صفر (مفيش أرصدة قديمة),بلا,غير مغطى,
+781,OpeningBalanceView.swift,213,إضافة بضاعة,UI,مثبت,P6SilentButtonsUITests.swift:61 · test166AddingStockWaitsForAName · assertion · run #591
+782,OpeningBalanceView.swift,227,إضافة,UI,مثبت,Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591
+783,OpeningBalanceView.swift,242,إضافة عجز,بلا,غير مغطى,
+784,OpeningBalanceView.swift,270,إضافة دين مورد,بلا,غير مغطى,
+785,OpeningBalanceView.swift,287,إضافة فلوس على ضابط,بلا,غير مغطى,
+786,PurchasesView.swift,740,اختار الوحدة,بلا,غير مغطى,
+787,PurchasesView.swift,1037,بيحفظ...,بلا,غير مغطى,
+788,PurchasesView.swift,1037,سجّل,UI,مثبت,DayCloseHitTests.swift:791 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+789,SettingsView.swift,307,مفيش نسخة.,بلا,غير مغطى,
+790,SettingsView.swift,307,\(json.count) حرف,بلا,غير مغطى,
+791,StatementsView.swift,254,شارك الكشف,بلا,غير مغطى,
+792,StatementsView.swift,254,جهّز الكشف,بلا,غير مغطى,
+793,StocktakeView.swift,131,القيمة \(Theme.number(line.value)),بلا,غير مغطى,
+794,StocktakeView.swift,131,بلا فلوس,وحدة,غير مغطى,(ذكر بلا assertion) SettleLineReceiverTests.swift:19 · None
+795,SuggestView.swift,123,للفرد \(Theme.number(costEach)),بلا,غير مغطى,
+796,SuggestView.swift,123,من المخزون/الصرف,بلا,غير مغطى,
+797,SuggestView.swift,163,مفيش مخزون يكفي \(head) فرد,بلا,غير مغطى,
+798,SuggestView.swift,169,تكلفة \(Theme.number(slot.cost)),بلا,غير مغطى,
+799,SuggestView.swift,169,من المخزون/الصرف,بلا,غير مغطى,
+800,SupplierDetailView.swift,101,سداد,UI,مثبت,OfficerRootUITests.swift:103 · test117TheOfficerPageShowsHisOwnAccount · assertion · run #591
+801,SupplierDetailView.swift,121,رجّعه للقوايم,بلا,غير مغطى,
+802,SupplierDetailView.swift,121,أرشفه — مش بتتعامل معاه,بلا,غير مغطى,
+803,TasksView.swift,81,ناقص \(Theme.number(task.diff)),بلا,غير مغطى,
+804,TasksView.swift,81,زيادة \(Theme.number(-task.diff)),بلا,غير مغطى,
+805,AccountView.swift,215,كلمة السر الحالية,بلا,غير مغطى,
+806,AccountView.swift,221,تأكيد كلمة السر,بلا,غير مغطى,
+807,AccountView.swift,233,الإيميل الجديد,وحدة,غير مغطى,(ذكر بلا assertion) EmailChangeTests.swift:9 · None
+808,AccountView.swift,246,غيّر الإيميل,وحدة,غير مغطى,(ذكر بلا assertion) EmailChangeTests.swift:8 · None
+809,AccountsView.swift,276,آخر الدفعات,وحدة,غير مغطى,(ذكر بلا assertion) Items44Batch2Tests.swift:362 · testItem14AMealsGasGoesBackToItsCylinder
+810,AccountsView.swift,407,وجباته,وحدة,غير مغطى,(ذكر بلا assertion) AccountsTests.swift:59 · testTheStatementLinesAddUp
+811,ArchiveView.swift,156,الشهور المقفولة,بلا,غير مغطى,
+812,ArchivedMealsView.swift,48,الوجبات,UI,مثبت,ArchivedMealsTests.swift:37 · testTheArchivedMealsAddUpTheWayTheMonthCountedThem · assertion · run #591
+813,AuditView.swift,103,الفحوص السبعة,وحدة,غير مغطى,(ذكر بلا assertion) AuditHeroTests.swift:31 · testOneBrokenCheckAndOneFindingReadAsOne
+814,AuditView.swift,112,الاختلافات (\(findings.count)),بلا,غير مغطى,
+815,BuyDetailView.swift,114,الفاتورة,UI,مثبت,P6ReceiptTapUITests.swift:50 · test180TappingTheReceiptThumbnailOpensTheGallery · assertion · run #591
+816,CashBookView.swift,41,الرصيد الحالي (دفتر),بلا,غير مغطى,
+817,CashBookView.swift,61,مقارنة بالعدّ,بلا,غير مغطى,
+818,CashBookView.swift,62,العدّ الفعلي (اختياري),بلا,غير مغطى,
+819,CashBookView.swift,74,الدفتر (\(rows.count) حركة),بلا,غير مغطى,
+820,CashBookView.swift,143,العدّ الفعلي,بلا,غير مغطى,
+821,ChatView.swift,608,الشكاوى والاعتراضات,بلا,غير مغطى,
+822,ChatView.swift,778,الرسالة دي,بلا,غير مغطى,
+823,ChatView.swift,831,مرجع وجبة,بلا,غير مغطى,
+824,ChatView.swift,892,في حاجة غلط في إيه؟,بلا,غير مغطى,
+825,ChatView.swift,915,السبب,UI,غير مغطى,(ذكر بلا assertion) AuthorityTests.swift:64 · testTheNewRuleDoesNotTouchTheAllowedCases
+826,ChatView.swift,924,بيتبعت...,وحدة,غير مغطى,(ذكر بلا assertion) P6PaymentSendGateTests.swift:29 · testWhileSendingItSaysSo
+827,ChatView.swift,924,ابعت للمسؤول,بلا,غير مغطى,
+828,ClosingView.swift,56,عدّ الخزنة,UI,مثبت,DailyCloseEngineTests.swift:75 · testTheAllocationIsWrittenOnTheMen · assertion · run #591
+829,ClosingView.swift,77,أساسي الميس المدفوع فعلاً,بلا,غير مغطى,
+830,ClosingView.swift,89,ليّا,وحدة,مثبت,BalanceEngineTests.swift:373 · testTheClosingCardIsLiyyaMinusAleyyaAndItEqualsWhatCameInPlusTheCarried · assertion · run #591
+831,ClosingView.swift,112,عليّا,وحدة,مثبت,BalanceEngineTests.swift:376 · testTheClosingCardIsLiyyaMinusAleyyaAndItEqualsWhatCameInPlusTheCarried · assertion · run #591
+832,ClosingView.swift,155,سجّل عجز الجرد لو في فرق,UI,غير مغطى,(ذكر بلا assertion) P6SilentButtonsUITests.swift:82 · test166RecordingAShortageWaitsForTheCount
+833,CollectionView.swift,102,الضباط,UI,مثبت,AuditEngineTests.swift:119 · testAFeeWithNothingInTheDrawerIsNamed · assertion · run #591
+834,CollectionView.swift,196,التسجيل,وحدة,غير مغطى,(ذكر بلا assertion) SessionVerdictTests.swift:166 · testASignInIsNeverASessionEnding
+835,CollectionView.swift,257,تسجيل التحصيل,UI,مثبت,Items44Batch3Tests.swift:771 · testItem30ADoubleTapOnCollectRecordsOneWrite · assertion · run #591
+836,DailyCloseView.swift,200,الميزان,UI,غير مغطى,(ذكر بلا assertion) DayCloseHitTests.swift:326 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp
+837,DailyCloseView.swift,323,حركة اليوم من دفتر الخزنة,بلا,غير مغطى,
+838,DailyCloseView.swift,365,التقفيل,UI,مثبت,DayCloseHitTests.swift:261 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+839,DailyCloseView.swift,483,أيام مقفولة,UI,غير مغطى,(ذكر بلا assertion) SufraUITests.swift:55 · testA_SignInAndScreens
+840,DebugProjectPicker.swift,17,المشروع (نسخة الاختبار),بلا,غير مغطى,
+841,DeviceCheckView.swift,22,الفحص,UI,مثبت,P5AuditShots.swift:110 · testAuditHeroAndLastRun · assertion · run #591
+842,DeviceCheckView.swift,55,ابدأ الفحص,بلا,غير مغطى,
+843,DeviceCheckView.swift,55,أعد الفحص,بلا,غير مغطى,
+844,DeviceCheckView.swift,64,التقرير,UI,غير مغطى,(ذكر بلا assertion) TabDoubleTapTests.swift:5 · None
+845,GasView.swift,64,الباقي في الأنبوبة,بلا,غير مغطى,
+846,GasView.swift,65,وجبات مستنية غازها,بلا,غير مغطى,
+847,GasView.swift,66,وجبات اتحسب عليها غاز,بلا,غير مغطى,
+848,GasView.swift,77,أنبوبة مقفولة وفيها باقي,بلا,غير مغطى,
+849,GasView.swift,97,قفل أنبوبة الصرف,بلا,غير مغطى,
+850,GasView.swift,107,بيقفل...,بلا,غير مغطى,
+851,GasView.swift,107,الأنبوبة خلصت — اقفلها,بلا,غير مغطى,
+852,GasView.swift,115,توزيع الغاز,وحدة,مثبت,GasGuardTests.swift:32 · testACylinderThatDoesNotAddUpIsNamed · assertion · run #591
+853,GasView.swift,116,فاضل كام جنيه في الأنبوبة؟,بلا,غير مغطى,
+854,GasView.swift,122,هيتوزّع على \(plan.meals.count) وجبة,بلا,غير مغطى,
+855,GasView.swift,124,يفضل في الأنبوبة,بلا,غير مغطى,
+856,GasView.swift,135,بيوزّع...,بلا,غير مغطى,
+857,GasView.swift,135,وزّع على الوجبات,وحدة,غير مغطى,(ذكر بلا assertion) BalanceEngineTests.swift:272 · testTheEqualShareIsHandedOutInWholePiastresWithTheOddOneLast
+858,GasView.swift,148,التراجع عن توزيع,بلا,غير مغطى,
+859,GasView.swift,167,تذكير الأنبوبة,وحدة,غير مغطى,(ذكر بلا assertion) GasReminderTests.swift:4 · None
+860,GasView.swift,185,أنبوبة مستنية دورها,وحدة,مثبت,GasEngineTests.swift:92 · testTheSwapNeedsAnOpenCylinderAndAWaitingOne · assertion · run #591
+861,GasView.swift,225,مستنية غاز,بلا,غير مغطى,
+862,GasView.swift,245,غاز اتحسب,بلا,غير مغطى,
+863,GoneOfficersView.swift,40,داخل في إجمالي الميس,بلا,غير مغطى,
+864,GoneOfficersView.swift,52,السجل (\(rows.count)),بلا,غير مغطى,
+865,GuideView.swift,87,جولة سريعة,UI,مثبت,TourTests.swift:23 · testTheHeadingAndAStaleIndex · assertion · run #591
+866,GuideView.swift,101,الشاشات والقواعد,بلا,غير مغطى,
+867,GuideView.swift,101,نتايج البحث (\(shown.count)),بلا,غير مغطى,
+868,HandoversView.swift,67,المفروض في إيده,وحدة,غير مغطى,(ذكر بلا assertion) Items44Batch2Tests.swift:621 · testItem37TheDeleteRefusalNamesTheAccountsFigure
+869,HandoversView.swift,74,تسليم جديد,بلا,غير مغطى,
+870,HandoversView.swift,124,تسجيل التسليم وحفظ التقرير,بلا,غير مغطى,
+871,HandoversView.swift,134,سجل التسليمات,بلا,غير مغطى,
+872,HandoversView.swift,296,تسليم من شخص,بلا,غير مغطى,
+873,HandoversView.swift,304,المفروض في إيده,وحدة,غير مغطى,(ذكر بلا assertion) Items44Batch2Tests.swift:621 · testItem37TheDeleteRefusalNamesTheAccountsFigure
+874,HandoversView.swift,313,المستلِم,بلا,غير مغطى,
+875,HandoversView.swift,315,التاريخ,UI,مثبت,HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+876,HandoversView.swift,317,اللي اتسلّم فعلاً,بلا,غير مغطى,
+877,HandoversView.swift,321,سبب الفرق,بلا,غير مغطى,
+878,HandoversView.swift,321,مثال: مصروف نقدي مش مسجل,بلا,غير مغطى,
+879,HandoversView.swift,324,ملاحظة,UI,مثبت,DayCloseHitTests.swift:314 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+880,HandoversView.swift,327,تسجيل التسليم,بلا,غير مغطى,
+881,HandoversView.swift,337,السجل,UI,مثبت,P5ScreensShots.swift:66 · testTheLogHasAPersonFilter · assertion · run #591
+882,HomeView.swift,481,اختصارات,بلا,غير مغطى,
+883,HomeView.swift,611,أرقام الفترة,بلا,غير مغطى,
+884,InventoryView.swift,239,محتاج انتباه,وحدة,غير مغطى,(ذكر بلا assertion) FinishedStockTests.swift:6 · None
+885,InventoryView.swift,297,موجود في المخزن,بلا,غير مغطى,
+886,InventoryView.swift,297,\(inStock.count) أصناف,بلا,غير مغطى,
+887,IssuesView.swift,76,تسجيل صرف,وحدة,غير مغطى,(ذكر بلا assertion) IssuedStoreValueTests.swift:7 · None
+888,IssuesView.swift,231,رصيد الصرف الحالي,بلا,غير مغطى,
+889,IssuesView.swift,271,سجل الصرف (\(issues.count)),بلا,غير مغطى,
+890,JoinBattalionView.swift,25,الكود,UI,غير مغطى,(ذكر بلا assertion) AuditHeroTests.swift:6 · None
+891,JoinBattalionView.swift,30,بيتحقق...,بلا,غير مغطى,
+892,JoinBattalionView.swift,30,انضم للكتيبة,بلا,غير مغطى,
+893,MealPlanView.swift,256,المكونات,وحدة,مثبت,MealNumbersTests.swift:32 · testZeroCostWithLinesIsRefused · assertion · run #591
+894,MealPlanView.swift,280,الحساب,UI,غير مغطى,(ذكر بلا assertion) AccountDeletionTests.swift:4 · None
+895,MealPlanView.swift,281,إجمالي التكلفة,بلا,غير مغطى,
+896,MealPlanView.swift,284,مدعومة، موزعة على كل الضباط,بلا,غير مغطى,
+897,MealPlanView.swift,287,نصيب كل ضابط,بلا,غير مغطى,
+898,MealPlanView.swift,306,غاز الأنبوبة,وحدة,مثبت,GasGuardTests.swift:121 · testAnUnsettledCylinderIsAnsweredInArabic · assertion · run #591
+899,MealPlanView.swift,310,نصيب الغاز — ,بلا,غير مغطى,
+900,MealPlanView.swift,318,الآكلين,بلا,غير مغطى,
+901,MealsView.swift,450,وجبات محفوظة,بلا,غير مغطى,
+902,MealsView.swift,809,الوجبة,UI,مثبت,DayCloseHitTests.swift:795 · test04_TheDayCloseListHasNoClippedContentInTheSix390Cells · assertion · run #591
+903,MealsView.swift,825,المكونات,وحدة,مثبت,MealNumbersTests.swift:32 · testZeroCostWithLinesIsRefused · assertion · run #591
+904,MealsView.swift,883,مين أكل,وحدة,مثبت,BooksEngineTests.swift:140 · testAMealNeedsSomeoneWhoAte · assertion · run #591
+905,MealsView.swift,893,الضيوف,وحدة,غير مغطى,(ذكر بلا assertion) MoneyGuestCashTests.swift:4 · None
+906,MealsView.swift,914,الحساب,UI,غير مغطى,(ذكر بلا assertion) AccountDeletionTests.swift:4 · None
+907,MealsView.swift,937,غاز,وحدة,غير مغطى,(ذكر بلا assertion) AuditEngineTests.swift:218 · testMoreThanOneCylinderInAMonthIsFlagged
+908,MembersView.swift,107,آخر قرار,بلا,غير مغطى,
+909,MembersView.swift,124,الضباط والدعوات,بلا,غير مغطى,
+910,MembersView.swift,144,المسؤولون,UI,مثبت,P5ScreensShots.swift:150 · testTheAdminsSectionStaysWhenItIsEmpty · assertion · run #591
+911,MembersView.swift,192,اسم النائب,وحدة,مثبت,InvitesEngineTests.swift:114 · testADeputyNameIsWrittenOnce · assertion · run #591
+912,MembersView.swift,208,كود استرجاع لعضو,بلا,غير مغطى,
+913,MembersView.swift,302,لوحة الأدمن — الأكواد,بلا,غير مغطى,
+914,MembersView.swift,327,ملاحظة للكود (مثلاً اسم الكتيبة),بلا,غير مغطى,
+915,MembersView.swift,336,الكتائب (\(battalions.count)),بلا,غير مغطى,
+916,MiscView.swift,39,غاز,وحدة,غير مغطى,(ذكر بلا assertion) AuditEngineTests.swift:218 · testMoreThanOneCylinderInAMonthIsFlagged
+917,MiscView.swift,55,أصناف النثريات,بلا,غير مغطى,
+918,MiscView.swift,85,حفظ,UI,مثبت,Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591
+919,MiscView.swift,96,توزيعها على الضباط,بلا,غير مغطى,
+920,MonthCloseView.swift,173,الحالة,UI,غير مغطى,(ذكر بلا assertion) AuthorityTests.swift:55 · testADeputyCannotDischargeHimself
+921,MonthCloseView.swift,173,كل الخطوات خلصت.,بلا,غير مغطى,
+922,MonthCloseView.swift,173,لسه في خطوات ناقصة.,بلا,غير مغطى,
+923,MonthCloseView.swift,174,خطوات خلصت,بلا,غير مغطى,
+924,MonthCloseView.swift,174,\(steps.filter { $0.ok }.count) من \(steps.count),بلا,غير مغطى,
+925,MonthCloseView.swift,177,مدة الفترة,بلا,غير مغطى,
+926,MonthCloseView.swift,189,خطوات القفل,بلا,غير مغطى,
+927,MonthCloseView.swift,221,محتاج مراجعة,بلا,غير مغطى,
+928,MonthCloseView.swift,237,الخطوات اللي بتتعلّم بإيدك,بلا,غير مغطى,
+929,MonthCloseView.swift,261,غاز مش محسوب في المرحّل,بلا,غير مغطى,
+930,MonthCloseView.swift,277,مش هينفع تقفل الشهر دلوقتي,بلا,غير مغطى,
+931,MonthCloseView.swift,293,مش هينفع تقفل الشهر دلوقتي,بلا,غير مغطى,
+932,MonthCloseView.swift,301,القفل,وحدة,غير مغطى,(ذكر بلا assertion) IssuedStoreCarryTests.swift:4 · None
+933,MonthCloseView.swift,333,فتح الشهر المقفول,بلا,غير مغطى,
+934,MonthCloseView.swift,334,آخر شهر مقفول,وحدة,غير مغطى,(ذكر بلا assertion) RestoreGuardTests.swift:158 · testTheSameMonthPasses
+935,OfficerPayView.swift,55,المبلغ,UI,مثبت,P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591
+936,OfficerPayView.swift,57,ملاحظة (اختياري),بلا,غير مغطى,
+937,OfficerPayView.swift,65,بيتبعت...,وحدة,غير مغطى,(ذكر بلا assertion) P6PaymentSendGateTests.swift:29 · testWhileSendingItSaysSo
+938,OfficerPayView.swift,65,ابعت طلب السداد,بلا,غير مغطى,
+939,OfficerView.swift,192,عجز/زيادة عدّ الخزنة,بلا,غير مغطى,
+940,OfficersView.swift,305,الإجازات,بلا,غير مغطى,
+941,OfficersView.swift,347,اكتب الأسماء، كل اسم في سطر (ولو عايز رقم التليفون اكتبه بعد الاسم بفاصلة),بلا,غير مغطى,
+942,OpenBooksView.swift,133,الموجود,UI,غير مغطى,(ذكر بلا assertion) BalanceEngineTests.swift:482 · testTheCardsTwoSidesDifferByExactlyTheGap
+943,OpenBooksView.swift,160,عهدة مع مين,بلا,غير مغطى,
+944,OpenBooksView.swift,177,عجز على مين,بلا,غير مغطى,
+945,OpenBooksView.swift,194,مدين لمين,UI,مثبت,Items44Batch3Tests.swift:618 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591
+946,OpenBooksView.swift,211,فلوس على ضباط من قبل,بلا,غير مغطى,
+947,OpenBooksView.swift,237,افتح الحساب,UI,مثبت,Items44Batch3Tests.swift:593 · testItem28TheBooksCanBeOpenedWithStockOnCredit · assertion · run #591
+948,OpeningBalanceView.swift,152,1. الكاش,بلا,غير مغطى,
+949,OpeningBalanceView.swift,165,حفظ الكاش والغاز,بلا,غير مغطى,
+950,OpeningBalanceView.swift,179,2. بضاعة في المخزن (\(openingStock.count)),بلا,غير مغطى,
+951,OpeningBalanceView.swift,220,3. فلوس في إيد ناس (\(inHands.count)),بلا,غير مغطى,
+952,OpeningBalanceView.swift,234,4. عجز موجود من قبل (\(shortages.count)),بلا,غير مغطى,
+953,OpeningBalanceView.swift,246,5. ديون للموردين من قبل (\(supplierDebts.count)),بلا,غير مغطى,
+954,OpeningBalanceView.swift,274,6. فلوس على ضباط من قبل (\(officerDues.count)),بلا,غير مغطى,
+955,PaymentRequestsView.swift,48,آخر قرار,بلا,غير مغطى,
+956,PaymentRequestsView.swift,58,مستني قرارك: \(pending.count) طلب بإجمالي \(Theme.number(pendingTotal)) جنيه,بلا,غير مغطى,
+957,PaymentRequestsView.swift,120,طلبات السداد,UI,غير مغطى,(ذكر بلا assertion) DemoScreensTests.swift:4 · None
+958,PaymentRequestsView.swift,129,آخر القرارات,UI,غير مغطى,(ذكر بلا assertion) P6RowEffectsUITests.swift:48 · testRejectingARequestTakesItOutOfThePendingList
+959,PeopleView.swift,40,الأشخاص,UI,مثبت,Items44Batch3Tests.swift:386 · testItem10ThePersonRowCountsTheShortageOnce · assertion · run #591
+960,PrivacyView.swift,63,الحساب,UI,غير مغطى,(ذكر بلا assertion) AccountDeletionTests.swift:4 · None
+961,PrivacyView.swift,122,الخروج,UI,مثبت,DischargedExportTests.swift:26 · testADischargedAccountGetsTheDischargeScreenAndNothingElse · assertion · run #591
+962,PurchasesView.swift,492,صور على وشك المسح,بلا,غير مغطى,
+963,PurchasesView.swift,848,الأصناف,وحدة,غير مغطى,(ذكر بلا assertion) FinishedStockTests.swift:4 · None
+964,PurchasesView.swift,916,الدفع,UI,مثبت,P6RowButtonsUITests.swift:49 · None · assertion · run #591
+965,PurchasesView.swift,965,التصنيف,وحدة,غير مغطى,(ذكر بلا assertion) LogFilterTests.swift:6 · None
+966,PurchasesView.swift,984,صورة الفاتورة,UI,غير مغطى,(ذكر بلا assertion) MissingLinesTests.swift:7 · None
+967,RecoveryCodeView.swift,27,الكود من مسؤول الكتيبة,بلا,غير مغطى,
+968,RecoveryCodeView.swift,38,كلمة السر الجديدة,وحدة,غير مغطى,(ذكر بلا assertion) RecoveryCodeTests.swift:20 · testTheFormIsCheckedBeforeTheServerIsTouched
+969,RecoveryCodeView.swift,90,غيّر كلمة السر,وحدة,غير مغطى,(ذكر بلا assertion) RecoveryCodeTests.swift:61 · testASuccessAndAnUnknownReason
+970,RecoveryView.swift,28,اسمك في الكتيبة,بلا,غير مغطى,
+971,RecoveryView.swift,31,دوّر,UI,غير مغطى,(ذكر بلا assertion) CodeAttemptsTests.swift:5 · None
+972,RecoveryView.swift,47,فيه أكتر من واحد بالاسم ده,بلا,غير مغطى,
+973,RecoveryView.swift,70,سؤال الأمان,وحدة,غير مغطى,(ذكر بلا assertion) RecoveryLockTests.swift:4 · None
+974,RecoveryView.swift,94,ادخل,UI,مثبت,TabPathOwnedTests.swift:112 · testThePurchasesTabKeepsItsRootAlive · assertion · run #591
+975,RemindersView.swift,20,قفل الشهر,وحدة,مثبت,P7TextTests.swift:50 · test182TheOpenPeriodFindingPointsAtTheMonthCloseScreen · assertion · run #591
+976,RemindersView.swift,47,جرد المخزن,بلا,غير مغطى,
+977,RemindersView.swift,70,تنبيه خاص,بلا,غير مغطى,
+978,RemindersView.swift,102,بيسجّل...,بلا,غير مغطى,
+979,RemindersView.swift,102,حفظ,UI,مثبت,Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591
+980,RootView.swift,95,بيحاول...,بلا,غير مغطى,
+981,RootView.swift,95,جرّب تاني,وحدة,مثبت,P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591
+982,RootView.swift,309,بيحاول...,بلا,غير مغطى,
+983,RootView.swift,309,جرّب تاني,وحدة,مثبت,P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591
+984,RootView.swift,343,بنجهّز الملف...,بلا,غير مغطى,
+985,RootView.swift,343,نزّل بياناتي,بلا,غير مغطى,
+986,RootView.swift,353,انضم بكود,بلا,غير مغطى,
+987,RootView.swift,462,بيحاول...,بلا,غير مغطى,
+988,RootView.swift,462,جرّب تاني,وحدة,مثبت,P7ServicesTests.swift:81 · test255AFailedScheduleSaysWhy · assertion · run #591
+989,SecurityQuestionView.swift,27,سؤال الأمان,وحدة,غير مغطى,(ذكر بلا assertion) RecoveryLockTests.swift:4 · None
+990,SecurityQuestionView.swift,76,احفظ السؤال,وحدة,غير مغطى,(ذكر بلا assertion) SecurityKeyTests.swift:8 · None
+991,SettingsView.swift,44,طريقة العرض,وحدة,غير مغطى,(ذكر بلا assertion) AppModeTests.swift:4 · None
+992,SettingsView.swift,57,البيانات الأساسية,بلا,غير مغطى,
+993,SettingsView.swift,58,اسم اللي ماسك الميس,بلا,غير مغطى,
+994,SettingsView.swift,60,رقم واتساب المسؤول,بلا,غير مغطى,
+995,SettingsView.swift,62,أساسي الميس الافتراضي,وحدة,غير مغطى,(ذكر بلا assertion) SettingsStrictNumberTests.swift:10 · None
+996,SettingsView.swift,65,رصيد الخزنة الافتتاحي,بلا,غير مغطى,
+997,SettingsView.swift,71,النثريات,UI,مثبت,Items44Batch3Tests.swift:425 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591
+998,SettingsView.swift,79,حفظ,UI,مثبت,Items44Batch3Tests.swift:437 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone · assertion · run #591
+999,SettingsView.swift,85,التنبيهات,وحدة,مثبت,P7ServicesTests.swift:89 · test255TwoFailedSchedulesSayPlural · assertion · run #591
+1000,SettingsView.swift,100,النسخة والصيانة,بلا,غير مغطى,
+1001,SettingsView.swift,101,فكّرني بالنسخة كل (أيام),بلا,غير مغطى,
+1002,SettingsView.swift,306,النسخة الحالية,بلا,غير مغطى,
+1003,SettingsView.swift,322,استرجاع,UI,مثبت,PurchasesDeleteUITests.swift:129 · testAPurchaseGoesToTheTrashAndComesBack · assertion · run #591
+1004,SpendView.swift,72,مصروف جديد,بلا,غير مغطى,
+1005,SpendView.swift,73,المبلغ,UI,مثبت,P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591
+1006,SpendView.swift,90,اسم اللي استلم,وحدة,غير مغطى,(ذكر بلا assertion) SettleLineReceiverTests.swift:5 · None
+1007,SpendView.swift,103,سجّل المصروف,بلا,غير مغطى,
+1008,SpendView.swift,111,المصاريف المسجلة,بلا,غير مغطى,
+1009,StatementsView.swift,109,الضباط,UI,مثبت,AuditEngineTests.swift:119 · testAFeeWithNothingInTheDrawerIsNamed · assertion · run #591
+1010,StockDetailView.swift,14,الحركة,UI,غير مغطى,(ذكر بلا assertion) ClockSkewTests.swift:18 · testAClockADayBehindTheBookWarns
+1011,StocktakeView.swift,44,بحث,UI,مثبت,TabPathOwnedTests.swift:108 · testThePurchasesTabKeepsItsRootAlive · assertion · run #591
+1012,StocktakeView.swift,44,اسم الصنف,UI,مثبت,P6SilentButtonsUITests.swift:63 · test166AddingStockWaitsForAName · assertion · run #591
+1013,StocktakeView.swift,46,قيمة المخزون,وحدة,غير مغطى,(ذكر بلا assertion) BooksPostedTests.swift:56 · testAnEmptyDocumentPostsNothing
+1014,StocktakeView.swift,51,المخزون (\(lines.count)) — قيمة \(Theme.number(StockEngine.compute(model.doc).totalValue)),بلا,غير مغطى,
+1015,StocktakeView.swift,63,الصرف (\(issuedLines.count)) — كمية بلا فلوس، البضاعة دي مدفوعة,بلا,غير مغطى,
+1016,SuggestView.swift,54,لمين ولكام يوم,بلا,غير مغطى,
+1017,SuggestView.swift,55,عدد الأفراد,بلا,غير مغطى,
+1018,SuggestView.swift,57,عدد الأيام,وحدة,غير مغطى,(ذكر بلا assertion) MonthCloseGateTests.swift:385 · testAStartAfterTheCloseDayGivesNoLength
+1019,SuggestView.swift,59,من تاريخ,بلا,غير مغطى,
+1020,SuggestView.swift,82,الموجود عندك,بلا,غير مغطى,
+1021,SuggestView.swift,102,تقدر تعمل دلوقتي,بلا,غير مغطى,
+1022,SuggestView.swift,136,ناقصها حاجة واحدة بس,بلا,غير مغطى,
+1023,SuggestView.swift,149,خطة \(span) يوم لـ \(head) فرد,بلا,غير مغطى,
+1024,SuggestView.swift,187,حط الخطة في الجدول,بلا,غير مغطى,
+1025,SupplierDetailView.swift,59,بضاعته,وحدة,غير مغطى,(ذكر بلا assertion) P6SupplierAccountTests.swift:6 · None
+1026,SupplierDetailView.swift,73,قيد في اسمه,بلا,غير مغطى,
+1027,SupplierDetailView.swift,116,اسمه وتعريفه,بلا,غير مغطى,
+1028,SuppliersView.swift,289,موردين ليهم فلوس,بلا,غير مغطى,
+1029,SuppliersView.swift,311,موردين مسجلين,وحدة,مثبت,P6SettledSupplierTests.swift:25 · testTheScreenHasASettledListToShow · assertion · run #591
+1030,SuppliersView.swift,353,موردين دفعوا زيادة,بلا,غير مغطى,
+1031,SuppliersView.swift,381,موردين متأرشفين,بلا,غير مغطى,
+1032,SuppliersView.swift,407,العهد مع المسؤولين,بلا,غير مغطى,
+1033,TasksView.swift,50,القايمة (\(tasks.count)),بلا,غير مغطى,
+1034,TasksView.swift,98,إضافة مهمة,بلا,غير مغطى,
+1035,TasksView.swift,99,الصنف,UI,مثبت,P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591
+1036,TasksView.swift,99,تلاجة، بوتجاز، حلة...,بلا,غير مغطى,
+1037,TasksView.swift,101,العدد,UI,مثبت,MonthCloseGateTests.swift:94 · testTheWarningNamesTheActivityWithCountsAndAmounts · assertion · run #591
+1038,TasksView.swift,108,ملاحظة,UI,مثبت,DayCloseHitTests.swift:314 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+1039,TasksView.swift,110,إضافة,UI,مثبت,Items44Batch3Tests.swift:633 · testItem16cAddingASupplierDebtPutsItOnTheCard · assertion · run #591
+1040,TourView.swift,16,الخطوات,وحدة,غير مغطى,(ذكر بلا assertion) P6LockEscapeTests.swift:13 · None
+1041,TrashView.swift,86,المحذوفات (\(items.count)),بلا,غير مغطى,
+1042,AccountView.swift,188,تخرج من الحساب؟,بلا,غير مغطى,
+1043,AccountView.swift,216,كلمة السر الحالية,بلا,غير مغطى,
+1044,AccountView.swift,234,الإيميل الجديد,وحدة,غير مغطى,(ذكر بلا assertion) EmailChangeTests.swift:9 · None
+1045,AccountView.swift,240,الإيميل الجديد تاني,بلا,غير مغطى,
+1046,AccountsView.swift,48,العرض,UI,غير مغطى,(ذكر بلا assertion) AppModeTests.swift:4 · None
+1047,AccountsView.swift,326,دفعة على \(row.name),بلا,غير مغطى,
+1048,AuditView.swift,294,جمّعها بالقسم,UI,غير مغطى,(ذكر بلا assertion) P5AuditShots.swift:8 · None
+1049,BuyDetailView.swift,59,تحذف المشتريات دي؟,بلا,غير مغطى,
+1050,ChatView.swift,79,الشكاوى بس,بلا,غير مغطى,
+1051,ChatView.swift,195,اكتب رسالة… اكتب @ لمنشن,بلا,غير مغطى,
+1052,ChatView.swift,697,ملاحظة القرار (اختياري),بلا,غير مغطى,
+1053,ChatView.swift,893,السطر الغلط,بلا,غير مغطى,
+1054,ChatView.swift,916,اكتب اللي شايفه غلط...,بلا,غير مغطى,
+1055,CollectionView.swift,247,تاريخ التحصيل,بلا,غير مغطى,
+1056,CollectionView.swift,476,الكسور,بلا,غير مغطى,
+1057,DebugProjectPicker.swift,24,عنوان المشروع (https://…supabase.co),بلا,غير مغطى,
+1058,DebugProjectPicker.swift,31,المفتاح العام (anon),بلا,غير مغطى,
+1059,DepartedView.swift,47,تصفية \(settle.name),بلا,غير مغطى,
+1060,DepartedView.swift,62,اللي أكله (\(meals.count)),بلا,غير مغطى,
+1061,DepartedView.swift,77,اللي دفعه (\(pays.count)),بلا,غير مغطى,
+1062,DepartedView.swift,91,أساسي الميس اللي دخل الخزنة (\(deposits.count)),بلا,غير مغطى,
+1063,GasView.swift,276,تقفل الأنبوبة وتوزّع الباقي؟,بلا,غير مغطى,
+1064,GasView.swift,282,تلغي التوزيع؟,بلا,غير مغطى,
+1065,GuideView.swift,124,اكتب كلمة: آجل، عهدة، قفل...,بلا,غير مغطى,
+1066,HandoversView.swift,104,التاريخ,UI,مثبت,HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+1067,HandoversView.swift,297,المسلِّم,بلا,غير مغطى,
+1068,HomeView.swift,128,ترجع عن: \(s.undoLabel),بلا,غير مغطى,
+1069,IssuesView.swift,97,التاريخ,UI,مثبت,HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+1070,IssuesView.swift,111,مشتريات (بفلوس),بلا,غير مغطى,
+1071,IssuesView.swift,119,صرف (من غير فلوس),بلا,غير مغطى,
+1072,IssuesView.swift,200,اختياري,UI,غير مغطى,(ذكر بلا assertion) SufraShotsTests.swift:219 · test02_ManagerScreens
+1073,MealPlanView.swift,123,المخطط (اختياري),بلا,غير مغطى,
+1074,MealPlanView.swift,157,فيه خطة مكتوبة في اليوم ده,بلا,غير مغطى,
+1075,MealsView.swift,65,تحذف الوجبة دي؟,بلا,غير مغطى,
+1076,MealsView.swift,68,فيه قالب بنفس الاسم,بلا,غير مغطى,
+1077,MealsView.swift,627,مشتريات (بفلوس),بلا,غير مغطى,
+1078,MealsView.swift,649,صرف (من غير فلوس),بلا,غير مغطى,
+1079,MealsView.swift,810,اسم الوجبة,وحدة,مثبت,BooksRequiredFieldsTests.swift:58 · testBlankMealNameIsRefused · assertion · run #591
+1080,MealsView.swift,812,النوع,UI,مثبت,MonthCorrectionTests.swift:184 · testTheDepartedMansDebtIsCountedInDepartedOwed · assertion · run #591
+1081,MealsView.swift,816,وجبة مدعومة,وحدة,غير مغطى,(ذكر بلا assertion) StatementTableTests.swift:55 · None
+1082,MealsView.swift,852,صرف — بدون سعر,بلا,غير مغطى,
+1083,MealsView.swift,852,سعر الوحدة,UI,مثبت,P5ScreensShots.swift:216 · testTheUnitPriceIsLabelledAsAPrice · assertion · run #591
+1084,MealsView.swift,859,بالقطعة,UI,مثبت,P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591
+1085,MealsView.swift,873,أو اكتب تكلفة الوجبة جاهزة,بلا,غير مغطى,
+1086,MealsView.swift,894,عدد الضيوف,بلا,غير مغطى,
+1087,MealsView.swift,897,الضيوف,وحدة,غير مغطى,(ذكر بلا assertion) MoneyGuestCashTests.swift:4 · None
+1088,MealsView.swift,904,المضيف,وحدة,غير مغطى,(ذكر بلا assertion) MealRuleTests.swift:19 · None
+1089,MealsView.swift,909,اسم الضيف (اختياري),بلا,غير مغطى,
+1090,MembersView.swift,184,النائب مربوط بضابط,بلا,غير مغطى,
+1091,MembersView.swift,209,العضو,UI,مثبت,P6TapsUITests.swift:63 · test260DischargingADeputyRemovesHimFromTheList · assertion · run #591
+1092,MiscView.swift,73,فاضي = اتستهلك كله,UI,غير مغطى,(ذكر بلا assertion) Items44Batch3Tests.swift:423 · testItem02TheIncidentalsSaveLeavesUntypedRowsAlone
+1093,MonitorView.swift,254,الحل المقترح,بلا,غير مغطى,
+1094,MonitorView.swift,259,مكانها,UI,غير مغطى,(ذكر بلا assertion) AuthorityTests.swift:6 · None
+1095,MonitorView.swift,298,ترجع عن: \(model.lastUndoLabel),بلا,غير مغطى,
+1096,MonthCloseView.swift,303,اقفل حتى لو في خطوات ناقصة,بلا,غير مغطى,
+1097,MonthCloseView.swift,310,أكد إنك عايز تقفل بالخطوات الناقصة,بلا,غير مغطى,
+1098,MonthCorrectionSheet.swift,38,السطر,UI,مثبت,DayCloseHitTests.swift:296 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+1099,MonthCorrectionSheet.swift,42,المبلغ بالجنيه,بلا,غير مغطى,
+1100,MonthCorrectionSheet.swift,45,السبب,UI,غير مغطى,(ذكر بلا assertion) AuthorityTests.swift:64 · testTheNewRuleDoesNotTouchTheAllowedCases
+1101,MonthCorrectionSheet.swift,47,سطر عكسي (يرجّع تصحيح قبله),بلا,غير مغطى,
+1102,MonthCorrectionSheet.swift,50,على مين,بلا,غير مغطى,
+1103,MonthCorrectionSheet.swift,51,واحد مشي (متصفّى),بلا,غير مغطى,
+1104,MonthCorrectionSheet.swift,54,اسم اللي مشي,بلا,غير مغطى,
+1105,MonthCorrectionSheet.swift,57,الضابط,UI,مثبت,HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+1106,MoreView.swift,128,المظهر,وحدة,غير مغطى,(ذكر بلا assertion) ThemeChoiceTests.swift:5 · None
+1107,NewSupplierPrompt.swift,24,مورد جديد,بلا,غير مغطى,
+1108,NewSupplierPrompt.swift,25,اسم المورد,وحدة,غير مغطى,(ذكر بلا assertion) SupplierLifecycleTests.swift:47 · testRenamingRewritesEveryRowAndTheDebtIsTheSame
+1109,OfficersView.swift,69,الضباط (\(rows.count)),بلا,غير مغطى,
+1110,OfficersView.swift,95,رجّعه للضباط؟,بلا,غير مغطى,
+1111,OfficersView.swift,235,مشيوا وعليهم رصيد (\(gone.count)),بلا,غير مغطى,
+1112,OfficersView.swift,258,اللي سابوا الميس (\(all.count)),بلا,غير مغطى,
+1113,OfficersView.swift,395,الضابط,UI,مثبت,HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+1114,OfficersView.swift,401,من (2026-12-15),بلا,غير مغطى,
+1115,OfficersView.swift,402,إلى (2026-12-20),بلا,غير مغطى,
+1116,OfficersView.swift,403,ملاحظة (اختياري),بلا,غير مغطى,
+1117,OfficersView.swift,448,بياناته,بلا,غير مغطى,
+1118,OfficersView.swift,449,الاسم,UI,غير مغطى,(ذكر بلا assertion) ClosedMonthServerTests.swift:4 · None
+1119,OfficersView.swift,450,التليفون (01...),بلا,غير مغطى,
+1120,OfficersView.swift,452,داخل الميس من يوم (2026-12-15),بلا,غير مغطى,
+1121,OfficersView.swift,459,أساسي الميس,وحدة,مثبت,AccountsTests.swift:47 · testTheStatementLinesAddUp · assertion · run #591
+1122,OfficersView.swift,460,المطلوب منه,بلا,غير مغطى,
+1123,OfficersView.swift,463,اللي دفعه,وحدة,مثبت,AccountsTests.swift:47 · testTheStatementLinesAddUp · assertion · run #591
+1124,OfficersView.swift,471,حسابه,UI,غير مغطى,(ذكر بلا assertion) AccountsDatesTests.swift:57 · testASettleOnADayFromAClosedMonthIsRefusedAndWritesNoRecord
+1125,OfficersView.swift,485,ينفع ترجّعه من السلة في خلال 30 يوم,بلا,غير مغطى,
+1126,OpenBooksView.swift,217,الضابط,UI,مثبت,HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+1127,OpenBooksView.swift,238,افتح الحساب؟,بلا,غير مغطى,
+1128,OpenBooksView.swift,247,افتح الحساب من صفر؟,بلا,غير مغطى,
+1129,OpenBooksView.swift,263,الشهر التجريبي بيتملى في نفس الشهر، وممكن تمسحه بعدها,بلا,غير مغطى,
+1130,OpenBooksView.swift,406,الخانة,UI,مثبت,NumberFieldTests.swift:100 · testTheOneReaderFoldsAndRefusesInsteadOfAnsweringZero · assertion · run #591
+1131,OpeningBalanceView.swift,280,الضابط,UI,مثبت,HomeHeaderTests.swift:44 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+1132,OpeningBalanceView.swift,297,تشيل السطر ده؟,بلا,غير مغطى,
+1133,OpeningBalanceView.swift,312,تشيل الدين ده؟,بلا,غير مغطى,
+1134,PaymentRequestsView.swift,167,المبلغ,UI,مثبت,P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591
+1135,PaymentRequestsView.swift,174,السبب,UI,غير مغطى,(ذكر بلا assertion) AuthorityTests.swift:64 · testTheNewRuleDoesNotTouchTheAllowedCases
+1136,PaymentRequestsView.swift,204,الإيصال مش موجود,بلا,غير مغطى,
+1137,PeopleView.swift,61,المبلغ,UI,مثبت,P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591
+1138,PurchasesView.swift,137,تحذف المشتريات دي؟,بلا,غير مغطى,
+1139,PurchasesView.swift,140,الحذف ما اتنفذش,UI,غير مغطى,(ذكر بلا assertion) P6RowButtonsUITests.swift:77 · None
+1140,PurchasesView.swift,727,الوحدة,UI,مثبت,P5ScreensShots.swift:216 · testTheUnitPriceIsLabelledAsAPrice · assertion · run #591
+1141,PurchasesView.swift,850,اشتريت خمسة كيلو طماطم بخمسين جنيه,وحدة,مثبت,ReaderTests.swift:8 · testReadsASentenceTheWayItIsWritten · assertion · run #591
+1142,PurchasesView.swift,877,الصنف,UI,مثبت,P5ScreensShots.swift:103 · testThePiecesRowIsAlwaysThere · assertion · run #591
+1143,PurchasesView.swift,897,الكمية,وحدة,مثبت,MealNumbersTests.swift:46 · testNegativeQuantityIsRefused · assertion · run #591
+1144,PurchasesView.swift,904,عدد القطع (اختياري),بلا,غير مغطى,
+1145,PurchasesView.swift,906,الإجمالي,وحدة,مثبت,AccountsTests.swift:45 · testTheStatementLinesAddUp · assertion · run #591
+1146,PurchasesView.swift,946,المبلغ المدفوع,بلا,غير مغطى,
+1147,PurchasesView.swift,950,تُدفع من,بلا,غير مغطى,
+1148,PurchasesView.swift,958,اشتريناها من / اللي دفع,بلا,غير مغطى,
+1149,PurchasesView.swift,966,النوع,UI,مثبت,MonthCorrectionTests.swift:184 · testTheDepartedMansDebtIsCountedInDepartedOwed · assertion · run #591
+1150,RecoveryCodeView.swift,41,كلمة السر الجديدة,وحدة,غير مغطى,(ذكر بلا assertion) RecoveryCodeTests.swift:20 · testTheFormIsCheckedBeforeTheServerIsTouched
+1151,RecoveryCodeView.swift,45,كلمة السر الجديدة,وحدة,غير مغطى,(ذكر بلا assertion) RecoveryCodeTests.swift:20 · testTheFormIsCheckedBeforeTheServerIsTouched
+1152,RecoveryCodeView.swift,59,كلمة السر تاني,بلا,غير مغطى,
+1153,RecoveryCodeView.swift,63,كلمة السر تاني,بلا,غير مغطى,
+1154,RecoveryView.swift,29,الاسم زي ما هو في الكتيبة,بلا,غير مغطى,
+1155,RecoveryView.swift,77,الجواب,وحدة,مثبت,SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591
+1156,RecoveryView.swift,81,الجواب,وحدة,مثبت,SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591
+1157,RemindersView.swift,26,اليوم,UI,مثبت,DayCloseHitTests.swift:167 · test02_TheDayCloseTileClearsTheBarAndTheOpenTabReturnsToRoot · assertion · run #591
+1158,RemindersView.swift,32,الساعة,UI,مثبت,HomeGreetingTests.swift:23 · testMorningRunsFromFiveToEleven · assertion · run #591
+1159,RemindersView.swift,53,اليوم,UI,مثبت,DayCloseHitTests.swift:167 · test02_TheDayCloseTileClearsTheBarAndTheOpenTabReturnsToRoot · assertion · run #591
+1160,RemindersView.swift,59,الساعة,UI,مثبت,HomeGreetingTests.swift:23 · testMorningRunsFromFiveToEleven · assertion · run #591
+1161,RemindersView.swift,76,نص التنبيه,بلا,غير مغطى,
+1162,RemindersView.swift,80,الساعة,UI,مثبت,HomeGreetingTests.swift:23 · testMorningRunsFromFiveToEleven · assertion · run #591
+1163,SecurityQuestionView.swift,28,اكتب سؤالك بكلامك,بلا,غير مغطى,
+1164,SecurityQuestionView.swift,32,الجواب,وحدة,مثبت,SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591
+1165,SecurityQuestionView.swift,35,الجواب,وحدة,مثبت,SecurityKeyTests.swift:11 · testTheAnswerLengthIsCheckedBeforeTheButtonOpens · assertion · run #591
+1166,SecurityQuestionView.swift,49,كلمة السر الحالية,بلا,غير مغطى,
+1167,SecurityQuestionView.swift,53,كلمة السر الحالية,بلا,غير مغطى,
+1168,SettingsView.swift,140,فيه خانة اتغيرت من حد تاني,بلا,غير مغطى,
+1169,SettleSheet.swift,33,تصفية \(row.name),بلا,غير مغطى,
+1170,SettleSheet.swift,129,المبلغ اتحرك؟,بلا,غير مغطى,
+1171,SettleSheet.swift,137,رجّعه للضباط؟,بلا,غير مغطى,
+1172,SettleSheet.swift,145,إلغاء التصفية؟,بلا,غير مغطى,
+1173,SpendView.swift,76,اتدفع لمين,بلا,غير مغطى,
+1174,SpendView.swift,99,التاريخ,UI,مثبت,HomeHeaderTests.swift:52 · test01_TheHeaderSaysTheGreetingTheNameAndTheDate · assertion · run #591
+1175,SpendView.swift,184,تمسح السطر ده؟,بلا,غير مغطى,
+1176,StocktakeView.swift,84,تأكيد الجرد,UI,مثبت,Items44Batch3Tests.swift:496 · testItem12AStocktakeAdjustmentRecordsItsMoney · assertion · run #591
+1177,StocktakeView.swift,116,العدّ,UI,مثبت,DayCloseHitTests.swift:273 · test03_TheClosingCardClearsTheBarWithTheKeyboardUp · assertion · run #591
+1178,SupplierDetailView.swift,139,اسم المورد,وحدة,غير مغطى,(ذكر بلا assertion) SupplierLifecycleTests.swift:47 · testRenamingRewritesEveryRowAndTheDebtIsTheSame
+1179,SupplierDetailView.swift,140,الاسم الجديد,بلا,غير مغطى,
+1180,SupplierDetailView.swift,146,تمسح «\(name)»؟,بلا,غير مغطى,
+1181,SuppliersView.swift,193,المبلغ,UI,مثبت,P6SilentButtonsUITests.swift:51 · test166SettleInPeopleWaitsForAnAmount · assertion · run #591
+1182,SuppliersView.swift,224,تاريخ السداد,بلا,غير مغطى,
+1183,TasksView.swift,69,الفعلي,وحدة,مثبت,IssueEngineTests.swift:29 · testBalanceIsIssuedMinusWhatTheMealsTook · assertion · run #591
+1184,TasksView.swift,103,الحالة,UI,غير مغطى,(ذكر بلا assertion) AuthorityTests.swift:55 · testADeputyCannotDischargeHimself
+1185,TrashView.swift,128,ده بيمسح كل حاجة في السلة نهائي,بلا,غير مغطى,
