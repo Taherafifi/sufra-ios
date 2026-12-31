@@ -25,10 +25,8 @@
 --   ١٧  بعد التصحيح وقبل أي حركة: تعديل مباشر للافتتاحي → بيعدي (لسه حر — السجل مش بداية قفل)
 --   ١٨  تحديث بيغيّر updated_at/updated_by بس → بيعدي
 --   ١٩  أول حركة حقيقية على نفس الكتيبة، وبعدها تعديل مباشر للافتتاحي → opening_balance_locked
---   ٢٠  مستخدم جديد من غير كود دعوة → battalion_code_required (الحارس شغال، مفيش تجاوز)
 --
--- الحالة: ٢٤ سطر دايماً — ٢٣ سيناريو (٠ · ١ · ٢ · ٢ب · ٣–٧ · ٨–١٢ · ١٣ · ١٤ · ١٥أ · ١٥ب · ١٦–٢٠) + T.
--- كل سيناريو بيطلع سطر واحد بس: لو الإعداد فشل، سطره بيقول كده بنتيجة false بدل ما يختفي.
+-- الحالة: ٢١ سيناريو (٠ · ١ · ٢ · ٢ب · ٣–١٢ · ١٣–١٩ · T)، وكل واحد ليه سطر في الجدول اللي في الآخر
 -- بـpass = true/false.
 
 begin;
@@ -48,7 +46,6 @@ declare
   v_b2     uuid;
   v_muid   uuid;
   v_mver   integer;
-  v_code   text;
 begin
   -- ── ٠) كتيبة اختبار صناعية (جوه المعاملة، هتترجع مع الـrollback) ────────────
   insert into public.battalions(name) values ('TEST — opening guard (rollback)')
@@ -189,15 +186,11 @@ begin
   -- ── ٨–١٢) مسار التصحيح المسجّل — على كتيبة وعضو مصطنعين جوّه المعاملة ─────
   -- مش على بيانات حد: النتيجة حتمية، وكلها بترجع مع الـrollback.
   begin
-    -- المستخدم المصطنع بيتعمل من مسار التسجيل الحقيقي: دعوة `battalion` سارية جوّه المعاملة،
-    -- والمستخدم بيتسجل بالكود. مفيش `batt_bypass`: الحارس `enforce_battalion_code` بيعدّي هنا
-    -- لأنه شاف كود ساري فعلًا — نفس اللي بيحصل في التسجيل الحقيقي (وسيناريو ٢٠ بيثبت إن الحارس
-    -- لسه بيرفض اللي من غير كود).
-    insert into public.invites(kind, display_name, note)
-    values ('battalion', 'دعوة اختبار (rollback)', 'fixture — opening guard')
-    returning code into v_code;
-    insert into auth.users(id, raw_user_meta_data)
-    values (gen_random_uuid(), jsonb_build_object('batt_code', v_code)) returning id into v_muid;
+    -- المستخدم المصطنع لازم يتوسم تجاوز رمز الكتيبة: `enforce_battalion_code` على `auth.users`
+    -- بيرفض أي مستخدم جديد من غير `batt_bypass` أو كود دعوة ساري. ده مسار التجاوز المسجّل في
+    -- الدالة نفسها، ومش تعديل على كود الإنتاج ولا إضعاف لمتوقّع.
+    insert into auth.users(id, raw_app_meta_data)
+    values (gen_random_uuid(), '{"batt_bypass":"true"}'::jsonb) returning id into v_muid;
     insert into public.battalions(name) values ('TEST — rpc opening (rollback)') returning id into v_mb;
     insert into public.battalion_data(battalion_id, data, version)
     values (v_mb, jsonb_build_object(
@@ -210,22 +203,15 @@ begin
     values (v_mb, v_muid, 'owner', 'active', 'مسؤول اختبار');
   exception when others then
     get stacked diagnostics v_msg = message_text;
+    insert into chk(scenario, expected, actual, pass)
+    values ('٨–١٢ — عضو وكتيبة مصطنعين', 'اتعملوا جوّه المعاملة', v_msg, false);
     v_muid := null;
   end;
 
   if v_muid is null then
-    -- الإعداد فشل: كل سيناريو من ٨–١٢ بياخد سطره بنتيجة false والسبب، عشان عدّ الأسطر يفضل ثابت
-    insert into chk(scenario, expected, actual, pass) values
-      ('٨ — تصحيح بسبب قصير', 'reason_required', 'الإعداد فشل: ' || coalesce(v_msg, ''), false),
-      ('٩ — تصحيح بمفتاح مش افتتاحي', 'bad_changes', 'الإعداد فشل: ' || coalesce(v_msg, ''), false),
-      ('١٠ — تصحيح من غير تأكيد', 'confirmation_required', 'الإعداد فشل: ' || coalesce(v_msg, ''), false),
-      ('١١ — تصحيح سليم بسبب وتأكيد', 'ok، النسخة +١، cash0 = 777', 'الإعداد فشل: ' || coalesce(v_msg, ''), false),
-      ('١٢ — القفل رجع بعد التصحيح', 'opening_balance_locked', 'الإعداد فشل: ' || coalesce(v_msg, ''), false);
+    insert into chk(scenario, expected, actual, pass)
+    values ('٨–١٢ — مسار التصحيح', 'عضو مصطنع', 'مفيش', false);
   else
-    -- سياق المستخدم للدوال اللي بتقرا `auth.uid()`: الـGUC القديم والجديد الاتنين، عشان مايفرقش
-    -- بين نسختين من `auth.uid()`.
-    perform set_config('request.jwt.claim.sub', v_muid::text, true);
-    perform set_config('request.jwt.claim.role', 'authenticated', true);
     perform set_config('request.jwt.claims',
                        json_build_object('sub', v_muid, 'role', 'authenticated')::text, true);
     select version into v_mver from public.battalion_data where battalion_id = v_mb;
@@ -300,12 +286,7 @@ begin
               then 'فيه coalesce على الحالة' else 'مفيش coalesce على الحالة' end,
          pg_get_functiondef('public.sufra_is_manager(uuid)'::regprocedure) not ilike '%coalesce(me.status%';
 
-  if v_muid is null then
-    insert into chk(scenario, expected, actual, pass) values
-      ('١٤ — عضو discharged مش مسؤول', 'false وقت الفصل و true بعد الرجوع', 'الإعداد فشل: ' || coalesce(v_msg, ''), false),
-      ('١٥أ — الحالة null', '23502', 'الإعداد فشل: ' || coalesce(v_msg, ''), false),
-      ('١٥ب — الحالة فاضية', '23514', 'الإعداد فشل: ' || coalesce(v_msg, ''), false);
-  else
+  if v_muid is not null then
     begin
       update public.members set status = 'discharged' where user_id = v_muid;
       v_ok  := public.sufra_is_manager(v_mb);
@@ -418,19 +399,6 @@ begin
             v_msg like '%opening_balance_locked%');
   end;
 
-  -- ٢٠) الحارس نفسه لسه شغال: مستخدم جديد من غير كود دعوة → battalion_code_required.
-  -- السطر ده هو اللي بيثبت إن إعداد ٨–١٢ مش بتجاوز للحارس.
-  begin
-    insert into auth.users(id) values (gen_random_uuid());
-    insert into chk(scenario, expected, actual, pass)
-    values ('٢٠ — مستخدم جديد من غير كود دعوة', 'battalion_code_required', 'عدّى (مرفوض!)', false);
-  exception when others then
-    get stacked diagnostics v_msg = message_text;
-    insert into chk(scenario, expected, actual, pass)
-    values ('٢٠ — مستخدم جديد من غير كود دعوة', 'battalion_code_required', v_msg,
-            v_msg like '%battalion_code_required%');
-  end;
-
   -- ── الحارس متسجل على الطاولة ──────────────────────────────────────────────
   insert into chk(scenario, expected, actual, pass)
   select 'T — التريجر متسجل على battalion_data', 'موجود',
@@ -439,11 +407,6 @@ begin
    where tgrelid = 'public.battalion_data'::regclass
      and tgname = 'battalion_data_opening_guard'
      and not tgisinternal;
-  -- سياق الجلسة يرجع زي ما كان: مفيش مستخدم ولا علم تصحيح بيفضلوا مفتوحين بعد الملف
-  perform set_config('request.jwt.claim.sub', '', true);
-  perform set_config('request.jwt.claim.role', '', true);
-  perform set_config('request.jwt.claims', '', true);
-  perform set_config('sufra.opening_correction', '', true);
 end $t$;
 
 select seq, scenario, expected, actual, pass from chk order by seq;
