@@ -186,7 +186,11 @@ begin
   -- ── ٨–١٢) مسار التصحيح المسجّل — على كتيبة وعضو مصطنعين جوّه المعاملة ─────
   -- مش على بيانات حد: النتيجة حتمية، وكلها بترجع مع الـrollback.
   begin
-    insert into auth.users(id) values (gen_random_uuid()) returning id into v_muid;
+    -- المستخدم المصطنع لازم يتوسم تجاوز رمز الكتيبة: `enforce_battalion_code` على `auth.users`
+    -- بيرفض أي مستخدم جديد من غير `batt_bypass` أو كود دعوة ساري. ده مسار التجاوز المسجّل في
+    -- الدالة نفسها، ومش تعديل على كود الإنتاج ولا إضعاف لمتوقّع.
+    insert into auth.users(id, raw_app_meta_data)
+    values (gen_random_uuid(), '{"batt_bypass":"true"}'::jsonb) returning id into v_muid;
     insert into public.battalions(name) values ('TEST — rpc opening (rollback)') returning id into v_mb;
     insert into public.battalion_data(battalion_id, data, version)
     values (v_mb, jsonb_build_object(
