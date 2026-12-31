@@ -428,8 +428,8 @@
 427,OfficersView.swift,329,تسجيل الإجازة,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 428,OfficersView.swift,356,\(parsed.count) اسم جاهز للإضافة,بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 429,OfficersView.swift,362,إضافة ضباط,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-430,OfficersView.swift,366,إلغاء,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
-431,OfficersView.swift,369,إضافة,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,Items44Batch3Tests.swift:633,XCTFail,
+430,OfficersView.swift,366,إلغاء,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficersUITests.swift:35,assertion واجهة,"SufraUITests/Door5OfficersUITests.swift:35 · testTheAddOfficersSheetShowsItsButtons · assertion واجهة · run #599 (passed) على 0fb7d94 · أرقام #599: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 73.861 ثانية)"
+431,OfficersView.swift,369,إضافة,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficersUITests.swift:37,assertion واجهة,"SufraUITests/Door5OfficersUITests.swift:37 · testTheAddOfficersSheetShowsItsButtons · assertion واجهة · run #599 (passed) على 0fb7d94 · أرقام #599: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 73.861 ثانية)"
 432,OfficersView.swift,396,اختار,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,,,
 433,OfficersView.swift,408,تسجيل إجازة,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 434,OfficersView.swift,411,إلغاء,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
