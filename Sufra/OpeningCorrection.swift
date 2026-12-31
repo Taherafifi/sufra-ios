@@ -54,6 +54,18 @@ enum OpeningCorrection {
 
     private static func rd(_ v: Double) -> Double { (v * 100).rounded() / 100 }
 
+    /// المفتاح الافتتاحي على السيرفر اللي بيتغيّر مع الخانة دي.
+    ///
+    /// الكاش هو الوحيد اللي ليه مفتاح افتتاحي مباشر (`cash0`)؛ المخزن والغاز بيتكتبوا في `books`
+    /// وبس، والسيرفر ما بيحرسهمش. يعني تصحيح الكاش بيمشي من `correct_opening_balance` بعد القفل،
+    /// وتصحيح المخزن/الغاز بيفضل حفظ عادي.
+    static func serverOpeningKey(_ field: Field) -> String? {
+        field == .cash ? "cash0" : nil
+    }
+
+    /// أقل طول للسبب اللي السيرفر بيقبله (`reason_required` تحته).
+    static let reasonMinimum = 10
+
     /// The difference with its sign: «+600», «−150», and «0» when nothing moved.
     static func signed(_ diff: Double) -> String {
         let d = rd(diff)
@@ -93,8 +105,10 @@ enum OpeningCorrection {
     /// The drawer the cash book starts from (`cash0`) moves with a corrected cash figure: it is the
     /// same account being corrected, not another one, and a figure that stayed out of `cash0` would
     /// sit on the screen and in no total. Every other figure is left exactly as it was.
+    /// `moveDrawer: false` لما السيرفر كتب `cash0` بنفسه في `correct_opening_balance`: الحركة دي
+    /// بتتكتب مرة واحدة، والسطر اللي هنا بيكمّل `books` والسجل بس.
     static func corrected(_ doc: [String: Any], field: Field, to: Double,
-                          at: Double) -> [String: Any]? {
+                          at: Double, moveDrawer: Bool = true) -> [String: Any]? {
         let from = current(doc, field)
         let diff = rd(to - from)
         guard abs(diff) >= 0.005 else { return nil }
@@ -103,9 +117,10 @@ enum OpeningCorrection {
         books[field.bookKey] = rd(to)
         books["correctedAt"] = at
         out["books"] = books
-        if field == .cash {
+        if field == .cash && moveDrawer {
             out["cash0"] = rd(BooksEngine.money(out["cash0"]) + diff)
         }
         return out
     }
 }
+
