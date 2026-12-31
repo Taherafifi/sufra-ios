@@ -51,23 +51,50 @@ final class Door5OfficerSheetUITests: XCTestCase {
     }
 
     /// OfficersView.swift:487 «حذفه» · :491 «إلغاء» — تنبيه تأكيد حذف الضابط.
-    /// التست بيقفل التنبيه بـ«إلغاء» ومابيحذفش حاجة.
+    /// الضابط بيتعمل **جوّه التست** (الفيكستشر ما بيتلمسش، لأن كل الأدلة المثبتة واقفة عليه)،
+    /// والتست بيقفل التنبيه بـ«إلغاء» فمابيحذفش حاجة.
     func testTheOfficerDeleteDialogShowsItsButtons() {
         let app = demoOwner()
         XCTAssertTrue(openOfficers(app), "شاشة الضباط مافتحتش")
-        guard let row = firstOfficerRow(app) else { return XCTFail("مالقاش صف ضابط في شاشة الضباط") }
-        row.tap()
-        XCTAssertTrue(app.textFields["الاسم"].waitForExistence(timeout: 20), "شيت الضابط مافتحش")
-        let delete = app.buttons["حذف الضابط"]
+
+        // ١) ضابط جديد من شيت «إضافة ضباط» — اسم لاتيني عشان الكتابة على السيموليتور تبقى مباشرة.
+        let name = "TestOfficer\(Int(Date().timeIntervalSince1970) % 100000)"
+        let add = app.buttons["officers.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 20), "زرار + مش على شاشة الضباط")
+        add.tap()
+        XCTAssertTrue(app.navigationBars["إضافة ضباط"].waitForExistence(timeout: 20), "شيت «إضافة ضباط» مافتحش")
+        let field = app.textFields["officers.add.text"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "حقل الأسماء مش في شيت الإضافة")
+        field.tap()
+        field.typeText(name)
+        let confirm = app.buttons["officers.add.confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "زرار «إضافة» مش في شيت الإضافة")
+        confirm.tap()
+
+        // ٢) الضابط الجديد في القايمة (بنسحب لحد ما يبان — القايمة طويلة).
+        let row = app.staticTexts[name]
         var swipes = 0
-        while !delete.exists && swipes < 6 {
+        while !row.exists && swipes < 8 {
             app.swipeUp()
             swipes += 1
             Thread.sleep(forTimeInterval: 0.4)
         }
-        guard delete.waitForExistence(timeout: 10) else {
-            return XCTFail("زرار «حذف الضابط» مش ظاهر — الضابط عليه موانع حذف في الفيكستشر")
+        guard row.waitForExistence(timeout: 15) else {
+            return XCTFail("الضابط الجديد \(name) مش في قايمة الضباط بعد الإضافة")
         }
+        row.tap()
+
+        // ٣) شيت الضابط: زرار «حذف الضابط» ظاهر لأنه مالوش موانع.
+        XCTAssertTrue(app.textFields["الاسم"].waitForExistence(timeout: 20), "شيت الضابط مافتحش")
+        let delete = app.buttons["حذف الضابط"]
+        var sheetSwipes = 0
+        while !delete.exists && sheetSwipes < 8 {
+            app.swipeUp()
+            sheetSwipes += 1
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        XCTAssertTrue(delete.waitForExistence(timeout: 10),
+                      "زرار «حذف الضابط» مش ظاهر لضابط جديد من غير موانع — ده عيب شاشة مش عيب تست")
         delete.tap()
         XCTAssertTrue(app.buttons["حذفه"].waitForExistence(timeout: 10),
                       "«حذفه» مش في تنبيه تأكيد الحذف (OfficersView.swift:487)")
