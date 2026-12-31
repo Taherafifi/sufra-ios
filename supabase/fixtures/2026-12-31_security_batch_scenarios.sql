@@ -13,8 +13,12 @@
 --   ٧  msg_is_complaint: رسالة كتيبة تانية → false، ورسالة كتيبتك → true
 --   ٨  recover_key: لسه مقفولة (question_recovery_closed)، وتوقيعها بقى فيه p_battalion
 --   ٩  recovery_redeem_attempts فيه عمود ip بعد الميجريشن
+--   ١٠ push_subs: anon ما يقدرش يكتب صف — مسار الكتابة الوحيد هو `save_push_sub`
+--   ١١ غياب هيدرز الطلب: الـIP بيبقى 'unknown' والعدّاد شغال عليه زي أي IP
+--   ١٢ السقف العام ٢٠٠/ساعة: ٢٠٠ محاولة موزّعة على IPs وأكواد مختلفة → too_many_tries
+--   ١٣ authenticated لسه معاه DML على الجداول، ومن غير TRUNCATE
 --
--- الحالة: ٩ سيناريوهات + سطر في الآخر، وكل واحد بـpass = true/false.
+-- الحالة: ١٣ سيناريو + سطر في الآخر، وكل واحد بـpass = true/false.
 
 begin;
 
@@ -33,6 +37,7 @@ declare
   v_bool boolean;
   v_txt text;
   v_n int;
+  v_n2 int;
   v_args text;
   i int;
 begin
@@ -83,7 +88,7 @@ begin
        and p.proname not in ('code_kind','redeem_recovery_code','recover_key','is_usable_member','sufra_norm_name');
     select string_agg(p.proname, ', ' order by p.proname) into v_txt
       from pg_proc p
-     where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
+     where p.pronamespace = 'public'::regnamespace and p.prokind in ('f','p')
        and has_function_privilege('anon', p.oid, 'execute') and p.proname not like 'fixture%';
     insert into chk(scenario, expected, actual, pass)
     values ('٢ — anon على الدوال: الخمسة بس',
@@ -200,6 +205,78 @@ begin
     get stacked diagnostics v_txt = message_text;
     insert into chk(scenario, expected, actual, pass)
     values ('٩ — recovery_redeem_attempts.ip', '١', v_txt, false);
+  end;
+
+  -- ── ١٠) push_subs: anon ما يقدرش يكتب صف ────────────────────────────────
+  begin
+    begin
+      set local role anon;
+      insert into public.push_subs(user_id, battalion_id, endpoint, p256dh, auth)
+      values (gen_random_uuid(), v_b1, 'https://example.invalid/ep-test', 'k', 'a');
+      reset role;
+      insert into chk(scenario, expected, actual, pass)
+      values ('١٠ — anon مش قادر يكتب في push_subs', 'مرفوض', 'عدّى (مرفوض!)', false);
+    exception when others then
+      reset role;
+      get stacked diagnostics v_txt = message_text;
+      insert into chk(scenario, expected, actual, pass)
+      values ('١٠ — anon مش قادر يكتب في push_subs', 'مرفوض', v_txt, true);
+    end;
+  exception when others then
+    get stacked diagnostics v_txt = message_text;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٠ — anon مش قادر يكتب في push_subs', 'مرفوض', v_txt, false);
+  end;
+
+  -- ── ١١) غياب هيدرز الطلب: IP = 'unknown' ────────────────────────────────
+  begin
+    perform set_config('request.headers', '', true);
+    v_res := public.redeem_recovery_code('TESTCODE9999ZZZZ', 'password123');
+    select a.ip into v_txt from public.recovery_redeem_attempts a order by a.at desc, a.id desc limit 1;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١١ — من غير هيدرز: IP = unknown', 'unknown + مش too_many_tries',
+            coalesce(v_txt,'؟') || ' · ' || coalesce(v_res->>'reason','؟'),
+            coalesce(v_txt,'') = 'unknown' and coalesce(v_res->>'reason','') <> 'too_many_tries');
+  exception when others then
+    get stacked diagnostics v_txt = message_text;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١١ — من غير هيدرز: IP = unknown', 'unknown + مش too_many_tries', v_txt, false);
+  end;
+
+  -- ── ١٢) السقف العام ٢٠٠/ساعة ────────────────────────────────────────────
+  begin
+    for i in 1..200 loop
+      insert into public.recovery_redeem_attempts(code_hash, ip)
+      values (md5('global'||i), '10.0.' || (i/250)::int || '.' || (i%250)::int);
+    end loop;
+    perform set_config('request.headers', json_build_object('cf-connecting-ip','203.0.113.77')::text, true);
+    v_res := public.redeem_recovery_code('TESTCODE7777YYYY', 'password123');
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٢ — السقف العام ٢٠٠/ساعة', 'too_many_tries', coalesce(v_res->>'reason','؟'),
+            (v_res->>'reason') = 'too_many_tries');
+  exception when others then
+    get stacked diagnostics v_txt = message_text;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٢ — السقف العام ٢٠٠/ساعة', 'too_many_tries', v_txt, false);
+  end;
+
+  -- ── ١٣) authenticated لسه معاه DML، ومن غير TRUNCATE ────────────────────
+  begin
+    perform set_config('request.headers', '{}', true);
+    select count(*) into v_n from information_schema.role_table_grants
+     where table_schema='public' and grantee='authenticated' and table_name='push_subs'
+       and privilege_type in ('SELECT','INSERT','UPDATE','DELETE');
+    select count(*) into v_n2 from information_schema.role_table_grants
+     where table_schema='public' and grantee='authenticated'
+       and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER');
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٣ — authenticated: DML موجود، TRUNCATE مرفوع',
+            '٤ صلاحيات DML · صفر TRUNCATE/REFERENCES/TRIGGER',
+            v_n::text || ' · ' || v_n2::text, v_n = 4 and v_n2 = 0);
+  exception when others then
+    get stacked diagnostics v_txt = message_text;
+    insert into chk(scenario, expected, actual, pass)
+    values ('١٣ — authenticated: DML موجود، TRUNCATE مرفوع', '٤ · ٠', v_txt, false);
   end;
 end $t$;
 
