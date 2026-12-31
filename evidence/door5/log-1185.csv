@@ -87,7 +87,7 @@
 86,HomeView.swift,399,\(present) من \(s.officerCount),بلا,interp,الرئيسية,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 87,HomeView.swift,626,تاريخ الأسعار,UI,,الرئيسية,غير مغطى,واجهة (مطلوب),لأ,PriceHistoryPushUITests.swift:34,XCTFail,
 88,HomeView.swift,661,تراجع عن آخر عملية,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-89,PurchasesView.swift,109,المشتريات,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,P5ScreensShots.swift:163,XCTFail,
+89,PurchasesView.swift,109,المشتريات,UI,,المشتريات,مثبت,واجهة (assertion),—,SufraUITests/Door5ScreenTitlesUITests.swift:43,assertion واجهة (navigationBars),"SufraUITests/Door5ScreenTitlesUITests.swift:43 · testThePurchasesScreenTitle · assertion واجهة · run #595 (passed) · أرقام #595: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 15 tests, 9 failures (6 تستات فاشلة)"
 90,PurchasesView.swift,142,تمام,وحدة,,المشتريات,غير مغطى,وحدة (مطلوب),لأ,DeviceCheckFiguresTests.swift:22,XCTAssert,
 91,PurchasesView.swift,262,احذف,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,AccountBalanceRefusalUITests.swift:73,XCTFail,
 92,PurchasesView.swift,264,إلغاء,UI,,المشتريات,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
@@ -327,7 +327,7 @@
 326,AccountsView.swift,39,ضيف الضباط الأول من «الضباط».,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 327,AccountsView.swift,49,كروت,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 328,AccountsView.swift,50,جدول,UI,,الحساب,غير مغطى,واجهة (مطلوب),مرشّح,P6PlanSaveTapUITests.swift:66,XCTFail,محتاج تحقق ران على نفس الشاشة (seq964)
-329,AccountsView.swift,71,الحساب,UI,,الحساب,غير مغطى,واجهة (مطلوب),لأ,,,
+329,AccountsView.swift,71,الحساب,UI,,الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5ScreenTitlesUITests.swift:51,assertion واجهة (navigationBars),"SufraUITests/Door5ScreenTitlesUITests.swift:51 · testTheAccountStatementScreenTitle · assertion واجهة · run #595 (passed) · أرقام #595: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 15 tests, 9 failures (6 تستات فاشلة)"
 330,AccountsView.swift,99,النثريات المستهلكة بتتقسم بالتساوي على كل الضباط. الغاز والهالك الموزّع بيتحسبوا على الوجبات، يعني على اللي أكل. وأكل الوجبة على اللي أكلها. وأساسي الميس اللي الضابط دفعه بيتحسب دفعة مقدّمة على اللي أكله: الصافي في التصفية = حسابه − اللي دفعه.,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 331,AccountsView.swift,103,نصيب الفرد من النثريات: \(Theme.number(accounts.rate)),بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 332,AccountsView.swift,104,وجبات مسجلة: \(Theme.number(accounts.portions)) نصيب,بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
@@ -412,7 +412,7 @@
 411,OfficersView.swift,96,رجّعه للضباط,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 412,OfficersView.swift,99,رجوع,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,,,
 413,OfficersView.swift,101,هيرجع على القايمة ببياناته وحسابه زي ما كان، والفلوس اللي اتحركت في التصفية هتتشال من الخزنة. بعد قفل الشهر مفيش رجوع.,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-414,OfficersView.swift,105,الضباط,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,,,
+414,OfficersView.swift,105,الضباط,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5ScreenTitlesUITests.swift:59,assertion واجهة (navigationBars),"SufraUITests/Door5ScreenTitlesUITests.swift:59 · testTheOfficersScreenTitle · assertion واجهة · run #595 (passed) · أرقام #595: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 15 tests, 9 failures (6 تستات فاشلة)"
 415,OfficersView.swift,144,\(rows.count) ضابط,بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 416,OfficersView.swift,149,\(model.doc.leaves.count) إجازة,بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 417,OfficersView.swift,186,إجازة,وحدة,,الضباط,غير مغطى,وحدة (مطلوب),مرشّح,P7TextTests.swift:350,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
