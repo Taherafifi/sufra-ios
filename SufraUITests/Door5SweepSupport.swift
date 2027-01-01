@@ -115,6 +115,7 @@ extension XCTestCase {
         case .text: app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
         case .button: app.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
         case .nav: return true
+        case .navid: return true
         case .contains: app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.tap()
         case .textfield:
             app.textFields.matching(NSPredicate(format: "label == %@ OR placeholderValue == %@", text, text))
