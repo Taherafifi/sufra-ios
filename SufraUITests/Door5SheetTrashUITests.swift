@@ -10,6 +10,8 @@ final class Door5SheetTrashUITests: XCTestCase {
             return XCTFail("«الأرشيف» مش في المزيد")
         }
         _ = app.navigationBars["الأرشيف"].waitForExistence(timeout: 40)
+        door5Record(app, .nav, "السلة", file: "TrashView.swift", line: 161)
+        door5Record(app, .text, "السلة فاضية.", file: "TrashView.swift", line: 88)
         guard door5Tap(app, .button, "تفريغ السلة") else {
             door5Skip(file: "TrashView.swift", line: 122, "زرار «تفريغ السلة» مش ظاهر في الأرشيف (السلة فاضية أو القسم مش في حالة الديمو)")
             return
