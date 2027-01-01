@@ -11,7 +11,6 @@ final class Door5SweepOpenBooksViewUITests: XCTestCase {
         }
         _ = app.navigationBars["بداية الحساب"].waitForExistence(timeout: 40)
         door5Skip(file: "OpenBooksView.swift", line: 120, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
-        door5Skip(file: "OpenBooksView.swift", line: 146, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
         door5Record(app, .text, "فلوس على ضباط من قبل", file: "OpenBooksView.swift", line: 211)
         door5Record(app, .text, "اختار", file: "OpenBooksView.swift", line: 218)
         door5Record(app, .button, "إضافة فلوس على ضابط", file: "OpenBooksView.swift", line: 224)

@@ -14,7 +14,6 @@ final class Door5SweepMealsViewUITests: XCTestCase {
         door5Skip(file: "MealsView.swift", line: 233, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Skip(file: "MealsView.swift", line: 239, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Skip(file: "MealsView.swift", line: 246, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
-        door5Skip(file: "MealsView.swift", line: 471, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Record(app, .text, "جنيه", file: "MealsView.swift", line: 569)
         door5Skip(file: "MealsView.swift", line: 576, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Skip(file: "MealsView.swift", line: 649, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")

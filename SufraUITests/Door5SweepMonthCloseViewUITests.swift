@@ -11,6 +11,7 @@ final class Door5SweepMonthCloseViewUITests: XCTestCase {
         }
         _ = app.navigationBars["قفل الشهر"].waitForExistence(timeout: 40)
         door5Skip(file: "MonthCloseView.swift", line: 173, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل", itemText: "كل الخطوات خلصت.")
+        door5Skip(file: "MonthCloseView.swift", line: 174, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل", itemText: "خطوات خلصت")
         door5Skip(file: "MonthCloseView.swift", line: 174, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل", itemText: "\\(steps.filter { $0.ok }.count) من \\(steps.count)")
         door5Skip(file: "MonthCloseView.swift", line: 177, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Record(app, .text, "خطوات القفل", file: "MonthCloseView.swift", line: 189)

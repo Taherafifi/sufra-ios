@@ -33,6 +33,10 @@ final class Door5GapMonitorUITests: XCTestCase {
         let app = door5DemoOwner()
         guard openMonitor(app) else { return XCTFail("«المراقبة» مافتحتش من المزيد") }
 
+        // #765 «الفترة مفتوحة من يوم» — السطر :89 فيه نسختين (مفرد/جمع)، والسجل بيفرّقهم بنص البند.
+        door5Record(app, .text, "الفترة مفتوحة من يوم", file: "MonitorView.swift", line: 89,
+                    itemText: "الفترة مفتوحة من يوم")
+
         door5Record(app, .text, "كل حاجة مظبوطة", file: "MonitorView.swift", line: 128)
         door5Record(app, .text, "بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.", file: "MonitorView.swift", line: 131)
         door5Record(app, .text, "مفيش حاجة محتاجة انتباهك دلوقتي.", file: "MonitorView.swift", line: 182)
