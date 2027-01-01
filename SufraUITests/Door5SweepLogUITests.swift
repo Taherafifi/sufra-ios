@@ -13,6 +13,8 @@ final class Door5SweepLogUITests: XCTestCase {
             return
         }
         door5Record(app, .button, "الكل", file: "LogView.swift", line: 37)
+        door5Record(app, .button, "الكل", file: "LogView.swift", line: 64)
+        door5Record(app, .button, "الكل", file: "LogView.swift", line: 70)
         door5Shot(app, "السجل")
         door5Finish("السجل")
     }

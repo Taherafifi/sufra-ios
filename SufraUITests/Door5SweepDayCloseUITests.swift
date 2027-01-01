@@ -16,10 +16,16 @@ final class Door5SweepDayCloseUITests: XCTestCase {
             return
         }
 
+        door5Record(app, .text, "تقفيل اليوم", file: "DailyCloseView.swift", line: 116)
+        door5Record(app, .button, "تم", file: "DailyCloseView.swift", line: 124)
         door5Record(app, .text, "الميزان", file: "DailyCloseView.swift", line: 200)
         door5Record(app, .text, "الأصول", file: "DailyCloseView.swift", line: 209)
         door5Record(app, .text, "المصادر", file: "DailyCloseView.swift", line: 219)
         door5Record(app, .text, "التقفيل", file: "DailyCloseView.swift", line: 365)
+        door5Record(app, .text, "تفاصيل الميزان", file: "DailyCloseView.swift", line: 204)
+        door5Record(app, .text, "الأصول والمصادر متساويين", file: "DailyCloseView.swift", line: 268)
+        door5Record(app, .button, "حدّث تقفيل اليوم", file: "DailyCloseView.swift", line: 403)
+        door5Record(app, .text, "أيام مقفولة", file: "DailyCloseView.swift", line: 483)
         door5Shot(app, "تقفيل اليوم")
         door5Finish("تقفيل اليوم")
     }

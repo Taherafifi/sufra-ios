@@ -16,20 +16,22 @@ final class Door5SheetMealPlanDetailsUITests: XCTestCase {
             door5Skip(file: "MealPlanView.swift", line: 152, "«الجدول» مش في قائمة الوجبات")
             return
         }
+        door5Record(app, .button, "الجدول", file: "MealsView.swift", line: 256)
         guard door5Shown(app, .button, "تفاصيل") else {
             door5Skip(file: "MealPlanView.swift", line: 152, "مفيش يوم عليه وجبة في حالة الديمو، فزرار «تفاصيل» مش ظاهر")
             return
         }
         app.buttons.matching(identifier: "تفاصيل").firstMatch.tap()
-        guard door5Shown(app, .button, "تم") else {
+        guard door5Shown(app, .button, "إغلاق") else {
             door5Skip(file: "MealPlanView.swift", line: 152, "شيت تفاصيل الوجبة مش بيفتح في حالة الديمو")
             return
         }
 
         door5Record(app, .text, "الجدول", file: "MealPlanView.swift", line: 152)
+        door5Record(app, .button, "إغلاق", file: "MealPlanView.swift", line: 341)
         door5Shot(app, "تفاصيل الوجبة")
         door5Finish("تفاصيل الوجبة")
 
-        if app.buttons["تم"].exists { app.buttons["تم"].tap() }
+        if app.buttons["إغلاق"].exists { app.buttons["إغلاق"].tap() }
     }
 }

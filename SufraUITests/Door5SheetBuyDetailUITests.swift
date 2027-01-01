@@ -19,6 +19,7 @@ final class Door5SheetBuyDetailUITests: XCTestCase {
 
         door5Record(app, .button, "احذف المشتريات دي", file: "BuyDetailView.swift", line: 29)
         door5Record(app, .text, "الفاتورة", file: "BuyDetailView.swift", line: 114)
+        door5Record(app, .button, "تم", file: "BuyDetailView.swift", line: 55)
 
         app.buttons.matching(identifier: "احذف المشتريات دي").firstMatch.tap()
         door5Record(app, .contains, "تحذف المشتريات دي", file: "BuyDetailView.swift", line: 59)

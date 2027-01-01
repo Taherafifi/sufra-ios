@@ -8,6 +8,8 @@ final class Door5SheetStocktakeUITests: XCTestCase {
         let app = door5DemoOwner()
         guard door5OpenTab(app, "المخزون") else { return XCTFail("تاب «المخزون» مش في التاب بار") }
         _ = app.navigationBars["المخزون"].waitForExistence(timeout: 40)
+        door5Record(app, .button, "جرد موجّه", file: "InventoryView.swift", line: 124)
+        door5Record(app, .button, "السلة", file: "InventoryView.swift", line: 125)
         guard door5Tap(app, .button, "جرد موجّه") else {
             door5Skip(file: "StocktakeView.swift", line: 84, "«جرد موجّه» مش في تاب المخزون")
             return
@@ -16,6 +18,10 @@ final class Door5SheetStocktakeUITests: XCTestCase {
             door5Skip(file: "StocktakeView.swift", line: 84, "مفيش سطر جرد يتأكد في حالة الديمو")
             return
         }
+        door5Record(app, .text, "جرد موجّه", file: "StocktakeView.swift", line: 95)
+        door5Record(app, .text, "اسم الصنف", file: "StocktakeView.swift", line: 44)
+        door5Record(app, .text, "العدّ", file: "StocktakeView.swift", line: 116)
+        door5Record(app, .text, "جرد", file: "StocktakeView.swift", line: 124)
         app.buttons.matching(identifier: "سجّل").firstMatch.tap()
         guard door5Shown(app, .contains, "تأكيد الجرد") else {
             door5Skip(file: "StocktakeView.swift", line: 84, "حوار «تأكيد الجرد» مش بيفتح في حالة الديمو")
