@@ -78,7 +78,7 @@ extension XCTestCase {
         // اللوج بيطبع من test.log السطور اللي فيها ITEMS44- بس (الـgrep في ios.yml)، فكل بند
         // بيتطبع مرتين: مرة بالاسم اللي السجل بيقروه (DOOR5-ITEM) ومرة ببادئة تبان في صفحة الران.
         print("ITEMS44-DOOR5 \(file):\(line) \(ok ? "PASS" : "FAIL") \(text)")
-        if ok { Door5SweepFailures.shared.pass() } else {
+        if ok { Door5SweepFailures.shared.pass("\(file):\(line)") } else {
             Door5SweepFailures.shared.add("\(file):\(line) \(text)")
         }
         return ok
@@ -142,7 +142,10 @@ extension XCTestCase {
         attachment.name = "DOOR5-SHOT-\(screen)"
         attachment.lifetime = .keepAlways
         add(attachment)
+        let covered = Door5SweepFailures.shared.takePassedRefs()
         print("SHOT: DOOR5-SHOT-\(screen)")
+        // اللقطة بتغطي البنود اللي اتأكدت على الشاشة قبلها: السطر ده بيربط اللقطة بالبنود بأرقامها.
+        print("ITEMS44-SHOT \(screen) covers=\(covered.count) \(covered.joined(separator: " "))")
         print("SHOT-HASH: DOOR5-SHOT-\(screen) \(shot.shotHash)")
     }
 }
@@ -154,7 +157,12 @@ final class Door5SweepFailures {
     private let lock = NSLock()
     private var passes = 0
     func add(_ item: String) { lock.lock(); items.append(item); lock.unlock() }
-    func pass() { lock.lock(); passes += 1; lock.unlock() }
+    private var passedRefs: [String] = []
+    func pass(_ ref: String) { lock.lock(); passes += 1; passedRefs.append(ref); lock.unlock() }
+    /// البنود اللي عدّت من آخر لقطة — دي اللي اللقطة بتغطيها، والسطر بيتطبع مع اللقطة نفسها.
+    func takePassedRefs() -> [String] {
+        lock.lock(); let out = passedRefs; passedRefs = []; lock.unlock(); return out
+    }
     func take() -> [String] { takeCounted().0 }
     func takeCounted() -> ([String], Int) {
         lock.lock(); let out = items; let p = passes; items = []; passes = 0; lock.unlock()
