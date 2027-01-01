@@ -29,9 +29,9 @@ final class Door5SheetSupplierUITests: XCTestCase {
         if app.buttons["إلغاء"].exists { app.buttons["إلغاء"].tap() }
 
         if door5Tap(app, .button, "امسحه خالص") {
-            door5Record(app, .any, "امسح", file: "SupplierDetailView.swift", line: 147)
+            door5Skip(file: "SupplierDetailView.swift", line: 147, "زرار «امسح» جوه alert تأكيد المسح — الـalert مش مفتوح في التست")
             door5Record(app, .button, "إلغاء", file: "SupplierDetailView.swift", line: 148)
-            door5Record(app, .any, "المسح للمورد اللي مالوش أي حركات. لو عليه مشتريات أو دفعات، أرشفه بدل ما تمسحه.", file: "SupplierDetailView.swift", line: 150)
+            door5Skip(file: "SupplierDetailView.swift", line: 150, "رسالة الـalert اللي بتشرح المسح مقابل الأرشفة — الـalert مش مفتوح في التست")
             if app.buttons["إلغاء"].exists { app.buttons["إلغاء"].tap() }
         } else {
             door5Skip(file: "SupplierDetailView.swift", line: 146, "زرار «امسحه خالص» مش ظاهر للمورد اللي في الديمو")

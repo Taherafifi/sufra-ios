@@ -10,9 +10,9 @@ final class Door5SweepPaymentRequestsViewUITests: XCTestCase {
             return XCTFail("«طلبات السداد» مش في المزيد")
         }
         _ = app.navigationBars["طلبات السداد"].waitForExistence(timeout: 40)
-        door5Record(app, .text, "آخر قرار", file: "PaymentRequestsView.swift", line: 48)
+        door5Skip(file: "PaymentRequestsView.swift", line: 48, "قسم «آخر قرار» بيظهر بعد ما يتاخد قرار على طلب — مفيش قرار في الديمو")
         door5Record(app, .text, "طلبات السداد", file: "PaymentRequestsView.swift", line: 120)
-        door5Record(app, .text, "مفيش طلبات سداد مستنية قرارك.", file: "PaymentRequestsView.swift", line: 121)
+        door5Skip(file: "PaymentRequestsView.swift", line: 121, "نص بديل بيظهر لما مفيش طلبات مستنية قرار — الديمو فيه طلبات")
         door5Record(app, .text, "القرار هنا هو اللي بيسجّل السداد في حسابات الميس. الطلب لوحده مش بيحرّك أي رقم، والطلب اللي اتقرر ما بيتقررش تاني.", file: "PaymentRequestsView.swift", line: 150)
         door5Shot(app, "طلبات السداد")
         door5Finish("طلبات السداد")
