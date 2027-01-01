@@ -10,13 +10,13 @@ final class Door5SweepPeopleViewUITests: XCTestCase {
             return XCTFail("«حساب الأشخاص» مش في المزيد")
         }
         _ = app.navigationBars["حساب الأشخاص"].waitForExistence(timeout: 40)
+        door5Record(app, .text, "الأشخاص", file: "PeopleView.swift", line: 40)
         door5Record(app, .text, "عهدة", file: "PeopleView.swift", line: 55)
         door5Record(app, .text, "بضاعة", file: "PeopleView.swift", line: 56)
+        door5Record(app, .textfield, "المبلغ", file: "PeopleView.swift", line: 61)
         door5Record(app, .button, "سدّد", file: "PeopleView.swift", line: 64)
         door5Record(app, .button, "سدّد", file: "PeopleView.swift", line: 80)
         door5Record(app, .text, "حساب الأشخاص", file: "PeopleView.swift", line: 98)
-        door5Record(app, .text, "الأشخاص", file: "PeopleView.swift", line: 40)
-        door5Record(app, .textfield, "المبلغ", file: "PeopleView.swift", line: 61)
         door5Finish("حساب الأشخاص")
     }
 }

@@ -10,10 +10,10 @@ final class Door5SweepSpendViewUITests: XCTestCase {
             return XCTFail("«مصروف» مش في المزيد")
         }
         _ = app.navigationBars["مصروف"].waitForExistence(timeout: 40)
-        door5Record(app, .text, "اختار", file: "SpendView.swift", line: 77)
-        door5Record(app, .text, "مصروف", file: "SpendView.swift", line: 172)
         door5Record(app, .text, "المبلغ", file: "SpendView.swift", line: 73)
+        door5Record(app, .text, "اختار", file: "SpendView.swift", line: 77)
         door5Record(app, .contains, "التاريخ", file: "SpendView.swift", line: 99)
+        door5Record(app, .text, "مصروف", file: "SpendView.swift", line: 172)
         door5Finish("مصروف")
     }
 }

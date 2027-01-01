@@ -10,11 +10,11 @@ final class Door5SweepOpeningBalanceViewUITests: XCTestCase {
             return XCTFail("«رصيد البداية» مش في المزيد")
         }
         _ = app.navigationBars["رصيد البداية"].waitForExistence(timeout: 40)
-        door5Record(app, .text, "اختار", file: "OpeningBalanceView.swift", line: 281)
-        door5Record(app, .text, "رصيد البداية", file: "OpeningBalanceView.swift", line: 295)
         door5Record(app, .button, "إضافة بضاعة", file: "OpeningBalanceView.swift", line: 213)
         door5Record(app, .button, "إضافة", file: "OpeningBalanceView.swift", line: 227)
         door5Record(app, .contains, "الضابط", file: "OpeningBalanceView.swift", line: 280)
+        door5Record(app, .text, "اختار", file: "OpeningBalanceView.swift", line: 281)
+        door5Record(app, .text, "رصيد البداية", file: "OpeningBalanceView.swift", line: 295)
         door5Finish("رصيد البداية")
     }
 }

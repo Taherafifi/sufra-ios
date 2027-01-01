@@ -12,8 +12,8 @@ final class Door5SweepAuditViewUITests: XCTestCase {
         _ = app.navigationBars["مراجعة الأرقام"].waitForExistence(timeout: 40)
         door5Record(app, .text, "آخر فحص", file: "AuditView.swift", line: 76)
         door5Record(app, .text, "مراجعة الأرقام", file: "AuditView.swift", line: 122)
-        door5Record(app, .text, "المراجع", file: "AuditView.swift", line: 342)
         door5Record(app, .text, "جمّعها بالقسم", file: "AuditView.swift", line: 294)
+        door5Record(app, .text, "المراجع", file: "AuditView.swift", line: 342)
         door5Finish("مراجعة الأرقام")
     }
 }

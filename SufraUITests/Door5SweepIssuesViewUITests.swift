@@ -11,9 +11,9 @@ final class Door5SweepIssuesViewUITests: XCTestCase {
         }
         _ = app.navigationBars["الصرف"].waitForExistence(timeout: 40)
         door5Record(app, .text, "الصرف", file: "IssuesView.swift", line: 71)
-        door5Record(app, .text, "حذف", file: "IssuesView.swift", line: 304)
-        door5Record(app, .text, "فاضي", file: "IssuesView.swift", line: 241)
         door5Record(app, .text, "التاريخ", file: "IssuesView.swift", line: 97)
+        door5Record(app, .text, "فاضي", file: "IssuesView.swift", line: 241)
+        door5Record(app, .text, "حذف", file: "IssuesView.swift", line: 304)
         door5Finish("الصرف")
     }
 }

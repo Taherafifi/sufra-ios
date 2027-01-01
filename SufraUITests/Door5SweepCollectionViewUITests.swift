@@ -11,11 +11,11 @@ final class Door5SweepCollectionViewUITests: XCTestCase {
         }
         _ = app.navigationBars["التحصيل"].waitForExistence(timeout: 40)
         door5Record(app, .button, "املا الكل بالمتبقي", file: "CollectionView.swift", line: 83)
+        door5Record(app, .text, "الضباط", file: "CollectionView.swift", line: 102)
         door5Record(app, .button, "كامل", file: "CollectionView.swift", line: 124)
+        door5Record(app, .button, "تسجيل التحصيل", file: "CollectionView.swift", line: 257)
         door5Record(app, .text, "اتسجل ✓ —", file: "CollectionView.swift", line: 268)
         door5Record(app, .text, "التحصيل", file: "CollectionView.swift", line: 284)
-        door5Record(app, .text, "الضباط", file: "CollectionView.swift", line: 102)
-        door5Record(app, .button, "تسجيل التحصيل", file: "CollectionView.swift", line: 257)
         door5Finish("التحصيل")
     }
 }

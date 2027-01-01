@@ -10,6 +10,12 @@ final class Door5SweepAccountsViewUITests: XCTestCase {
             return XCTFail("«الحساب» مش في المزيد")
         }
         _ = app.navigationBars["الحساب"].waitForExistence(timeout: 40)
+        door5Record(app, .contains, "العرض", file: "AccountsView.swift", line: 48)
+        door5Record(app, .text, "جدول", file: "AccountsView.swift", line: 50)
+        door5Record(app, .text, "الحساب", file: "AccountsView.swift", line: 71)
+        door5Record(app, .button, "كشف", file: "AccountsView.swift", line: 169)
+        door5Record(app, .button, "دفع", file: "AccountsView.swift", line: 173)
+        door5Record(app, .button, "تصفية", file: "AccountsView.swift", line: 177)
         door5Record(app, .text, "الضابط", file: "AccountsView.swift", line: 220)
         door5Record(app, .text, "مدفوع", file: "AccountsView.swift", line: 225)
         door5Record(app, .text, "الصافي", file: "AccountsView.swift", line: 226)
@@ -17,9 +23,8 @@ final class Door5SweepAccountsViewUITests: XCTestCase {
         door5Record(app, .text, "المبلغ", file: "AccountsView.swift", line: 328)
         door5Record(app, .text, "دفع", file: "AccountsView.swift", line: 343)
         door5Record(app, .button, "إلغاء", file: "AccountsView.swift", line: 346)
-        door5Record(app, .button, "تم", file: "AccountsView.swift", line: 445)
         door5Record(app, .text, "حفظ", file: "AccountsView.swift", line: 348)
-        door5Record(app, .contains, "العرض", file: "AccountsView.swift", line: 48)
+        door5Record(app, .button, "تم", file: "AccountsView.swift", line: 445)
         door5Finish("الحساب")
     }
 }

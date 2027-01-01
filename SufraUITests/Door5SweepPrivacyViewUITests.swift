@@ -10,13 +10,13 @@ final class Door5SweepPrivacyViewUITests: XCTestCase {
             return XCTFail("«الخصوصية» مش في المزيد")
         }
         _ = app.navigationBars["الخصوصية"].waitForExistence(timeout: 40)
+        door5Record(app, .text, "الحساب", file: "PrivacyView.swift", line: 63)
         door5Record(app, .text, "حذف حسابي", file: "PrivacyView.swift", line: 73)
         door5Record(app, .text, "حذف الحساب نهائي ومفيش رجوع", file: "PrivacyView.swift", line: 88)
         door5Record(app, .text, "احذف حسابي", file: "PrivacyView.swift", line: 103)
         door5Record(app, .text, "إلغاء", file: "PrivacyView.swift", line: 111)
-        door5Record(app, .text, "الخصوصية", file: "PrivacyView.swift", line: 135)
-        door5Record(app, .text, "الحساب", file: "PrivacyView.swift", line: 63)
         door5Record(app, .text, "الخروج", file: "PrivacyView.swift", line: 122)
+        door5Record(app, .text, "الخصوصية", file: "PrivacyView.swift", line: 135)
         door5Finish("الخصوصية")
     }
 }

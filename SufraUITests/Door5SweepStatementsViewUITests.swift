@@ -10,9 +10,9 @@ final class Door5SweepStatementsViewUITests: XCTestCase {
             return XCTFail("«إرسال الكشوف» مش في المزيد")
         }
         _ = app.navigationBars["إرسال الكشوف"].waitForExistence(timeout: 40)
+        door5Record(app, .text, "الضباط", file: "StatementsView.swift", line: 109)
         door5Record(app, .text, "اتسجل", file: "StatementsView.swift", line: 244)
         door5Record(app, .button, "تم", file: "StatementsView.swift", line: 263)
-        door5Record(app, .text, "الضباط", file: "StatementsView.swift", line: 109)
         door5Finish("إرسال الكشوف")
     }
 }

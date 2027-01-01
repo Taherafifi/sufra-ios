@@ -10,10 +10,10 @@ final class Door5SweepGuideViewUITests: XCTestCase {
             return XCTFail("«الدليل» مش في المزيد")
         }
         _ = app.navigationBars["الدليل"].waitForExistence(timeout: 40)
+        door5Record(app, .text, "جولة سريعة", file: "GuideView.swift", line: 87)
         door5Record(app, .text, "جولة سريعة", file: "GuideView.swift", line: 91)
         door5Record(app, .text, "الدليل", file: "GuideView.swift", line: 114)
         door5Record(app, .text, "مكانها:", file: "GuideView.swift", line: 170)
-        door5Record(app, .text, "جولة سريعة", file: "GuideView.swift", line: 87)
         door5Finish("الدليل")
     }
 }

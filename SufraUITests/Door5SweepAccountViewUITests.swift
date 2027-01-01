@@ -10,6 +10,8 @@ final class Door5SweepAccountViewUITests: XCTestCase {
             return XCTFail("«حسابي» مش في المزيد")
         }
         _ = app.navigationBars["حسابي"].waitForExistence(timeout: 40)
+        door5Record(app, .text, "الاسم", file: "AccountView.swift", line: 27)
+        door5Record(app, .text, "الدور", file: "AccountView.swift", line: 38)
         door5Record(app, .text, "الكتيبة", file: "AccountView.swift", line: 49)
         door5Record(app, .text, "كشف حسابي", file: "AccountView.swift", line: 109)
         door5Record(app, .text, "كشف حسابي", file: "AccountView.swift", line: 120)
