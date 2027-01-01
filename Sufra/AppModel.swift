@@ -195,6 +195,20 @@ final class AppModel: ObservableObject {
             withBin["trash"] = rows
             applyDemo(withBin)
         }
+        // **مخزن فاضي:** «مفيش أصناف في المخزن. سجّل المشتريات الأول.» في شيت الوجبة
+        // (`MealsView.swift:659`، بند #233) وشاشة الصرف (`IssuesView.swift:126`، بند #483)
+        // بيظهر بس لما مفيش صنف مأكول ولا مصروف. المتغير ده بيفرّغ المخزن على النسخة اللي
+        // فتحت وبس — `DemoData` ما بيتغيّرش، والحالة مش موجودة برّه `#if DEBUG`.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_EMPTY_STOCK"] == "1" {
+            var empty = rawDoc
+            empty["ost"] = []
+            empty["buys"] = []
+            empty["adj"] = [:]
+            empty["adjI"] = [:]
+            empty["mst"] = [:]
+            empty["iss"] = []
+            applyDemo(empty)
+        }
         DemoData.seedReceipt(id: "phdemo1")
         expiringReceipts = [StoredReceipt(id: "phdemo1",
                                           createdAt: Date().addingTimeInterval(-29.4 * 86_400),
