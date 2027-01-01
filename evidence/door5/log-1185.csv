@@ -458,11 +458,11 @@
 457,HandoversView.swift,51,المسؤول الحالي,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 458,HandoversView.swift,63,اختار المسلّم عشان يبان اللي في إيده.,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 459,HandoversView.swift,76,لازم ضابطين على الأقل.,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-460,HandoversView.swift,87,التاريخ,UI,,التسليم,غير مغطى,واجهة (مطلوب),لأ,HomeHeaderTests.swift:52,XCTAssert,
+460,HandoversView.swift,87,التاريخ,UI,,التسليم,مثبت,واجهة (assertion),—,SufraUITests/Door5MoreTitlesUITests.swift:45,assertion واجهة,"SufraUITests/Door5MoreTitlesUITests.swift:45 · testTheHandoversScreenShowsItsTitleAndDate · assertion واجهة · run #611 (passed) على 1df92f9 · أرقام #611: gate 1179/1179/0 · unit 1392/1392/0 · UI 4 tests, 0 failures · «التاريخ» في شاشة التسليم"
 461,HandoversView.swift,144,لسه مفيش تسليمات.,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 462,HandoversView.swift,154,\(record.from) ← \(record.to),بلا,interp,التسليم,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 463,HandoversView.swift,160,فرق \(Theme.number(record.diff)) — \(record.reason),بلا,interp,التسليم,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
-464,HandoversView.swift,171,التسليم,UI,,التسليم,غير مغطى,واجهة (مطلوب),لأ,,,
+464,HandoversView.swift,171,التسليم,UI,,التسليم,مثبت,واجهة (assertion),—,SufraUITests/Door5MoreTitlesUITests.swift:43,assertion واجهة,"SufraUITests/Door5MoreTitlesUITests.swift:43 · testTheHandoversScreenShowsItsTitleAndDate · assertion واجهة · run #611 (passed) على 1df92f9 · أرقام #611: gate 1179/1179/0 · unit 1392/1392/0 · UI 4 tests, 0 failures · عنوان «التسليم» (navigationTitle) على صف more.handovers"
 465,HandoversView.swift,183,اختار,UI,,التسليم,غير مغطى,واجهة (مطلوب),لأ,,,
 466,HandoversView.swift,298,اختار,UI,,التسليم,غير مغطى,واجهة (مطلوب),لأ,,,
 467,HandoversView.swift,308,من ضمن اللي في إيده عجز كاش قديم \(Theme.number(old)),بلا,interp,التسليم,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
@@ -879,7 +879,7 @@
 878,HandoversView.swift,321,مثال: مصروف نقدي مش مسجل,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 879,HandoversView.swift,324,ملاحظة,UI,,التسليم,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:314,XCTAssert,
 880,HandoversView.swift,327,تسجيل التسليم,بلا,plain,التسليم,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-881,HandoversView.swift,337,السجل,UI,,التسليم,غير مغطى,واجهة (مطلوب),لأ,P5ScreensShots.swift:66,XCTAssert,
+881,HandoversView.swift,337,السجل,UI,,التسليم,مثبت,واجهة (assertion),—,SufraUITests/Door5MoreTitlesUITests.swift:57,assertion واجهة,"SufraUITests/Door5MoreTitlesUITests.swift:57 · testTheCustodyHandoverScreenShowsItsLog · assertion واجهة · run #611 (passed) على 1df92f9 · أرقام #611: gate 1179/1179/0 · unit 1392/1392/0 · UI 4 tests, 0 failures · قسم «السجل» في شاشة «تسليم ميس» (CustodyHandoverView في نفس الملف، صف more.custodyhandover)"
 882,HomeView.swift,481,اختصارات,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 883,HomeView.swift,611,أرقام الفترة,بلا,plain,الرئيسية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 884,InventoryView.swift,239,محتاج انتباه,وحدة,,المخزون,غير مغطى,وحدة (مطلوب),لأ,,,
