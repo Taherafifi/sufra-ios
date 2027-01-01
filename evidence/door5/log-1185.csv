@@ -353,11 +353,11 @@
 352,AccountsView.swift,338,الصافي عليه دلوقتي \(Theme.number(row.standing)) جنيه. الدفعة بتتخصم من حسابه في سطره. وتصفية حسابه مع أساسي الميس ليها شاشتها: «تصفية» جنب اسمه.,بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
 353,AccountsView.swift,343,دفع,UI,,الحساب,غير مغطى,واجهة (مطلوب),لأ,P6RowButtonsUITests.swift:49,XCTFail,متوقف بسبب: اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة) — DOOR5-SKIP في run #683 على a9bc593,
 354,AccountsView.swift,346,إلغاء,UI,,الحساب,مثبت,واجهة (مطلوب),لأ,SufraUITests/Door5SheetPayUITests.swift:26,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SheetPayUITests.swift:26 · testThePaySheetRecordsItsNamedItems · assertion واجهة · run #683 (passed) على a9bc593 · «إلغاء»,DOOR5
-355,AccountsView.swift,409,مفيش وجبات على حسابه.,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة) — DOOR5-SKIP في run #683 على a9bc593,
-356,AccountsView.swift,429,مشاركة الكشف PDF,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-357,AccountsView.swift,434,مقدرتش أجهّز ملف الكشف. جرّب تفتحه تاني.,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة) — DOOR5-SKIP في run #683 على a9bc593,
-358,AccountsView.swift,441,كشف \(row.name),بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,متوقف بسبب: شيت «كشف» مش بيفتح في حالة الديمو — DOOR5-SKIP في run #688 على 2e1afb7,
-359,AccountsView.swift,445,تم,UI,,الحساب,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:305,XCTAssert,,
+355,AccountsView.swift,417,مفيش وجبات على حسابه.,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة) — DOOR5-SKIP في run #683 على a9bc593,
+356,AccountsView.swift,437,مشاركة الكشف PDF,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
+357,AccountsView.swift,442,مقدرتش أجهّز ملف الكشف. جرّب تفتحه تاني.,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة) — DOOR5-SKIP في run #683 على a9bc593,
+358,AccountsView.swift,449,كشف \(row.name),بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,متوقف بسبب: شيت «كشف» مش بيفتح في حالة الديمو — DOOR5-SKIP في run #688 على 2e1afb7,
+359,AccountsView.swift,453,تم,UI,,الحساب,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:305,XCTAssert,,
 360,MembersView.swift,118,دي شاشة الدعوات زي ما بتظهر مع كتيبة حقيقية — الدعوات بتبعت لما تسجل دخول بكتيبتك.,بلا,plain,الدعوات والأعضاء,مثبت,لقطة/تسجيل برقمه (مطلوب),لأ,SufraUITests/Door5SweepMembersViewUITests.swift:14,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepMembersViewUITests.swift:14 · testTheMembersViewScreenRecordsItsNamedItems · assertion واجهة · run #678 (passed) على 27bf41d · «دي شاشة الدعوات زي ما بتظهر مع كتيبة حقيقية — الدعوات بتبعت لما تسجل دخول بكتيبتك.»,DOOR5
 361,MembersView.swift,159,دعوة نائب:,وحدة,,الدعوات والأعضاء,غير مغطى,وحدة (مطلوب),مرشّح,InvitesEngineTests.swift:168,XCTAssert,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #678 على 27bf41d,
 362,MembersView.swift,172,انسخ,وحدة,,الدعوات والأعضاء,مثبت,وحدة (مطلوب),لأ,SufraUITests/Door5SweepMembersViewUITests.swift:17,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepMembersViewUITests.swift:17 · testTheMembersViewScreenRecordsItsNamedItems · assertion واجهة · run #678 (passed) على 27bf41d · «انسخ»,DOOR5
@@ -604,8 +604,8 @@
 603,AccountView.swift,189,خروج,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,DischargedExportTests.swift:26,XCTAssert,,
 604,AccountView.swift,190,إلغاء,UI,,حسابي,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,,
 605,AccountView.swift,192,هتحتاج تسجل دخول تاني في المرة الجاية.,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-606,AccountView.swift,225,كلمة السر صح. اكتب الإيميل الجديد.,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
-607,AccountView.swift,262,تغيير الإيميل,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
+606,AccountView.swift,237,كلمة السر صح. اكتب الإيميل الجديد.,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
+607,AccountView.swift,274,تغيير الإيميل,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
 608,OpeningBalanceView.swift,117,آخر تحديث,بلا,plain,رصيد البداية,مثبت,لقطة/تسجيل برقمه (مطلوب),لأ,SufraUITests/Door5SweepOpeningBalanceViewUITests.swift:13,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepOpeningBalanceViewUITests.swift:13 · testTheOpeningBalanceViewScreenRecordsItsNamedItems · assertion واجهة · run #687 (passed) على 2e1afb7 · «آخر تحديث»,DOOR5
 609,OpeningBalanceView.swift,122,إجمالي الموجود في الخزنة,بلا,plain,رصيد البداية,مثبت,لقطة/تسجيل برقمه (مطلوب),لأ,SufraUITests/Door5SweepOpeningBalanceViewUITests.swift:14,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepOpeningBalanceViewUITests.swift:14 · testTheOpeningBalanceViewScreenRecordsItsNamedItems · assertion واجهة · run #687 (passed) على 2e1afb7 · «إجمالي الموجود في الخزنة»,DOOR5
 610,OpeningBalanceView.swift,129,في الصندوق,بلا,plain,رصيد البداية,مثبت,لقطة/تسجيل برقمه (مطلوب),لأ,SufraUITests/Door5SweepOpeningBalanceViewUITests.swift:15,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepOpeningBalanceViewUITests.swift:15 · testTheOpeningBalanceViewScreenRecordsItsNamedItems · assertion واجهة · run #687 (passed) على 2e1afb7 · «في الصندوق»,DOOR5
@@ -803,12 +803,12 @@
 802,SupplierDetailView.swift,121,أرشفه — مش بتتعامل معاه,بلا,plain,تفاصيل مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 803,TasksView.swift,81,ناقص \(Theme.number(task.diff)),بلا,interp,المهمات,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
 804,TasksView.swift,81,زيادة \(Theme.number(-task.diff)),بلا,interp,المهمات,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
-805,AccountView.swift,215,كلمة السر الحالية,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
-806,AccountView.swift,221,تأكيد كلمة السر,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
-807,AccountView.swift,233,الإيميل الجديد,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
-808,AccountView.swift,246,غيّر الإيميل,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
+805,AccountView.swift,227,كلمة السر الحالية,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
+806,AccountView.swift,233,تأكيد كلمة السر,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
+807,AccountView.swift,245,الإيميل الجديد,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
+808,AccountView.swift,258,غيّر الإيميل,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
 809,AccountsView.swift,276,آخر الدفعات,وحدة,,الحساب,مثبت,وحدة (مطلوب),لأ,SufraUITests/Door5SweepAccountsViewUITests.swift:24,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepAccountsViewUITests.swift:24 · testTheAccountsViewScreenRecordsItsNamedItems · assertion واجهة · run #683 (passed) على a9bc593 · «آخر الدفعات»,DOOR5
-810,AccountsView.swift,407,وجباته,وحدة,,الحساب,غير مغطى,وحدة (مطلوب),لأ,,,,
+810,AccountsView.swift,415,وجباته,وحدة,,الحساب,غير مغطى,وحدة (مطلوب),لأ,,,,
 811,ArchiveView.swift,156,الشهور المقفولة,بلا,plain,الأرشيف,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 812,ArchivedMealsView.swift,48,الوجبات,UI,,وجبات مؤرشفة,مثبت,واجهة (مطلوب),لأ,SufraUITests/Door5SweepArchivedMealsViewUITests.swift:16,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepArchivedMealsViewUITests.swift:16 · testTheArchivedMealsViewScreenRecordsItsNamedItems · assertion واجهة · run #687 (passed) على 2e1afb7 · «الوجبات»,DOOR5
 813,AuditView.swift,103,الفحوص السبعة,وحدة,,مراجعة الأرقام والمراجع,غير مغطى,وحدة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #687 على 2e1afb7,
@@ -1041,9 +1041,9 @@
 1040,TourView.swift,16,الخطوات,وحدة,,جولة سريعة,غير مغطى,وحدة (مطلوب),لأ,,,,
 1041,TrashView.swift,86,المحذوفات (\(items.count)),بلا,interp,السلة,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
 1042,AccountView.swift,188,تخرج من الحساب؟,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: زرار «خروج» مش ظاهر في شاشة حسابي — DOOR5-SKIP في run #670 على 3b6b9da,
-1043,AccountView.swift,216,كلمة السر الحالية,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
-1044,AccountView.swift,234,الإيميل الجديد,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
-1045,AccountView.swift,240,الإيميل الجديد تاني,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
+1043,AccountView.swift,228,كلمة السر الحالية,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
+1044,AccountView.swift,246,الإيميل الجديد,وحدة,,حسابي,غير مغطى,وحدة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
+1045,AccountView.swift,252,الإيميل الجديد تاني,بلا,plain,حسابي,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #677 على 3b6b9da,
 1046,AccountsView.swift,48,العرض,UI,,الحساب,غير مغطى,واجهة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #683 على a9bc593,
 1047,AccountsView.swift,326,دفعة على \(row.name),بلا,interp,الحساب,مثبت,وحدة على الرقم (مطلوب),لأ,SufraUITests/Door5SheetPayUITests.swift:24,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SheetPayUITests.swift:24 · testThePaySheetRecordsItsNamedItems · assertion واجهة · run #683 (passed) على a9bc593 · «دفعة على»,DOOR5
 1048,AuditView.swift,294,جمّعها بالقسم,UI,,مراجعة الأرقام والمراجع,غير مغطى,واجهة (مطلوب),لأ,,,متوقف بسبب: مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل — DOOR5-SKIP في run #687 على 2e1afb7,
