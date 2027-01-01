@@ -31,6 +31,9 @@ final class Door5GapMealsUITests: XCTestCase {
 
         _ = scrollUntil(app.staticTexts["وجبات محفوظة"], in: app)
         door5Record(app, .text, "وجبات محفوظة", file: "MealsView.swift", line: 450)
+        // السطر الإرشادي جوّه نفس الكارت، وظاهر طول ما فيه وجبات محفوظة.
+        door5Record(app, .contains, "دوس على وجبة محفوظة تفتح وجبة جديدة بنفس المكوّنات.",
+                    file: "MealsView.swift", line: 471)
 
         let add = app.buttons["meal.add"]
         guard add.waitForExistence(timeout: 30) else { return XCTFail("زرار + مش في شاشة الوجبات") }

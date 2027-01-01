@@ -130,7 +130,11 @@ final class Door5GapDeviceCheckUITests: XCTestCase {
 
         let run = app.buttons["ابدأ الفحص"]
         guard run.waitForExistence(timeout: 30) else { return XCTFail("زرار «ابدأ الفحص» مش ظاهر") }
+        // قبل أي فحص: «ابدأ الفحص» (نفس السطر :55، نص تاني).
+        door5Record(app, .button, "ابدأ الفحص", file: "DeviceCheckView.swift", line: 55)
         run.tap()
+        // بعد ما الفحص يخلص، نفس الزرار بيبقى «أعد الفحص».
+        door5Record(app, .button, "أعد الفحص", file: "DeviceCheckView.swift", line: 55)
         guard app.staticTexts["التقرير"].waitForExistence(timeout: 120) else {
             return XCTFail("الفحص ماخلصش، فقسم «التقرير» مظهرش")
         }
