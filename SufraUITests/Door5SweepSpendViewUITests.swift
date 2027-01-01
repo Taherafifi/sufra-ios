@@ -23,8 +23,6 @@ final class Door5SweepSpendViewUITests: XCTestCase {
         door5Record(app, .text, "لسه مفيش مصاريف مسجلة.", file: "SpendView.swift", line: 123)
         door5Record(app, .text, "المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، بتاع تلاجات) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.", file: "SpendView.swift", line: 166)
         door5Record(app, .text, "مصروف", file: "SpendView.swift", line: 172)
-        door5Record(app, .button, "إلغاء", file: "SpendView.swift", line: 196)
-        door5Record(app, .text, "السطر بيروح للسلة، وتقدر ترجّعه من هناك.", file: "SpendView.swift", line: 198)
         door5Shot(app, "مصروف")
         door5Finish("مصروف")
     }

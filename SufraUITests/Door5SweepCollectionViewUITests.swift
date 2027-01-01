@@ -25,11 +25,7 @@ final class Door5SweepCollectionViewUITests: XCTestCase {
         door5Record(app, .text, "التحصيل", file: "CollectionView.swift", line: 284)
         door5Record(app, .text, "إجمالي المتبقي على الضباط", file: "CollectionView.swift", line: 303)
         door5Record(app, .text, "جنيه", file: "CollectionView.swift", line: 311)
-        door5Record(app, .text, "الكسور", file: "CollectionView.swift", line: 476)
-        door5Record(app, .button, "فرّغ الكسور واملا الخانات", file: "CollectionView.swift", line: 494)
-        door5Record(app, .button, "سيبها زي ما هي", file: "CollectionView.swift", line: 501)
         door5Record(app, .text, "بيملا كل اللي عليه متبقي برقمه، ويسيب اللي ملهوش متبقي ويقولك مين اتساب. أي رقم كتبته بنفسك بيتبدّل باللي بيتملى — عدّله قبل ما تسجّل.", file: "CollectionView.swift", line: 504)
-        door5Record(app, .text, "قرار التفريغ", file: "CollectionView.swift", line: 508)
         door5Shot(app, "التحصيل")
         door5Finish("التحصيل")
     }

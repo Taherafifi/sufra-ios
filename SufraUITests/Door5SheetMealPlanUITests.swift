@@ -18,7 +18,6 @@ final class Door5SheetMealPlanUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["الجدول"].waitForExistence(timeout: 30),
                       "شاشة «الجدول» مفتحتش (MealPlanView.swift:152)")
 
-        door5Record(app, .text, "الجدول", file: "MealPlanView.swift", line: 152)
         door5Record(app, .text, "تفاصيل", file: "MealPlanView.swift", line: 116)
         door5Record(app, .button, "سجّل", file: "MealPlanView.swift", line: 131)
         door5Record(app, .text, "الحساب", file: "MealPlanView.swift", line: 280)

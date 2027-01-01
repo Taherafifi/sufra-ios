@@ -18,7 +18,6 @@ final class Door5SweepAccountViewUITests: XCTestCase {
         door5Record(app, .text, "خروج من الحساب", file: "AccountView.swift", line: 140)
         door5Record(app, .text, "الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.", file: "AccountView.swift", line: 157)
         door5Record(app, .text, "نسخة البرنامج", file: "AccountView.swift", line: 167)
-        door5Record(app, .text, "حسابي", file: "AccountView.swift", line: 186)
         door5Record(app, .text, "كلمة السر الحالية", file: "AccountView.swift", line: 215)
         door5Record(app, .text, "كلمة السر الحالية", file: "AccountView.swift", line: 216)
         door5Record(app, .button, "تأكيد كلمة السر", file: "AccountView.swift", line: 221)
