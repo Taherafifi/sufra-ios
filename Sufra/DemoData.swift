@@ -106,7 +106,11 @@ enum DemoData {
     /// كتيبة مفيهاش نائب: الحالة دي بند (١٤٥)، وبتتطلب من بره في بناء الاختبار بدل ما تتفلتر
     /// من غير ما حد يشوفها. في بناء حقيقي المتغيّر مش موجود، فالديمو زي ما هو.
     static var hidesDeputies: Bool {
-        ProcessInfo.processInfo.environment["SUFRA_DEMO_NO_DEPUTIES"] == "1"
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["SUFRA_DEMO_NO_DEPUTIES"] == "1"
+        #else
+        return false
+        #endif
     }
 
     private static func decoded<T: Decodable>(_ json: String) -> [T] {
