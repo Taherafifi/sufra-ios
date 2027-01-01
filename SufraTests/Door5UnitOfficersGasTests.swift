@@ -65,21 +65,21 @@ final class Door5UnitOfficersGasTests: XCTestCase {
     func testDoor5_OfficersView_200_required() throws {
         let d = try doc(officers)
         let rows = RosterEngine.rows(d, today: "2026-12-20")
-        let o1 = try XCTUnwrap(rows.first { $0.id == "o1" })
-        let o3 = try XCTUnwrap(rows.first { $0.id == "o3" })
-        record("OfficersView.swift", 200, "المطلوب o1", got: Theme.number(o1.required), want: Theme.number(100))
+        let rowOne = try XCTUnwrap(rows.first { $0.id == "o1" })
+        let rowThree = try XCTUnwrap(rows.first { $0.id == "o3" })
+        record("OfficersView.swift", 200, "المطلوب o1", got: Theme.number(rowOne.required), want: Theme.number(100))
         record("OfficersView.swift", 200, "المطلوب o3 (الأساسي)",
-               got: Theme.number(o3.required), want: Theme.number(d.fee))
+               got: Theme.number(rowThree.required), want: Theme.number(d.fee))
     }
 
     /// OfficersView.swift:201 «دفع» — مجموع دفعاته في المستند.
     func testDoor5_OfficersView_201_paid() throws {
         let d = try doc(officers)
         let rows = RosterEngine.rows(d, today: "2026-12-20")
-        let o1 = try XCTUnwrap(rows.first { $0.id == "o1" })
-        let o2 = try XCTUnwrap(rows.first { $0.id == "o2" })
-        record("OfficersView.swift", 201, "دفع o1", got: Theme.number(o1.paid), want: Theme.number(40))
-        record("OfficersView.swift", 201, "دفع o2", got: Theme.number(o2.paid), want: Theme.number(150))
+        let rowOne = try XCTUnwrap(rows.first { $0.id == "o1" })
+        let rowTwo = try XCTUnwrap(rows.first { $0.id == "o2" })
+        record("OfficersView.swift", 201, "دفع o1", got: Theme.number(rowOne.paid), want: Theme.number(40))
+        record("OfficersView.swift", 201, "دفع o2", got: Theme.number(rowTwo.paid), want: Theme.number(150))
     }
 
     /// OfficersView.swift:202 «ناقص» — المطلوب ناقص المدفوع، وأرضيته صفر.
