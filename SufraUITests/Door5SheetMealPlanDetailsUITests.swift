@@ -17,12 +17,12 @@ final class Door5SheetMealPlanDetailsUITests: XCTestCase {
             return
         }
         guard door5Shown(app, .button, "تفاصيل") else {
-            door5Skip(file: "MealPlanView.swift", line: 154, "مفيش يوم عليه وجبة في حالة الديمو، فزرار «تفاصيل» مش ظاهر")
+            door5Skip(file: "MealPlanView.swift", line: 152, "مفيش يوم عليه وجبة في حالة الديمو، فزرار «تفاصيل» مش ظاهر")
             return
         }
         app.buttons.matching(identifier: "تفاصيل").firstMatch.tap()
         guard door5Shown(app, .button, "تم") else {
-            door5Skip(file: "MealPlanView.swift", line: 154, "شيت تفاصيل الوجبة مش بيفتح في حالة الديمو")
+            door5Skip(file: "MealPlanView.swift", line: 152, "شيت تفاصيل الوجبة مش بيفتح في حالة الديمو")
             return
         }
 
