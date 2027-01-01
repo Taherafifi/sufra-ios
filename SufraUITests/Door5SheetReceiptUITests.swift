@@ -21,7 +21,7 @@ final class Door5SheetReceiptUITests: XCTestCase {
             door5Skip(file: "PurchasesView.swift", line: 1216, "صورة الفاتورة مش ظاهرة في تفاصيل المشترى")
             return
         }
-        photo.tap()
+        photo.tap()  // صورة الفاتورة نفسها
         guard door5Shown(app, .button, "تم") else {
             door5Skip(file: "PurchasesView.swift", line: 1216, "شيت صورة الفاتورة مش بيفتح في حالة الديمو")
             return
@@ -31,6 +31,6 @@ final class Door5SheetReceiptUITests: XCTestCase {
         door5Shot(app, "صورة الفاتورة")
         door5Finish("صورة الفاتورة")
 
-        if app.buttons["تم"].exists { app.buttons["تم"].tap() }
+        app.buttons.matching(NSPredicate(format: "label == %@", "تم")).firstMatch.tap()
     }
 }
