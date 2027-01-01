@@ -1,7 +1,7 @@
 import XCTest
 
 /// باب ٥ — مسح شاشة «المراقبة» (MonitorView.swift).
-/// كل بند بيطبع سطره هو: DOOR5-ITEM MonitorView.swift:<سطر> PASS|FAIL — والـref في السجل هو سطر البند.
+/// كل بند بيطبع سطره هو: DOOR5-ITEM MonitorView.swift:<سطر> PASS|FAIL.
 final class Door5SweepMonitorViewUITests: XCTestCase {
 
     func testTheMonitorViewScreenRecordsItsNamedItems() {
@@ -10,7 +10,7 @@ final class Door5SweepMonitorViewUITests: XCTestCase {
             return XCTFail("«المراقبة» مش في المزيد")
         }
         _ = app.navigationBars["المراقبة"].waitForExistence(timeout: 40)
-        door5Record(app, .text, "المراقبة", file: "MonitorView.swift", line: 215)
+        door5Record(app, .text, "حاجة محتاجة انتباهك", file: "MonitorView.swift", line: 48)
         door5Record(app, .text, "خطأ", file: "MonitorView.swift", line: 283)
         door5Record(app, .text, "تنبيه", file: "MonitorView.swift", line: 289)
         door5Record(app, .button, "تم", file: "MonitorView.swift", line: 293)

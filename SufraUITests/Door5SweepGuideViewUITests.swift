@@ -1,7 +1,7 @@
 import XCTest
 
 /// باب ٥ — مسح شاشة «الدليل» (GuideView.swift).
-/// كل بند بيطبع سطره هو: DOOR5-ITEM GuideView.swift:<سطر> PASS|FAIL — والـref في السجل هو سطر البند.
+/// كل بند بيطبع سطره هو: DOOR5-ITEM GuideView.swift:<سطر> PASS|FAIL.
 final class Door5SweepGuideViewUITests: XCTestCase {
 
     func testTheGuideViewScreenRecordsItsNamedItems() {

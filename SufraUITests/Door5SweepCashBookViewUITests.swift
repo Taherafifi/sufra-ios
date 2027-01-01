@@ -10,6 +10,7 @@ final class Door5SweepCashBookViewUITests: XCTestCase {
             return XCTFail("«دفتر الخزنة» مش في المزيد")
         }
         _ = app.navigationBars["دفتر الخزنة"].waitForExistence(timeout: 40)
+        door5Record(app, .text, "من غير تاريخ", file: "CashBookView.swift", line: 79)
         door5Record(app, .text, "دفتر الخزنة", file: "CashBookView.swift", line: 104)
         door5Shot(app, "دفتر الخزنة")
         door5Finish("دفتر الخزنة")

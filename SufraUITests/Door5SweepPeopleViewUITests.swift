@@ -1,7 +1,7 @@
 import XCTest
 
 /// باب ٥ — مسح شاشة «حساب الأشخاص» (PeopleView.swift).
-/// كل بند بيطبع سطره هو: DOOR5-ITEM PeopleView.swift:<سطر> PASS|FAIL — والـref في السجل هو سطر البند.
+/// كل بند بيطبع سطره هو: DOOR5-ITEM PeopleView.swift:<سطر> PASS|FAIL.
 final class Door5SweepPeopleViewUITests: XCTestCase {
 
     func testThePeopleViewScreenRecordsItsNamedItems() {
@@ -13,6 +13,7 @@ final class Door5SweepPeopleViewUITests: XCTestCase {
         door5Record(app, .text, "الأشخاص", file: "PeopleView.swift", line: 40)
         door5Record(app, .text, "عهدة", file: "PeopleView.swift", line: 55)
         door5Record(app, .text, "بضاعة", file: "PeopleView.swift", line: 56)
+        door5Record(app, .text, "عجز كاش", file: "PeopleView.swift", line: 57)
         door5Record(app, .textfield, "المبلغ", file: "PeopleView.swift", line: 61)
         door5Record(app, .button, "سدّد", file: "PeopleView.swift", line: 64)
         door5Record(app, .button, "سدّد", file: "PeopleView.swift", line: 80)

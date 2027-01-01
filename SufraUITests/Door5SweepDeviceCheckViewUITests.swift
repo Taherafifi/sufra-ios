@@ -12,6 +12,7 @@ final class Door5SweepDeviceCheckViewUITests: XCTestCase {
         _ = app.navigationBars["فحص الجهاز"].waitForExistence(timeout: 40)
         door5Record(app, .text, "الفحص", file: "DeviceCheckView.swift", line: 22)
         door5Record(app, .text, "التقرير", file: "DeviceCheckView.swift", line: 64)
+        door5Record(app, .text, "فحص الجهاز", file: "DeviceCheckView.swift", line: 73)
         door5Shot(app, "فحص الجهاز")
         door5Finish("فحص الجهاز")
     }

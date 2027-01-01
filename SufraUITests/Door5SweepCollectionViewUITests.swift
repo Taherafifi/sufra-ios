@@ -1,7 +1,7 @@
 import XCTest
 
 /// باب ٥ — مسح شاشة «التحصيل» (CollectionView.swift).
-/// كل بند بيطبع سطره هو: DOOR5-ITEM CollectionView.swift:<سطر> PASS|FAIL — والـref في السجل هو سطر البند.
+/// كل بند بيطبع سطره هو: DOOR5-ITEM CollectionView.swift:<سطر> PASS|FAIL.
 final class Door5SweepCollectionViewUITests: XCTestCase {
 
     func testTheCollectionViewScreenRecordsItsNamedItems() {
@@ -13,6 +13,8 @@ final class Door5SweepCollectionViewUITests: XCTestCase {
         door5Record(app, .button, "املا الكل بالمتبقي", file: "CollectionView.swift", line: 83)
         door5Record(app, .text, "الضباط", file: "CollectionView.swift", line: 102)
         door5Record(app, .button, "كامل", file: "CollectionView.swift", line: 124)
+        door5Record(app, .text, "التسجيل", file: "CollectionView.swift", line: 196)
+        door5Record(app, .text, "الفلوس استلمها مين؟", file: "CollectionView.swift", line: 199)
         door5Record(app, .button, "تسجيل التحصيل", file: "CollectionView.swift", line: 257)
         door5Record(app, .text, "اتسجل ✓ —", file: "CollectionView.swift", line: 268)
         door5Record(app, .text, "التحصيل", file: "CollectionView.swift", line: 284)
