@@ -65,7 +65,14 @@ extension XCTestCase {
                      file: String, line: Int, swipes: Int = 12) -> Bool {
         let ok = door5Shown(app, kind, text, swipes: swipes)
         print("DOOR5-ITEM \(file):\(line) \(ok ? "PASS" : "FAIL") \(text)")
-        if !ok { Door5SweepFailures.shared.add("\(file):\(line) \(text)") }
+        // اللوج بيطبع من test.log سطور فيها UITEST بس، فالفشل بيتطبع مرتين: مرة بالاسم اللي
+        // السجل بيقروه (DOOR5-ITEM) ومرة بشكل يبان في اللوج من غير ما نلمس الـworkflow.
+        // اللوج بيطبع من test.log السطور اللي فيها ITEMS44- بس (الـgrep في ios.yml)، فكل بند
+        // بيتطبع مرتين: مرة بالاسم اللي السجل بيقروه (DOOR5-ITEM) ومرة ببادئة تبان في صفحة الران.
+        print("ITEMS44-DOOR5 \(file):\(line) \(ok ? "PASS" : "FAIL") \(text)")
+        if ok { Door5SweepFailures.shared.pass() } else {
+            Door5SweepFailures.shared.add("\(file):\(line) \(text)")
+        }
         return ok
     }
 
@@ -104,7 +111,8 @@ extension XCTestCase {
     /// **حكم الران = كل سطور DOOR5-ITEM PASS** (قرار main بعد #614): أي بند سجّل FAIL بيفشّل
     /// التست نفسه، فالران مايطلعش أخضر وفيه FAIL مستخبي. البند اللي فشل بيتوثّق بسببه في السجل.
     func door5Finish(_ screen: String, file: StaticString = #filePath, line: UInt = #line) {
-        let failed = Door5SweepFailures.shared.take()
+        let (failed, passed) = Door5SweepFailures.shared.takeCounted()
+        print("ITEMS44-CLASS \(screen) pass=\(passed) fail=\(failed.count)")
         XCTAssertTrue(failed.isEmpty,
                       "بنود سجّلت FAIL على «\(screen)» (\(failed.count)): " + failed.joined(separator: " · "),
                       file: file, line: line)
@@ -128,6 +136,12 @@ final class Door5SweepFailures {
     static let shared = Door5SweepFailures()
     private var items: [String] = []
     private let lock = NSLock()
+    private var passes = 0
     func add(_ item: String) { lock.lock(); items.append(item); lock.unlock() }
-    func take() -> [String] { lock.lock(); let out = items; items = []; lock.unlock(); return out }
+    func pass() { lock.lock(); passes += 1; lock.unlock() }
+    func take() -> [String] { takeCounted().0 }
+    func takeCounted() -> ([String], Int) {
+        lock.lock(); let out = items; let p = passes; items = []; passes = 0; lock.unlock()
+        return (out, p)
+    }
 }
