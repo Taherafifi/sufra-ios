@@ -11,9 +11,9 @@ final class Door5SheetSettleUITests: XCTestCase {
         }
         _ = app.navigationBars["الحساب"].waitForExistence(timeout: 40)
 
-        let settle = app.buttons["تصفية"]
         XCTAssertTrue(door5Shown(app, .button, "تصفية"), "زرار «تصفية» مش في صف الضابط (AccountsView.swift:177)")
-        settle.tap()
+        // كل صف ضابط فيه «تصفية»، فالضغط لازم يكون على أول واحد — الاسم لوحده بيرجع أكتر من عنصر.
+        app.buttons.matching(NSPredicate(format: "label == %@", "تصفية")).firstMatch.tap()
         XCTAssertTrue(app.navigationBars["تصفية"].waitForExistence(timeout: 30),
                       "شيت «تصفية» مفتحش (SettleSheet.swift:127)")
 

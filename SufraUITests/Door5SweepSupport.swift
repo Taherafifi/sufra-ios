@@ -34,13 +34,21 @@ extension XCTestCase {
 
     /// بيدوّر على العنصر، ولو مش ظاهر بيسحب على القائمة لحد ١٢ سحبة. مابيفشلش بنفسه.
     func door5Shown(_ app: XCUIApplication, _ kind: Door5Kind, _ text: String, swipes: Int = 12) -> Bool {
+        // المطابقة كلها بـNSPredicate: الـsubscript بالاسم بيرفض أي نص أطول من ١٢٨ حرف
+        // (NSInternalInconsistencyException)، وده كان بيفشّل كلاس بحاله على سطر شرح طويل.
         func target() -> XCUIElement {
             switch kind {
-            case .text: return app.staticTexts[text]
-            case .button: return app.buttons[text]
-            case .nav: return app.navigationBars[text]
-            case .textfield: return app.textFields[text]
-            case .tab: return app.tabBars.buttons[text]
+            case .text:
+                return app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch
+            case .button:
+                return app.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch
+            case .nav:
+                return app.navigationBars.matching(NSPredicate(format: "label == %@", text)).firstMatch
+            case .textfield:
+                return app.textFields.matching(
+                    NSPredicate(format: "label == %@ OR placeholderValue == %@", text, text)).firstMatch
+            case .tab:
+                return app.tabBars.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch
             case .any:
                 return app.descendants(matching: .any)
                     .matching(NSPredicate(format: "label == %@", text)).firstMatch
@@ -88,12 +96,14 @@ extension XCTestCase {
     func door5Tap(_ app: XCUIApplication, _ kind: Door5Kind, _ text: String, swipes: Int = 12) -> Bool {
         guard door5Shown(app, kind, text, swipes: swipes) else { return false }
         switch kind {
-        case .text: app.staticTexts.matching(identifier: text).firstMatch.tap()
-        case .button: app.buttons.matching(identifier: text).firstMatch.tap()
+        case .text: app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
+        case .button: app.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
         case .nav: return true
         case .contains: app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.tap()
-        case .textfield: app.textFields.matching(identifier: text).firstMatch.tap()
-        case .tab: app.tabBars.buttons[text].tap()
+        case .textfield:
+            app.textFields.matching(NSPredicate(format: "label == %@ OR placeholderValue == %@", text, text))
+                .firstMatch.tap()
+        case .tab: app.tabBars.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
         case .any:
             app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()

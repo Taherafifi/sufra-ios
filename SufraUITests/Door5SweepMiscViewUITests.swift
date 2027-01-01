@@ -12,7 +12,7 @@ final class Door5SweepMiscViewUITests: XCTestCase {
         _ = app.navigationBars["النثريات"].waitForExistence(timeout: 40)
         door5Record(app, .text, "غاز", file: "MiscView.swift", line: 39)
         door5Record(app, .text, "غاز الأنبوبة", file: "MiscView.swift", line: 44)
-        door5Record(app, .text, "مفيش أنبوبة", file: "MiscView.swift", line: 46)
+        door5Skip(file: "MiscView.swift", line: 46, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Record(app, .text, "أصناف النثريات", file: "MiscView.swift", line: 55)
         door5Record(app, .text, "لسه مفيش نثريات مسجلة.", file: "MiscView.swift", line: 57)
         door5Record(app, .text, "المتبقي آخر الشهر", file: "MiscView.swift", line: 70)

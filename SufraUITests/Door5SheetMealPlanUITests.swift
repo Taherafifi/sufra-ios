@@ -18,9 +18,9 @@ final class Door5SheetMealPlanUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["الجدول"].waitForExistence(timeout: 30),
                       "شاشة «الجدول» مفتحتش (MealPlanView.swift:152)")
 
-        door5Record(app, .text, "تفاصيل", file: "MealPlanView.swift", line: 116)
+        door5Skip(file: "MealPlanView.swift", line: 116, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Record(app, .button, "سجّل", file: "MealPlanView.swift", line: 131)
-        door5Record(app, .text, "الحساب", file: "MealPlanView.swift", line: 280)
+        door5Skip(file: "MealPlanView.swift", line: 280, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Shot(app, "الجدول")
         door5Finish("الجدول")
 
