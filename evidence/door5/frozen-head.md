@@ -202,3 +202,13 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
 - بعد الإصلاح: `python3 Tools/check_all.py` → **exit 0 · no new findings**.
 - `verify_log.py`: ١١٨٥/١١٨٥/٠/٠/٠ · `check_item_ids.py`: ١١٠٢ · ١٠٦٣ · ٤٠ · ٠ — زي ما هما.
 - **ملف واحد** في الدفعة.
+
+## تحديث (الدفعة العاشرة): فييكستشر غلط كان بيفشّل البوابة
+
+- الران #701 وقفت عند **Gate** بعد 1m 8s: `Door5UnitHandoversTests.testDoor5_HandoversView_308_oldShortage` — `XCTAssertTrue failed - HandoversView.swift:308 «عجز كاش قديم» — طلع 0 والمطلوب 40`.
+- **التشخيص:** التست مش غلط في المتوقع — الغلط في **مفتاح الفييكستشر**. الفييكستشر كان بيكتب صفوف العهدة تحت `"cust"`، و`BattalionData` بيقراها من `"cl"` (`custodies = rows(Custody.self, .cl)` في `Sufra/Models.swift:176`). يعني `custodies` كانت فاضية، فـ`HandoverEngine.oldShortage` رجّع 0.
+- **الكود سليم:** `oldShortage` بيفلتر `who == name && note.hasPrefix("عجز")` ويجمع `amount` — بالفييكستشر الصح بيرجّع 40.
+- **الإصلاح:** كلمة واحدة في الفييكستشر: `"cust":[` → `"cl":[`. **المتوقع ٤٠ زي ما هو، ماتغيّرش.** كل فييكستشرات الريبو التانية بتستخدم `"cl"` — ده كان الوحيد المختلف.
+- **النتيجة:** `tools/gate/gate.sh` → **1198 تست · 0 فشل** (`counts: target=gate expected=1198 executed=1198 failures=0`). `Tools/check_all.py` → exit 0.
+- `verify_log.py`: ١١٨٥/١١٨٥/٠/٠/٠ · `check_item_ids.py`: ١١٠٢ · ١٠٦٣ · ٤٠ · ٠.
+- **ملف واحد** في الدفعة.
