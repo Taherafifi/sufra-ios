@@ -10,10 +10,12 @@ final class Door5SheetOfficerEditUITests: XCTestCase {
             return XCTFail("«الضباط» مش في المزيد")
         }
         _ = app.navigationBars["الضباط"].waitForExistence(timeout: 40)
-        guard door5Tap(app, .text, "محمود") else {
-            door5Skip(file: "OfficersView.swift", line: 448, "صف الضابط «محمود» مش في شاشة الضباط")
+        let row = app.collectionViews["officers.root"].cells.firstMatch
+        guard row.waitForExistence(timeout: 20) else {
+            door5Skip(file: "OfficersView.swift", line: 448, "مفيش صف ضابط في شاشة الضباط")
             return
         }
+        row.tap()
         guard door5Shown(app, .text, "بياناته") else {
             door5Skip(file: "OfficersView.swift", line: 448, "شيت الضابط مش بيفتح في حالة الديمو")
             return
