@@ -112,7 +112,11 @@ extension XCTestCase {
     /// التست نفسه، فالران مايطلعش أخضر وفيه FAIL مستخبي. البند اللي فشل بيتوثّق بسببه في السجل.
     func door5Finish(_ screen: String, file: StaticString = #filePath, line: UInt = #line) {
         let (failed, passed) = Door5SweepFailures.shared.takeCounted()
-        print("ITEMS44-CLASS \(screen) pass=\(passed) fail=\(failed.count)")
+        // سطر الملخص بيتطبع بس لما فيه فشل: اللوج بيقف عند ٢٠٠ سطر ITEMS44- في الران الواحدة،
+        // وسطر زيادة لكل كلاس بيزحم مكان بنود. البنود نفسها هي اللي لازم تبان.
+        if !failed.isEmpty {
+            print("ITEMS44-CLASS \(screen) pass=\(passed) fail=\(failed.count)")
+        }
         XCTAssertTrue(failed.isEmpty,
                       "بنود سجّلت FAIL على «\(screen)» (\(failed.count)): " + failed.joined(separator: " · "),
                       file: file, line: line)
