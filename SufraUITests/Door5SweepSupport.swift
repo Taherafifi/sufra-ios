@@ -4,7 +4,7 @@ import XCTest
 /// كل بند في كلاسات المسح له `XCTAssertTrue` بسطر مستقل، والـref في السجل هو سطر البند نفسه.
 extension XCTestCase {
 
-    enum Door5Kind { case text, button, nav, contains, textfield }
+    enum Door5Kind { case text, button, nav, contains, textfield, tab }
 
     func door5DemoOwner() -> XCUIApplication {
         let app = XCUIApplication()
@@ -14,6 +14,11 @@ extension XCTestCase {
         app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
         app.launch()
         return app
+    }
+
+    func door5OpenTab(_ app: XCUIApplication, _ tab: String) -> Bool {
+        guard app.staticTexts["home.cash"].waitForExistence(timeout: 120) else { return false }
+        return app.tapTab(tab)
     }
 
     func door5OpenMore(_ app: XCUIApplication, _ row: String, id: String) -> Bool {
@@ -32,6 +37,7 @@ extension XCTestCase {
             case .button: return app.buttons[text]
             case .nav: return app.navigationBars[text]
             case .textfield: return app.textFields[text]
+            case .tab: return app.tabBars.buttons[text]
             case .contains:
                 return app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
             }

@@ -1,0 +1,18 @@
+import XCTest
+
+/// باب ٥ — مسح شاشة «الأرشيف» (ArchivedMealsView.swift).
+/// كل بند بيطبع سطره هو: DOOR5-ITEM ArchivedMealsView.swift:<سطر> PASS|FAIL.
+final class Door5SweepArchivedMealsViewUITests: XCTestCase {
+
+    func testTheArchivedMealsViewScreenRecordsItsNamedItems() {
+        let app = door5DemoOwner()
+        guard door5OpenMore(app, "الأرشيف", id: "more.archive") else {
+            return XCTFail("«الأرشيف» مش في المزيد")
+        }
+        _ = app.navigationBars["الأرشيف"].waitForExistence(timeout: 40)
+        door5Record(app, .text, "جنيه", file: "ArchivedMealsView.swift", line: 39)
+        door5Record(app, .text, "الوجبات", file: "ArchivedMealsView.swift", line: 48)
+        door5Record(app, .text, "وجبات", file: "ArchivedMealsView.swift", line: 57)
+        door5Finish("الأرشيف")
+    }
+}
