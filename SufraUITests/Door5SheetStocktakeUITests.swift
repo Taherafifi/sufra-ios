@@ -9,7 +9,6 @@ final class Door5SheetStocktakeUITests: XCTestCase {
         guard door5OpenTab(app, "المخزون") else { return XCTFail("تاب «المخزون» مش في التاب بار") }
         _ = app.navigationBars["المخزون"].waitForExistence(timeout: 40)
         door5Record(app, .button, "جرد موجّه", file: "InventoryView.swift", line: 124)
-        door5Record(app, .button, "السلة", file: "InventoryView.swift", line: 125)
         guard door5Tap(app, .button, "جرد موجّه") else {
             door5Skip(file: "StocktakeView.swift", line: 84, "«جرد موجّه» مش في تاب المخزون")
             return

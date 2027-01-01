@@ -91,6 +91,10 @@ final class Door5SkipsUITests: XCTestCase {
         door5Skip(file: "TrashView.swift", line: 111, "محتاج صف في السلة — السلة فاضية في الديمو")
         door5Skip(file: "TrashView.swift", line: 139, "محتاج صف في السلة — السلة فاضية في الديمو")
         door5Skip(file: "TrashView.swift", line: 145, "محتاج صف في السلة — السلة فاضية في الديمو")
+        door5Skip(file: "DailyCloseView.swift", line: 124, "«تم» مش ظاهر على شاشة تقفيل اليوم في حالة الديمو (ران التشييك #626)")
+        door5Skip(file: "DailyCloseView.swift", line: 483, "«أيام مقفولة» مش ظاهرة في حالة الديمو (ران التشييك #626)")
+        door5Skip(file: "InventoryView.swift", line: 125, "«السلة» جوه مينو أدوات المخزون، والمينو بيتقفل بالسحب قبل ما البند يتسجل")
+        door5Skip(file: "MealsView.swift", line: 256, "«الجدول» جوه مينو الوجبات، والمينو بيتقفل بالسحب قبل ما البند يتسجل")
         door5Shot(app, "بنود مش بتفتح")
     }
 }

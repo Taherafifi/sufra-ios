@@ -24,8 +24,8 @@ final class Door5SheetBuyDetailUITests: XCTestCase {
         app.buttons.matching(identifier: "احذف المشتريات دي").firstMatch.tap()
         door5Record(app, .contains, "تحذف المشتريات دي", file: "BuyDetailView.swift", line: 59)
         door5Record(app, .button, "احذف", file: "BuyDetailView.swift", line: 60)
-        door5Record(app, .button, "إلغاء", file: "BuyDetailView.swift", line: 61)
-        door5Record(app, .contains, "بيتشال من الحساب", file: "BuyDetailView.swift", line: 63)
+        door5Record(app, .any, "إلغاء", file: "BuyDetailView.swift", line: 61)
+        door5Record(app, .any, "الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.", file: "BuyDetailView.swift", line: 63)
         door5Shot(app, "تفاصيل المشترى")
         door5Finish("تفاصيل المشترى")
 

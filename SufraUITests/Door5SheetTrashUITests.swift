@@ -6,10 +6,15 @@ final class Door5SheetTrashUITests: XCTestCase {
 
     func testTheTrashDialogRecordsItsNamedItems() {
         let app = door5DemoOwner()
-        guard door5OpenMore(app, "الأرشيف", id: "more.archive") else {
-            return XCTFail("«الأرشيف» مش في المزيد")
+        guard door5OpenTab(app, "الرئيسية") else { return XCTFail("تاب «الرئيسية» مش في التاب بار") }
+        guard door5TapID(app, "home.trash") else {
+            door5Skip(file: "TrashView.swift", line: 161, "صف «سلة المحذوفات» مش ظاهر في الرئيسية")
+            return
         }
-        _ = app.navigationBars["الأرشيف"].waitForExistence(timeout: 40)
+        guard app.navigationBars["السلة"].waitForExistence(timeout: 40) else {
+            door5Skip(file: "TrashView.swift", line: 161, "شاشة «السلة» مش بتفتح في حالة الديمو")
+            return
+        }
         door5Record(app, .nav, "السلة", file: "TrashView.swift", line: 161)
         door5Record(app, .text, "السلة فاضية.", file: "TrashView.swift", line: 88)
         door5Record(app, .button, "تفريغ السلة", file: "TrashView.swift", line: 122)

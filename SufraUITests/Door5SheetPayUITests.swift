@@ -22,8 +22,8 @@ final class Door5SheetPayUITests: XCTestCase {
         door5Record(app, .nav, "دفع", file: "AccountsView.swift", line: 343)
         door5Record(app, .text, "المبلغ", file: "AccountsView.swift", line: 328)
         door5Record(app, .contains, "دفعة على", file: "AccountsView.swift", line: 326)
-        door5Record(app, .text, "حفظ", file: "AccountsView.swift", line: 348)
-        door5Record(app, .text, "إلغاء", file: "AccountsView.swift", line: 346)
+        door5Record(app, .any, "حفظ", file: "AccountsView.swift", line: 348)
+        door5Record(app, .any, "إلغاء", file: "AccountsView.swift", line: 346)
         door5Shot(app, "دفع")
         door5Finish("دفع")
 

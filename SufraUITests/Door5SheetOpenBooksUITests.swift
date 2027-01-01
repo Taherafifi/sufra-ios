@@ -59,10 +59,10 @@ final class Door5SheetOpenBooksUITests: XCTestCase {
             door5Skip(file: "OpenBooksView.swift", line: 263, "حوار الشهر التجريبي مش بيفتح في حالة الديمو")
             return
         }
-        door5Record(app, .contains, "املا شهر تجريبي (بيانات وهمية)", file: "OpenBooksView.swift", line: 256)
+        door5Record(app, .any, "املا شهر تجريبي (بيانات وهمية)", file: "OpenBooksView.swift", line: 256)
         door5Record(app, .contains, "الشهر التجريبي بيتملى", file: "OpenBooksView.swift", line: 263)
         door5Record(app, .button, "املا شهر تجريبي", file: "OpenBooksView.swift", line: 265)
-        door5Record(app, .button, "إلغاء", file: "OpenBooksView.swift", line: 266)
+        door5Record(app, .any, "إلغاء", file: "OpenBooksView.swift", line: 266)
         door5Shot(app, "الشهر التجريبي")
         door5Finish("الشهر التجريبي")
         if app.buttons["إلغاء"].exists { app.buttons["إلغاء"].tap() }

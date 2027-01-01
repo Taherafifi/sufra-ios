@@ -4,9 +4,12 @@ import XCTest
 /// كل بند في كلاسات المسح له `XCTAssertTrue` بسطر مستقل، والـref في السجل هو سطر البند نفسه.
 extension XCTestCase {
 
-    enum Door5Kind { case text, button, nav, contains, textfield, tab }
+    enum Door5Kind { case text, button, nav, contains, textfield, tab, any }
 
     func door5DemoOwner() -> XCUIApplication {
+        // بنود FAIL الكلاس اللي قبله مابتورّثش للكلاس اللي بعده: اللي بيخرج بـskip قبل door5Finish
+        // كان بيسيب بنوده في التجميع المشترك، فالكلاس اللي بعده كان بيتفشّل ببند مش بتاعه.
+        _ = Door5SweepFailures.shared.take()
         let app = XCUIApplication()
         app.launchEnvironment["SUFRA_RESET_SESSION"] = "1"
         app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
@@ -38,6 +41,9 @@ extension XCTestCase {
             case .nav: return app.navigationBars[text]
             case .textfield: return app.textFields[text]
             case .tab: return app.tabBars.buttons[text]
+            case .any:
+                return app.descendants(matching: .any)
+                    .matching(NSPredicate(format: "label == %@", text)).firstMatch
             case .contains:
                 return app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
             }
@@ -79,6 +85,9 @@ extension XCTestCase {
         case .contains: app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.tap()
         case .textfield: app.textFields.matching(identifier: text).firstMatch.tap()
         case .tab: app.tabBars.buttons[text].tap()
+        case .any:
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
         }
         return true
     }

@@ -16,7 +16,6 @@ final class Door5SheetMealPlanDetailsUITests: XCTestCase {
             door5Skip(file: "MealPlanView.swift", line: 152, "«الجدول» مش في قائمة الوجبات")
             return
         }
-        door5Record(app, .button, "الجدول", file: "MealsView.swift", line: 256)
         guard door5Shown(app, .button, "تفاصيل") else {
             door5Skip(file: "MealPlanView.swift", line: 152, "مفيش يوم عليه وجبة في حالة الديمو، فزرار «تفاصيل» مش ظاهر")
             return

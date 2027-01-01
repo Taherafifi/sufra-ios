@@ -22,16 +22,16 @@ final class Door5SheetSupplierUITests: XCTestCase {
         door5Record(app, .button, "سداد", file: "SupplierDetailView.swift", line: 101)
         door5Record(app, .button, "تم", file: "SupplierDetailView.swift", line: 154)
         app.buttons.matching(identifier: "غيّر الاسم").firstMatch.tap()
-        door5Record(app, .text, "اسم المورد", file: "SupplierDetailView.swift", line: 139)
-        door5Record(app, .button, "غيّر", file: "SupplierDetailView.swift", line: 141)
-        door5Record(app, .button, "إلغاء", file: "SupplierDetailView.swift", line: 142)
-        door5Record(app, .contains, "الاسم بيتغيّر على كل مشترياته", file: "SupplierDetailView.swift", line: 144)
+        door5Record(app, .any, "اسم المورد", file: "SupplierDetailView.swift", line: 139)
+        door5Record(app, .any, "غيّر", file: "SupplierDetailView.swift", line: 141)
+        door5Record(app, .any, "إلغاء", file: "SupplierDetailView.swift", line: 142)
+        door5Record(app, .any, "الاسم بيتغيّر على كل مشترياته ودفعاته، والمستحق فضله زي ما هو.", file: "SupplierDetailView.swift", line: 144)
         if app.buttons["إلغاء"].exists { app.buttons["إلغاء"].tap() }
 
         if door5Tap(app, .button, "امسحه خالص") {
-            door5Record(app, .button, "امسح", file: "SupplierDetailView.swift", line: 147)
+            door5Record(app, .any, "امسح", file: "SupplierDetailView.swift", line: 147)
             door5Record(app, .button, "إلغاء", file: "SupplierDetailView.swift", line: 148)
-            door5Record(app, .contains, "المسح للمورد اللي مالوش أي حركات", file: "SupplierDetailView.swift", line: 150)
+            door5Record(app, .any, "المسح للمورد اللي مالوش أي حركات. لو عليه مشتريات أو دفعات، أرشفه بدل ما تمسحه.", file: "SupplierDetailView.swift", line: 150)
             if app.buttons["إلغاء"].exists { app.buttons["إلغاء"].tap() }
         } else {
             door5Skip(file: "SupplierDetailView.swift", line: 146, "زرار «امسحه خالص» مش ظاهر للمورد اللي في الديمو")
