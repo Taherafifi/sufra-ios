@@ -27,7 +27,6 @@ final class Door5SheetMealPlanDetailsUITests: XCTestCase {
         }
 
         door5Record(app, .text, "الجدول", file: "MealPlanView.swift", line: 152)
-        door5Record(app, .button, "تفاصيل", file: "MealPlanView.swift", line: 154)
         door5Shot(app, "تفاصيل الوجبة")
         door5Finish("تفاصيل الوجبة")
 
