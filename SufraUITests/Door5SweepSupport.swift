@@ -84,6 +84,19 @@ extension XCTestCase {
         return ok
     }
 
+    /// بند «تاب في الشريط»: التطبيق بيرسم شريطه بنفسه (DesignedTabBar) و`app.tabBars` مش بيلاقيه،
+    /// فالبند بيتأكد من زرار التاب بهويته `tab.<العنوان>` زي ما كل تنقّل التستات بيعمل.
+    @discardableResult
+    func door5RecordTab(_ app: XCUIApplication, _ title: String, file: String, line: Int) -> Bool {
+        let ok = app.tabButton(title, timeout: 30) != nil
+        print("DOOR5-ITEM \(file):\(line) \(ok ? "PASS" : "FAIL") \(title)")
+        print("ITEMS44-DOOR5 \(file):\(line) \(ok ? "PASS" : "FAIL") \(title)")
+        if ok { Door5SweepFailures.shared.pass("\(file):\(line)") } else {
+            Door5SweepFailures.shared.add("\(file):\(line) \(title)")
+        }
+        return ok
+    }
+
     /// الشيت اللي مش بيفتح في حالة الديمو بيتوثّق بند-بند بسببه: مش بيتسجل PASS ومش بيفشّل الران.
     func door5Skip(file: String, line: Int, _ reason: String) {
         print("DOOR5-SKIP \(file):\(line) \(reason)")
