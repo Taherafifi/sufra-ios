@@ -39,7 +39,10 @@ final class Door5PaymentRequestsUITests: XCTestCase {
         app.buttons["payreq.confirm"].firstMatch.tap()
         XCTAssertTrue(app.textFields["المبلغ"].waitForExistence(timeout: 15),
                       "حقل «المبلغ» مش في تنبيه التأكيد (PaymentRequestsView.swift:167)")
-        XCTAssertTrue(app.buttons["تأكيد"].waitForExistence(timeout: 10),
+        // «تأكيد» موجود كمان على زرار الصف، فالسؤال على التنبيه نفسه مش على app.buttons (مراجعة seq1099)
+        let alertConfirm = app.alerts.buttons["تأكيد"].waitForExistence(timeout: 10)
+        print("ITEMS44-DOOR5 PaymentRequestsView.swift:168 \(alertConfirm ? "PASS" : "FAIL") تأكيد")
+        XCTAssertTrue(alertConfirm,
                       "«تأكيد» مش في تنبيه التأكيد (PaymentRequestsView.swift:168)")
         XCTAssertTrue(app.buttons["إلغاء"].waitForExistence(timeout: 10),
                       "«إلغاء» مش في تنبيه التأكيد (PaymentRequestsView.swift:172)")

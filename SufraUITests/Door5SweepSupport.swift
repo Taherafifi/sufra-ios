@@ -4,7 +4,7 @@ import XCTest
 /// كل بند في كلاسات المسح له `XCTAssertTrue` بسطر مستقل، والـref في السجل هو سطر البند نفسه.
 extension XCTestCase {
 
-    enum Door5Kind { case text, button, nav, navid, contains, textfield, tab, any }
+    enum Door5Kind { case text, button, nav, navid, contains, textfield, tab, any, alertButton }
 
     func door5DemoOwner() -> XCUIApplication {
         // بنود FAIL الكلاس اللي قبله مابتورّثش للكلاس اللي بعده: اللي بيخرج بـskip قبل door5Finish
@@ -47,6 +47,9 @@ extension XCTestCase {
             case .navid:
                 // شريط التنقّل بالـidentifier: عنوان الشريط مش دايمًا بيوصل كـlabel
                 return app.navigationBars.matching(NSPredicate(format: "identifier == %@", text)).firstMatch
+            case .alertButton:
+                // زرار جوه تنبيه: نفس الليبل موجود على زرار الصف، فالسؤال لازم يكون على التنبيه نفسه
+                return app.alerts.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch
             case .textfield:
                 return app.textFields.matching(
                     NSPredicate(format: "label == %@ OR placeholderValue == %@", text, text)).firstMatch
@@ -116,6 +119,7 @@ extension XCTestCase {
         case .button: app.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
         case .nav: return true
         case .navid: return true
+        case .alertButton: app.alerts.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
         case .contains: app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.tap()
         case .textfield:
             app.textFields.matching(NSPredicate(format: "label == %@ OR placeholderValue == %@", text, text))
