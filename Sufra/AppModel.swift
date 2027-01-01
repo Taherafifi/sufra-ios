@@ -323,6 +323,17 @@ final class AppModel: ObservableObject {
                            "meals": 0, "total": 0, "average": 0, "miscPerMeal": 0,
                            "approved": true, "approvedBy": "ديمو", "audit": []])
             withMonth["months"] = months
+            // الأرشيف بيقرا وجبات الشهر من `arch` مش من صف `months`: من غير الصفوف دي الشاشة
+            // بتفتح على «مفيش وجبات محفوظة» مهما كان صف الشهر موجود (بنود #264 «الشهر مقفول —
+            // بتتقرا بس» و#265 «جنيه» و#267 «مدعومة»). الصفوف هنا نسخة من وجبات الفترة الحالية
+            // ومختومة بنفس `per`، زي ما `MonthCloseEngine.close` بيختمها بالحرف.
+            if !empty, let meals = withMonth["meals"] as? [[String: Any]] {
+                withMonth["arch"] = meals.map { meal -> [String: Any] in
+                    var row = meal
+                    row["per"] = doc.per
+                    return row
+                }
+            }
             applyDemo(withMonth)
         }
         // **ضابط نضيف:** أسباب منع الحذف (`OfficersView.swift:498`، #442) بتظهر لما الضابط
@@ -346,6 +357,68 @@ final class AppModel: ObservableObject {
             clean["odue"] = []
             clean["settle"] = []
             applyDemo(clean)
+        }
+        // **صنف خلص من المخزن:** كارت «حاجات خلصت» (`InventoryView.swift:253` و`:260`، بند #285
+        // و#286) بيظهر لما يكون فيه صنف رصيده صفر. الصف هنا بيستهلك كل «خضار» اللي اتشرت (١٢
+        // كيلو)، فالرصيد يبقى صفر والصنف يفضل في القايمة بدل ما يختفي. ديمو بس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_FINISHED_STOCK"] == "1" {
+            var done = rawDoc
+            var used = (done["used"] as? [String: Any]) ?? [:]
+            used["خضار"] = 12
+            done["used"] = used
+            applyDemo(done)
+        }
+        // **بلا أنبوبة غاز:** «مفيش أنبوبة» في المتنوع (`MiscView.swift:46`، بند #764) — النص ده
+        // بيظهر بس لما مفيش أنبوبة شغالة في المستند.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_NO_GAS"] == "1" {
+            var noGas = rawDoc
+            noGas["gasCylinders"] = []
+            applyDemo(noGas)
+        }
+        // **صرف من غير تاريخ:** سطر «من غير تاريخ» في سجل الصرف (`IssuesView.swift:284`، بند #755).
+        // الشاشة بتقرا `d` فاضي على إنه «مش مسجّل»، والصف ده بيفتح الحالة من غير ما يخترع تاريخ.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_ISSUE_NO_DATE"] == "1" {
+            var withIssue = rawDoc
+            var issues = (withIssue["iss"] as? [[String: Any]]) ?? []
+            issues.append(["id": "issdemo2", "k": "f", "item": "سكر", "unit": "كيلو",
+                           "qty": 1, "d": "", "p": 3])
+            withIssue["iss"] = issues
+            applyDemo(withIssue)
+        }
+        // **تصفية عليها باقي:** «رصيد متبقّي:» في صف اللي ساب الميس (`OfficersView.swift:269`،
+        // بند #423) بيظهر لما صافي التصفية ما يكونش صفر. الصف بيتحط على النسخة اللي فتحت وبس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_SETTLE_OWED"] == "1" {
+            var withOwed = rawDoc
+            var settles = (withOwed["settle"] as? [[String: Any]]) ?? []
+            settles.append(["id": "settledemo2", "o": "o3", "n": "كريم", "net": 25,
+                            "feePaid": 0, "paid": true, "d": today, "why": "تصفية تجريبية"])
+            withOwed["settle"] = settles
+            applyDemo(withOwed)
+        }
+        // **تنبيه معاه حل:** وجبة معلّمة بأنبوبة مش موجودة، فالمراقبة بتطلع تنبيه «خطأ» ومعه حل
+        // مقترح. بيفتح شيت التفاصيل (`MonitorView.swift:254` «الحل المقترح» و`:259` «مكانها»
+        // و`:283` «خطأ» و`:289` «تنبيه» و`:293` «تم» — بنود #1093 #1094 #767 #532 #533) وشيت
+        // التأكيد اللي قبل التنفيذ (`:384` و`:398` «نفّذ» و`:413` «إلغاء» — بنود #538 #539 #540).
+        // الحالة دي مش موجودة في الديمو العادي: كل تنبيهاته «ملاحظة عادية» ومفيش ولا واحد فيهم
+        // خطة، فالشيتين دول ماكانوش بيتفتحوا خالص. ديمو بس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_MONITOR_PLAN"] == "1" {
+            var withTag = rawDoc
+            if var meals = withTag["meals"] as? [[String: Any]], !meals.isEmpty {
+                meals[0]["gasCylinder"] = "gone1"
+                meals[0].removeValue(forKey: "gasCents")
+                withTag["meals"] = meals
+            }
+            applyDemo(withTag)
+        }
+        // **الفترة مفتوحة من يوم:** النص القصير في كارت الفترة (`MonitorView.swift:89`، بند #765)
+        // بيظهر لما اليوم يكون تاني يوم من الفترة. باقي الأيام بتاخد صيغة «من N يوم» (بند #766).
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_PERIOD_ONE_DAY"] == "1" {
+            var oneDay = rawDoc
+            if let day = DayText.date(today),
+               let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: day) {
+                oneDay["perStart"] = DayText.day(yesterday)
+            }
+            applyDemo(oneDay)
         }
         DemoData.seedReceipt(id: "phdemo1")
         expiringReceipts = [StoredReceipt(id: "phdemo1",

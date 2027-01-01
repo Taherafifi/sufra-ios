@@ -249,7 +249,24 @@ extension AppModel {
 
     // MARK: the platform admin's codes
 
+    #if DEBUG
+    /// سويتش ديمو: لوحة الأدمن في الديمو.
+    ///
+    /// اللوحة (`MembersView.adminSection` — بنود #913 «لوحة الأدمن — الأكواد» و#914 «ملاحظة
+    /// للكود» و#377 «كوّد كتيبة جديدة» و#379 «بتشوف الأسماء والأعداد بس» و#373/#374 «إلغاء
+    /// الكود» و«رجوع») مالهاش طريق في الديمو: `isAdmin` بترجع `false` على أي جلسة ديمو،
+    /// فالقسم مايتفتحش والقرار مايتاخدش. المتغير ده بيفتحه في بناء الاختبار وبس، ومابيغيّرش
+    /// أي حاجة في الريليز (كل النداءات دي `#if DEBUG`).
+    private var demoAdmin: Bool {
+        session?.access == "demo"
+            && ProcessInfo.processInfo.environment["SUFRA_DEMO_ADMIN"] == "1"
+    }
+    #endif
+
     func isAdmin() async -> Bool {
+        #if DEBUG
+        if demoAdmin { return true }
+        #endif
         guard let s = session, s.access != "demo" else { return false }
         guard let data = try? await sendTeam(path: "/rest/v1/rpc/is_admin", method: "POST",
                                              body: [:], token: s.access)
@@ -258,6 +275,15 @@ extension AppModel {
     }
 
     func adminCodes() async -> [AdminCode] {
+        #if DEBUG
+        if demoAdmin {
+            let demo = """
+            [{"code":"DEMO-ADMIN-1","note":"كتيبة تجريبية","used_at":null,
+              "expires_at":null,"battalion_name":"الكتيبة ١"}]
+            """
+            return (try? JSONDecoder().decode([AdminCode].self, from: Data(demo.utf8))) ?? []
+        }
+        #endif
         guard let s = session, s.access != "demo" else { return [] }
         guard let data = try? await sendTeam(path: "/rest/v1/rpc/admin_codes", method: "POST",
                                              body: [:], token: s.access)
@@ -266,6 +292,14 @@ extension AppModel {
     }
 
     func adminBattalions() async -> [AdminBattalion] {
+        #if DEBUG
+        if demoAdmin {
+            let demo = """
+            [{"name":"الكتيبة ١","members":3,"created_at":"2026-12-01T00:00:00Z"}]
+            """
+            return (try? JSONDecoder().decode([AdminBattalion].self, from: Data(demo.utf8))) ?? []
+        }
+        #endif
         guard let s = session, s.access != "demo" else { return [] }
         guard let data = try? await sendTeam(path: "/rest/v1/rpc/admin_battalions", method: "POST",
                                              body: [:], token: s.access)
