@@ -23,11 +23,14 @@ final class Door5MoreTitlesUITests: XCTestCase {
         return true
     }
 
+    /// شاشة التسليم طويلة (بطاقة + بيكر + ٤ حقول + زرار قبل قسم «السجل»)، فالسحب على
+    /// الـcollectionView بتاع القائمة نفسه وبسقف أعلى — ٨ سحبات على `app` مكانوش كافيين في #609.
     @discardableResult
-    private func scrollUntil(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 8) -> Bool {
+    private func scrollUntil(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 20) -> Bool {
         var done = 0
         while !element.exists && done < swipes {
-            app.swipeUp()
+            let list = app.collectionViews.firstMatch
+            if list.exists { list.swipeUp() } else { app.swipeUp() }
             done += 1
         }
         return element.waitForExistence(timeout: 5)
