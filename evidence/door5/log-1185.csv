@@ -363,7 +363,7 @@
 362,MembersView.swift,172,انسخ,وحدة,,الدعوات والأعضاء,غير مغطى,وحدة (مطلوب),لأ,,,,
 363,MembersView.swift,175,إلغاء,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,,
 364,MembersView.swift,185,اختار ضابط,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-365,MembersView.swift,194,+ دعوة نائب مسؤول ميس,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),مرشّح,P6TapsUITests.swift:101,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964),
+365,MembersView.swift,194,+ دعوة نائب مسؤول ميس,UI,,الدعوات والأعضاء,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:56,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:56 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «+ دعوة نائب مسؤول ميس» ظاهر على الشاشة",assertion في شاشة
 366,MembersView.swift,214,اصدر كود استرجاع,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 367,MembersView.swift,226,انسخ,وحدة,,الدعوات والأعضاء,غير مغطى,وحدة (مطلوب),لأ,,,,
 368,MembersView.swift,264,الدعوات والأعضاء,UI,,الدعوات والأعضاء,مثبت,واجهة (assertion),—,SufraUITests/Door5ScreenTitlesUITests.swift:67,assertion واجهة (navigationBars),"SufraUITests/Door5ScreenTitlesUITests.swift:67 · testTheMembersScreenTitle · assertion واجهة · run #598 (passed) على 296aaeb · أرقام #598: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 0 failures · ملاحظة: فشل في #597 على e9ddfc5 لأن التست كان بيستنى شريط تنقل باسم «الأعضاء»؛ اتصلح في 296aaeb",assertion في شيت
@@ -614,7 +614,7 @@
 613,OpeningBalanceView.swift,186,\(Theme.number(row.q)) \(row.u) × \(Theme.number(row.uv)),بلا,interp,رصيد البداية,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
 614,OpeningBalanceView.swift,228,فلوس كانت مع حد قبل البرنامج: مش استلام عهدة جديد ولا حركة في الخزنة.,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 615,OpeningBalanceView.swift,281,اختار,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),لأ,,,,
-616,OpeningBalanceView.swift,295,رصيد البداية,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),مرشّح,P6SilentButtonsUITests.swift:61,XCTFail,محتاج تحقق ران على نفس الشاشة (seq964),
+616,OpeningBalanceView.swift,295,رصيد البداية,UI,,رصيد البداية,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:81,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:81 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «رصيد البداية» ظاهر على الشاشة",assertion في شاشة
 617,OpeningBalanceView.swift,304,امسح,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),لأ,,,,
 618,OpeningBalanceView.swift,308,إلغاء,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,,
 619,OpeningBalanceView.swift,317,امسح,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),لأ,,,,
@@ -631,7 +631,7 @@
 630,OpenBooksView.swift,265,املا شهر تجريبي,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 631,OpenBooksView.swift,266,إلغاء,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,,
 632,OpenBooksView.swift,272,حق الميس مش رقم بتحسبه — هو الفرق بين الطرفين. لو الفرق مش صفر بيظهر هنا، ويتسجل مش يتفسر.,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-633,OpenBooksView.swift,278,بداية الحساب,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),لأ,,,,
+633,OpenBooksView.swift,278,بداية الحساب,UI,,بداية الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:66,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:66 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «بداية الحساب» ظاهر على الشاشة",assertion في شاشة
 634,GasView.swift,68,مفيش أنبوبة غاز مفتوحة. سجّل أنبوبة من المشتريات، وهي هتفتح لوحدها.,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 635,GasView.swift,86,افتح الأنبوبة تاني,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 636,GasView.swift,98,أنبوبة صرف — مجانية: مفيش مبلغ فيها، فمفيش حاجة تتحمّل على الوجبات.,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
@@ -774,13 +774,13 @@
 773,OfficerPayView.swift,59,ارفع صورة إثبات التحويل,وحدة,,أجر ضابط,غير مغطى,وحدة (مطلوب),لأ,,,,
 774,OfficerPayView.swift,59,الصورة مختارة ✓,بلا,plain,أجر ضابط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 775,OfficerView.swift,36,خروج,UI,,شاشة الضابط,غير مغطى,واجهة (مطلوب),لأ,DischargedExportTests.swift:26,XCTAssert,,
-776,OpenBooksView.swift,168,إضافة,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),لأ,Items44Batch3Tests.swift:633,XCTFail,,
+776,OpenBooksView.swift,168,إضافة,UI,,بداية الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:68,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:68 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «إضافة» ظاهر على الشاشة",assertion في شاشة
 777,OpenBooksView.swift,185,إضافة عجز,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-778,OpenBooksView.swift,202,إضافة دين,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),مرشّح,Items44Batch3Tests.swift:633,XCTFail,محتاج تحقق ران على نفس الشاشة (seq964),
+778,OpenBooksView.swift,202,إضافة دين,UI,,بداية الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:70,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:70 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «إضافة دين» ظاهر على الشاشة",assertion في شاشة
 779,OpenBooksView.swift,224,إضافة فلوس على ضابط,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 780,OpenBooksView.swift,244,افتح من صفر (مفيش أرصدة قديمة),بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-781,OpeningBalanceView.swift,213,إضافة بضاعة,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),مرشّح,P6SilentButtonsUITests.swift:61,XCTFail,محتاج تحقق ران على نفس الشاشة (seq964),
-782,OpeningBalanceView.swift,227,إضافة,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),لأ,Items44Batch3Tests.swift:633,XCTFail,,
+781,OpeningBalanceView.swift,213,إضافة بضاعة,UI,,رصيد البداية,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:82,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:82 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «إضافة بضاعة» ظاهر على الشاشة",assertion في شاشة
+782,OpeningBalanceView.swift,227,إضافة,UI,,رصيد البداية,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:83,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:83 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «إضافة» ظاهر على الشاشة",assertion في شاشة
 783,OpeningBalanceView.swift,242,إضافة عجز,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 784,OpeningBalanceView.swift,270,إضافة دين مورد,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 785,OpeningBalanceView.swift,287,إضافة فلوس على ضابط,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
@@ -908,7 +908,7 @@
 907,MealsView.swift,937,غاز,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,,
 908,MembersView.swift,107,آخر قرار,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 909,MembersView.swift,124,الضباط والدعوات,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-910,MembersView.swift,144,المسؤولون,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),مرشّح,P5ScreensShots.swift:150,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964),
+910,MembersView.swift,144,المسؤولون,UI,,الدعوات والأعضاء,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:55,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:55 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «المسؤولون» ظاهر على الشاشة",assertion في شاشة
 911,MembersView.swift,192,اسم النائب,وحدة,,الدعوات والأعضاء,غير مغطى,وحدة (مطلوب),مرشّح,InvitesEngineTests.swift:114,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964),
 912,MembersView.swift,208,كود استرجاع لعضو,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 913,MembersView.swift,302,لوحة الأدمن — الأكواد,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
@@ -940,12 +940,12 @@
 939,OfficerView.swift,192,عجز/زيادة عدّ الخزنة,بلا,plain,شاشة الضابط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 940,OfficersView.swift,305,الإجازات,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 941,OfficersView.swift,347,اكتب الأسماء، كل اسم في سطر (ولو عايز رقم التليفون اكتبه بعد الاسم بفاصلة),بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-942,OpenBooksView.swift,133,الموجود,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),لأ,,,,
+942,OpenBooksView.swift,133,الموجود,UI,,بداية الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:67,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:67 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «الموجود» ظاهر على الشاشة",assertion في شاشة
 943,OpenBooksView.swift,160,عهدة مع مين,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 944,OpenBooksView.swift,177,عجز على مين,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-945,OpenBooksView.swift,194,مدين لمين,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),مرشّح,Items44Batch3Tests.swift:618,XCTFail,محتاج تحقق ران على نفس الشاشة (seq964),
+945,OpenBooksView.swift,194,مدين لمين,UI,,بداية الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:69,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:69 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «مدين لمين» ظاهر على الشاشة",assertion في شاشة
 946,OpenBooksView.swift,211,فلوس على ضباط من قبل,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-947,OpenBooksView.swift,237,افتح الحساب,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),لأ,Items44Batch3Tests.swift:593,XCTFail,,
+947,OpenBooksView.swift,237,افتح الحساب,UI,,بداية الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:72,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:72 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «افتح الحساب» ظاهر على الشاشة",assertion في شاشة
 948,OpeningBalanceView.swift,152,1. الكاش,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 949,OpeningBalanceView.swift,165,حفظ الكاش والغاز,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 950,OpeningBalanceView.swift,179,2. بضاعة في المخزن (\(openingStock.count)),بلا,interp,رصيد البداية,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
@@ -1089,7 +1089,7 @@
 1088,MealsView.swift,904,المضيف,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,,
 1089,MealsView.swift,909,اسم الضيف (اختياري),بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 1090,MembersView.swift,184,النائب مربوط بضابط,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-1091,MembersView.swift,209,العضو,UI,,الدعوات والأعضاء,غير مغطى,واجهة (مطلوب),مرشّح,P6TapsUITests.swift:63,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964),
+1091,MembersView.swift,209,العضو,UI,,الدعوات والأعضاء,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:57,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:57 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «العضو» ظاهر على الشاشة",assertion في شاشة
 1092,MiscView.swift,73,فاضي = اتستهلك كله,UI,,النثريات,غير مغطى,واجهة (مطلوب),لأ,,,,
 1093,MonitorView.swift,254,الحل المقترح,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 1094,MonitorView.swift,259,مكانها,UI,,المراقبة,غير مغطى,واجهة (مطلوب),لأ,,,,
@@ -1124,12 +1124,12 @@
 1123,OfficersView.swift,463,اللي دفعه,وحدة,,الضباط,غير مغطى,وحدة (مطلوب),مرشّح,AccountsTests.swift:47,XCTUnwrap,محتاج تحقق ران على نفس الشاشة (seq964),
 1124,OfficersView.swift,471,حسابه,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5OfficerSheetUITests.swift:44,assertion واجهة,"SufraUITests/Door5OfficerSheetUITests.swift:44 · testTheOfficerSheetShowsFieldsAndButtons · assertion واجهة · run #601 (passed) على a59aa12 · أرقام #601: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 2 tests, 1 failure (التست ده passed في 49.242 ثانية) · قسم «حسابه» في شيت تعديل الضابط",assertion في شيت
 1125,OfficersView.swift,485,ينفع ترجّعه من السلة في خلال 30 يوم,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-1126,OpenBooksView.swift,217,الضابط,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),لأ,HomeHeaderTests.swift:44,XCTAssert,,
+1126,OpenBooksView.swift,217,الضابط,UI,,بداية الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:71,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:71 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «الضابط» ظاهر على الشاشة",assertion في شاشة
 1127,OpenBooksView.swift,238,افتح الحساب؟,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 1128,OpenBooksView.swift,247,افتح الحساب من صفر؟,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 1129,OpenBooksView.swift,263,الشهر التجريبي بيتملى في نفس الشهر، وممكن تمسحه بعدها,بلا,plain,بداية الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 1130,OpenBooksView.swift,406,الخانة,UI,,بداية الحساب,غير مغطى,واجهة (مطلوب),لأ,,,,
-1131,OpeningBalanceView.swift,280,الضابط,UI,,رصيد البداية,غير مغطى,واجهة (مطلوب),لأ,HomeHeaderTests.swift:44,XCTAssert,,
+1131,OpeningBalanceView.swift,280,الضابط,UI,,رصيد البداية,مثبت,واجهة (assertion),—,SufraUITests/Door5SweepAUITests.swift:84,assertion واجهة,"SufraUITests/Door5SweepAUITests.swift:84 · assertion واجهة · run #614 (passed) على 7e58bab · أرقام #614: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 0 failures · «الضابط» ظاهر على الشاشة",assertion في شاشة
 1132,OpeningBalanceView.swift,297,تشيل السطر ده؟,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 1133,OpeningBalanceView.swift,312,تشيل الدين ده؟,بلا,plain,رصيد البداية,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 1134,PaymentRequestsView.swift,167,المبلغ,UI,,طلبات السداد,مثبت,واجهة (assertion),—,SufraUITests/Door5PaymentRequestsUITests.swift:40,assertion واجهة,"SufraUITests/Door5PaymentRequestsUITests.swift:40 · testTheRequestsScreenAndConfirmAlert · assertion واجهة · run #602 (passed) على 58c4949 · أرقام #602: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 4 tests, 1 failure (التست ده passed) · حقل «المبلغ» في تنبيه التأكيد",assertion في شيت

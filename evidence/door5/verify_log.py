@@ -137,7 +137,7 @@ def main():
             et = r.get('evidence_type') or ''
             if et == 'DOOR5':
                 continue
-            if et == 'assertion في شيت':
+            if et in ('assertion في شيت', 'assertion في شاشة'):
                 cls, method = ref_class_method(r)
                 if not cls:
                     unknown_type.append((r['#'], r['file'], r['line'], 'ref بلا كلاس'))
