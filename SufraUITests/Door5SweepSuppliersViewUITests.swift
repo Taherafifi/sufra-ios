@@ -17,5 +17,6 @@ final class Door5SweepSuppliersViewUITests: XCTestCase {
         door5Record(app, .text, "حساب المورد وحركاته", file: "SuppliersView.swift", line: 254)
         door5Record(app, .text, "حركاته", file: "SuppliersView.swift", line: 332)
         door5Record(app, .textfield, "المبلغ", file: "SuppliersView.swift", line: 193)
+        door5Finish("الموردين والعهد")
     }
 }

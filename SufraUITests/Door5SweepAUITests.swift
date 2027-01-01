@@ -82,5 +82,6 @@ final class Door5SweepAUITests: XCTestCase {
         XCTAssertTrue(shown(app, .button, "إضافة بضاعة"), "«إضافة بضاعة» مش على الشاشة (OpeningBalanceView.swift:213)")
         XCTAssertTrue(shown(app, .button, "إضافة"), "«إضافة» مش على الشاشة (OpeningBalanceView.swift:227)")
         XCTAssertTrue(shown(app, .contains, "الضابط"), "«الضابط» مش على الشاشة (OpeningBalanceView.swift:280)")
+        door5Finish("الشاشة")
     }
 }

@@ -83,6 +83,13 @@ def main():
         else:
             bad.append((r['#'], r['file'], r['line'], norm(line)[:90]))
 
+    # **عدد سطور DOOR5-ITEM PASS في لوج الران لازم يساوي عدد المثبتين في السجل** (قرار main بعد #614):
+    # مش أكتر (سطر PASS لبند لسه غير مثبت = السجل متأخر عن الدليل) ومش أقل (بند مثبت بلا سطر PASS
+    # في الران ده = دليل ناقص). بيتشغّل بـ --log <مسار test.log>.
+    log_path = None
+    if '--log' in sys.argv:
+        log_path = sys.argv[sys.argv.index('--log') + 1]
+
     print(f'rows {len(rows)} · files {len({r["file"] for r in rows})} · sha {sha[:7]}')
     print('types', dict(collections.Counter(r['type'] for r in rows)))
     print('status', {f'{k[0]}/{k[1]}': v for k, v in sorted(collections.Counter((r['type'], r['status']) for r in rows).items())})
@@ -91,6 +98,46 @@ def main():
         print('  AMBIGUOUS', a)
     for b in bad[:20]:
         print('  BAD', b)
+
+    if log_path:
+        import os
+        passed = set()
+        failed = set()
+        for raw in open(log_path, encoding='utf-8', errors='replace'):
+            m = re.search(r'DOOR5-ITEM (\S+\.swift):(\d+) (PASS|FAIL) ', raw)
+            if not m:
+                continue
+            key = (m.group(1), int(m.group(2)))
+            (passed if m.group(3) == 'PASS' else failed).add(key)
+        proven = {(r['file'], int(r['line'])) for r in rows if r['status'] == 'مثبت'}
+        # **نطاق المقارنة = بنود المسح بالشاشة** (اللي خطتها كلاس Door5Sweep): الباقي (لقطات/وحدة/وحدة
+        # على الرقم) مش بيتسجل بسطر DOOR5-ITEM، والـ٥٧ المثبتين قبل #614 اتحسبوا بسطر assertion
+        # مش بسطر DOOR5. فالمقارنة بتتم على نطاق المسح، والباقي بيتحقق من سطوره هو (SHOT-/unit.log).
+        plan_path = path.replace('log-1185.csv', 'plan-1185.csv')
+        sweep = set()
+        try:
+            for pr in csv.DictReader(open(plan_path, encoding='utf-8')):
+                if pr.get('coverage_kind') == 'تست واجهة مجمّع بالشاشة':
+                    sweep.add((pr['file'], int(pr['line'])))
+        except FileNotFoundError:
+            pass
+        proven = proven & sweep if sweep else proven
+        print(f'DOOR5-ITEM: pass {len(passed)} · fail {len(failed)} · log {os.path.basename(log_path)}')
+        missing = sorted(proven - passed)
+        extra = sorted(passed - proven)
+        both = sorted(passed & failed)
+        if missing:
+            print(f'  مثبت بلا سطر PASS في اللوج ({len(missing)}):', missing[:10])
+        if extra:
+            print(f'  سطر PASS لبند لسه غير مثبت ({len(extra)}):', extra[:10])
+        if both:
+            print(f'  بند طلع PASS وFAIL في نفس الران ({len(both)}):', both[:10])
+        if failed:
+            print(f'  بنود سجّلت FAIL ({len(failed)}):', sorted(failed)[:10])
+        if missing or extra or both or failed:
+            return 1
+        print('DOOR5-ITEM مطابق للسجل: كل مثبت له سطر PASS، ومفيش FAIL ولا زيادة')
+
     return 0 if not bad and not ambiguous else 1
 
 

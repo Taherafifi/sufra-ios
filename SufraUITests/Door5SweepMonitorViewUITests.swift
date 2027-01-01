@@ -15,5 +15,6 @@ final class Door5SweepMonitorViewUITests: XCTestCase {
         door5Record(app, .text, "نفّذ", file: "MonitorView.swift", line: 398)
         door5Record(app, .text, "إلغاء", file: "MonitorView.swift", line: 413)
         door5Record(app, .text, "خطأ", file: "MonitorView.swift", line: 283)
+        door5Finish("المراقبة")
     }
 }

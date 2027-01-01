@@ -19,5 +19,6 @@ final class Door5SweepOpenBooksViewUITests: XCTestCase {
         door5Record(app, .button, "افتح الحساب", file: "OpenBooksView.swift", line: 237)
         door5Record(app, .contains, "الضابط", file: "OpenBooksView.swift", line: 217)
         door5Record(app, .contains, "الخانة", file: "OpenBooksView.swift", line: 406)
+        door5Finish("بداية الحساب")
     }
 }

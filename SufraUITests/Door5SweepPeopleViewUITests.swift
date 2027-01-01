@@ -17,5 +17,6 @@ final class Door5SweepPeopleViewUITests: XCTestCase {
         door5Record(app, .text, "حساب الأشخاص", file: "PeopleView.swift", line: 98)
         door5Record(app, .text, "الأشخاص", file: "PeopleView.swift", line: 40)
         door5Record(app, .textfield, "المبلغ", file: "PeopleView.swift", line: 61)
+        door5Finish("حساب الأشخاص")
     }
 }

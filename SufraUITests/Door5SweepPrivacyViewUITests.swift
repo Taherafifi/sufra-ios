@@ -17,5 +17,6 @@ final class Door5SweepPrivacyViewUITests: XCTestCase {
         door5Record(app, .text, "الخصوصية", file: "PrivacyView.swift", line: 135)
         door5Record(app, .text, "الحساب", file: "PrivacyView.swift", line: 63)
         door5Record(app, .text, "الخروج", file: "PrivacyView.swift", line: 122)
+        door5Finish("الخصوصية")
     }
 }

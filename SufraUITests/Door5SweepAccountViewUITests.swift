@@ -15,5 +15,6 @@ final class Door5SweepAccountViewUITests: XCTestCase {
         door5Record(app, .text, "كشف حسابي", file: "AccountView.swift", line: 120)
         door5Record(app, .text, "خروج من الحساب", file: "AccountView.swift", line: 140)
         door5Record(app, .text, "حسابي", file: "AccountView.swift", line: 186)
+        door5Finish("حسابي")
     }
 }

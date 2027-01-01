@@ -53,6 +53,25 @@ extension XCTestCase {
                      file: String, line: Int, swipes: Int = 12) -> Bool {
         let ok = door5Shown(app, kind, text, swipes: swipes)
         print("DOOR5-ITEM \(file):\(line) \(ok ? "PASS" : "FAIL") \(text)")
+        if !ok { Door5SweepFailures.shared.add("\(file):\(line) \(text)") }
         return ok
     }
+
+    /// **حكم الران = كل سطور DOOR5-ITEM PASS** (قرار main بعد #614): أي بند سجّل FAIL بيفشّل
+    /// التست نفسه، فالران مايطلعش أخضر وفيه FAIL مستخبي. البند اللي فشل بيتوثّق بسببه في السجل.
+    func door5Finish(_ screen: String, file: StaticString = #filePath, line: UInt = #line) {
+        let failed = Door5SweepFailures.shared.take()
+        XCTAssertTrue(failed.isEmpty,
+                      "بنود سجّلت FAIL على «\(screen)» (\(failed.count)): " + failed.joined(separator: " · "),
+                      file: file, line: line)
+    }
+}
+
+/// تجميع بنود FAIL للران الواحد — مشترك بين كلاسات المسح في نفس التست.
+final class Door5SweepFailures {
+    static let shared = Door5SweepFailures()
+    private var items: [String] = []
+    private let lock = NSLock()
+    func add(_ item: String) { lock.lock(); items.append(item); lock.unlock() }
+    func take() -> [String] { lock.lock(); let out = items; items = []; lock.unlock(); return out }
 }

@@ -16,5 +16,6 @@ final class Door5SweepCollectionViewUITests: XCTestCase {
         door5Record(app, .text, "التحصيل", file: "CollectionView.swift", line: 284)
         door5Record(app, .text, "الضباط", file: "CollectionView.swift", line: 102)
         door5Record(app, .button, "تسجيل التحصيل", file: "CollectionView.swift", line: 257)
+        door5Finish("التحصيل")
     }
 }
