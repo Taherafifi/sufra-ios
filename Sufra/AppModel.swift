@@ -257,6 +257,46 @@ final class AppModel: ObservableObject {
             withIssue["iss"] = issues
             applyDemo(withIssue)
         }
+        // **إجازة النهارده:** شارة «إجازة» على صف الضابط (`OfficersView.swift:186`، #417)
+        // بتظهر لما الإجازة بتغطي اليوم. الصف بيتحط على النسخة اللي فتحت وبس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_LEAVE_TODAY"] == "1" {
+            var withLeave = rawDoc
+            if let officers = withLeave["officers"] as? [[String: Any]],
+               let first = officers.first, let oid = first["id"] as? String {
+                var leaves = (withLeave["leaves"] as? [[String: Any]]) ?? []
+                leaves.append(["o": oid, "from": today, "to": today, "note": "إجازة تجريبية"])
+                withLeave["leaves"] = leaves
+                applyDemo(withLeave)
+            }
+        }
+        // **تصفية مدفوعة:** زرار «رجّعه» (`OfficersView.swift:279`، #424) بيظهر على التصفية
+        // اللي فلوسها اتحركت بس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_SETTLE_PAID"] == "1" {
+            var withSettle = rawDoc
+            if let officers = withSettle["officers"] as? [[String: Any]],
+               let first = officers.first, let oid = first["id"] as? String {
+                var settles = (withSettle["settle"] as? [[String: Any]]) ?? []
+                settles.append(["id": "settledemo1", "o": oid,
+                                "n": (first["name"] as? String) ?? "",
+                                "net": 0, "feePaid": 0, "paid": true, "d": today,
+                                "why": "تصفية تجريبية"])
+                withSettle["settle"] = settles
+                applyDemo(withSettle)
+            }
+        }
+        // **خطوة قابلة للتراجع:** «تراجع عن آخر عملية» (`MonitorView.swift:154`، #528) بيظهر
+        // لما مكدّس التراجع فيه خطوة. السطر بيحط خطوة واحدة على النسخة اللي فتحت وبس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_UNDO"] == "1" {
+            var withUndo = rawDoc
+            withUndo["undo"] = []
+            if let data = try? JSONSerialization.data(withJSONObject: withUndo),
+               let snapshot = String(data: data, encoding: .utf8) {
+                withUndo["undo"] = [["a": "عملية تجريبية",
+                                     "t": (Date().timeIntervalSince1970 * 1000).rounded(),
+                                     "st": snapshot]]
+                applyDemo(withUndo)
+            }
+        }
         DemoData.seedReceipt(id: "phdemo1")
         expiringReceipts = [StoredReceipt(id: "phdemo1",
                                           createdAt: Date().addingTimeInterval(-29.4 * 86_400),
