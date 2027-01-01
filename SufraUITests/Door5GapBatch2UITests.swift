@@ -49,8 +49,8 @@ final class Door5GapChangeEmailUITests: XCTestCase {
             return XCTFail("شاشة «تغيير الإيميل» مافتحتش")
         }
 
-        door5Record(app, .secure, "كلمة السر الحالية", file: "AccountView.swift", line: 216)
-        door5Record(app, .button, "تأكيد كلمة السر", file: "AccountView.swift", line: 221)
+        door5Record(app, .secure, "كلمة السر الحالية", file: "AccountView.swift", line: 228)
+        door5Record(app, .button, "تأكيد كلمة السر", file: "AccountView.swift", line: 245)
         door5Finish("تغيير الإيميل")
     }
 }

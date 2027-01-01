@@ -23,8 +23,8 @@ final class Door5SweepAccountsViewUITests: XCTestCase {
         door5Skip(file: "AccountsView.swift", line: 226, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
         door5Record(app, .text, "آخر الدفعات", file: "AccountsView.swift", line: 276)
         door5Skip(file: "AccountsView.swift", line: 283, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
-        door5Skip(file: "AccountsView.swift", line: 409, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
-        door5Skip(file: "AccountsView.swift", line: 434, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
+        door5Skip(file: "AccountsView.swift", line: 417, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
+        door5Skip(file: "AccountsView.swift", line: 442, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
         door5Shot(app, "الحساب")
         door5Finish("الحساب")
     }

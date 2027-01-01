@@ -367,11 +367,11 @@ enum Door5ItemCatalog {
 352	AccountsView.swift	338	الصافي عليه دلوقتي \\(Theme.number(row.standing)) جنيه. الدفعة بتتخصم من حسابه في سطره. وتصفية حسابه مع أساسي الميس ليها شاشتها: «تصفية» جنب اسمه.
 353	AccountsView.swift	343	دفع
 354	AccountsView.swift	346	إلغاء
-355	AccountsView.swift	409	مفيش وجبات على حسابه.
-356	AccountsView.swift	429	مشاركة الكشف PDF
-357	AccountsView.swift	434	مقدرتش أجهّز ملف الكشف. جرّب تفتحه تاني.
-358	AccountsView.swift	441	كشف \\(row.name)
-359	AccountsView.swift	445	تم
+355	AccountsView.swift	417	مفيش وجبات على حسابه.
+356	AccountsView.swift	437	مشاركة الكشف PDF
+357	AccountsView.swift	442	مقدرتش أجهّز ملف الكشف. جرّب تفتحه تاني.
+358	AccountsView.swift	449	كشف \\(row.name)
+359	AccountsView.swift	453	تم
 360	MembersView.swift	118	دي شاشة الدعوات زي ما بتظهر مع كتيبة حقيقية — الدعوات بتبعت لما تسجل دخول بكتيبتك.
 361	MembersView.swift	159	دعوة نائب:
 362	MembersView.swift	172	انسخ
@@ -618,8 +618,8 @@ enum Door5ItemCatalog {
 603	AccountView.swift	189	خروج
 604	AccountView.swift	190	إلغاء
 605	AccountView.swift	192	هتحتاج تسجل دخول تاني في المرة الجاية.
-606	AccountView.swift	225	كلمة السر صح. اكتب الإيميل الجديد.
-607	AccountView.swift	262	تغيير الإيميل
+606	AccountView.swift	237	كلمة السر صح. اكتب الإيميل الجديد.
+607	AccountView.swift	274	تغيير الإيميل
 608	OpeningBalanceView.swift	117	آخر تحديث
 609	OpeningBalanceView.swift	122	إجمالي الموجود في الخزنة
 610	OpeningBalanceView.swift	129	في الصندوق
@@ -817,12 +817,12 @@ enum Door5ItemCatalog {
 802	SupplierDetailView.swift	121	أرشفه — مش بتتعامل معاه
 803	TasksView.swift	81	ناقص \\(Theme.number(task.diff))
 804	TasksView.swift	81	زيادة \\(Theme.number(-task.diff))
-805	AccountView.swift	215	كلمة السر الحالية
-806	AccountView.swift	221	تأكيد كلمة السر
-807	AccountView.swift	233	الإيميل الجديد
-808	AccountView.swift	246	غيّر الإيميل
+805	AccountView.swift	227	كلمة السر الحالية
+806	AccountView.swift	233	تأكيد كلمة السر
+807	AccountView.swift	245	الإيميل الجديد
+808	AccountView.swift	258	غيّر الإيميل
 809	AccountsView.swift	276	آخر الدفعات
-810	AccountsView.swift	407	وجباته
+810	AccountsView.swift	415	وجباته
 811	ArchiveView.swift	156	الشهور المقفولة
 812	ArchivedMealsView.swift	48	الوجبات
 813	AuditView.swift	103	الفحوص السبعة
@@ -1055,9 +1055,9 @@ enum Door5ItemCatalog {
 1040	TourView.swift	16	الخطوات
 1041	TrashView.swift	86	المحذوفات (\\(items.count))
 1042	AccountView.swift	188	تخرج من الحساب؟
-1043	AccountView.swift	216	كلمة السر الحالية
-1044	AccountView.swift	234	الإيميل الجديد
-1045	AccountView.swift	240	الإيميل الجديد تاني
+1043	AccountView.swift	228	كلمة السر الحالية
+1044	AccountView.swift	246	الإيميل الجديد
+1045	AccountView.swift	252	الإيميل الجديد تاني
 1046	AccountsView.swift	48	العرض
 1047	AccountsView.swift	326	دفعة على \\(row.name)
 1048	AuditView.swift	294	جمّعها بالقسم
