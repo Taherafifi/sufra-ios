@@ -15,6 +15,7 @@ final class Door5SweepSuppliersViewUITests: XCTestCase {
         door5Record(app, .text, "عهد مع المسؤولين", file: "SuppliersView.swift", line: 79)
         door5Record(app, .text, "عليهم", file: "SuppliersView.swift", line: 91)
         door5Record(app, .text, "مستحقة", file: "SuppliersView.swift", line: 183)
+        door5Record(app, .button, "حساب المورد وحركاته", file: "SuppliersView.swift", line: 254)
         door5Record(app, .button, "سداد", file: "SuppliersView.swift", line: 197)
         // شيت السداد (المبلغ/إلغاء/تاريخ السداد) مابيترسمش غير بعد دوس «سداد»
         door5Tap(app, .button, "سداد")
@@ -23,7 +24,6 @@ final class Door5SweepSuppliersViewUITests: XCTestCase {
         door5Record(app, .text, "تاريخ السداد", file: "SuppliersView.swift", line: 211)
         door5Record(app, .text, "تاريخ السداد", file: "SuppliersView.swift", line: 224)
         door5Record(app, .button, "سداد", file: "SuppliersView.swift", line: 239)
-        door5Record(app, .button, "حساب المورد وحركاته", file: "SuppliersView.swift", line: 254)
         door5Record(app, .text, "موردين ليهم فلوس", file: "SuppliersView.swift", line: 289)
         door5Skip(file: "SuppliersView.swift", line: 291, "نص بديل جوه قسم «موردين ليهم فلوس» لما مفيش مستحقات — الديمو فيه مستحقات")
         door5Record(app, .text, "موردين مسجلين", file: "SuppliersView.swift", line: 311)
