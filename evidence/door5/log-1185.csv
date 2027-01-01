@@ -904,7 +904,7 @@
 903,MealsView.swift,825,المكونات,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,MealNumbersTests.swift:32,XCTAssert,
 904,MealsView.swift,883,مين أكل,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),مرشّح,BooksEngineTests.swift:140,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
 905,MealsView.swift,893,الضيوف,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,
-906,MealsView.swift,914,الحساب,UI,,الوجبات,غير مغطى,واجهة (مطلوب),لأ,,,
+906,MealsView.swift,914,الحساب,UI,,الوجبات,مثبت,واجهة (assertion),—,SufraUITests/Door5MealLineUITests.swift:54,assertion واجهة,"SufraUITests/Door5MealLineUITests.swift:54 · testTheMealLineShowsItsPriceAndPiecesAndTheTotals · assertion واجهة · run #608 (passed) على f3ca24d · أرقام #608: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · قسم «الحساب» في شيت إضافة الوجبة"
 907,MealsView.swift,937,غاز,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,
 908,MembersView.swift,107,آخر قرار,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 909,MembersView.swift,124,الضباط والدعوات,بلا,plain,الدعوات والأعضاء,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -1081,8 +1081,8 @@
 1080,MealsView.swift,812,النوع,UI,,الوجبات,مثبت,واجهة (assertion),—,SufraUITests/Door5MealSheetUITests.swift:28,assertion واجهة,"SufraUITests/Door5MealSheetUITests.swift:28 · testTheAddMealSheetShowsItsSectionAndButtons · assertion واجهة · run #607 (passed) على 2d0e1b2 · أرقام #607: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · عنوان «النوع» في شيت إضافة الوجبة (مطابقة احتواء لأن لابل الـPicker بيجمع العنوان والقيمة)"
 1081,MealsView.swift,816,وجبة مدعومة,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,
 1082,MealsView.swift,852,صرف — بدون سعر,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-1083,MealsView.swift,852,سعر الوحدة,UI,,الوجبات,غير مغطى,واجهة (مطلوب),مرشّح,P5ScreensShots.swift:216,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
-1084,MealsView.swift,859,بالقطعة,UI,,الوجبات,غير مغطى,واجهة (مطلوب),لأ,P5ScreensShots.swift:103,XCTAssert,
+1083,MealsView.swift,852,سعر الوحدة,UI,,الوجبات,مثبت,واجهة (assertion),—,SufraUITests/Door5MealLineUITests.swift:45,assertion واجهة,"SufraUITests/Door5MealLineUITests.swift:45 · testTheMealLineShowsItsPriceAndPiecesAndTheTotals · assertion واجهة · run #608 (passed) على f3ca24d · أرقام #608: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · خانة «سعر الوحدة» في سطر المكوّن"
+1084,MealsView.swift,859,بالقطعة,UI,,الوجبات,مثبت,واجهة (assertion),—,SufraUITests/Door5MealLineUITests.swift:49,assertion واجهة,"SufraUITests/Door5MealLineUITests.swift:49 · testTheMealLineShowsItsPriceAndPiecesAndTheTotals · assertion واجهة · run #608 (passed) على f3ca24d · أرقام #608: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · علامة «بالقطعة» في سطر المكوّن"
 1085,MealsView.swift,873,أو اكتب تكلفة الوجبة جاهزة,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1086,MealsView.swift,894,عدد الضيوف,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1087,MealsView.swift,897,الضيوف,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,
