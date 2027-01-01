@@ -15,6 +15,7 @@ final class Door5SweepOpeningBalanceViewUITests: XCTestCase {
         door5Record(app, .contains, "الضابط", file: "OpeningBalanceView.swift", line: 280)
         door5Record(app, .text, "اختار", file: "OpeningBalanceView.swift", line: 281)
         door5Record(app, .text, "رصيد البداية", file: "OpeningBalanceView.swift", line: 295)
+        door5Shot(app, "رصيد البداية")
         door5Finish("رصيد البداية")
     }
 }

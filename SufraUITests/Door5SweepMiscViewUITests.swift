@@ -14,6 +14,7 @@ final class Door5SweepMiscViewUITests: XCTestCase {
         door5Record(app, .button, "حفظ", file: "MiscView.swift", line: 85)
         door5Record(app, .text, "النثريات", file: "MiscView.swift", line: 122)
         door5Record(app, .text, "جنيه", file: "MiscView.swift", line: 148)
+        door5Shot(app, "النثريات")
         door5Finish("النثريات")
     }
 }

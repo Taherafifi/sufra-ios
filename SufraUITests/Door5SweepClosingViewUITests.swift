@@ -13,6 +13,7 @@ final class Door5SweepClosingViewUITests: XCTestCase {
         door5Record(app, .text, "عدّ الخزنة", file: "ClosingView.swift", line: 56)
         door5Record(app, .button, "سجّل عجز الجرد لو في فرق", file: "ClosingView.swift", line: 155)
         door5Record(app, .text, "التقفيل", file: "ClosingView.swift", line: 171)
+        door5Shot(app, "التقفيل")
         door5Finish("التقفيل")
     }
 }

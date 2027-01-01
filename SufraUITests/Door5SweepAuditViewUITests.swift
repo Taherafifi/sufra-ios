@@ -14,6 +14,7 @@ final class Door5SweepAuditViewUITests: XCTestCase {
         door5Record(app, .text, "مراجعة الأرقام", file: "AuditView.swift", line: 122)
         door5Record(app, .text, "جمّعها بالقسم", file: "AuditView.swift", line: 294)
         door5Record(app, .text, "المراجع", file: "AuditView.swift", line: 342)
+        door5Shot(app, "مراجعة الأرقام")
         door5Finish("مراجعة الأرقام")
     }
 }

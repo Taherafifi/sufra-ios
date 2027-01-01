@@ -11,6 +11,7 @@ final class Door5SweepCashBookViewUITests: XCTestCase {
         }
         _ = app.navigationBars["دفتر الخزنة"].waitForExistence(timeout: 40)
         door5Record(app, .text, "دفتر الخزنة", file: "CashBookView.swift", line: 104)
+        door5Shot(app, "دفتر الخزنة")
         door5Finish("دفتر الخزنة")
     }
 }

@@ -14,6 +14,7 @@ final class Door5SweepIssuesViewUITests: XCTestCase {
         door5Record(app, .text, "التاريخ", file: "IssuesView.swift", line: 97)
         door5Record(app, .text, "فاضي", file: "IssuesView.swift", line: 241)
         door5Record(app, .text, "حذف", file: "IssuesView.swift", line: 304)
+        door5Shot(app, "الصرف")
         door5Finish("الصرف")
     }
 }

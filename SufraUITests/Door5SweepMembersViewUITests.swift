@@ -18,6 +18,7 @@ final class Door5SweepMembersViewUITests: XCTestCase {
         door5Record(app, .button, "إلغاء", file: "MembersView.swift", line: 321)
         door5Record(app, .button, "دعوة", file: "MembersView.swift", line: 556)
         door5Record(app, .button, "فصل", file: "MembersView.swift", line: 607)
+        door5Shot(app, "الدعوات والأعضاء")
         door5Finish("الدعوات والأعضاء")
     }
 }

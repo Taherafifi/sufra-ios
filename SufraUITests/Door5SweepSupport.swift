@@ -71,6 +71,18 @@ extension XCTestCase {
                       "بنود سجّلت FAIL على «\(screen)» (\(failed.count)): " + failed.joined(separator: " · "),
                       file: file, line: line)
     }
+
+    /// لقطة الشاشة اللي بتغطي بنود «لقطة/تسجيل» المسماة على نفس الشاشة.
+    /// الاسم بيدخل جدول `shots/manifest.txt` عن طريق سطر SHOT-HASH.
+    func door5Shot(_ app: XCUIApplication, _ screen: String) {
+        let shot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = "DOOR5-SHOT-\(screen)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("SHOT: DOOR5-SHOT-\(screen)")
+        print("SHOT-HASH: DOOR5-SHOT-\(screen) \(shot.shotHash)")
+    }
 }
 
 /// تجميع بنود FAIL للران الواحد — مشترك بين كلاسات المسح في نفس التست.

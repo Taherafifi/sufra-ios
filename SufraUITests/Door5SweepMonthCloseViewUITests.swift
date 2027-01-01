@@ -11,6 +11,7 @@ final class Door5SweepMonthCloseViewUITests: XCTestCase {
         }
         _ = app.navigationBars["قفل الشهر"].waitForExistence(timeout: 40)
         door5Record(app, .text, "الحالة", file: "MonthCloseView.swift", line: 173)
+        door5Shot(app, "قفل الشهر")
         door5Finish("قفل الشهر")
     }
 }

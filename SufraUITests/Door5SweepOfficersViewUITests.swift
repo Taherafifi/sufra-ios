@@ -11,6 +11,7 @@ final class Door5SweepOfficersViewUITests: XCTestCase {
         }
         _ = app.navigationBars["الضباط"].waitForExistence(timeout: 40)
         door5Record(app, .button, "رجّعه", file: "OfficersView.swift", line: 279)
+        door5Shot(app, "الضباط")
         door5Finish("الضباط")
     }
 }

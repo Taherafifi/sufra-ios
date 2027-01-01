@@ -16,6 +16,7 @@ final class Door5SweepPurchasesViewUITests: XCTestCase {
         door5Record(app, .text, "جنيه", file: "PurchasesView.swift", line: 663)
         door5Record(app, .textfield, "الوحدة", file: "PurchasesView.swift", line: 727)
         door5Record(app, .button, "تم", file: "PurchasesView.swift", line: 1216)
+        door5Shot(app, "المشتريات")
         door5Finish("المشتريات")
     }
 }

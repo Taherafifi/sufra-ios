@@ -13,6 +13,7 @@ final class Door5SweepHomeViewUITests: XCTestCase {
         door5Record(app, .text, "جولة سريعة", file: "HomeView.swift", line: 313)
         door5Record(app, .text, "الموجودين", file: "HomeView.swift", line: 395)
         door5Record(app, .text, "تاريخ الأسعار", file: "HomeView.swift", line: 626)
+        door5Shot(app, "الرئيسية")
         door5Finish("الرئيسية")
     }
 }

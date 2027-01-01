@@ -16,6 +16,7 @@ final class Door5SweepTasksViewUITests: XCTestCase {
         door5Record(app, .contains, "الحالة", file: "TasksView.swift", line: 103)
         door5Record(app, .text, "ملاحظة", file: "TasksView.swift", line: 108)
         door5Record(app, .button, "إضافة", file: "TasksView.swift", line: 110)
+        door5Shot(app, "المهمات")
         door5Finish("المهمات")
     }
 }

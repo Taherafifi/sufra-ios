@@ -14,6 +14,7 @@ final class Door5SweepSpendViewUITests: XCTestCase {
         door5Record(app, .text, "اختار", file: "SpendView.swift", line: 77)
         door5Record(app, .contains, "التاريخ", file: "SpendView.swift", line: 99)
         door5Record(app, .text, "مصروف", file: "SpendView.swift", line: 172)
+        door5Shot(app, "مصروف")
         door5Finish("مصروف")
     }
 }

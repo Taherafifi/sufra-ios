@@ -14,6 +14,7 @@ final class Door5SweepGuideViewUITests: XCTestCase {
         door5Record(app, .text, "جولة سريعة", file: "GuideView.swift", line: 91)
         door5Record(app, .text, "الدليل", file: "GuideView.swift", line: 114)
         door5Record(app, .text, "مكانها:", file: "GuideView.swift", line: 170)
+        door5Shot(app, "الدليل")
         door5Finish("الدليل")
     }
 }

@@ -13,6 +13,7 @@ final class Door5SweepArchivedMealsViewUITests: XCTestCase {
         door5Record(app, .text, "جنيه", file: "ArchivedMealsView.swift", line: 39)
         door5Record(app, .text, "الوجبات", file: "ArchivedMealsView.swift", line: 48)
         door5Record(app, .text, "وجبات", file: "ArchivedMealsView.swift", line: 57)
+        door5Shot(app, "الأرشيف")
         door5Finish("الأرشيف")
     }
 }

@@ -25,6 +25,7 @@ final class Door5SweepAccountsViewUITests: XCTestCase {
         door5Record(app, .button, "إلغاء", file: "AccountsView.swift", line: 346)
         door5Record(app, .text, "حفظ", file: "AccountsView.swift", line: 348)
         door5Record(app, .button, "تم", file: "AccountsView.swift", line: 445)
+        door5Shot(app, "الحساب")
         door5Finish("الحساب")
     }
 }

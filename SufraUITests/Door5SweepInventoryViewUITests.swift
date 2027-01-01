@@ -11,6 +11,7 @@ final class Door5SweepInventoryViewUITests: XCTestCase {
         }
         _ = app.navigationBars["المخزون"].waitForExistence(timeout: 40)
         door5Record(app, .text, "جرد موجّه", file: "InventoryView.swift", line: 203)
+        door5Shot(app, "المخزون")
         door5Finish("المخزون")
     }
 }

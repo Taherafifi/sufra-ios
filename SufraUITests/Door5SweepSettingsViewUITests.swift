@@ -13,6 +13,7 @@ final class Door5SweepSettingsViewUITests: XCTestCase {
         door5Record(app, .text, "النثريات", file: "SettingsView.swift", line: 71)
         door5Record(app, .button, "حفظ", file: "SettingsView.swift", line: 79)
         door5Record(app, .text, "استرجاع", file: "SettingsView.swift", line: 322)
+        door5Shot(app, "الإعدادات")
         door5Finish("الإعدادات")
     }
 }

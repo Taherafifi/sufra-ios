@@ -15,6 +15,7 @@ final class Door5SweepMealsViewUITests: XCTestCase {
         door5Record(app, .text, "جنيه", file: "MealsView.swift", line: 569)
         door5Record(app, .text, "مخزن", file: "MealsView.swift", line: 831)
         door5Record(app, .text, "صرف", file: "MealsView.swift", line: 832)
+        door5Shot(app, "الوجبات")
         door5Finish("الوجبات")
     }
 }

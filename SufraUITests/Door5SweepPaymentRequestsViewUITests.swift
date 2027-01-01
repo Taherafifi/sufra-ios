@@ -12,6 +12,7 @@ final class Door5SweepPaymentRequestsViewUITests: XCTestCase {
         _ = app.navigationBars["طلبات السداد"].waitForExistence(timeout: 40)
         door5Record(app, .text, "طلبات السداد", file: "PaymentRequestsView.swift", line: 120)
         door5Record(app, .text, "مفيش طلبات سداد مستنية قرارك.", file: "PaymentRequestsView.swift", line: 121)
+        door5Shot(app, "طلبات السداد")
         door5Finish("طلبات السداد")
     }
 }
