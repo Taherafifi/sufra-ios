@@ -1,0 +1,125 @@
+[36;1mgrep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true[0m
+ITEMS44-SKIP PurchasesView.swift:1030 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 PurchasesView.swift:848 PASS الأصناف
+ITEMS44-SKIP PurchasesView.swift:897 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP PurchasesView.swift:906 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP PurchasesView.swift:946 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 PurchasesView.swift:950 PASS تُدفع من
+ITEMS44-SKIP PurchasesView.swift:958 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 PurchasesView.swift:986 PASS اختار صور الفاتورة
+t =    26.01s Added attachment named 'DOOR5-SHOT-مشتريات جديدة'
+SHOT: DOOR5-SHOT-مشتريات جديدة
+ITEMS44-SHOT مشتريات جديدة covers=3 PurchasesView.swift:848 PurchasesView.swift:950 PurchasesView.swift:986
+SHOT-HASH: DOOR5-SHOT-مشتريات جديدة df22c09eb0ace33d3968f1b5b0059580
+ITEMS44-SKIP ChatView.swift:226 شيت الشات مش بيفتح في حالة الديمو
+ITEMS44-SKIP MealPlanView.swift:116 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 MealPlanView.swift:131 PASS سجّل
+ITEMS44-SKIP MealPlanView.swift:280 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    18.80s Added attachment named 'DOOR5-SHOT-الجدول'
+SHOT: DOOR5-SHOT-الجدول
+ITEMS44-SHOT الجدول covers=1 MealPlanView.swift:131
+SHOT-HASH: DOOR5-SHOT-الجدول 9ea51eaada424f315bba3386d375d226
+ITEMS44-DOOR5 SettleSheet.swift:49 PASS الصافي
+ITEMS44-DOOR5 SettleSheet.swift:100 PASS المبلغ
+ITEMS44-DOOR5 SettleSheet.swift:109 PASS التاريخ
+ITEMS44-SKIP SettleSheet.swift:127 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 SettleSheet.swift:189 PASS إغلاق
+t =    38.47s Added attachment named 'DOOR5-SHOT-تصفية'
+SHOT: DOOR5-SHOT-تصفية
+ITEMS44-SHOT تصفية covers=4 SettleSheet.swift:49 SettleSheet.swift:100 SettleSheet.swift:109 SettleSheet.swift:189
+SHOT-HASH: DOOR5-SHOT-تصفية 1a4fe9c1158cabfad4ddfa2165bfb88b
+ITEMS44-DOOR5 ClosingView.swift:56 PASS عدّ الخزنة
+ITEMS44-DOOR5 ClosingView.swift:77 PASS أساسي الميس المدفوع فعلاً
+ITEMS44-DOOR5 ClosingView.swift:81 PASS أساسي الميس اللي لسه واقف: اللي دفعوه وما أكلوهوش لسه. تصفية اتدفعت بتقفله هو كمان، لأن الفلوس اللي كان بيحتفظ بيها الميس خرجت وقتها.
+ITEMS44-DOOR5 ClosingView.swift:89 PASS ليّا
+ITEMS44-DOOR5 ClosingView.swift:112 PASS عليّا
+ITEMS44-DOOR5 ClosingView.swift:147 PASS ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط قبل أساسي الميس اللي دفعوه، بما فيهم اللي مرحّل عليهم من الشهر اللي فات + اللي على ضابط مشي. «قبل أساسي الميس» مقصودة: اللي دفعه واقف على الناحية التانية في «أساسي الميس اللي دخل الخزنة»، فلو اتخصم هنا كمان يبقى محسوب مرتين. وده غير «متبقى على الضباط» في الرئيسية: هناك السؤال هو اللي لسه بيتحصّل بعد الدفعة المقدّمة. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي لسه واقف + الرصيد المرحّل − الهالك − الضيوف.
+ITEMS44-DOOR5 ClosingView.swift:155 PASS سجّل عجز الجرد لو في فرق
+ITEMS44-DOOR5 ClosingView.swift:165 PASS لو العدّ مختلف، الفرق بيتسجل قيد باسمه (عجز جرد) — يتسجل مش يتفسر.
+ITEMS44-DOOR5 ClosingView.swift:171 PASS التقفيل
+t =    40.59s Added attachment named 'DOOR5-SHOT-التقفيل'
+SHOT: DOOR5-SHOT-التقفيل
+ITEMS44-SHOT التقفيل covers=9 ClosingView.swift:56 ClosingView.swift:77 ClosingView.swift:81 ClosingView.swift:89 ClosingView.swift:112 ClosingView.swift:147 ClosingView.swift:155 ClosingView.swift:165 ClosingView.swift:171
+SHOT-HASH: DOOR5-SHOT-التقفيل b6112c990b9eae17c63c6e25f074f6bc
+ITEMS44-DOOR5 GuideView.swift:87 PASS جولة سريعة
+ITEMS44-DOOR5 GuideView.swift:91 PASS جولة سريعة
+ITEMS44-DOOR5 GuideView.swift:95 PASS خمس خطوات لأول أسبوع، وكل خطوة بتفتح الشاشة اللي بتتكلم عنها. تقدر تمشيها تاني من هنا في أي وقت.
+ITEMS44-DOOR5 GuideView.swift:101 PASS الشاشات والقواعد
+ITEMS44-SKIP GuideView.swift:103 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 GuideView.swift:114 PASS الدليل
+ITEMS44-DOOR5 GuideView.swift:124 PASS اكتب كلمة: آجل، عهدة، قفل...
+ITEMS44-SKIP GuideView.swift:170 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    34.55s Added attachment named 'DOOR5-SHOT-الدليل'
+SHOT: DOOR5-SHOT-الدليل
+ITEMS44-SHOT الدليل covers=6 GuideView.swift:87 GuideView.swift:91 GuideView.swift:95 GuideView.swift:101 GuideView.swift:114 GuideView.swift:124
+SHOT-HASH: DOOR5-SHOT-الدليل f9e119cc9f9997a1f42480cb7657a0d6
+ITEMS44-DOOR5 IssuesView.swift:56 PASS الصرف مبيتحسبش عليه فلوس ومبيدخلش في تكلفة الوجبة. الرصيد = اللي اتصرف − اللي استُخدم في وجبات مصدرها صرف.
+ITEMS44-DOOR5 IssuesView.swift:71 PASS الصرف
+ITEMS44-DOOR5 IssuesView.swift:76 PASS تسجيل صرف
+ITEMS44-DOOR5 IssuesView.swift:97 PASS التاريخ
+ITEMS44-SKIP IssuesView.swift:126 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 IssuesView.swift:130 PASS مثال: أرز
+ITEMS44-DOOR5 IssuesView.swift:200 PASS اختياري
+ITEMS44-SKIP IssuesView.swift:206 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP IssuesView.swift:206 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP IssuesView.swift:217 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 IssuesView.swift:231 PASS رصيد الصرف الحالي
+ITEMS44-DOOR5 IssuesView.swift:233 PASS لسه مفيش صرف.
+ITEMS44-SKIP IssuesView.swift:241 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 IssuesView.swift:273 PASS لسه مفيش صرف.
+ITEMS44-SKIP IssuesView.swift:284 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    25.14s Added attachment named 'DOOR5-SHOT-الصرف'
+SHOT: DOOR5-SHOT-الصرف
+ITEMS44-SHOT الصرف covers=9 IssuesView.swift:56 IssuesView.swift:71 IssuesView.swift:76 IssuesView.swift:97 IssuesView.swift:130 IssuesView.swift:200 IssuesView.swift:231 IssuesView.swift:233 IssuesView.swift:273
+SHOT-HASH: DOOR5-SHOT-الصرف a5855a476cf68d4c74accc16f09c93f3
+ITEMS44-DOOR5 SettingsView.swift:44 PASS طريقة العرض
+ITEMS44-DOOR5 SettingsView.swift:46 PASS الوضع المبسّط
+ITEMS44-DOOR5 SettingsView.swift:57 PASS البيانات الأساسية
+ITEMS44-DOOR5 SettingsView.swift:58 PASS اسم اللي ماسك الميس
+ITEMS44-DOOR5 SettingsView.swift:60 PASS رقم واتساب المسؤول
+ITEMS44-DOOR5 SettingsView.swift:62 PASS أساسي الميس الافتراضي
+ITEMS44-DOOR5 SettingsView.swift:65 PASS رصيد الخزنة الافتتاحي
+ITEMS44-DOOR5 SettingsView.swift:71 PASS النثريات
+ITEMS44-DOOR5 SettingsView.swift:72 PASS مفيش خانة للغاز: الغاز بيتوزّع من الأنبوبة على الوجبات اللي استخدمته. ولو دفعت غاز من غير أنبوبة، سجّله من شاشة «مصروف» في المزيد.
+ITEMS44-DOOR5 SettingsView.swift:79 PASS حفظ
+ITEMS44-DOOR5 SettingsView.swift:85 PASS التنبيهات
+ITEMS44-DOOR5 SettingsView.swift:87 PASS التنبيهات
+ITEMS44-DOOR5 SettingsView.swift:90 PASS تنبيهات الموبايل: قفل الشهر، جرد المخزن، وتنبيه من عندك. بترن من الموبايل نفسه حتى لو التطبيق مقفول.
+ITEMS44-DOOR5 SettingsView.swift:100 PASS النسخة والصيانة
+ITEMS44-DOOR5 SettingsView.swift:101 PASS فكّرني بالنسخة كل (أيام)
+ITEMS44-DOOR5 SettingsView.swift:105 PASS النسخة الاحتياطية
+ITEMS44-DOOR5 SettingsView.swift:108 PASS السلة والسجل ودليل الاستخدام ومعالج القفل في «المزيد»، عشان كل حاجة ليها باب واحد.
+ITEMS44-SKIP SettingsView.swift:116 تنبيه «الخانات دي لازم تكون أرقام» بيظهر بعد إدخال رقم غلط في خانة — مش حالة الديمو
+ITEMS44-DOOR5 SettingsView.swift:131 PASS تغيير أساسي الميس مش بيغيّر اللي دفعوه، بس بيحدد المطلوب من كل ضابط ليه رقمه الخاص.
+ITEMS44-DOOR5 SettingsView.swift:137 PASS الإعدادات
+ITEMS44-DOOR5 SettingsView.swift:306 PASS النسخة الحالية
+ITEMS44-SKIP SettingsView.swift:307 السطر بيقول «مفيش نسخة» بس لما المستند فاضي — الديمو عنده مستند فالسطر بيبقى عدد الحروف
+ITEMS44-DOOR5 SettingsView.swift:313 PASS مشاركة النسخة
+ITEMS44-DOOR5 SettingsView.swift:322 PASS استرجاع
+ITEMS44-DOOR5 SettingsView.swift:332 PASS استرجاع من النص
+t =    37.40s Added attachment named 'DOOR5-SHOT-الإعدادات'
+SHOT: DOOR5-SHOT-الإعدادات
+ITEMS44-SHOT الإعدادات covers=23 SettingsView.swift:44 SettingsView.swift:46 SettingsView.swift:57 SettingsView.swift:58 SettingsView.swift:60 SettingsView.swift:62 SettingsView.swift:65 SettingsView.swift:71 SettingsView.swift:72 SettingsView.swift:79 SettingsView.swift:85 SettingsView.swift:87 SettingsView.swift:90 SettingsView.swift:100 SettingsView.swift:101 SettingsView.swift:105 SettingsView.swift:108 SettingsView.swift:131 SettingsView.swift:137 SettingsView.swift:306 SettingsView.swift:313 SettingsView.swift:322 SettingsView.swift:332
+SHOT-HASH: DOOR5-SHOT-الإعدادات b5e20ae6594562e0d0f477b8f49e3a31
+ITEMS44-DOOR5 SettingsView.swift:313 PASS مشاركة النسخة
+DOOR5-ITEM SettingsView.swift:322 PASS استرجاع
+ITEMS44-DOOR5 SettingsView.swift:322 PASS استرجاع
+DOOR5-ITEM SettingsView.swift:332 PASS استرجاع من النص
+ITEMS44-DOOR5 SettingsView.swift:332 PASS استرجاع من النص
+t =    37.40s Added attachment named 'DOOR5-SHOT-الإعدادات'
+SHOT: DOOR5-SHOT-الإعدادات
+ITEMS44-SHOT الإعدادات covers=23 SettingsView.swift:44 SettingsView.swift:46 SettingsView.swift:57 SettingsView.swift:58 SettingsView.swift:60 SettingsView.swift:62 SettingsView.swift:65 SettingsView.swift:71 SettingsView.swift:72 SettingsView.swift:79 SettingsView.swift:85 SettingsView.swift:87 SettingsView.swift:90 SettingsView.swift:100 SettingsView.swift:101 SettingsView.swift:105 SettingsView.swift:108 SettingsView.swift:131 SettingsView.swift:137 SettingsView.swift:306 SettingsView.swift:313 SettingsView.swift:322 SettingsView.swift:332
+SHOT-HASH: DOOR5-SHOT-الإعدادات b5e20ae6594562e0d0f477b8f49e3a31
+File: 41228089-D153-4204-8359-576F71BBDA29.png, suggested name: "DOOR5-SHOT-مشتريات جديدة_0_CBE78648-F6FB-4B44-81B7-520594B9C4D0.png"
+File: C2D3FE81-C8AD-4548-9F2C-21514F2A5BC9.png, suggested name: "DOOR5-SHOT-الجدول_0_B77BAA0F-D4A4-48CB-8E52-FAEA53B632E1.png"
+File: BC8DCC37-CD2F-4152-BF63-89BC76E2C0D7.png, suggested name: "DOOR5-SHOT-تصفية_0_F665F071-2946-4653-BEE9-570F89BA7E29.png"
+File: 8941F31B-B815-40A9-AD0C-870D56615D33.png, suggested name: "DOOR5-SHOT-التقفيل_0_07F1565F-8FCB-45D5-AC5C-54BC0A014813.png"
+File: AE0AF3D7-1A59-434A-8CEC-0EFD8D129C7A.png, suggested name: "DOOR5-SHOT-الدليل_0_4FF11345-FE7E-4778-8E9E-A7152D032DC8.png"
+File: 1305E7DA-C1EC-4164-9454-A6E0544C0194.png, suggested name: "DOOR5-SHOT-الصرف_0_8279A7E1-98D5-454A-8CE2-EAAA01A8E00D.png"
+File: 07B39D1F-1BEC-4D27-AF97-A916ED7D7FA3.png, suggested name: "DOOR5-SHOT-الإعدادات_0_D310CF7B-CFDC-4650-A6C8-60F4F618859E.png"
+DOOR5-SHOT-الإعدادات	07B39D1F-1BEC-4D27-AF97-A916ED7D7FA3.png	b5e20ae6594562e0d0f477b8f49e3a31
+DOOR5-SHOT-الصرف	1305E7DA-C1EC-4164-9454-A6E0544C0194.png	a5855a476cf68d4c74accc16f09c93f3
+DOOR5-SHOT-التقفيل	8941F31B-B815-40A9-AD0C-870D56615D33.png	b6112c990b9eae17c63c6e25f074f6bc
+DOOR5-SHOT-الدليل	AE0AF3D7-1A59-434A-8CEC-0EFD8D129C7A.png	f9e119cc9f9997a1f42480cb7657a0d6
+DOOR5-SHOT-تصفية	BC8DCC37-CD2F-4152-BF63-89BC76E2C0D7.png	1a4fe9c1158cabfad4ddfa2165bfb88b
+DOOR5-SHOT-الجدول	C2D3FE81-C8AD-4548-9F2C-21514F2A5BC9.png	9ea51eaada424f315bba3386d375d226

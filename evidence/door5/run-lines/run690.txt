@@ -1,0 +1,3 @@
+[36;1mgrep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true[0m
+ITEMS44-DOOR5 PaymentRequestsView.swift:168 PASS تأكيد
+ITEMS44-DOOR5 PaymentRequestsView.swift:168 PASS تأكيد

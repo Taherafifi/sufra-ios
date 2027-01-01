@@ -1,0 +1,105 @@
+[36;1mgrep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true[0m
+ITEMS44-SKIP HomeView.swift:128 مفيش عملية تترجع في حالة الديمو، فكارت «تراجع» مش ظاهر
+ITEMS44-DOOR5 MealPlanView.swift:152 PASS الجدول
+ITEMS44-DOOR5 MealPlanView.swift:341 PASS إغلاق
+t =    21.16s Added attachment named 'DOOR5-SHOT-تفاصيل الوجبة'
+SHOT: DOOR5-SHOT-تفاصيل الوجبة
+ITEMS44-SHOT تفاصيل الوجبة covers=2 MealPlanView.swift:152 MealPlanView.swift:341
+SHOT-HASH: DOOR5-SHOT-تفاصيل الوجبة 59c20e111685713ee8dba15a5509c41a
+ITEMS44-SKIP AccountsView.swift:343 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 AccountsView.swift:328 PASS المبلغ
+ITEMS44-DOOR5 AccountsView.swift:326 PASS دفعة على
+ITEMS44-DOOR5 AccountsView.swift:348 PASS حفظ
+ITEMS44-DOOR5 AccountsView.swift:346 PASS إلغاء
+t =    40.38s Added attachment named 'DOOR5-SHOT-دفع'
+SHOT: DOOR5-SHOT-دفع
+ITEMS44-SHOT دفع covers=4 AccountsView.swift:328 AccountsView.swift:326 AccountsView.swift:348 AccountsView.swift:346
+SHOT-HASH: DOOR5-SHOT-دفع 271909ef0c0b4cd327b0ccad0161fce9
+ITEMS44-DOOR5 InventoryView.swift:124 PASS جرد موجّه
+ITEMS44-SKIP StocktakeView.swift:84 مفيش سطر جرد يتأكد في حالة الديمو
+ITEMS44-SKIP AccountsView.swift:39 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AccountsView.swift:48 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AccountsView.swift:49 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 AccountsView.swift:99 PASS النثريات المستهلكة بتتقسم بالتساوي على كل الضباط. الغاز والهالك الموزّع بيتحسبوا على الوجبات، يعني على اللي أكل. وأكل الوجبة على اللي أكلها. وأساسي الميس اللي الضابط دفعه بيتحسب دفعة مقدّمة على اللي أكله: الصافي في التصفية = حسابه − اللي دفعه.
+ITEMS44-SKIP AccountsView.swift:220 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP AccountsView.swift:221 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP AccountsView.swift:222 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP AccountsView.swift:223 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP AccountsView.swift:224 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP AccountsView.swift:225 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP AccountsView.swift:226 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 AccountsView.swift:276 PASS آخر الدفعات
+ITEMS44-SKIP AccountsView.swift:283 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP AccountsView.swift:409 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP AccountsView.swift:434 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+t =    38.69s Added attachment named 'DOOR5-SHOT-الحساب'
+SHOT: DOOR5-SHOT-الحساب
+ITEMS44-SHOT الحساب covers=3 InventoryView.swift:124 AccountsView.swift:99 AccountsView.swift:276
+SHOT-HASH: DOOR5-SHOT-الحساب 541e8551a9dd95b2055cc22e435c4eea
+ITEMS44-DOOR5 HomeView.swift:313 PASS جولة سريعة
+ITEMS44-DOOR5 HomeView.swift:395 PASS الموجودين
+ITEMS44-DOOR5 HomeView.swift:626 PASS تاريخ الأسعار
+t =    16.21s Added attachment named 'DOOR5-SHOT-الرئيسية'
+SHOT: DOOR5-SHOT-الرئيسية
+ITEMS44-SHOT الرئيسية covers=3 HomeView.swift:313 HomeView.swift:395 HomeView.swift:626
+SHOT-HASH: DOOR5-SHOT-الرئيسية 2ce2718b174b14a1d00eaed4af6399ff
+ITEMS44-DOOR5 PeopleView.swift:40 PASS الأشخاص
+ITEMS44-SKIP PeopleView.swift:55 بيانات الديمو مافيهاش أشخاص، فخيارات التسوية (عهدة/بضاعة/عجز كاش والمبلغ) مش بتظهر
+ITEMS44-SKIP PeopleView.swift:56 بيانات الديمو مافيهاش أشخاص، فخيارات التسوية (عهدة/بضاعة/عجز كاش والمبلغ) مش بتظهر
+ITEMS44-SKIP PeopleView.swift:57 بيانات الديمو مافيهاش أشخاص، فخيارات التسوية (عهدة/بضاعة/عجز كاش والمبلغ) مش بتظهر
+ITEMS44-SKIP PeopleView.swift:61 بيانات الديمو مافيهاش أشخاص، فخيارات التسوية (عهدة/بضاعة/عجز كاش والمبلغ) مش بتظهر
+ITEMS44-DOOR5 PeopleView.swift:64 PASS سدّد
+ITEMS44-DOOR5 PeopleView.swift:80 PASS سدّد
+ITEMS44-DOOR5 PeopleView.swift:92 PASS معاه = العهدة اللي استلمها − اللي رجّعه، والعجز الكاش داخل فيها لأنه مسجّل باسمه. بضاعة = نقص الجرد المسجل باسمه. حسابه = أكله ونثرياته ومرحّله − اللي دفعه.
+ITEMS44-DOOR5 PeopleView.swift:98 PASS حساب الأشخاص
+t =    20.79s Added attachment named 'DOOR5-SHOT-حساب الأشخاص'
+SHOT: DOOR5-SHOT-حساب الأشخاص
+ITEMS44-SHOT حساب الأشخاص covers=5 PeopleView.swift:40 PeopleView.swift:64 PeopleView.swift:80 PeopleView.swift:92 PeopleView.swift:98
+SHOT-HASH: DOOR5-SHOT-حساب الأشخاص c6c0871eb638fe56da9d3c176f5a0635
+ITEMS44-DOOR5 SuppliersView.swift:61 PASS إجمالي المستحق للموردين
+ITEMS44-DOOR5 SuppliersView.swift:69 PASS جنيه
+ITEMS44-DOOR5 SuppliersView.swift:79 PASS عهد مع المسؤولين
+ITEMS44-DOOR5 SuppliersView.swift:91 PASS عليهم
+ITEMS44-DOOR5 SuppliersView.swift:183 PASS مستحقة
+ITEMS44-DOOR5 SuppliersView.swift:254 PASS حساب المورد وحركاته
+ITEMS44-DOOR5 SuppliersView.swift:197 PASS سداد
+ITEMS44-DOOR5 SuppliersView.swift:193 PASS المبلغ
+ITEMS44-DOOR5 SuppliersView.swift:202 PASS إلغاء
+ITEMS44-DOOR5 SuppliersView.swift:211 PASS تاريخ السداد
+ITEMS44-DOOR5 SuppliersView.swift:224 PASS تاريخ السداد
+ITEMS44-DOOR5 SuppliersView.swift:239 PASS سداد
+ITEMS44-DOOR5 SuppliersView.swift:289 PASS موردين ليهم فلوس
+ITEMS44-SKIP SuppliersView.swift:291 نص بديل جوه قسم «موردين ليهم فلوس» لما مفيش مستحقات — الديمو فيه مستحقات
+ITEMS44-DOOR5 SuppliersView.swift:311 PASS موردين مسجلين
+ITEMS44-DOOR5 SuppliersView.swift:328 PASS مفيش مستحقات
+ITEMS44-DOOR5 SuppliersView.swift:332 PASS حركاته
+ITEMS44-SKIP SuppliersView.swift:353 قسم «موردين دفعوا زيادة» بيظهر بس لما يكون فيه مورد دفع أكتر من المستحق
+ITEMS44-SKIP SuppliersView.swift:364 عنوان «دفع زيادة» جوه نفس القسم — مش ظاهر في الديمو
+ITEMS44-SKIP SuppliersView.swift:381 قسم «موردين متأرشفين» بيظهر بس لما يكون فيه مورد مؤرشف
+ITEMS44-DOOR5 SuppliersView.swift:407 PASS العهد مع المسؤولين
+ITEMS44-SKIP SuppliersView.swift:420 نص بديل لما مفيش مستحقات ولا عهد — الديمو فيه الاتنين
+ITEMS44-DOOR5 SuppliersView.swift:446 PASS سداد المورد بيخرج من الخزنة وبينقص اللي ليه. اللي ليه = ديون افتتاحية + اللي لسه على كل شراء − كل اللي اتدفع له من الخزنة. لو اتدفع له أكتر من اللي ليه بيظهر «دفع زيادة».
+ITEMS44-SKIP SuppliersView.swift:481 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+t =    29.36s Added attachment named 'DOOR5-SHOT-الموردين والعهد'
+SHOT: DOOR5-SHOT-الموردين والعهد
+ITEMS44-SHOT الموردين والعهد covers=18 SuppliersView.swift:61 SuppliersView.swift:69 SuppliersView.swift:79 SuppliersView.swift:91 SuppliersView.swift:183 SuppliersView.swift:254 SuppliersView.swift:197 SuppliersView.swift:193 SuppliersView.swift:202 SuppliersView.swift:211 SuppliersView.swift:224 SuppliersView.swift:239 SuppliersView.swift:289 SuppliersView.swift:311 SuppliersView.swift:328 SuppliersView.swift:332 SuppliersView.swift:407 SuppliersView.swift:446
+SHOT-HASH: DOOR5-SHOT-الموردين والعهد 9d8cff2c148ed0c6aaae5ba6845e1004
+DOOR5-SKIP SuppliersView.swift:420 نص بديل لما مفيش مستحقات ولا عهد — الديمو فيه الاتنين
+ITEMS44-SKIP SuppliersView.swift:420 نص بديل لما مفيش مستحقات ولا عهد — الديمو فيه الاتنين
+DOOR5-ITEM SuppliersView.swift:446 PASS سداد المورد بيخرج من الخزنة وبينقص اللي ليه. اللي ليه = ديون افتتاحية + اللي لسه على كل شراء − كل اللي اتدفع له من الخزنة. لو اتدفع له أكتر من اللي ليه بيظهر «دفع زيادة».
+ITEMS44-DOOR5 SuppliersView.swift:446 PASS سداد المورد بيخرج من الخزنة وبينقص اللي ليه. اللي ليه = ديون افتتاحية + اللي لسه على كل شراء − كل اللي اتدفع له من الخزنة. لو اتدفع له أكتر من اللي ليه بيظهر «دفع زيادة».
+DOOR5-SKIP SuppliersView.swift:481 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP SuppliersView.swift:481 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+t =    29.36s Added attachment named 'DOOR5-SHOT-الموردين والعهد'
+SHOT: DOOR5-SHOT-الموردين والعهد
+ITEMS44-SHOT الموردين والعهد covers=18 SuppliersView.swift:61 SuppliersView.swift:69 SuppliersView.swift:79 SuppliersView.swift:91 SuppliersView.swift:183 SuppliersView.swift:254 SuppliersView.swift:197 SuppliersView.swift:193 SuppliersView.swift:202 SuppliersView.swift:211 SuppliersView.swift:224 SuppliersView.swift:239 SuppliersView.swift:289 SuppliersView.swift:311 SuppliersView.swift:328 SuppliersView.swift:332 SuppliersView.swift:407 SuppliersView.swift:446
+SHOT-HASH: DOOR5-SHOT-الموردين والعهد 9d8cff2c148ed0c6aaae5ba6845e1004
+File: 446E87BA-849A-46A3-BBB1-90F8587339F5.png, suggested name: "DOOR5-SHOT-تفاصيل الوجبة_0_FDCEE471-FF7A-4B68-94A8-0D8250A52EE0.png"
+File: A74CBE5D-ADE0-4CAD-9DE4-DB47AB03EF28.png, suggested name: "DOOR5-SHOT-دفع_0_D0728544-EE6C-4F98-81A1-A7EE44702F8A.png"
+File: 36FAFB8D-6417-4634-B0FA-B2CF8E3C28E9.png, suggested name: "DOOR5-SHOT-الحساب_0_82D07314-E1B4-4A0A-9719-AFA52D7F2E41.png"
+File: 64BDEE94-6218-4A54-A2BB-D44E8E4A8A44.png, suggested name: "DOOR5-SHOT-الرئيسية_0_CE4160EC-01B6-46D6-AC71-B2335D50BE6E.png"
+File: 0FD5C050-1CFE-404D-93F2-85A35A3CAC2E.png, suggested name: "DOOR5-SHOT-حساب الأشخاص_0_E70D4A11-9819-48AB-864D-2DDFD756F55B.png"
+File: 237E368F-2EE0-46E3-99EF-06372C65F418.png, suggested name: "DOOR5-SHOT-الموردين والعهد_0_B6410EC6-8922-4093-92F1-AACE871AC5FB.png"
+DOOR5-SHOT-الحساب	36FAFB8D-6417-4634-B0FA-B2CF8E3C28E9.png	541e8551a9dd95b2055cc22e435c4eea
+DOOR5-SHOT-الرئيسية	64BDEE94-6218-4A54-A2BB-D44E8E4A8A44.png	2ce2718b174b14a1d00eaed4af6399ff
+DOOR5-SHOT-دفع	A74CBE5D-ADE0-4CAD-9DE4-DB47AB03EF28.png	271909ef0c0b4cd327b0ccad0161fce9

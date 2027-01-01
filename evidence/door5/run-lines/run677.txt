@@ -1,0 +1,112 @@
+[36;1mgrep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true[0m
+ITEMS44-DOOR5 OpenBooksView.swift:256 PASS املا شهر تجريبي (بيانات وهمية)
+ITEMS44-DOOR5 OpenBooksView.swift:263 PASS الشهر التجريبي بيتملى
+ITEMS44-DOOR5 OpenBooksView.swift:265 PASS املا شهر تجريبي
+ITEMS44-SKIP OpenBooksView.swift:266 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    81.19s Added attachment named 'DOOR5-SHOT-الشهر التجريبي'
+SHOT: DOOR5-SHOT-الشهر التجريبي
+ITEMS44-SHOT الشهر التجريبي covers=3 OpenBooksView.swift:256 OpenBooksView.swift:263 OpenBooksView.swift:265
+SHOT-HASH: DOOR5-SHOT-الشهر التجريبي d1d4439228ac11563b5acb79535caab4
+ITEMS44-SKIP OpenBooksView.swift:238 حوار «افتح الحساب؟» مش بيفتح في حالة الديمو
+ITEMS44-SKIP OpenBooksView.swift:247 حوار «افتح الحساب من صفر؟» مش بيفتح في حالة الديمو
+ITEMS44-DOOR5 PurchasesView.swift:1216 PASS تم
+t =    18.87s Added attachment named 'DOOR5-SHOT-صورة الفاتورة'
+SHOT: DOOR5-SHOT-صورة الفاتورة
+ITEMS44-SHOT صورة الفاتورة covers=1 PurchasesView.swift:1216
+SHOT-HASH: DOOR5-SHOT-صورة الفاتورة 41e09a5ecac304fa016fcb247d0e1358
+ITEMS44-DOOR5 SpendView.swift:184 PASS تمسح السطر ده
+ITEMS44-DOOR5 SpendView.swift:191 PASS امسح
+ITEMS44-DOOR5 SpendView.swift:196 PASS إلغاء
+ITEMS44-DOOR5 SpendView.swift:198 PASS السطر بيروح للسلة
+t =    43.10s Added attachment named 'DOOR5-SHOT-حذف مصروف'
+SHOT: DOOR5-SHOT-حذف مصروف
+ITEMS44-SHOT حذف مصروف covers=4 SpendView.swift:184 SpendView.swift:191 SpendView.swift:196 SpendView.swift:198
+SHOT-HASH: DOOR5-SHOT-حذف مصروف 25d5b72f1be98a059cc024f9ae52927f
+ITEMS44-DOOR5 AccountView.swift:49 PASS الكتيبة
+ITEMS44-DOOR5 AccountView.swift:72 PASS سؤال الأمان
+ITEMS44-DOOR5 AccountView.swift:89 PASS تغيير إيميل الدخول
+ITEMS44-DOOR5 AccountView.swift:109 PASS كشف حسابي
+ITEMS44-DOOR5 AccountView.swift:120 PASS كشف حسابي
+ITEMS44-DOOR5 AccountView.swift:140 PASS خروج من الحساب
+ITEMS44-DOOR5 AccountView.swift:157 PASS الخروج بيقفل الجلسة على الجهاز ده، والبيانات بتفضل على حساب الكتيبة.
+ITEMS44-DOOR5 AccountView.swift:167 PASS نسخة البرنامج
+ITEMS44-SKIP AccountView.swift:215 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AccountView.swift:216 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AccountView.swift:221 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AccountView.swift:225 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AccountView.swift:233 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AccountView.swift:234 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AccountView.swift:240 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AccountView.swift:246 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AccountView.swift:262 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    35.74s Added attachment named 'DOOR5-SHOT-حسابي'
+SHOT: DOOR5-SHOT-حسابي
+ITEMS44-SHOT حسابي covers=8 AccountView.swift:49 AccountView.swift:72 AccountView.swift:89 AccountView.swift:109 AccountView.swift:120 AccountView.swift:140 AccountView.swift:157 AccountView.swift:167
+SHOT-HASH: DOOR5-SHOT-حسابي 752b700a5150afc91c5e1bd4da0c9408
+ITEMS44-DOOR5 CashBookView.swift:41 PASS الرصيد الحالي (دفتر)
+ITEMS44-DOOR5 CashBookView.swift:52 PASS الدفتر ده للقراءة — مفيش حركة بتتكتب منه. كل سطر جايب من الشاشة اللي حصلت فيها: التحصيل (دفعة من ضابط)، إيداع أساسي الميس وتكملته، كاش ضيف، عهدة ورجوع عهدة، شراء بضاعة، المصروف وسداد المورد، تصفية ضابط، وتحصيل عجز استلام. الرصيد الافتتاحي من رصيد البداية.
+ITEMS44-DOOR5 CashBookView.swift:55 PASS العدّ اللي بتكتبه تحت بيتسجل للمقارنة بس، ومش بيحرّك الدفتر ولا بيضيف سطر في الدفتر.
+ITEMS44-DOOR5 CashBookView.swift:61 PASS مقارنة بالعدّ
+ITEMS44-DOOR5 CashBookView.swift:62 PASS العدّ الفعلي (اختياري)
+ITEMS44-DOOR5 CashBookView.swift:65 PASS سجّل العدّ
+ITEMS44-DOOR5 CashBookView.swift:79 PASS من غير تاريخ
+ITEMS44-DOOR5 CashBookView.swift:104 PASS دفتر الخزنة
+ITEMS44-SKIP CashBookView.swift:143 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+t =    19.60s Added attachment named 'DOOR5-SHOT-دفتر الخزنة'
+SHOT: DOOR5-SHOT-دفتر الخزنة
+ITEMS44-SHOT دفتر الخزنة covers=8 CashBookView.swift:41 CashBookView.swift:52 CashBookView.swift:55 CashBookView.swift:61 CashBookView.swift:62 CashBookView.swift:65 CashBookView.swift:79 CashBookView.swift:104
+SHOT-HASH: DOOR5-SHOT-دفتر الخزنة c126298d017f494d0cc746437d37757f
+ITEMS44-DOOR5 DeviceCheckView.swift:22 PASS الفحص
+ITEMS44-SKIP DeviceCheckView.swift:26 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 DeviceCheckView.swift:39 PASS ابدأ الفحص: بيجرّب على الجهاز ده الاتصال بالسيرفر، والجلسة، والملف اللي محمّل، وصلاحية الكتابة، والتخزين، والمشاركة، والأرقام بالعربي.
+ITEMS44-SKIP DeviceCheckView.swift:55 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP DeviceCheckView.swift:55 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP DeviceCheckView.swift:64 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP DeviceCheckView.swift:66 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 DeviceCheckView.swift:73 PASS فحص الجهاز
+t =    37.42s Added attachment named 'DOOR5-SHOT-فحص الجهاز'
+SHOT: DOOR5-SHOT-فحص الجهاز
+ITEMS44-SHOT فحص الجهاز covers=3 DeviceCheckView.swift:22 DeviceCheckView.swift:39 DeviceCheckView.swift:73
+SHOT-HASH: DOOR5-SHOT-فحص الجهاز 19afc634cfee9359ee9bac8f342546f1
+ITEMS44-DOOR5 MoreView.swift:77 PASS المزيد
+t =    11.22s Added attachment named 'DOOR5-SHOT-المزيد'
+SHOT: DOOR5-SHOT-المزيد
+ITEMS44-SHOT المزيد covers=1 MoreView.swift:77
+SHOT-HASH: DOOR5-SHOT-المزيد d14512f53c3fe7c56d1249bbb98f6a43
+ITEMS44-DOOR5 SpendView.swift:72 PASS مصروف جديد
+ITEMS44-DOOR5 SpendView.swift:73 PASS المبلغ
+ITEMS44-DOOR5 SpendView.swift:76 PASS اتدفع لمين
+ITEMS44-DOOR5 SpendView.swift:77 PASS اختار
+ITEMS44-SKIP SpendView.swift:85 نص بديل بيظهر بس لما مفيش موردين عليهم مستحقات — الديمو فيه موردين
+ITEMS44-SKIP SpendView.swift:90 خانة «اسم اللي استلم» بتظهر بعد اختيار «حد تاني» من القائمة
+ITEMS44-DOOR5 SpendView.swift:94 PASS + مورد جديد
+ITEMS44-DOOR5 SpendView.swift:99 PASS التاريخ
+ITEMS44-DOOR5 SpendView.swift:103 PASS سجّل المصروف
+ITEMS44-DOOR5 SpendView.swift:111 PASS المصاريف المسجلة
+ITEMS44-SKIP SpendView.swift:123 نص الحالة الفاضية للمصاريف — الديمو فيه مصاريف مسجلة
+ITEMS44-DOOR5 SpendView.swift:166 PASS المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، بتاع تلاجات) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.
+ITEMS44-DOOR5 SpendView.swift:172 PASS مصروف
+t =    40.71s Added attachment named 'DOOR5-SHOT-مصروف'
+SHOT: DOOR5-SHOT-مصروف
+ITEMS44-SHOT مصروف covers=10 SpendView.swift:72 SpendView.swift:73 SpendView.swift:76 SpendView.swift:77 SpendView.swift:94 SpendView.swift:99 SpendView.swift:103 SpendView.swift:111 SpendView.swift:166 SpendView.swift:172
+SHOT-HASH: DOOR5-SHOT-مصروف cbd4c78ad1cdb5eba8a1e071fad79ecf
+ITEMS44-SKIP SpendView.swift:123 نص الحالة الفاضية للمصاريف — الديمو فيه مصاريف مسجلة
+DOOR5-ITEM SpendView.swift:166 PASS المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، بتاع تلاجات) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.
+ITEMS44-DOOR5 SpendView.swift:166 PASS المصروف بيخرج من الخزنة على طول. لو اللي اتدفع له مورد بينقص دينه، ولو حد تاني (سباك، عامل، بتاع تلاجات) بيتسجل باسمه ومش بينقص دين حد. غاز مدفوع من غير أنبوبة يتسجل من هنا.
+DOOR5-ITEM SpendView.swift:172 PASS مصروف
+ITEMS44-DOOR5 SpendView.swift:172 PASS مصروف
+t =    40.71s Added attachment named 'DOOR5-SHOT-مصروف'
+SHOT: DOOR5-SHOT-مصروف
+ITEMS44-SHOT مصروف covers=10 SpendView.swift:72 SpendView.swift:73 SpendView.swift:76 SpendView.swift:77 SpendView.swift:94 SpendView.swift:99 SpendView.swift:103 SpendView.swift:111 SpendView.swift:166 SpendView.swift:172
+SHOT-HASH: DOOR5-SHOT-مصروف cbd4c78ad1cdb5eba8a1e071fad79ecf
+File: E4AA19FA-5744-4F09-9664-F12F6C69EBBF.png, suggested name: "DOOR5-SHOT-الشهر التجريبي_0_250B911A-2755-4C67-8736-DE30ACFB2A9A.png"
+File: 65C96A06-648D-4C8B-8649-7701880121D8.png, suggested name: "DOOR5-SHOT-صورة الفاتورة_0_25F80B9A-55F4-4F9F-8920-AB59816103FD.png"
+File: 74C33CC9-89AB-447A-B717-83AE25FA5099.png, suggested name: "DOOR5-SHOT-حذف مصروف_0_E18A72D0-9D51-441E-82BB-8D5DAB2D4EDA.png"
+File: CC1B482F-6C54-4F31-AE82-F864C32DD4CE.png, suggested name: "DOOR5-SHOT-حسابي_0_B73E5F19-E444-4541-928F-A13D20EB4A8B.png"
+File: C679A3E4-1DA0-4E96-A3AB-F05EA3CB361F.png, suggested name: "DOOR5-SHOT-دفتر الخزنة_0_DDE6F570-7470-4643-B278-DCA3768F4B7E.png"
+File: 0B121654-3428-4F5E-A879-6183AE6EBAA4.png, suggested name: "DOOR5-SHOT-فحص الجهاز_0_964DE14C-A730-4438-8267-BD05C6EA6F54.png"
+File: E2DE107B-DCE4-4E0E-8298-D583AFFEC6AF.png, suggested name: "DOOR5-SHOT-المزيد_0_DB79B7C4-3A39-451C-8DE7-F3B07137E36B.png"
+File: 6C443941-0902-4D17-AB8D-C93DC768CBBF.png, suggested name: "DOOR5-SHOT-مصروف_0_17D6FB98-0B5D-48F1-92A8-344B9639FD94.png"
+DOOR5-SHOT-مصروف	6C443941-0902-4D17-AB8D-C93DC768CBBF.png	cbd4c78ad1cdb5eba8a1e071fad79ecf
+DOOR5-SHOT-حسابي	CC1B482F-6C54-4F31-AE82-F864C32DD4CE.png	752b700a5150afc91c5e1bd4da0c9408
+DOOR5-SHOT-المزيد	E2DE107B-DCE4-4E0E-8298-D583AFFEC6AF.png	d14512f53c3fe7c56d1249bbb98f6a43

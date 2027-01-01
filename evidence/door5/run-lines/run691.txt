@@ -1,0 +1,104 @@
+[36;1mgrep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true[0m
+ITEMS44-SKIP AccountView.swift:186 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP AccountView.swift:188 زرار «خروج» مش ظاهر في شاشة حسابي
+ITEMS44-SKIP GasView.swift:276 صف «غاز الأنبوبة» مش ظاهر في النثريات
+ITEMS44-SKIP MonthCorrectionSheet.swift:83 مفيش شهر مقفول في حالة الديمو، فزرار «تصحيح شهر مقفول» مش ظاهر
+t =    33.04s Added attachment named 'DOOR5-SHOT-الشاشة'
+SHOT: DOOR5-SHOT-الشاشة
+ITEMS44-SHOT الشاشة covers=0 
+SHOT-HASH: DOOR5-SHOT-الشاشة 4ee4169a73ecd7b4fa1518e15d384afd
+ITEMS44-DOOR5 DailyCloseView.swift:116 PASS تقفيل اليوم
+ITEMS44-DOOR5 DailyCloseView.swift:200 PASS الميزان
+ITEMS44-DOOR5 DailyCloseView.swift:209 PASS الأصول
+ITEMS44-DOOR5 DailyCloseView.swift:219 PASS المصادر
+ITEMS44-DOOR5 DailyCloseView.swift:365 PASS التقفيل
+ITEMS44-DOOR5 DailyCloseView.swift:204 PASS تفاصيل الميزان
+ITEMS44-DOOR5 DailyCloseView.swift:268 PASS الأصول والمصادر متساويين
+ITEMS44-DOOR5 DailyCloseView.swift:403 PASS حدّث تقفيل اليوم
+t =    11.46s Added attachment named 'DOOR5-SHOT-تقفيل اليوم'
+SHOT: DOOR5-SHOT-تقفيل اليوم
+ITEMS44-SHOT تقفيل اليوم covers=8 DailyCloseView.swift:116 DailyCloseView.swift:200 DailyCloseView.swift:209 DailyCloseView.swift:219 DailyCloseView.swift:365 DailyCloseView.swift:204 DailyCloseView.swift:268 DailyCloseView.swift:403
+SHOT-HASH: DOOR5-SHOT-تقفيل اليوم dbff2d810c6e926f4d17cf5fb579acf0
+ITEMS44-SKIP MealsView.swift:228 السحب على صف الوجبة في الديمو مابيفتحش قائمة الصف، فالأزرار مش بتظهر
+ITEMS44-SKIP MealsView.swift:233 نفس السبب: قائمة صف الوجبة مش بتتفتح بالسحب في الديمو
+ITEMS44-SKIP MealsView.swift:239 نفس السبب: قائمة صف الوجبة مش بتتفتح بالسحب في الديمو
+ITEMS44-SKIP MealsView.swift:246 نفس السبب: قائمة صف الوجبة مش بتتفتح بالسحب في الديمو
+t =    11.59s Added attachment named 'DOOR5-SHOT-قائمة صف الوجبة'
+SHOT: DOOR5-SHOT-قائمة صف الوجبة
+ITEMS44-SHOT قائمة صف الوجبة covers=0 
+SHOT-HASH: DOOR5-SHOT-قائمة صف الوجبة 31affba11349f8db755d6f0ca03a742a
+ITEMS44-SKIP MealsView.swift:228 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MealsView.swift:233 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MealsView.swift:239 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MealsView.swift:246 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MealsView.swift:283 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MealsView.swift:285 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MealsView.swift:450 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MealsView.swift:471 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 MealsView.swift:569 PASS جنيه
+ITEMS44-SKIP MealsView.swift:576 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MealsView.swift:649 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MealsView.swift:659 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MealsView.swift:663 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    10.00s Added attachment named 'DOOR5-SHOT-الوجبات'
+SHOT: DOOR5-SHOT-الوجبات
+ITEMS44-SHOT الوجبات covers=1 MealsView.swift:569
+SHOT-HASH: DOOR5-SHOT-الوجبات 8b1f29209e452ef20beb58c0dbaf4ec3
+ITEMS44-SKIP MonthCloseView.swift:173 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonthCloseView.swift:173 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonthCloseView.swift:173 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonthCloseView.swift:174 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonthCloseView.swift:177 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 MonthCloseView.swift:189 PASS خطوات القفل
+ITEMS44-SKIP MonthCloseView.swift:211 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonthCloseView.swift:221 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonthCloseView.swift:229 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 MonthCloseView.swift:237 PASS الخطوات اللي بتتعلّم بإيدك
+ITEMS44-DOOR5 MonthCloseView.swift:239 PASS خلّصت الجرد
+ITEMS44-DOOR5 MonthCloseView.swift:247 PASS افتح إرسال الكشوف
+ITEMS44-SKIP MonthCloseView.swift:251 زرار «هتخطى إرسال الكشوف» بيظهر بس لما يكون فيه كشوف لسه ما اتبعتتش، وكل الكشوف في الديمو متبعتة
+ITEMS44-SKIP MonthCloseView.swift:251 نفس الزرار في حالته التانية (إلغاء التخطي) — التخطي مش متشغّل في الديمو
+ITEMS44-SKIP MonthCloseView.swift:261 قسم «غاز مش محسوب في المرحّل» بيظهر بس لما يكون فيه غاز متسجل ومش محسوب — مش حالة الديمو
+ITEMS44-SKIP MonthCloseView.swift:268 لينك فتح الغاز جوه قسم «غاز مش محسوب في المرحّل» — القسم نفسه مش ظاهر في الديمو
+ITEMS44-SKIP MonthCloseView.swift:277 قسم «مش هينفع تقفل الشهر دلوقتي» (مشكلة غاز) بيظهر بس لما الغاز يمنع القفل
+ITEMS44-SKIP MonthCloseView.swift:284 لينك توزيع الغاز جوه قسم مشكلة الغاز — القسم مش ظاهر في الديمو
+ITEMS44-SKIP MonthCloseView.swift:293 قسم «مش هينفع تقفل الشهر دلوقتي» (مشكلة تانية) بيظهر بس لما يكون فيه خطوة ناقصة تمنع القفل
+ITEMS44-DOOR5 MonthCloseView.swift:301 PASS القفل
+ITEMS44-DOOR5 MonthCloseView.swift:303 PASS اقفل حتى لو في خطوات ناقصة
+ITEMS44-SKIP MonthCloseView.swift:310 توگل التأكيد بيظهر بس لما تكون الخطوات ناقصة و«اقفل حتى لو» متشغّل
+ITEMS44-SKIP MonthCloseView.swift:333 قسم «فتح الشهر المقفول» بيظهر بس لما يكون فيه شهر مقفول — مفيش شهر مقفول في الديمو
+ITEMS44-SKIP MonthCloseView.swift:334 سطر «آخر شهر مقفول» جوه قسم فتح الشهر المقفول — مفيش شهر مقفول في الديمو
+ITEMS44-SKIP MonthCloseView.swift:335 شرح فتح الشهر المقفول جوه القسم — مفيش شهر مقفول في الديمو
+ITEMS44-SKIP MonthCloseView.swift:339 تحذير الاعتماد جوه قسم فتح الشهر المقفول — مفيش شهر مقفول معتمد في الديمو
+ITEMS44-SKIP MonthCloseView.swift:348 زرار «تصحيح شهر مقفول» جوه قسم فتح الشهر المقفول — مفيش شهر مقفول في الديمو
+ITEMS44-DOOR5 MonthCloseView.swift:383 PASS القفل بيحفظ الشهر بأرقامه، وبيرحّل اللي ليّا كله للشهر الجديد — الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر والضباط والموردين، يعني رقم كارت «ليّا». الوجبات والدفعات بتتقفل وتتأرشف بأرقام فترتها، وما بتيجيش مع الشهر الجديد.
+ITEMS44-DOOR5 MonthCloseView.swift:389 PASS قفل الشهر
+t =    22.70s Added attachment named 'DOOR5-SHOT-قفل الشهر'
+SHOT: DOOR5-SHOT-قفل الشهر
+ITEMS44-SHOT قفل الشهر covers=8 MonthCloseView.swift:189 MonthCloseView.swift:237 MonthCloseView.swift:239 MonthCloseView.swift:247 MonthCloseView.swift:301 MonthCloseView.swift:303 MonthCloseView.swift:383 MonthCloseView.swift:389
+SHOT-HASH: DOOR5-SHOT-قفل الشهر 2659f7c5e112f6acd2bdd5e7b1f81337
+ITEMS44-DOOR5 RootView.swift:153 PASS الرئيسية
+ITEMS44-DOOR5 RootView.swift:167 PASS المشتريات
+ITEMS44-DOOR5 DesignedTabBar.swift:24 PASS الوجبات
+ITEMS44-DOOR5 RootView.swift:190 PASS المخزون
+ITEMS44-DOOR5 RootView.swift:208 PASS المزيد
+t =    11.89s Added attachment named 'DOOR5-SHOT-شريط التابات'
+SHOT: DOOR5-SHOT-شريط التابات
+ITEMS44-SHOT شريط التابات covers=5 RootView.swift:153 RootView.swift:167 DesignedTabBar.swift:24 RootView.swift:190 RootView.swift:208
+SHOT-HASH: DOOR5-SHOT-شريط التابات 5a99b2022aaeee5137eb5c7e41955a7e
+DOOR5-ITEM RootView.swift:190 PASS المخزون
+ITEMS44-DOOR5 RootView.swift:190 PASS المخزون
+DOOR5-ITEM RootView.swift:208 PASS المزيد
+ITEMS44-DOOR5 RootView.swift:208 PASS المزيد
+t =    11.89s Added attachment named 'DOOR5-SHOT-شريط التابات'
+SHOT: DOOR5-SHOT-شريط التابات
+ITEMS44-SHOT شريط التابات covers=5 RootView.swift:153 RootView.swift:167 DesignedTabBar.swift:24 RootView.swift:190 RootView.swift:208
+SHOT-HASH: DOOR5-SHOT-شريط التابات 5a99b2022aaeee5137eb5c7e41955a7e
+File: CE64B00E-F122-4100-A797-E6988501D028.png, suggested name: "DOOR5-SHOT-الشاشة_0_21F25FB3-E03D-467B-81CC-5496CDB392F9.png"
+File: 1FFE07D1-B5F4-47E4-8FBB-675BE70482BE.png, suggested name: "DOOR5-SHOT-تقفيل اليوم_0_ECB7E86E-EACD-411F-A236-C828EDE284F6.png"
+File: 59D30095-9FB5-4DE1-9D3D-E9D1662CE754.png, suggested name: "DOOR5-SHOT-قائمة صف الوجبة_0_A3633996-489A-4FF8-AA29-4FD939D68960.png"
+File: 384A2E91-0B1C-43CA-9BDF-2822332ED57F.png, suggested name: "DOOR5-SHOT-الوجبات_0_A829F197-F91C-472F-9FC3-3C9E1797EA3D.png"
+File: 8AF9B21A-6386-4678-8E21-62979EC1ACD8.png, suggested name: "DOOR5-SHOT-قفل الشهر_0_FF1BA5C9-5B26-442E-8819-2BE3A8FE486A.png"
+File: 4AD0ADD3-942B-442A-8692-AD391995FCAF.png, suggested name: "DOOR5-SHOT-شريط التابات_0_566B2619-EEB8-4544-B21A-17E167A7D4CB.png"
+DOOR5-SHOT-الوجبات	384A2E91-0B1C-43CA-9BDF-2822332ED57F.png	8b1f29209e452ef20beb58c0dbaf4ec3
+DOOR5-SHOT-الشاشة	CE64B00E-F122-4100-A797-E6988501D028.png	4ee4169a73ecd7b4fa1518e15d384afd

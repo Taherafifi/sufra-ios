@@ -1,0 +1,120 @@
+[36;1mgrep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true[0m
+ITEMS44-SKIP AccountView.swift:262 زرار «تغيير الإيميل» مش ظاهر في حسابي
+ITEMS44-SKIP CollectionView.swift:508 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 CollectionView.swift:476 PASS الكسور
+ITEMS44-DOOR5 CollectionView.swift:494 PASS فرّغ الكسور واملا الخانات
+ITEMS44-DOOR5 CollectionView.swift:501 PASS سيبها زي ما هي
+t =    37.89s Added attachment named 'DOOR5-SHOT-قرار التفريغ'
+SHOT: DOOR5-SHOT-قرار التفريغ
+ITEMS44-SHOT قرار التفريغ covers=3 CollectionView.swift:476 CollectionView.swift:494 CollectionView.swift:501
+SHOT-HASH: DOOR5-SHOT-قرار التفريغ ae0cfd4e26091313612101a8f0015ab7
+ITEMS44-SKIP OfficersView.swift:408 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OfficersView.swift:401 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP OfficersView.swift:402 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP OfficersView.swift:403 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    33.76s Added attachment named 'DOOR5-SHOT-تسجيل إجازة'
+SHOT: DOOR5-SHOT-تسجيل إجازة
+ITEMS44-SHOT تسجيل إجازة covers=0 
+SHOT-HASH: DOOR5-SHOT-تسجيل إجازة 63a605742d61c8716f76546a56078dfb
+ITEMS44-SKIP MembersView.swift:107 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 MembersView.swift:118 PASS دي شاشة الدعوات زي ما بتظهر مع كتيبة حقيقية — الدعوات بتبعت لما تسجل دخول بكتيبتك.
+ITEMS44-DOOR5 MembersView.swift:124 PASS الضباط والدعوات
+ITEMS44-SKIP MembersView.swift:159 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 MembersView.swift:172 PASS انسخ
+ITEMS44-DOOR5 MembersView.swift:175 PASS إلغاء
+ITEMS44-DOOR5 MembersView.swift:184 PASS النائب مربوط بضابط
+ITEMS44-DOOR5 MembersView.swift:185 PASS اختار ضابط
+ITEMS44-DOOR5 MembersView.swift:192 PASS اسم النائب
+ITEMS44-DOOR5 MembersView.swift:208 PASS كود استرجاع لعضو
+ITEMS44-DOOR5 MembersView.swift:214 PASS اصدر كود استرجاع
+ITEMS44-DOOR5 MembersView.swift:226 PASS انسخ
+ITEMS44-SKIP MembersView.swift:281 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP MembersView.swift:285 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP MembersView.swift:287 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP MembersView.swift:291 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP MembersView.swift:302 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 MembersView.swift:319 PASS انسخ
+ITEMS44-DOOR5 MembersView.swift:321 PASS إلغاء
+ITEMS44-SKIP MembersView.swift:327 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP MembersView.swift:329 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP MembersView.swift:345 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 MembersView.swift:556 PASS دعوة
+ITEMS44-SKIP MembersView.swift:561 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP MembersView.swift:564 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 MembersView.swift:607 PASS فصل
+t =    18.07s Added attachment named 'DOOR5-SHOT-الدعوات والأعضاء'
+SHOT: DOOR5-SHOT-الدعوات والأعضاء
+ITEMS44-SHOT الدعوات والأعضاء covers=14 MembersView.swift:118 MembersView.swift:124 MembersView.swift:172 MembersView.swift:175 MembersView.swift:184 MembersView.swift:185 MembersView.swift:192 MembersView.swift:208 MembersView.swift:214 MembersView.swift:226 MembersView.swift:319 MembersView.swift:321 MembersView.swift:556 MembersView.swift:607
+SHOT-HASH: DOOR5-SHOT-الدعوات والأعضاء 99e2a4245b4950a81b01e9068ba1f126
+ITEMS44-DOOR5 MiscView.swift:39 PASS غاز
+ITEMS44-DOOR5 MiscView.swift:44 PASS غاز الأنبوبة
+ITEMS44-SKIP MiscView.swift:46 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 MiscView.swift:55 PASS أصناف النثريات
+ITEMS44-SKIP MiscView.swift:57 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 MiscView.swift:70 PASS المتبقي آخر الشهر
+ITEMS44-DOOR5 MiscView.swift:73 PASS فاضي = اتستهلك كله
+ITEMS44-DOOR5 MiscView.swift:85 PASS حفظ
+ITEMS44-DOOR5 MiscView.swift:96 PASS توزيعها على الضباط
+ITEMS44-SKIP MiscView.swift:102 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 MiscView.swift:116 PASS نثرياته = حصته من النثريات المستهلكة بالتساوي على كل الضباط + حصته من الهالك الموزّع، بعدد الوجبات اللي أكلها. غازه رقم لوحده: اللي وجباته سحبته من الأنبوبة، بيتحسب على اللي أكل. وسعر الوجبة اللي فوق رقم تاني بيوصف الشهر، مش حصة أحد.
+ITEMS44-DOOR5 MiscView.swift:122 PASS النثريات
+ITEMS44-SKIP MiscView.swift:140 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP MiscView.swift:148 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+t =    34.54s Added attachment named 'DOOR5-SHOT-النثريات'
+SHOT: DOOR5-SHOT-النثريات
+ITEMS44-SHOT النثريات covers=9 MiscView.swift:39 MiscView.swift:44 MiscView.swift:55 MiscView.swift:70 MiscView.swift:73 MiscView.swift:85 MiscView.swift:96 MiscView.swift:116 MiscView.swift:122
+SHOT-HASH: DOOR5-SHOT-النثريات ea24b659ae7ede107b31f3bf154b99c2
+ITEMS44-SKIP PaymentRequestsView.swift:48 قسم «آخر قرار» بيظهر بعد ما يتاخد قرار على طلب — مفيش قرار في الديمو
+ITEMS44-DOOR5 PaymentRequestsView.swift:120 PASS طلبات السداد
+ITEMS44-SKIP PaymentRequestsView.swift:121 نص بديل بيظهر لما مفيش طلبات مستنية قرار — الديمو فيه طلبات
+ITEMS44-DOOR5 PaymentRequestsView.swift:150 PASS القرار هنا هو اللي بيسجّل السداد في حسابات الميس. الطلب لوحده مش بيحرّك أي رقم، والطلب اللي اتقرر ما بيتقررش تاني.
+t =    34.54s Added attachment named 'DOOR5-SHOT-طلبات السداد'
+SHOT: DOOR5-SHOT-طلبات السداد
+ITEMS44-SHOT طلبات السداد covers=2 PaymentRequestsView.swift:120 PaymentRequestsView.swift:150
+SHOT-HASH: DOOR5-SHOT-طلبات السداد 668ebe98bc2f3b764673edf7aa4f1017
+ITEMS44-DOOR5 StatementsView.swift:46 PASS جهّز كشف كل ضابط وشاركه، وبعدها علّم عليه «تم».
+ITEMS44-DOOR5 StatementsView.swift:54 PASS ابدأ الإرسال بالترتيب
+ITEMS44-DOOR5 StatementsView.swift:62 PASS هتمشي عليهم واحد واحد، وكل كشف هيتشارك لوحده
+ITEMS44-DOOR5 StatementsView.swift:102 PASS جهّز الكشف، شاركه من هنا، وبعدها «تم». العلامة دي اللي قفل الشهر بيقراها، فمفيش علامة من غير مشاركة.
+ITEMS44-DOOR5 StatementsView.swift:109 PASS الضباط
+ITEMS44-DOOR5 StatementsView.swift:135 PASS إرسال الكشوف
+ITEMS44-SKIP StatementsView.swift:244 سطر «اتسجل <وقت>» بيظهر بعد ما الكشف يتجهز ويتسجل — مفيش كشف متسجل في الديمو
+ITEMS44-SKIP StatementsView.swift:254 «شارك الكشف» بيظهر بعد تجهيز الكشف — الصف في الديمو على «جهّز الكشف»
+ITEMS44-DOOR5 StatementsView.swift:254 PASS جهّز الكشف
+ITEMS44-SKIP StatementsView.swift:263 زرار «تم» بيظهر لما الكشف يبقى جاهز — مفيش كشف متجهز في الديمو
+ITEMS44-SKIP StatementsView.swift:268 زرار «ارجّع العلامة» بيظهر بعد ما الصف يتعلّم — مفيش صف متعلّم في الديمو
+t =    33.53s Added attachment named 'DOOR5-SHOT-إرسال الكشوف'
+SHOT: DOOR5-SHOT-إرسال الكشوف
+ITEMS44-SHOT إرسال الكشوف covers=7 StatementsView.swift:46 StatementsView.swift:54 StatementsView.swift:62 StatementsView.swift:102 StatementsView.swift:109 StatementsView.swift:135 StatementsView.swift:254
+SHOT-HASH: DOOR5-SHOT-إرسال الكشوف fda6f6cf4e3acc33afbc1cfa1bf22d64
+ITEMS44-DOOR5 TasksView.swift:52 PASS لسه مفيش مهمات.
+ITEMS44-SKIP TasksView.swift:68 سطر «الفعلي» بيظهر جوه مهمة مستنية اعتماد الفعلي — مفيش مهمة كده في الديمو
+ITEMS44-SKIP TasksView.swift:69 خانة «الفعلي» جوه نفس المهمة المستنية — مفيش مهمة كده في الديمو
+ITEMS44-SKIP TasksView.swift:76 زرار «اعتمد الفعلي» بيظهر لما يكون فيه مهمة مستنية — مفيش مهمة كده في الديمو
+ITEMS44-DOOR5 TasksView.swift:101 PASS العدد
+ITEMS44-DOOR5 TasksView.swift:103 PASS الحالة
+ITEMS44-DOOR5 TasksView.swift:108 PASS ملاحظة
+ITEMS44-DOOR5 TasksView.swift:110 PASS إضافة
+ITEMS44-DOOR5 TasksView.swift:119 PASS المهمات
+t =    35.62s Added attachment named 'DOOR5-SHOT-المهمات'
+SHOT: DOOR5-SHOT-المهمات
+ITEMS44-SHOT المهمات covers=6 TasksView.swift:52 TasksView.swift:101 TasksView.swift:103 TasksView.swift:108 TasksView.swift:110 TasksView.swift:119
+SHOT-HASH: DOOR5-SHOT-المهمات 698bfe120038b253d4aea12e4d1ff470
+ITEMS44-DOOR5 TasksView.swift:108 PASS ملاحظة
+DOOR5-ITEM TasksView.swift:110 PASS إضافة
+ITEMS44-DOOR5 TasksView.swift:110 PASS إضافة
+DOOR5-ITEM TasksView.swift:119 PASS المهمات
+ITEMS44-DOOR5 TasksView.swift:119 PASS المهمات
+t =    35.62s Added attachment named 'DOOR5-SHOT-المهمات'
+SHOT: DOOR5-SHOT-المهمات
+ITEMS44-SHOT المهمات covers=6 TasksView.swift:52 TasksView.swift:101 TasksView.swift:103 TasksView.swift:108 TasksView.swift:110 TasksView.swift:119
+SHOT-HASH: DOOR5-SHOT-المهمات 698bfe120038b253d4aea12e4d1ff470
+File: C1889DB2-8E9F-4441-A02B-E7B2190D65CA.png, suggested name: "DOOR5-SHOT-قرار التفريغ_0_6B958131-6E71-4E92-B5B2-67CF79B5D6A9.png"
+File: BE7752D1-6001-41FB-82D7-AC1070434A3E.png, suggested name: "DOOR5-SHOT-تسجيل إجازة_0_9871154D-E67C-4351-A30D-EEC7F4657FD5.png"
+File: 5DEE20DE-D960-44A5-ABB1-FB408FD4A3FB.png, suggested name: "DOOR5-SHOT-الدعوات والأعضاء_0_72B098AD-F493-4C70-BE76-9BD497BBB357.png"
+File: CF13E486-6FCB-4103-B049-3C43BE68AD2B.png, suggested name: "DOOR5-SHOT-النثريات_0_B3C45C95-781F-4AE8-A678-E7CD10A9FADB.png"
+File: 97510536-1240-4763-A473-7BC5E96CF819.png, suggested name: "DOOR5-SHOT-طلبات السداد_0_A9CED8A5-2CA5-439E-9803-64937B8F4EE7.png"
+File: 6806752C-53DA-47CB-ADB8-8557B0B66039.png, suggested name: "DOOR5-SHOT-إرسال الكشوف_0_F55E242A-4F09-4C9C-99A2-DFCAF22145C9.png"
+File: 07FD0D2A-4374-4649-8C52-13F7A787B11A.png, suggested name: "DOOR5-SHOT-المهمات_0_82091BC5-DB10-42EA-AC2B-221AAAD558DE.png"
+DOOR5-SHOT-المهمات	07FD0D2A-4374-4649-8C52-13F7A787B11A.png	698bfe120038b253d4aea12e4d1ff470
+DOOR5-SHOT-النثريات	CF13E486-6FCB-4103-B049-3C43BE68AD2B.png	ea24b659ae7ede107b31f3bf154b99c2

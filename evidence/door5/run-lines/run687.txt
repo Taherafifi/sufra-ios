@@ -1,0 +1,118 @@
+[36;1mgrep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true[0m
+ITEMS44-SKIP MealsView.swift:968 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 MealsView.swift:825 PASS المكونات
+ITEMS44-DOOR5 MealsView.swift:868 PASS ضيف صنف
+ITEMS44-DOOR5 MealsView.swift:883 PASS مين أكل
+ITEMS44-DOOR5 MealsView.swift:937 PASS غاز
+ITEMS44-DOOR5 MealsView.swift:816 PASS وجبة مدعومة
+ITEMS44-SKIP MealsView.swift:810 خانة «اسم الوجبة» في شيت «وجبة جديدة» مش بتتلقّط بأي استعلام (نص/خانة/أي عنصر) والشيت مفتوح — الخانة بتتجمّع مع صف الفورم
+ITEMS44-SKIP MealsView.swift:818 السطر ده بيظهر بس لما «وجبة مدعومة» يتشغّل — التوجل مقفول في حالة الديمو
+ITEMS44-SKIP MealsView.swift:831 «مخزن» خيار جوه قائمة اختيار المصدر — الخيارات مابتظهرش غير لما القائمة تتفتح
+ITEMS44-SKIP MealsView.swift:832 «صرف» نفس القائمة — الخيارات مابتظهرش غير لما القائمة تتفتح
+ITEMS44-SKIP MealsView.swift:852 «صرف — بدون سعر» بتظهر بس لما المصدر يكون «صرف»
+ITEMS44-SKIP MealsView.swift:873 نفس السبب: خانة «أو اكتب تكلفة الوجبة جاهزة» مش بتتلقّط كعنصر والشيت مفتوح
+ITEMS44-SKIP MealsView.swift:877 السطر ده بيظهر بس لما يكون فيه أصناف مسجلة في الوجبة
+ITEMS44-DOOR5 MealsView.swift:893 PASS الضيوف
+ITEMS44-DOOR5 MealsView.swift:916 PASS إجمالي التكلفة
+ITEMS44-DOOR5 MealsView.swift:940 PASS غاز من الأنبوبة
+ITEMS44-SKIP MealsView.swift:975 زرار الحفظ في وضع الإضافة اسمه «سجّل» مش «احفظ» (احفظ في وضع التعديل)
+t =    33.08s Added attachment named 'DOOR5-SHOT-وجبة جديدة'
+SHOT: DOOR5-SHOT-وجبة جديدة
+ITEMS44-SHOT وجبة جديدة covers=8 MealsView.swift:825 MealsView.swift:868 MealsView.swift:883 MealsView.swift:937 MealsView.swift:816 MealsView.swift:893 MealsView.swift:916 MealsView.swift:940
+SHOT-HASH: DOOR5-SHOT-وجبة جديدة 74a9e11823dda08c4839eeb2da8a56ef
+ITEMS44-SKIP TrashView.swift:161 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 TrashView.swift:88 PASS السلة فاضية.
+ITEMS44-SKIP TrashView.swift:122 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP TrashView.swift:122 زرار «تفريغ السلة» مش ظاهر في الأرشيف (السلة فاضية أو القسم مش في حالة الديمو)
+ITEMS44-SKIP ArchivedMealsView.swift:22 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP ArchivedMealsView.swift:30 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP ArchivedMealsView.swift:39 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 ArchivedMealsView.swift:48 PASS الوجبات
+ITEMS44-SKIP ArchivedMealsView.swift:57 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP ArchivedMealsView.swift:68 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    24.99s Added attachment named 'DOOR5-SHOT-الأرشيف'
+SHOT: DOOR5-SHOT-الأرشيف
+ITEMS44-SHOT الأرشيف covers=2 TrashView.swift:88 ArchivedMealsView.swift:48
+SHOT-HASH: DOOR5-SHOT-الأرشيف c909d1501265399ea962646cad4dc691
+ITEMS44-DOOR5 AuditView.swift:76 PASS آخر فحص
+ITEMS44-SKIP AuditView.swift:90 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AuditView.swift:103 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 AuditView.swift:122 PASS مراجعة الأرقام
+ITEMS44-SKIP AuditView.swift:294 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AuditView.swift:298 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AuditView.swift:330 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP AuditView.swift:342 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    27.99s Added attachment named 'DOOR5-SHOT-مراجعة الأرقام'
+SHOT: DOOR5-SHOT-مراجعة الأرقام
+ITEMS44-SHOT مراجعة الأرقام covers=2 AuditView.swift:76 AuditView.swift:122
+SHOT-HASH: DOOR5-SHOT-مراجعة الأرقام dacaa4195dd92ca4cc4f90c08e45ee18
+ITEMS44-DOOR5 LogView.swift:37 PASS الكل
+ITEMS44-DOOR5 LogView.swift:64 PASS الكل
+ITEMS44-DOOR5 LogView.swift:70 PASS الكل
+t =    46.46s Added attachment named 'DOOR5-SHOT-السجل'
+SHOT: DOOR5-SHOT-السجل
+ITEMS44-SHOT السجل covers=3 LogView.swift:37 LogView.swift:64 LogView.swift:70
+SHOT-HASH: DOOR5-SHOT-السجل 1904bf236d2cb74ca06158d3b79fa4e6
+ITEMS44-DOOR5 MoreView.swift:249 PASS الكتيبة
+t =    15.88s Added attachment named 'DOOR5-SHOT-المزيد'
+SHOT: DOOR5-SHOT-المزيد
+ITEMS44-SHOT المزيد covers=1 MoreView.swift:249
+SHOT-HASH: DOOR5-SHOT-المزيد 60599f67e75ff15d30a2f54fa3114fc2
+ITEMS44-SKIP OfficersView.swift:62 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 OfficersView.swift:81 PASS اللي على الضابط = صافي حسابه + اللي ناقص من أساسي الميس. أقل من 0.5 جنيه مسدّد.
+ITEMS44-SKIP OfficersView.swift:186 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 OfficersView.swift:207 PASS بياكل ومش دافع أساسي الميس
+ITEMS44-DOOR5 OfficersView.swift:238 PASS افتح السجل
+ITEMS44-SKIP OfficersView.swift:269 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OfficersView.swift:279 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 OfficersView.swift:305 PASS الإجازات
+ITEMS44-DOOR5 OfficersView.swift:307 PASS مفيش إجازات مسجلة.
+ITEMS44-SKIP OfficersView.swift:329 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OfficersView.swift:347 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OfficersView.swift:401 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP OfficersView.swift:402 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP OfficersView.swift:403 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP OfficersView.swift:450 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OfficersView.swift:452 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OfficersView.swift:456 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OfficersView.swift:498 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+t =    38.25s Added attachment named 'DOOR5-SHOT-الضباط'
+SHOT: DOOR5-SHOT-الضباط
+ITEMS44-SHOT الضباط covers=5 OfficersView.swift:81 OfficersView.swift:207 OfficersView.swift:238 OfficersView.swift:305 OfficersView.swift:307
+SHOT-HASH: DOOR5-SHOT-الضباط 287c79f0d4a5f50acb9809d9895378fb
+ITEMS44-DOOR5 OpeningBalanceView.swift:117 PASS آخر تحديث
+ITEMS44-DOOR5 OpeningBalanceView.swift:122 PASS إجمالي الموجود في الخزنة
+ITEMS44-DOOR5 OpeningBalanceView.swift:129 PASS في الصندوق
+ITEMS44-DOOR5 OpeningBalanceView.swift:146 PASS نفس أرقام كارت التقفيل. الطرف التاني = أساسي الميس اللي دخل الخزنة + رصيد مرحّل + ديون الموردين − هالك وتالف − ضيوف على الميس.
+ITEMS44-DOOR5 OpeningBalanceView.swift:152 PASS 1. الكاش
+ITEMS44-DOOR5 OpeningBalanceView.swift:165 PASS حفظ الكاش والغاز
+ITEMS44-DOOR5 OpeningBalanceView.swift:173 PASS ده الكاش اللي في الصندوق بس، من غير الفلوس اللي في إيد حد.
+ITEMS44-DOOR5 OpeningBalanceView.swift:228 PASS فلوس كانت مع حد قبل البرنامج: مش استلام عهدة جديد ولا حركة في الخزنة.
+ITEMS44-DOOR5 OpeningBalanceView.swift:242 PASS إضافة عجز
+ITEMS44-DOOR5 OpeningBalanceView.swift:270 PASS إضافة دين مورد
+ITEMS44-DOOR5 OpeningBalanceView.swift:281 PASS اختار
+ITEMS44-DOOR5 OpeningBalanceView.swift:287 PASS إضافة فلوس على ضابط
+t =    37.20s Added attachment named 'DOOR5-SHOT-رصيد البداية'
+SHOT: DOOR5-SHOT-رصيد البداية
+ITEMS44-SHOT رصيد البداية covers=12 OpeningBalanceView.swift:117 OpeningBalanceView.swift:122 OpeningBalanceView.swift:129 OpeningBalanceView.swift:146 OpeningBalanceView.swift:152 OpeningBalanceView.swift:165 OpeningBalanceView.swift:173 OpeningBalanceView.swift:228 OpeningBalanceView.swift:242 OpeningBalanceView.swift:270 OpeningBalanceView.swift:281 OpeningBalanceView.swift:287
+SHOT-HASH: DOOR5-SHOT-رصيد البداية 392dfc1b82b8d783358438d906d53504
+ITEMS44-DOOR5 OpeningBalanceView.swift:270 PASS إضافة دين مورد
+DOOR5-ITEM OpeningBalanceView.swift:281 PASS اختار
+ITEMS44-DOOR5 OpeningBalanceView.swift:281 PASS اختار
+DOOR5-ITEM OpeningBalanceView.swift:287 PASS إضافة فلوس على ضابط
+ITEMS44-DOOR5 OpeningBalanceView.swift:287 PASS إضافة فلوس على ضابط
+t =    37.20s Added attachment named 'DOOR5-SHOT-رصيد البداية'
+SHOT: DOOR5-SHOT-رصيد البداية
+ITEMS44-SHOT رصيد البداية covers=12 OpeningBalanceView.swift:117 OpeningBalanceView.swift:122 OpeningBalanceView.swift:129 OpeningBalanceView.swift:146 OpeningBalanceView.swift:152 OpeningBalanceView.swift:165 OpeningBalanceView.swift:173 OpeningBalanceView.swift:228 OpeningBalanceView.swift:242 OpeningBalanceView.swift:270 OpeningBalanceView.swift:281 OpeningBalanceView.swift:287
+SHOT-HASH: DOOR5-SHOT-رصيد البداية 392dfc1b82b8d783358438d906d53504
+File: 5E9937BD-930E-48D9-A774-3752D32A9068.png, suggested name: "DOOR5-SHOT-وجبة جديدة_0_63D763F7-8A6E-46E6-89BE-9BA25E440A99.png"
+File: 937CE9CD-AE99-4AAD-91BF-B793CB53CF84.png, suggested name: "DOOR5-SHOT-الأرشيف_0_4ECA60ED-D2EC-4A6A-A6EF-8CFF5BF52B52.png"
+File: 8210EA9D-5DBC-4619-9D5D-FC61F19DD2A0.png, suggested name: "DOOR5-SHOT-مراجعة الأرقام_0_ADEAA179-86E1-4E7D-9563-D77725794F21.png"
+File: 06CCDBBF-091C-45BB-86D2-A4DDEE495FA9.png, suggested name: "DOOR5-SHOT-السجل_0_46148F31-D4EF-46B5-B938-47144EB3CA7D.png"
+File: E5D92EC2-2BC9-454B-A284-1ACF96D42D5B.png, suggested name: "DOOR5-SHOT-المزيد_0_E37A03C8-8E62-4183-93D9-E16A335CFEBE.png"
+File: F78F9C9C-7A0A-41EB-AB95-C97B807EEB6C.png, suggested name: "DOOR5-SHOT-الضباط_0_660798FE-C1E6-42C8-A30E-99A08C0056C1.png"
+File: 2C076572-9F55-4FC8-9DEB-C8725333C3C7.png, suggested name: "DOOR5-SHOT-رصيد البداية_0_588A0CA2-0C38-490E-8130-E16816BFEB25.png"
+DOOR5-SHOT-السجل	06CCDBBF-091C-45BB-86D2-A4DDEE495FA9.png	1904bf236d2cb74ca06158d3b79fa4e6
+DOOR5-SHOT-الأرشيف	937CE9CD-AE99-4AAD-91BF-B793CB53CF84.png	c909d1501265399ea962646cad4dc691
+DOOR5-SHOT-المزيد	E5D92EC2-2BC9-454B-A284-1ACF96D42D5B.png	60599f67e75ff15d30a2f54fa3114fc2
+DOOR5-SHOT-الضباط	F78F9C9C-7A0A-41EB-AB95-C97B807EEB6C.png	287c79f0d4a5f50acb9809d9895378fb

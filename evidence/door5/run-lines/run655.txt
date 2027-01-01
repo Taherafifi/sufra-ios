@@ -1,0 +1,102 @@
+[36;1mgrep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true[0m
+ITEMS44-SKIP AccountsView.swift:294 محتاج صف ضابط قابل للحذف من شاشة الحساب
+ITEMS44-SKIP ChatView.swift:179 محتاج رسايل أو شكوى في الشات — مش في الديمو
+ITEMS44-SKIP ChatView.swift:188 محتاج رسايل أو شكوى في الشات — مش في الديمو
+ITEMS44-SKIP ChatView.swift:297 محتاج رسايل أو شكوى في الشات — مش في الديمو
+ITEMS44-SKIP ChatView.swift:359 محتاج رسايل أو شكوى في الشات — مش في الديمو
+ITEMS44-SKIP ChatView.swift:442 محتاج رسايل أو شكوى في الشات — مش في الديمو
+ITEMS44-SKIP ChatView.swift:566 محتاج رسايل أو شكوى في الشات — مش في الديمو
+ITEMS44-SKIP ChatView.swift:693 محتاج رسايل أو شكوى في الشات — مش في الديمو
+ITEMS44-SKIP ChatView.swift:853 محتاج رسايل أو شكوى في الشات — مش في الديمو
+ITEMS44-SKIP ChatView.swift:915 محتاج رسايل أو شكوى في الشات — مش في الديمو
+ITEMS44-SKIP ChatView.swift:952 محتاج رسايل أو شكوى في الشات — مش في الديمو
+ITEMS44-SKIP CollectionView.swift:209 محتاج حالة تحصيل مكتوبة
+ITEMS44-SKIP Components.swift:404 عنصر داخلي في المكوّنات المشتركة، مش شاشة
+ITEMS44-SKIP DailyCloseView.swift:459 بند محتاج فرق/توزيع في يوم التقفيل
+ITEMS44-SKIP DailyCloseView.swift:627 بند محتاج فرق/توزيع في يوم التقفيل
+ITEMS44-SKIP GasView.swift:283 محتاج توزيع غاز سابق يترجع
+ITEMS44-SKIP GasView.swift:287 محتاج توزيع غاز سابق يترجع
+ITEMS44-SKIP GoneOfficersView.swift:78 محتاج ضابط مشي وعليه رصيد في القايمة
+ITEMS44-SKIP HandoversView.swift:104 محتاج تسليم قائم — مش في الديمو
+ITEMS44-SKIP HandoversView.swift:183 محتاج تسليم قائم — مش في الديمو
+ITEMS44-SKIP HandoversView.swift:189 محتاج تسليم قائم — مش في الديمو
+ITEMS44-SKIP HandoversView.swift:298 محتاج تسليم قائم — مش في الديمو
+ITEMS44-SKIP HandoversView.swift:315 محتاج تسليم قائم — مش في الديمو
+ITEMS44-SKIP HandoversView.swift:324 محتاج تسليم قائم — مش في الديمو
+ITEMS44-SKIP IssuesView.swift:304 محتاج صف قابل للحذف في الصرف
+ITEMS44-SKIP JoinBattalionView.swift:20 محتاج حساب مش مربوط بكتيبة — مش حالة الديمو
+ITEMS44-SKIP JoinBattalionView.swift:25 محتاج حساب مش مربوط بكتيبة — مش حالة الديمو
+ITEMS44-SKIP JoinBattalionView.swift:37 محتاج حساب مش مربوط بكتيبة — مش حالة الديمو
+ITEMS44-SKIP MembersView.swift:275 محتاج دعوة معلّقة أو عضو قابل للفصل
+ITEMS44-SKIP MembersView.swift:279 محتاج دعوة معلّقة أو عضو قابل للفصل
+ITEMS44-SKIP MonitorView.swift:299 محتاج finding أو خطة مراقبة — مش في الديمو
+ITEMS44-SKIP MonitorView.swift:306 محتاج finding أو خطة مراقبة — مش في الديمو
+ITEMS44-SKIP MonthCorrectionSheet.swift:57 محتاج اختيار «على مين» = الضابط جوه الشيت
+ITEMS44-SKIP MoreView.swift:272 جزء من نص، مش عنصر مستقل
+ITEMS44-SKIP OfficerPayView.swift:55 محتاج دور ضابط — الديمو مالك، وقرارنا إننا مانغيّرش الدور
+ITEMS44-SKIP OfficerPayView.swift:102 محتاج دور ضابط — الديمو مالك، وقرارنا إننا مانغيّرش الدور
+ITEMS44-SKIP OfficerView.swift:36 محتاج دور ضابط — الديمو مالك، وقرارنا إننا مانغيّرش الدور
+ITEMS44-SKIP OfficerView.swift:48 محتاج دور ضابط — الديمو مالك، وقرارنا إننا مانغيّرش الدور
+ITEMS44-SKIP OfficerView.swift:51 محتاج دور ضابط — الديمو مالك، وقرارنا إننا مانغيّرش الدور
+ITEMS44-SKIP OfficerView.swift:57 محتاج دور ضابط — الديمو مالك، وقرارنا إننا مانغيّرش الدور
+ITEMS44-SKIP OfficerView.swift:97 محتاج دور ضابط — الديمو مالك، وقرارنا إننا مانغيّرش الدور
+ITEMS44-SKIP OfficerView.swift:128 محتاج دور ضابط — الديمو مالك، وقرارنا إننا مانغيّرش الدور
+ITEMS44-SKIP OfficersView.swift:99 زرار رجوع نظامي / تنبيه حذف متوقف
+ITEMS44-SKIP OfficersView.swift:487 زرار رجوع نظامي / تنبيه حذف متوقف
+ITEMS44-SKIP OfficersView.swift:491 زرار رجوع نظامي / تنبيه حذف متوقف
+ITEMS44-SKIP OpeningBalanceView.swift:304 زرار مسح صف رصيد البداية مش ظاهر في حالة الديمو
+ITEMS44-SKIP OpeningBalanceView.swift:308 زرار مسح صف رصيد البداية مش ظاهر في حالة الديمو
+ITEMS44-SKIP OpeningBalanceView.swift:317 زرار مسح صف رصيد البداية مش ظاهر في حالة الديمو
+ITEMS44-SKIP OpeningBalanceView.swift:321 زرار مسح صف رصيد البداية مش ظاهر في حالة الديمو
+ITEMS44-SKIP PaymentRequestsView.swift:197 محتاج إيصال مرفوع يفتح شيت الصورة
+ITEMS44-SKIP PurchasesView.swift:140 محتاج حذف مرفوض أو قائمة صف — مش في حالة الديمو
+ITEMS44-SKIP PurchasesView.swift:264 محتاج حذف مرفوض أو قائمة صف — مش في حالة الديمو
+ITEMS44-SKIP PurchasesView.swift:688 محتاج حذف مرفوض أو قائمة صف — مش في حالة الديمو
+ITEMS44-SKIP RecoveryView.swift:31 محتاج شاشة سؤال الأمان (حساب مقفول)
+ITEMS44-SKIP RecoveryView.swift:94 محتاج شاشة سؤال الأمان (حساب مقفول)
+ITEMS44-SKIP RemindersView.swift:26 محتاج تنبيه متسجل — مش في الديمو
+ITEMS44-SKIP RemindersView.swift:32 محتاج تنبيه متسجل — مش في الديمو
+ITEMS44-SKIP RemindersView.swift:53 محتاج تنبيه متسجل — مش في الديمو
+ITEMS44-SKIP RemindersView.swift:59 محتاج تنبيه متسجل — مش في الديمو
+ITEMS44-SKIP RemindersView.swift:80 محتاج تنبيه متسجل — مش في الديمو
+ITEMS44-SKIP RemindersView.swift:84 محتاج تنبيه متسجل — مش في الديمو
+ITEMS44-SKIP RemindersView.swift:102 محتاج تنبيه متسجل — مش في الديمو
+ITEMS44-SKIP RootView.swift:312 محتاج عضو مفصول يفتح شيت المفصول
+ITEMS44-SKIP RootView.swift:355 محتاج عضو مفصول يفتح شيت المفصول
+ITEMS44-SKIP RootView.swift:366 محتاج عضو مفصول يفتح شيت المفصول
+ITEMS44-SKIP RootView.swift:391 محتاج عضو مفصول يفتح شيت المفصول
+ITEMS44-SKIP RootView.swift:465 محتاج عضو مفصول يفتح شيت المفصول
+ITEMS44-SKIP ScreenKit.swift:255 عنصر داخلي في أدوات التخطيط، مش شاشة بيوصلها المستخدم
+ITEMS44-SKIP SettingsView.swift:339 محتاج نسخة احتياطية أو تعديل من جهاز تاني
+ITEMS44-SKIP SettleSheet.swift:133 محتاج تصفية مدفوعة أو ملغية عشان تنبيهها يفتح
+ITEMS44-SKIP SettleSheet.swift:141 محتاج تصفية مدفوعة أو ملغية عشان تنبيهها يفتح
+ITEMS44-SKIP SettleSheet.swift:149 محتاج تصفية مدفوعة أو ملغية عشان تنبيهها يفتح
+ITEMS44-SKIP SignInView.swift:243 محتاج شاشة تغيير الإيميل بعد كلمة السر
+ITEMS44-SKIP SignInView.swift:258 محتاج شاشة تغيير الإيميل بعد كلمة السر
+ITEMS44-SKIP TasksView.swift:91 محتاج مهمة قابلة للحذف
+ITEMS44-SKIP TourView.swift:49 محتاج أول تشغيل (الجولة بتفتح قبل التطبيق)
+ITEMS44-SKIP TourView.swift:76 محتاج أول تشغيل (الجولة بتفتح قبل التطبيق)
+ITEMS44-SKIP TrashView.swift:106 محتاج صف في السلة — السلة فاضية في الديمو
+ITEMS44-SKIP TrashView.swift:111 محتاج صف في السلة — السلة فاضية في الديمو
+ITEMS44-SKIP TrashView.swift:139 محتاج صف في السلة — السلة فاضية في الديمو
+ITEMS44-SKIP TrashView.swift:145 محتاج صف في السلة — السلة فاضية في الديمو
+ITEMS44-SKIP DailyCloseView.swift:124 «تم» مش ظاهر على شاشة تقفيل اليوم في حالة الديمو (ران التشييك #626)
+ITEMS44-SKIP DailyCloseView.swift:483 «أيام مقفولة» مش ظاهرة في حالة الديمو (ران التشييك #626)
+ITEMS44-SKIP InventoryView.swift:125 «السلة» جوه مينو أدوات المخزون، والمينو بيتقفل بالسحب قبل ما البند يتسجل
+ITEMS44-SKIP MealsView.swift:256 «الجدول» جوه مينو الوجبات، والمينو بيتقفل بالسحب قبل ما البند يتسجل
+t =    33.47s Added attachment named 'DOOR5-SHOT-بنود مش بتفتح'
+SHOT: DOOR5-SHOT-بنود مش بتفتح
+ITEMS44-SHOT بنود مش بتفتح covers=0 
+SHOT-HASH: DOOR5-SHOT-بنود مش بتفتح e7536226e6abea9ae98bfddd70208ee3
+ITEMS44-SKIP DailyCloseView.swift:124 «تم» مش ظاهر على شاشة تقفيل اليوم في حالة الديمو (ران التشييك #626)
+DOOR5-SKIP DailyCloseView.swift:483 «أيام مقفولة» مش ظاهرة في حالة الديمو (ران التشييك #626)
+ITEMS44-SKIP DailyCloseView.swift:483 «أيام مقفولة» مش ظاهرة في حالة الديمو (ران التشييك #626)
+DOOR5-SKIP InventoryView.swift:125 «السلة» جوه مينو أدوات المخزون، والمينو بيتقفل بالسحب قبل ما البند يتسجل
+ITEMS44-SKIP InventoryView.swift:125 «السلة» جوه مينو أدوات المخزون، والمينو بيتقفل بالسحب قبل ما البند يتسجل
+DOOR5-SKIP MealsView.swift:256 «الجدول» جوه مينو الوجبات، والمينو بيتقفل بالسحب قبل ما البند يتسجل
+ITEMS44-SKIP MealsView.swift:256 «الجدول» جوه مينو الوجبات، والمينو بيتقفل بالسحب قبل ما البند يتسجل
+t =    33.47s Added attachment named 'DOOR5-SHOT-بنود مش بتفتح'
+SHOT: DOOR5-SHOT-بنود مش بتفتح
+ITEMS44-SHOT بنود مش بتفتح covers=0 
+SHOT-HASH: DOOR5-SHOT-بنود مش بتفتح e7536226e6abea9ae98bfddd70208ee3
+File: FAF10214-F4BF-4538-A882-1F3F332B3507.png, suggested name: "DOOR5-SHOT-بنود مش بتفتح_0_91294E88-06C8-476D-BBC7-09D33839DB69.png"

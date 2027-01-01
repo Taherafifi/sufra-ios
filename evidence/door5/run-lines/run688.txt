@@ -1,0 +1,100 @@
+[36;1mgrep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true[0m
+ITEMS44-DOOR5 BuyDetailView.swift:29 PASS احذف المشتريات دي
+ITEMS44-DOOR5 BuyDetailView.swift:114 PASS الفاتورة
+ITEMS44-DOOR5 BuyDetailView.swift:55 PASS تم
+ITEMS44-DOOR5 BuyDetailView.swift:59 PASS تحذف المشتريات دي
+ITEMS44-DOOR5 BuyDetailView.swift:60 PASS احذف
+ITEMS44-SKIP BuyDetailView.swift:61 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP BuyDetailView.swift:63 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    89.17s Added attachment named 'DOOR5-SHOT-تفاصيل المشترى'
+SHOT: DOOR5-SHOT-تفاصيل المشترى
+ITEMS44-SHOT تفاصيل المشترى covers=5 BuyDetailView.swift:29 BuyDetailView.swift:114 BuyDetailView.swift:55 BuyDetailView.swift:59 BuyDetailView.swift:60
+SHOT-HASH: DOOR5-SHOT-تفاصيل المشترى 8eeccc1e8f2170ad2a56220eeca22c63
+ITEMS44-SKIP OfficersView.swift:448 شيت الضابط مش بيفتح في حالة الديمو
+ITEMS44-DOOR5 PurchasesView.swift:1250 PASS أقل
+ITEMS44-DOOR5 PurchasesView.swift:1254 PASS أرخص مورد
+t =    20.82s Added attachment named 'DOOR5-SHOT-تاريخ الأسعار'
+SHOT: DOOR5-SHOT-تاريخ الأسعار
+ITEMS44-SHOT تاريخ الأسعار covers=2 PurchasesView.swift:1250 PurchasesView.swift:1254
+SHOT-HASH: DOOR5-SHOT-تاريخ الأسعار ce2b77f628767d163e36e7d0172638df
+ITEMS44-SKIP AccountsView.swift:441 شيت «كشف» مش بيفتح في حالة الديمو
+ITEMS44-SKIP InventoryView.swift:68 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 InventoryView.swift:110 PASS المخزون
+ITEMS44-SKIP InventoryView.swift:117 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 InventoryView.swift:172 PASS جنيه في المخزن
+ITEMS44-SKIP InventoryView.swift:203 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP InventoryView.swift:216 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 InventoryView.swift:239 PASS محتاج انتباه
+ITEMS44-SKIP InventoryView.swift:253 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP InventoryView.swift:260 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 InventoryView.swift:297 PASS موجود في المخزن
+ITEMS44-DOOR5 InventoryView.swift:322 PASS باقي: بيتخصم من استهلاك الوجبات
+ITEMS44-DOOR5 InventoryView.swift:352 PASS الرصيد = اللي اتشترى − اللي اتصرف في الوجبات المسجلة. لو الرصيد الفعلي مختلف، الجرد بيعدّله.
+t =    13.75s Added attachment named 'DOOR5-SHOT-المخزون'
+SHOT: DOOR5-SHOT-المخزون
+ITEMS44-SHOT المخزون covers=6 InventoryView.swift:110 InventoryView.swift:172 InventoryView.swift:239 InventoryView.swift:297 InventoryView.swift:322 InventoryView.swift:352
+SHOT-HASH: DOOR5-SHOT-المخزون 09d670253498906edaa46fb9c36971ea
+ITEMS44-DOOR5 MonitorView.swift:48 PASS حاجة محتاجة انتباهك
+ITEMS44-DOOR5 MonitorView.swift:59 PASS بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.
+ITEMS44-SKIP MonitorView.swift:89 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:128 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:131 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:154 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:182 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:222 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:254 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:259 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:283 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:283 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:289 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:293 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:384 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:398 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP MonitorView.swift:413 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    39.60s Added attachment named 'DOOR5-SHOT-المراقبة'
+SHOT: DOOR5-SHOT-المراقبة
+ITEMS44-SHOT المراقبة covers=2 MonitorView.swift:48 MonitorView.swift:59
+SHOT-HASH: DOOR5-SHOT-المراقبة f537dc7a12434a85e2acb361bb08161a
+ITEMS44-DOOR5 PurchasesView.swift:434 PASS جنيه
+ITEMS44-SKIP PurchasesView.swift:492 قسم «صور على وشك المسح» بيظهر بس لما يكون فيه صور عدّت ٣٠ يوم — مفيش صور كده في الديمو
+ITEMS44-SKIP PurchasesView.swift:531 نفس القسم (شرح الصور اللي عدّت ٣٠ يوم) — مفيش صور كده في الديمو
+ITEMS44-SKIP PurchasesView.swift:540 زرار تنزيل الصورة جوه نفس القسم — مفيش صور كده في الديمو
+ITEMS44-DOOR5 PurchasesView.swift:663 PASS جنيه
+ITEMS44-SKIP PurchasesView.swift:700 الشرطة «•» في شريط المستحق تحت مشترى لسه ما اتدفعش كله — مفيش مشترى كده في الديمو
+ITEMS44-SKIP PurchasesView.swift:727 خانة «الوحدة» بتظهر بس لما الوحدة تكون جديدة أو بتكتبها؛ غير كده بتظهر كقائمة وحدات
+ITEMS44-DOOR5 PurchasesView.swift:850 PASS اشتريت خمسة كيلو طماطم بخمسين جنيه
+ITEMS44-DOOR5 PurchasesView.swift:853 PASS حلّل الجملة
+ITEMS44-DOOR5 PurchasesView.swift:904 PASS عدد القطع (اختياري)
+ITEMS44-DOOR5 PurchasesView.swift:916 PASS الدفع
+ITEMS44-DOOR5 PurchasesView.swift:965 PASS التصنيف
+ITEMS44-SKIP PurchasesView.swift:974 لينك «افتح شاشة الغاز» بيظهر بس لما نوع المشترى يبقى «غاز»
+ITEMS44-SKIP PurchasesView.swift:978 شرح التوزيع جوه نفس الفرع (نوع المشترى «غاز»)
+ITEMS44-DOOR5 PurchasesView.swift:992 PASS صوّر الفاتورة
+ITEMS44-SKIP PurchasesView.swift:1000 زرار إعدادات الجهاز بيظهر بس لما الكاميرا ترفض — مش حالة الديمو
+ITEMS44-DOOR5 PurchasesView.swift:1021 PASS الحد 3 صور للفاتورة، وبتتخزن على الموبايل زي ما الويب بيخزنها في المتصفح.
+ITEMS44-SKIP PurchasesView.swift:1037 «بيحفظ...» حالة لحظية أثناء الحفظ — مش حالة ثابتة تتسجل
+ITEMS44-SKIP PurchasesView.swift:1193 السطر ده بيظهر لما ملف الصورة يكون مش موجود على الجهاز — مفيش صور ناقصة في الديمو
+ITEMS44-SKIP PurchasesView.swift:1233 نص بديل في تاريخ الأسعار لما مفيش مشتريات — الديمو فيه مشتريات
+t =    19.01s Added attachment named 'DOOR5-SHOT-المشتريات'
+SHOT: DOOR5-SHOT-المشتريات
+ITEMS44-SHOT المشتريات covers=9 PurchasesView.swift:434 PurchasesView.swift:663 PurchasesView.swift:850 PurchasesView.swift:853 PurchasesView.swift:904 PurchasesView.swift:916 PurchasesView.swift:965 PurchasesView.swift:992 PurchasesView.swift:1021
+SHOT-HASH: DOOR5-SHOT-المشتريات 329a1fd014befe765fcfb19925399eb3
+ITEMS44-DOOR5 PurchasesView.swift:1021 PASS الحد 3 صور للفاتورة، وبتتخزن على الموبايل زي ما الويب بيخزنها في المتصفح.
+DOOR5-SKIP PurchasesView.swift:1037 «بيحفظ...» حالة لحظية أثناء الحفظ — مش حالة ثابتة تتسجل
+ITEMS44-SKIP PurchasesView.swift:1037 «بيحفظ...» حالة لحظية أثناء الحفظ — مش حالة ثابتة تتسجل
+DOOR5-SKIP PurchasesView.swift:1193 السطر ده بيظهر لما ملف الصورة يكون مش موجود على الجهاز — مفيش صور ناقصة في الديمو
+ITEMS44-SKIP PurchasesView.swift:1193 السطر ده بيظهر لما ملف الصورة يكون مش موجود على الجهاز — مفيش صور ناقصة في الديمو
+DOOR5-SKIP PurchasesView.swift:1233 نص بديل في تاريخ الأسعار لما مفيش مشتريات — الديمو فيه مشتريات
+ITEMS44-SKIP PurchasesView.swift:1233 نص بديل في تاريخ الأسعار لما مفيش مشتريات — الديمو فيه مشتريات
+t =    19.01s Added attachment named 'DOOR5-SHOT-المشتريات'
+SHOT: DOOR5-SHOT-المشتريات
+ITEMS44-SHOT المشتريات covers=9 PurchasesView.swift:434 PurchasesView.swift:663 PurchasesView.swift:850 PurchasesView.swift:853 PurchasesView.swift:904 PurchasesView.swift:916 PurchasesView.swift:965 PurchasesView.swift:992 PurchasesView.swift:1021
+SHOT-HASH: DOOR5-SHOT-المشتريات 329a1fd014befe765fcfb19925399eb3
+File: 4CC7C1CE-51B1-4558-BBB9-8379315B4415.png, suggested name: "DOOR5-SHOT-تفاصيل المشترى_0_CD5A7446-5AEE-4FF8-9650-12C4EBF2D416.png"
+File: 8D41CF5E-1CFA-434D-8B0E-54A7436992BD.png, suggested name: "DOOR5-SHOT-تاريخ الأسعار_0_E58AD724-C5B4-45F1-AA8C-832D2B51CDFE.png"
+File: C2FE82E2-4CCF-4ACB-9CBE-0A843E598939.png, suggested name: "DOOR5-SHOT-المخزون_0_0F3DA383-AACD-46A7-9EBA-0E089C6C6A4D.png"
+File: 83CE942C-9429-4147-AD27-5D20E3E22C11.png, suggested name: "DOOR5-SHOT-المراقبة_0_D2583868-8362-4776-841B-B8EEAA15528A.png"
+File: 605E96A9-4053-454A-8CE9-4DE55A678B04.png, suggested name: "DOOR5-SHOT-المشتريات_0_7276D84B-27AE-4381-8182-17DCE6B6A852.png"
+DOOR5-SHOT-المشتريات	605E96A9-4053-454A-8CE9-4DE55A678B04.png	329a1fd014befe765fcfb19925399eb3
+DOOR5-SHOT-المراقبة	83CE942C-9429-4147-AD27-5D20E3E22C11.png	f537dc7a12434a85e2acb361bb08161a
+DOOR5-SHOT-المخزون	C2FE82E2-4CCF-4ACB-9CBE-0A843E598939.png	09d670253498906edaa46fb9c36971ea

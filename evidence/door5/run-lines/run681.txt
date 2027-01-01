@@ -1,0 +1,116 @@
+[36;1mgrep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log || true[0m
+ITEMS44-SKIP NewSupplierPrompt.swift:24 حوار «مورد جديد» مش بيفتح في حالة الديمو
+ITEMS44-SKIP OfficersView.swift:362 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OfficersView.swift:347 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+t =    48.43s Added attachment named 'DOOR5-SHOT-إضافة ضباط'
+SHOT: DOOR5-SHOT-إضافة ضباط
+ITEMS44-SHOT إضافة ضباط covers=0 
+SHOT-HASH: DOOR5-SHOT-إضافة ضباط 04df02ae6502e780d5fff385e1465798
+ITEMS44-DOOR5 StockDetailView.swift:42 PASS الرصيد
+ITEMS44-DOOR5 StockDetailView.swift:50 PASS قيمته
+ITEMS44-DOOR5 StockDetailView.swift:58 PASS بالقطعة
+ITEMS44-DOOR5 StockDetailView.swift:14 PASS الحركة
+ITEMS44-SKIP StockDetailView.swift:32 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+t =    21.64s Added attachment named 'DOOR5-SHOT-تفاصيل الصنف'
+SHOT: DOOR5-SHOT-تفاصيل الصنف
+ITEMS44-SHOT تفاصيل الصنف covers=4 StockDetailView.swift:42 StockDetailView.swift:50 StockDetailView.swift:58 StockDetailView.swift:14
+SHOT-HASH: DOOR5-SHOT-تفاصيل الصنف 797a3748112ee6e41ff46cd9cd446a9c
+ITEMS44-DOOR5 SupplierDetailView.swift:101 PASS سداد
+ITEMS44-DOOR5 SupplierDetailView.swift:154 PASS تم
+ITEMS44-DOOR5 SupplierDetailView.swift:139 PASS اسم المورد
+ITEMS44-DOOR5 SupplierDetailView.swift:141 PASS غيّر
+ITEMS44-DOOR5 SupplierDetailView.swift:142 PASS إلغاء
+ITEMS44-DOOR5 SupplierDetailView.swift:144 PASS الاسم بيتغيّر على كل مشترياته ودفعاته، والمستحق فضله زي ما هو.
+ITEMS44-SKIP SupplierDetailView.swift:147 زرار «امسح» جوه alert تأكيد المسح — الـalert مش مفتوح في التست
+ITEMS44-DOOR5 SupplierDetailView.swift:148 PASS إلغاء
+ITEMS44-SKIP SupplierDetailView.swift:150 رسالة الـalert اللي بتشرح المسح مقابل الأرشفة — الـalert مش مفتوح في التست
+t =    57.21s Added attachment named 'DOOR5-SHOT-المورد'
+SHOT: DOOR5-SHOT-المورد
+ITEMS44-SHOT المورد covers=7 SupplierDetailView.swift:101 SupplierDetailView.swift:154 SupplierDetailView.swift:139 SupplierDetailView.swift:141 SupplierDetailView.swift:142 SupplierDetailView.swift:144 SupplierDetailView.swift:148
+SHOT-HASH: DOOR5-SHOT-المورد a753fa6b26ce322125b5abc8456c603b
+ITEMS44-DOOR5 CollectionView.swift:83 PASS املا الكل بالمتبقي
+ITEMS44-DOOR5 CollectionView.swift:102 PASS الضباط
+ITEMS44-SKIP CollectionView.swift:103 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 CollectionView.swift:124 PASS كامل
+ITEMS44-DOOR5 CollectionView.swift:163 PASS قرار التفريغ
+ITEMS44-DOOR5 CollectionView.swift:196 PASS التسجيل
+ITEMS44-DOOR5 CollectionView.swift:199 PASS الفلوس استلمها مين؟
+ITEMS44-DOOR5 CollectionView.swift:230 PASS تاريخ التحصيل
+ITEMS44-DOOR5 CollectionView.swift:247 PASS تاريخ التحصيل
+ITEMS44-DOOR5 CollectionView.swift:257 PASS تسجيل التحصيل
+ITEMS44-SKIP CollectionView.swift:268 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-DOOR5 CollectionView.swift:278 PASS الدفعة بتتخصم من حساب الضابط في سطره، فمفيش دفعة من غير ضابط. المبلغ اللي بتكتبه قابل للتعديل قبل الحفظ.
+ITEMS44-DOOR5 CollectionView.swift:284 PASS التحصيل
+ITEMS44-SKIP CollectionView.swift:303 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP CollectionView.swift:311 مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل
+ITEMS44-SKIP CollectionView.swift:504 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+t =    47.66s Added attachment named 'DOOR5-SHOT-التحصيل'
+SHOT: DOOR5-SHOT-التحصيل
+ITEMS44-SHOT التحصيل covers=11 CollectionView.swift:83 CollectionView.swift:102 CollectionView.swift:124 CollectionView.swift:163 CollectionView.swift:196 CollectionView.swift:199 CollectionView.swift:230 CollectionView.swift:247 CollectionView.swift:257 CollectionView.swift:278 CollectionView.swift:284
+SHOT-HASH: DOOR5-SHOT-التحصيل 110eac6acc7f52093478c9722c99274b
+ITEMS44-DOOR5 LogView.swift:32 PASS التصنيف
+ITEMS44-DOOR5 LogView.swift:59 PASS الشخص
+ITEMS44-DOOR5 LogView.swift:119 PASS السجل
+t =    32.21s Added attachment named 'DOOR5-SHOT-السجل'
+SHOT: DOOR5-SHOT-السجل
+ITEMS44-SHOT السجل covers=3 LogView.swift:32 LogView.swift:59 LogView.swift:119
+SHOT-HASH: DOOR5-SHOT-السجل cd87d07c79ea71e977039890c6ca4370
+ITEMS44-SKIP OpenBooksView.swift:120 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OpenBooksView.swift:146 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OpenBooksView.swift:160 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OpenBooksView.swift:177 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OpenBooksView.swift:185 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-DOOR5 OpenBooksView.swift:211 PASS فلوس على ضباط من قبل
+ITEMS44-DOOR5 OpenBooksView.swift:218 PASS اختار
+ITEMS44-DOOR5 OpenBooksView.swift:224 PASS إضافة فلوس على ضابط
+ITEMS44-SKIP OpenBooksView.swift:228 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+ITEMS44-SKIP OpenBooksView.swift:406 اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)
+t =    49.14s Added attachment named 'DOOR5-SHOT-بداية الحساب'
+SHOT: DOOR5-SHOT-بداية الحساب
+ITEMS44-SHOT بداية الحساب covers=3 OpenBooksView.swift:211 OpenBooksView.swift:218 OpenBooksView.swift:224
+SHOT-HASH: DOOR5-SHOT-بداية الحساب 7ac0ed9f8def525d2cc617d1433b0d95
+ITEMS44-DOOR5 PrivacyView.swift:33 PASS اللي بيتخزن
+ITEMS44-DOOR5 PrivacyView.swift:35 PASS بيانات الكتيبة: الضباط، الوجبات، المشتريات، الصرف، النثريات، الخزنة، العهد، والتسليمات. كلها في حساب الكتيبة على السيرفر، ومحدش بيشوفها غير أعضائها.
+ITEMS44-DOOR5 PrivacyView.swift:37 PASS صور الفواتير
+ITEMS44-DOOR5 PrivacyView.swift:39 PASS بتتحفظ مضغوطة على مساحة الكتيبة، وبتتمسح بعد 30 يوم مع تنبيه قبلها بيوم.
+ITEMS44-DOOR5 PrivacyView.swift:41 PASS الشات والرسايل
+ITEMS44-DOOR5 PrivacyView.swift:43 PASS رسايل الشات بين أعضاء الكتيبة بتتخزن على السيرفر مع اسم اللي كتبها ووقتها، وأعضاء الكتيبة بس اللي بيشوفوها.
+ITEMS44-DOOR5 PrivacyView.swift:45 PASS سؤال الأمان
+ITEMS44-DOOR5 PrivacyView.swift:47 PASS لو ظبّطت سؤال أمان، بيتخزن السؤال، وطول الجواب، وملح عشوائي، وإيميلك وكلمة سرك مشفّرين بمفتاح بيتعمل من الجواب. الجواب نفسه مش بيتخزن، والسيرفر مش بيقدر يقرا الإيميل ولا كلمة السر. النص المشفّر ده بيتقرا من غير تسجيل دخول، واللي بيحميه إن الجواب مش مكتوب في أي مكان.
+ITEMS44-DOOR5 PrivacyView.swift:49 PASS الجلسة على الموبايل
+ITEMS44-DOOR5 PrivacyView.swift:51 PASS جلسة الدخول بتتحفظ في كيتشين الجهاز بس، مش في السيرفر. لو خرجت من الحساب بتتمسح، ولو مسحت التطبيق بتتمسح معاه.
+ITEMS44-DOOR5 PrivacyView.swift:53 PASS اللي مش بنعمله
+ITEMS44-DOOR5 PrivacyView.swift:55 PASS مفيش بيع بيانات، مفيش إعلانات، ومفيش مشاركة مع أي طرف تالت.
+ITEMS44-DOOR5 PrivacyView.swift:63 PASS الحساب
+ITEMS44-SKIP PrivacyView.swift:73 المالك اللي في الكتيبة أعضاء تانيين مابيشوفش زرار «حذف حسابي» — بيشوف رسالة الرفض (AccountDeletion.ownerBlocked)
+ITEMS44-SKIP PrivacyView.swift:88 نص تأكيد الحذف جوه الحالة اللي بتفتح بعد دوس الزرار — والزرار نفسه مش ظاهر للمالك اللي معاه أعضاء
+ITEMS44-SKIP PrivacyView.swift:103 زرار تأكيد الحذف جوه نفس الحالة — مش ظاهر للمالك اللي معاه أعضاء
+ITEMS44-SKIP PrivacyView.swift:111 زرار «إلغاء» جوه نفس الحالة — مش ظاهر للمالك اللي معاه أعضاء
+ITEMS44-DOOR5 PrivacyView.swift:122 PASS الخروج
+ITEMS44-DOOR5 PrivacyView.swift:126 PASS تسجيل الخروج
+ITEMS44-DOOR5 PrivacyView.swift:130 PASS الخروج بيمسح الجلسة من الجهاز. بيانات الكتيبة على السيرفر مش بتتأثر.
+ITEMS44-DOOR5 PrivacyView.swift:135 PASS الخصوصية
+t =    66.53s Added attachment named 'DOOR5-SHOT-الخصوصية'
+SHOT: DOOR5-SHOT-الخصوصية
+ITEMS44-SHOT الخصوصية covers=17 PrivacyView.swift:33 PrivacyView.swift:35 PrivacyView.swift:37 PrivacyView.swift:39 PrivacyView.swift:41 PrivacyView.swift:43 PrivacyView.swift:45 PrivacyView.swift:47 PrivacyView.swift:49 PrivacyView.swift:51 PrivacyView.swift:53 PrivacyView.swift:55 PrivacyView.swift:63 PrivacyView.swift:122 PrivacyView.swift:126 PrivacyView.swift:130 PrivacyView.swift:135
+SHOT-HASH: DOOR5-SHOT-الخصوصية 8b75baf6f2d8e5abc4e5089601970b61
+ITEMS44-DOOR5 PrivacyView.swift:126 PASS تسجيل الخروج
+DOOR5-ITEM PrivacyView.swift:130 PASS الخروج بيمسح الجلسة من الجهاز. بيانات الكتيبة على السيرفر مش بتتأثر.
+ITEMS44-DOOR5 PrivacyView.swift:130 PASS الخروج بيمسح الجلسة من الجهاز. بيانات الكتيبة على السيرفر مش بتتأثر.
+DOOR5-ITEM PrivacyView.swift:135 PASS الخصوصية
+ITEMS44-DOOR5 PrivacyView.swift:135 PASS الخصوصية
+t =    66.53s Added attachment named 'DOOR5-SHOT-الخصوصية'
+SHOT: DOOR5-SHOT-الخصوصية
+ITEMS44-SHOT الخصوصية covers=17 PrivacyView.swift:33 PrivacyView.swift:35 PrivacyView.swift:37 PrivacyView.swift:39 PrivacyView.swift:41 PrivacyView.swift:43 PrivacyView.swift:45 PrivacyView.swift:47 PrivacyView.swift:49 PrivacyView.swift:51 PrivacyView.swift:53 PrivacyView.swift:55 PrivacyView.swift:63 PrivacyView.swift:122 PrivacyView.swift:126 PrivacyView.swift:130 PrivacyView.swift:135
+SHOT-HASH: DOOR5-SHOT-الخصوصية 8b75baf6f2d8e5abc4e5089601970b61
+File: 248A1CD7-0C53-49C3-9130-CD022FAEDE1B.png, suggested name: "DOOR5-SHOT-إضافة ضباط_0_96ED3E1E-0F22-404C-AD8D-25FE08036DDC.png"
+File: 4CAA2807-6E83-455E-998D-4B72DF32F154.png, suggested name: "DOOR5-SHOT-تفاصيل الصنف_0_AAC94965-8A69-4EE2-9E4F-18E68BE5C900.png"
+File: 2BF48AC2-377A-4491-9420-5EC84DCAB422.png, suggested name: "DOOR5-SHOT-المورد_0_80FB9265-5563-4269-8FEE-0586D9F0FB1C.png"
+File: F4539A70-C3DC-4111-B84E-83EE6C5D12BC.png, suggested name: "DOOR5-SHOT-التحصيل_0_ED80928F-A9B0-4B80-A5FB-C464E8F06139.png"
+File: 70998465-1DF1-4A74-A2C4-747C11F94718.png, suggested name: "DOOR5-SHOT-السجل_0_559323BB-3348-49E0-9154-437C5468A4B4.png"
+File: 1337E5D5-C09E-4DA2-BEE9-4F2FE95D92E7.png, suggested name: "DOOR5-SHOT-بداية الحساب_0_A493B060-5254-496E-AE40-87692A79F09C.png"
+File: 9154C7E0-33E4-46E7-A525-C0A33921F00F.png, suggested name: "DOOR5-SHOT-الخصوصية_0_C1FB7A0F-4D8A-4724-9349-DEE028C0D0C6.png"
+DOOR5-SHOT-المورد	2BF48AC2-377A-4491-9420-5EC84DCAB422.png	a753fa6b26ce322125b5abc8456c603b
+DOOR5-SHOT-السجل	70998465-1DF1-4A74-A2C4-747C11F94718.png	cd87d07c79ea71e977039890c6ca4370
+DOOR5-SHOT-الخصوصية	9154C7E0-33E4-46E7-A525-C0A33921F00F.png	8b75baf6f2d8e5abc4e5089601970b61
+DOOR5-SHOT-التحصيل	F4539A70-C3DC-4111-B84E-83EE6C5D12BC.png	110eac6acc7f52093478c9722c99274b
