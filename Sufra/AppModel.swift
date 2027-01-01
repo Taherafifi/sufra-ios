@@ -333,6 +333,12 @@ final class AppModel: ObservableObject {
         var raw = rawDoc
         var books = raw["books"] as? [String: Any] ?? [:]
         for (key, value) in DemoBooks.opening(doc) { books[key] = value }
+        // **فرق مقصود:** «فرق لسه … جنيه» (`OpenBooksView.swift:120`، #621) بيظهر لما طرفي
+        // المعادلة ما يتساووش. المتغير ده بيزوّد ٥ جنيه على النقد بعد الفتح، فالفرق ٥. ديمو بس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_BOOK_GAP"] == "1",
+           let cash = (books["cash"] as? NSNumber)?.doubleValue {
+            books["cash"] = cash + 5
+        }
         raw["books"] = books
         rawDoc = raw
         print("DEMO-BOOKS open=\(books["open"] ?? "-") cash=\(books["cash"] ?? "-") stock=\(books["stock"] ?? "-") gas=\(books["gas"] ?? "-") equity=\(books["equity"] ?? "-")")
