@@ -289,3 +289,4 @@ Sufra/StatementPaperModel.swift
 SufraTests/StatementTableTests.swift
 SufraTests/Door5ItemCatalog.swift
 SufraTests/Door5UnitIssuesTests.swift
+SufraTests/Door5UnitHandoversTests.swift
