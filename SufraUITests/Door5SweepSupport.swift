@@ -4,7 +4,7 @@ import XCTest
 /// كل بند في كلاسات المسح له `XCTAssertTrue` بسطر مستقل، والـref في السجل هو سطر البند نفسه.
 extension XCTestCase {
 
-    enum Door5Kind { case text, button, nav, contains, textfield, tab, any }
+    enum Door5Kind { case text, button, nav, navid, contains, textfield, tab, any }
 
     func door5DemoOwner() -> XCUIApplication {
         // بنود FAIL الكلاس اللي قبله مابتورّثش للكلاس اللي بعده: اللي بيخرج بـskip قبل door5Finish
@@ -44,6 +44,9 @@ extension XCTestCase {
                 return app.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch
             case .nav:
                 return app.navigationBars.matching(NSPredicate(format: "label == %@", text)).firstMatch
+            case .navid:
+                // شريط التنقّل بالـidentifier: عنوان الشريط مش دايمًا بيوصل كـlabel
+                return app.navigationBars.matching(NSPredicate(format: "identifier == %@", text)).firstMatch
             case .textfield:
                 return app.textFields.matching(
                     NSPredicate(format: "label == %@ OR placeholderValue == %@", text, text)).firstMatch

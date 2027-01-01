@@ -11,9 +11,9 @@ final class Door5SweepTasksViewUITests: XCTestCase {
         }
         _ = app.navigationBars["المهمات"].waitForExistence(timeout: 40)
         door5Record(app, .text, "لسه مفيش مهمات.", file: "TasksView.swift", line: 52)
-        door5Record(app, .text, "الفعلي", file: "TasksView.swift", line: 68)
-        door5Record(app, .textfield, "الفعلي", file: "TasksView.swift", line: 69)
-        door5Record(app, .button, "اعتمد الفعلي", file: "TasksView.swift", line: 76)
+        door5Skip(file: "TasksView.swift", line: 68, "سطر «الفعلي» بيظهر جوه مهمة مستنية اعتماد الفعلي — مفيش مهمة كده في الديمو")
+        door5Skip(file: "TasksView.swift", line: 69, "خانة «الفعلي» جوه نفس المهمة المستنية — مفيش مهمة كده في الديمو")
+        door5Skip(file: "TasksView.swift", line: 76, "زرار «اعتمد الفعلي» بيظهر لما يكون فيه مهمة مستنية — مفيش مهمة كده في الديمو")
         door5Record(app, .text, "العدد", file: "TasksView.swift", line: 101)
         door5Record(app, .contains, "الحالة", file: "TasksView.swift", line: 103)
         door5Record(app, .text, "ملاحظة", file: "TasksView.swift", line: 108)

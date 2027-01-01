@@ -15,8 +15,10 @@ final class Door5SweepSuppliersViewUITests: XCTestCase {
         door5Record(app, .text, "عهد مع المسؤولين", file: "SuppliersView.swift", line: 79)
         door5Record(app, .text, "عليهم", file: "SuppliersView.swift", line: 91)
         door5Record(app, .text, "مستحقة", file: "SuppliersView.swift", line: 183)
-        door5Record(app, .textfield, "المبلغ", file: "SuppliersView.swift", line: 193)
         door5Record(app, .button, "سداد", file: "SuppliersView.swift", line: 197)
+        // شيت السداد (المبلغ/إلغاء/تاريخ السداد) مابيترسمش غير بعد دوس «سداد»
+        door5Tap(app, .button, "سداد")
+        door5Record(app, .textfield, "المبلغ", file: "SuppliersView.swift", line: 193)
         door5Record(app, .button, "إلغاء", file: "SuppliersView.swift", line: 202)
         door5Record(app, .text, "تاريخ السداد", file: "SuppliersView.swift", line: 211)
         door5Record(app, .text, "تاريخ السداد", file: "SuppliersView.swift", line: 224)
