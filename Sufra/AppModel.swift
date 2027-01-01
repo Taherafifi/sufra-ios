@@ -297,6 +297,18 @@ final class AppModel: ObservableObject {
                 applyDemo(withUndo)
             }
         }
+        // **مخزون بالسالب:** «محتاج مراجعة» (`MonthCloseView.swift:221`، #927) وسطر
+        // «رصيد … — بالسالب» (`:229`، #508) بيظهروا لما الجرد يسيب صنف تحت الصفر.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_NEGATIVE_STOCK"] == "1" {
+            var withNeg = rawDoc
+            withNeg["adj"] = ["أرز": -5]
+            applyDemo(withNeg)
+        }
+        // **رسالة رفض:** شريط الخطأ فوق الشاشة (`InventoryView.swift:68`، #277) بيظهر لما
+        // `model.error` مش فاضي. النص هنا ديمو وبس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_ERROR"] == "1" {
+            error = "مش قادر أوصل للسيرفر دلوقتي. جرّب تاني."
+        }
         DemoData.seedReceipt(id: "phdemo1")
         expiringReceipts = [StoredReceipt(id: "phdemo1",
                                           createdAt: Date().addingTimeInterval(-29.4 * 86_400),
