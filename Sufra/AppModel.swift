@@ -310,7 +310,7 @@ final class AppModel: ObservableObject {
             applyDemo(withNeg)
         }
         // **رسالة رفض:** شريط الخطأ فوق الشاشة (`InventoryView.swift:68`، #277) بيظهر لما
-        // `model.error` مش فاضي. النص هنا ديمو وبس.
+        // يكون فيه خطأ محفوظ. النص هنا ديمو وبس.
         if ProcessInfo.processInfo.environment["SUFRA_DEMO_ERROR"] == "1" {
             error = "مش قادر أوصل للسيرفر دلوقتي. جرّب تاني."
         }
