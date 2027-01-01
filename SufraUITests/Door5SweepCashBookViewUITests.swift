@@ -5,7 +5,9 @@ import XCTest
 final class Door5SweepCashBookViewUITests: XCTestCase {
 
     func testTheCashBookViewScreenRecordsItsNamedItems() {
-        let app = door5DemoOwner()
+        // #820 «العدّ الفعلي» بيظهر لما يكون فيه عدّ مسجّل لليوم. `SUFRA_DEMO_SHORT_COUNT` بيحط
+        // عدّ ٧٠٠٠ على يوم النهاردة (والدرج ٧١١٤)، فالسطرين بيظهروا مع فرق العجز.
+        let app = door5DemoOwner(env: ["SUFRA_DEMO_SHORT_COUNT": "7000"])
         guard door5OpenMore(app, "دفتر الخزنة", id: "more.cashbook") else {
             return XCTFail("«دفتر الخزنة» مش في المزيد")
         }
@@ -18,7 +20,7 @@ final class Door5SweepCashBookViewUITests: XCTestCase {
         door5Record(app, .button, "سجّل العدّ", file: "CashBookView.swift", line: 65)
         door5Record(app, .text, "من غير تاريخ", file: "CashBookView.swift", line: 79)
         door5Record(app, .text, "دفتر الخزنة", file: "CashBookView.swift", line: 104)
-        door5Skip(file: "CashBookView.swift", line: 143, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
+        door5Record(app, .text, "العدّ الفعلي", file: "CashBookView.swift", line: 143)
         door5Shot(app, "دفتر الخزنة")
         door5Finish("دفتر الخزنة")
     }

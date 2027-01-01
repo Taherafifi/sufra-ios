@@ -1228,6 +1228,12 @@ enum Door5ItemCatalog {
         if let hit = cands.first(where: { norm($0.1).contains(t) || t.contains(norm($0.1)) }) { return hit.0 }
         return "UNMAPPED"
     }
+
+    /// كل معرّفات المفتاح (ملف، سطر) — واحد أو أكتر. المفتاح المشترك بين بندين بيرجع الاتنين،
+    /// والـskip بيستخدمها عشان مايسيبش بند من غير سطر لما النص مايفرّقش بينهم.
+    static func ids(file: String, line: Int) -> [String] {
+        (byKey["\(file):\(line)"] ?? []).map { $0.0 }
+    }
 }
 
 /// بيطبع سطر الدليل بالمعرّف، مرة واحدة لكل معرّف.
@@ -1239,7 +1245,9 @@ enum Door5ItemPrinter {
         let id = Door5ItemCatalog.id(file: file, line: line, text: text)
         if let prev = seen[id] {
             if prev == ok {
-                print("ITEMS44-ITEM-REPEAT \(id) \(ok ? "PASS" : "FAIL") \(text)")
+                // بادئة REPEAT مالهاش «ITEM» جواها: verify_1185.py بيعتبر أي سطر فيه
+                // ITEMS44-ITEM ومش بالصيغة الكاملة «سطر مشوّه»، والتكرار مش سطر دليل.
+                print("ITEMS44-REPEAT \(id) \(ok ? "PASS" : "FAIL") \(text)")
                 return
             }
             // تعارض على نفس البند: بيطلع سطر ITEM تاني عشان الفحص يشوفه، مش يتخفي.
@@ -1252,9 +1260,19 @@ enum Door5ItemPrinter {
     }
 
     static func skip(file: String, line: Int, reason: String) {
-        let id = Door5ItemCatalog.id(file: file, line: line, text: reason)
-        if seen[id] != nil { return }
-        seen[id] = false
-        print("ITEMS44-ITEM \(id) \(file):\(line) SKIP \(reason)")
+        let picked = Door5ItemCatalog.id(file: file, line: line, text: reason)
+        // مفتاح مشترك بين بندين (زي MonitorView.swift:283 «خطأ» و«ملاحظة عادية»): السبب مش نص
+        // البند، فالبحث بيرجع UNMAPPED — وساعتها بنطبع سطر لكل بند على نفس المفتاح بدل ما البند
+        // يضيع من الفحص. الصف اللي اتوقف هو نفس السطر في الكود، فالسبب واحد للاتنين.
+        let targets = picked == "UNMAPPED" ? Door5ItemCatalog.ids(file: file, line: line) : [picked]
+        if targets.isEmpty {
+            print("ITEMS44-ITEM UNMAPPED \(file):\(line) SKIP \(reason)")
+            return
+        }
+        for id in targets {
+            if seen[id] != nil { continue }
+            seen[id] = false
+            print("ITEMS44-ITEM \(id) \(file):\(line) SKIP \(reason)")
+        }
     }
 }

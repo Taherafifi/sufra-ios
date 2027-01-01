@@ -9,7 +9,9 @@ extension XCTestCase {
     /// ده مفيش استعلام بيفرّق بينهم.
     enum Door5Kind { case text, button, nav, navid, contains, textfield, secure, tab, any, alertButton }
 
-    func door5DemoOwner() -> XCUIApplication {
+    /// `env`: سويتشات ديمو إضافية بتتحدد قبل الإطلاق (زي `SUFRA_DEMO_SHORT_COUNT` أو
+    /// `SUFRA_DEMO_OPEN_DAY`). كلها `#if DEBUG` في التطبيق ومالهاش وجود في الريليز.
+    func door5DemoOwner(env: [String: String] = [:]) -> XCUIApplication {
         // بنود FAIL الكلاس اللي قبله مابتورّثش للكلاس اللي بعده: اللي بيخرج بـskip قبل door5Finish
         // كان بيسيب بنوده في التجميع المشترك، فالكلاس اللي بعده كان بيتفشّل ببند مش بتاعه.
         _ = Door5SweepFailures.shared.take()
@@ -18,6 +20,7 @@ extension XCTestCase {
         app.launchEnvironment["SUFRA_RESET_LOCKOUT"] = "1"
         app.launchEnvironment["SUFRA_DEMO"] = "1"
         app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
+        for (key, value) in env { app.launchEnvironment[key] = value }
         app.launch()
         return app
     }
@@ -81,11 +84,13 @@ extension XCTestCase {
     /// البند مابيفشّلش التست — الفشل هنا معناه «العنصر مش ظاهر في حالة الديمو»، وده بيتوثّق
     /// للبند لوحده بدل ما يوقّع الشاشة كلها.
     @discardableResult
+    /// `itemText`: نص البند الحرفي من السجل، لما يكون اللي على الشاشة نص متغيّر (زي
+    /// «الفترة مفتوحة من \(days) يوم»). البحث على الشاشة بيفضل بـ`text`، والمعرّف بيتحلّ بـ`itemText`.
     func door5Record(_ app: XCUIApplication, _ kind: Door5Kind, _ text: String,
-                     file: String, line: Int, swipes: Int = 12) -> Bool {
+                     file: String, line: Int, swipes: Int = 12, itemText: String? = nil) -> Bool {
         let ok = door5Shown(app, kind, text, swipes: swipes)
         // سطر المعرّف أولًا: الفحص بيقارن معرّفات البنود، مش مواقعها.
-        Door5ItemPrinter.line(file: file, line: line, text: text, ok: ok)
+        Door5ItemPrinter.line(file: file, line: line, text: itemText ?? text, ok: ok)
         print("DOOR5-ITEM \(file):\(line) \(ok ? "PASS" : "FAIL") \(text)")
         // اللوج بيطبع من test.log سطور فيها UITEST بس، فالفشل بيتطبع مرتين: مرة بالاسم اللي
         // السجل بيقروه (DOOR5-ITEM) ومرة بشكل يبان في اللوج من غير ما نلمس الـworkflow.

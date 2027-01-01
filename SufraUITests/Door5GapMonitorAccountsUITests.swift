@@ -55,10 +55,12 @@ final class Door5GapMonitorUITests: XCTestCase {
         app.launchEnvironment["SUFRA_DEMO"] = "1"
         app.launchEnvironment["SUFRA_DEMO_ROLE"] = "owner"
         app.launchEnvironment["SUFRA_DEMO_OPEN_DAY"] = "1"
+        // #765 نصه القصير «الفترة مفتوحة من يوم» بيظهر لما اليوم يكون تاني يوم من الفترة.
+        app.launchEnvironment["SUFRA_DEMO_PERIOD_ONE_DAY"] = "1"
         app.launch()
         guard openMonitor(app) else { return XCTFail("«المراقبة» مافتحتش من المزيد") }
 
-        door5Record(app, .contains, "الفترة مفتوحة من", file: "MonitorView.swift", line: 89)
+        door5Record(app, .text, "الفترة مفتوحة من يوم", file: "MonitorView.swift", line: 89)
         door5Finish("المراقبة — فترة مفتوحة")
     }
 }
