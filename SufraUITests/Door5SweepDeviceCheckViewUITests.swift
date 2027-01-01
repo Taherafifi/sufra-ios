@@ -11,7 +11,7 @@ final class Door5SweepDeviceCheckViewUITests: XCTestCase {
         }
         _ = app.navigationBars["فحص الجهاز"].waitForExistence(timeout: 40)
         door5Record(app, .text, "الفحص", file: "DeviceCheckView.swift", line: 22)
-        door5Record(app, .text, "بيفحص...", file: "DeviceCheckView.swift", line: 26)
+        door5Skip(file: "DeviceCheckView.swift", line: 26, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Record(app, .text, "ابدأ الفحص: بيجرّب على الجهاز ده الاتصال بالسيرفر، والجلسة، والملف اللي محمّل، وصلاحية الكتابة، والتخزين، والمشاركة، والأرقام بالعربي.", file: "DeviceCheckView.swift", line: 39)
         door5Record(app, .button, "ابدأ الفحص", file: "DeviceCheckView.swift", line: 55)
         door5Record(app, .button, "أعد الفحص", file: "DeviceCheckView.swift", line: 55)

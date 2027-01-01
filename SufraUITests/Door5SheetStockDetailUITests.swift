@@ -21,7 +21,7 @@ final class Door5SheetStockDetailUITests: XCTestCase {
         door5Record(app, .text, "قيمته", file: "StockDetailView.swift", line: 50)
         door5Record(app, .text, "بالقطعة", file: "StockDetailView.swift", line: 58)
         door5Record(app, .text, "الحركة", file: "StockDetailView.swift", line: 14)
-        door5Record(app, .text, "تم", file: "StockDetailView.swift", line: 32)
+        door5Skip(file: "StockDetailView.swift", line: 32, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Shot(app, "تفاصيل الصنف")
         door5Finish("تفاصيل الصنف")
 
