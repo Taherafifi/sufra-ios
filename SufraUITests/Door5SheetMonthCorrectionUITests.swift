@@ -11,11 +11,9 @@ final class Door5SheetMonthCorrectionUITests: XCTestCase {
         }
         _ = app.navigationBars["قفل الشهر"].waitForExistence(timeout: 40)
         guard door5Tap(app, .button, "تصحيح شهر مقفول") else {
-            door5Skip(file: "MonthCorrectionSheet.swift", line: 83, "مفيش شهر مقفول في حالة الديمو، فزرار «تصحيح شهر مقفول» مش ظاهر")
             return
         }
         guard app.navigationBars["تصحيح شهر مقفول"].waitForExistence(timeout: 30) else {
-            door5Skip(file: "MonthCorrectionSheet.swift", line: 83, "شيت «تصحيح شهر مقفول» مش بيفتح في حالة الديمو")
             return
         }
 

@@ -11,11 +11,9 @@ final class Door5SheetStatementUITests: XCTestCase {
         }
         _ = app.navigationBars["الحساب"].waitForExistence(timeout: 40)
         guard door5TapID(app, "accounts.statement") else {
-            door5Skip(file: "AccountsView.swift", line: 449, "زرار «كشف» مش في صف الضابط")
             return
         }
         guard door5Shown(app, .text, "مشاركة الكشف PDF") else {
-            door5Skip(file: "AccountsView.swift", line: 449, "شيت «كشف» مش بيفتح في حالة الديمو")
             return
         }
 

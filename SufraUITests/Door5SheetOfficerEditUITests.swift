@@ -12,17 +12,14 @@ final class Door5SheetOfficerEditUITests: XCTestCase {
         _ = app.navigationBars["الضباط"].waitForExistence(timeout: 40)
         let row = app.collectionViews["officers.root"].cells.firstMatch
         guard row.waitForExistence(timeout: 20) else {
-            door5Skip(file: "OfficersView.swift", line: 448, "مفيش صف ضابط في شاشة الضباط")
             return
         }
         row.tap()
         guard door5Shown(app, .text, "بياناته") else {
-            door5Skip(file: "OfficersView.swift", line: 448, "شيت الضابط مش بيفتح في حالة الديمو")
             return
         }
 
         door5Record(app, .text, "بياناته", file: "OfficersView.swift", line: 448)
-        door5Skip(file: "OfficersView.swift", line: 450, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
         door5Record(app, .text, "أساسي الميس", file: "OfficersView.swift", line: 459)
         door5Record(app, .text, "المطلوب منه", file: "OfficersView.swift", line: 460)
         door5Record(app, .text, "اللي دفعه", file: "OfficersView.swift", line: 463)

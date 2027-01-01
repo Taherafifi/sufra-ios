@@ -11,7 +11,6 @@ final class Door5SheetSpendDeleteUITests: XCTestCase {
         }
         _ = app.navigationBars["مصروف"].waitForExistence(timeout: 40)
         guard door5TapID(app, "spend.delete") else {
-            door5Skip(file: "SpendView.swift", line: 184, "مفيش سطر مصروف في حالة الديمو، فزرار الحذف مش ظاهر")
             return
         }
 

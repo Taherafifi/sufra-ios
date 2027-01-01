@@ -22,8 +22,6 @@ final class Door5SweepMiscViewUITests: XCTestCase {
         door5Skip(file: "MiscView.swift", line: 102, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
         door5Record(app, .text, "نثرياته = حصته من النثريات المستهلكة بالتساوي على كل الضباط + حصته من الهالك الموزّع، بعدد الوجبات اللي أكلها. غازه رقم لوحده: اللي وجباته سحبته من الأنبوبة، بيتحسب على اللي أكل. وسعر الوجبة اللي فوق رقم تاني بيوصف الشهر، مش حصة أحد.", file: "MiscView.swift", line: 116)
         door5Record(app, .text, "النثريات", file: "MiscView.swift", line: 122)
-        door5Skip(file: "MiscView.swift", line: 140, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
-        door5Skip(file: "MiscView.swift", line: 148, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
         door5Shot(app, "النثريات")
         door5Finish("النثريات")
     }

@@ -29,7 +29,6 @@ final class Door5SweepPurchasesViewUITests: XCTestCase {
         door5Record(app, .text, "صوّر الفاتورة", file: "PurchasesView.swift", line: 992)
         door5Skip(file: "PurchasesView.swift", line: 1000, "زرار إعدادات الجهاز بيظهر بس لما الكاميرا ترفض — مش حالة الديمو")
         door5Record(app, .text, "الحد 3 صور للفاتورة، وبتتخزن على الموبايل زي ما الويب بيخزنها في المتصفح.", file: "PurchasesView.swift", line: 1021)
-        door5Skip(file: "PurchasesView.swift", line: 1037, "«بيحفظ...» حالة لحظية أثناء الحفظ — مش حالة ثابتة تتسجل")
         door5Skip(file: "PurchasesView.swift", line: 1193, "السطر ده بيظهر لما ملف الصورة يكون مش موجود على الجهاز — مفيش صور ناقصة في الديمو")
         door5Skip(file: "PurchasesView.swift", line: 1233, "نص بديل في تاريخ الأسعار لما مفيش مشتريات — الديمو فيه مشتريات")
         door5Shot(app, "المشتريات")

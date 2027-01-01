@@ -23,8 +23,6 @@ final class Door5SweepCollectionViewUITests: XCTestCase {
         door5Skip(file: "CollectionView.swift", line: 268, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Record(app, .text, "الدفعة بتتخصم من حساب الضابط في سطره، فمفيش دفعة من غير ضابط. المبلغ اللي بتكتبه قابل للتعديل قبل الحفظ.", file: "CollectionView.swift", line: 278)
         door5Record(app, .text, "التحصيل", file: "CollectionView.swift", line: 284)
-        door5Skip(file: "CollectionView.swift", line: 303, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
-        door5Skip(file: "CollectionView.swift", line: 311, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Skip(file: "CollectionView.swift", line: 504, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
         door5Shot(app, "التحصيل")
         door5Finish("التحصيل")

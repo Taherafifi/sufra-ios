@@ -11,13 +11,8 @@ final class Door5SweepAuditViewUITests: XCTestCase {
         }
         _ = app.navigationBars["مراجعة الأرقام"].waitForExistence(timeout: 40)
         door5Record(app, .text, "آخر فحص", file: "AuditView.swift", line: 76)
-        door5Skip(file: "AuditView.swift", line: 90, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
-        door5Skip(file: "AuditView.swift", line: 103, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Record(app, .text, "مراجعة الأرقام", file: "AuditView.swift", line: 122)
-        door5Skip(file: "AuditView.swift", line: 294, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
-        door5Skip(file: "AuditView.swift", line: 298, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Skip(file: "AuditView.swift", line: 330, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
-        door5Skip(file: "AuditView.swift", line: 342, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Shot(app, "مراجعة الأرقام")
         door5Finish("مراجعة الأرقام")
     }

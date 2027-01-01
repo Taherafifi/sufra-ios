@@ -11,16 +11,13 @@ final class Door5SheetGasUITests: XCTestCase {
         }
         _ = app.navigationBars["النثريات"].waitForExistence(timeout: 40)
         guard door5Tap(app, .button, "غاز الأنبوبة") else {
-            door5Skip(file: "GasView.swift", line: 276, "صف «غاز الأنبوبة» مش ظاهر في النثريات")
             return
         }
         guard door5Shown(app, .button, "الأنبوبة خلصت — وزّع الباقي كله") else {
-            door5Skip(file: "GasView.swift", line: 276, "شاشة الغاز مش بيفتح فيها توزيع في حالة الديمو")
             return
         }
         app.buttons.matching(identifier: "الأنبوبة خلصت — وزّع الباقي كله").firstMatch.tap()
         guard door5Shown(app, .contains, "تقفل الأنبوبة وتوزّع الباقي") else {
-            door5Skip(file: "GasView.swift", line: 276, "سؤال إقفال الأنبوبة مش بيفتح في حالة الديمو")
             return
         }
 

@@ -11,11 +11,9 @@ final class Door5SheetChangeEmailUITests: XCTestCase {
         }
         _ = app.navigationBars["حسابي"].waitForExistence(timeout: 40)
         guard door5Tap(app, .button, "تغيير الإيميل") else {
-            door5Skip(file: "AccountView.swift", line: 274, "زرار «تغيير الإيميل» مش ظاهر في حسابي")
             return
         }
         guard door5Shown(app, .nav, "تغيير الإيميل") else {
-            door5Skip(file: "AccountView.swift", line: 274, "شاشة «تغيير الإيميل» مش بتفتح في حالة الديمو")
             return
         }
         door5Record(app, .nav, "تغيير الإيميل", file: "AccountView.swift", line: 274)

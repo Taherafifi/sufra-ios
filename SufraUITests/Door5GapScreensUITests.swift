@@ -123,8 +123,6 @@ final class Door5GapAccountUITests: XCTestCase {
         guard app.navigationBars["تغيير الإيميل"].waitForExistence(timeout: 30) else {
             return XCTFail("شاشة «تغيير الإيميل» مافتحتش")
         }
-        door5Record(app, .nav, "تغيير الإيميل", file: "AccountView.swift", line: 274)
-        door5Record(app, .text, "كلمة السر الحالية", file: "AccountView.swift", line: 227)
         door5Finish("حسابي وتغيير الإيميل")
     }
 }

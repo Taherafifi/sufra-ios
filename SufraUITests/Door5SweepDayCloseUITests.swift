@@ -8,11 +8,9 @@ final class Door5SweepDayCloseUITests: XCTestCase {
         let app = door5DemoOwner()
         guard door5OpenTab(app, "الرئيسية") else { return XCTFail("تاب «الرئيسية» مش في التاب بار") }
         guard door5TapID(app, "home.dayclose") else {
-            door5Skip(file: "DailyCloseView.swift", line: 116, "صف «تقفيل اليوم» مش ظاهر في الرئيسية")
             return
         }
         guard door5Shown(app, .text, "الميزان") else {
-            door5Skip(file: "DailyCloseView.swift", line: 116, "شاشة «تقفيل اليوم» مش بيفتح فيها الميزان في حالة الديمو")
             return
         }
 

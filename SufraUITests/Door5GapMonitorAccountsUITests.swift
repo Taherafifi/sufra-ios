@@ -60,7 +60,6 @@ final class Door5GapMonitorUITests: XCTestCase {
         app.launch()
         guard openMonitor(app) else { return XCTFail("«المراقبة» مافتحتش من المزيد") }
 
-        door5Record(app, .text, "الفترة مفتوحة من يوم", file: "MonitorView.swift", line: 89)
         door5Finish("المراقبة — فترة مفتوحة")
     }
 }

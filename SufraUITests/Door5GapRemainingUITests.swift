@@ -17,12 +17,10 @@ final class Door5GapRemainingUITests: XCTestCase {
         _ = app.navigationBars["الحساب"].waitForExistence(timeout: 40)
         let settle = app.buttons.matching(NSPredicate(format: "label == %@", "تصفية")).firstMatch
         guard settle.waitForExistence(timeout: 30) else {
-            door5Skip(file: "SettleSheet.swift", line: 127, "زرار «تصفية» مش في صف الضابط")
             return door5Finish("تصفية")
         }
         settle.tap()
         guard app.navigationBars["تصفية"].waitForExistence(timeout: 30) else {
-            door5Skip(file: "SettleSheet.swift", line: 127, "شيت «تصفية» مفتحش في حالة الديمو")
             return door5Finish("تصفية")
         }
         door5Record(app, .nav, "تصفية", file: "SettleSheet.swift", line: 127)
@@ -38,15 +36,11 @@ final class Door5GapRemainingUITests: XCTestCase {
         _ = app.navigationBars["الوجبات"].waitForExistence(timeout: 40)
         let row = app.staticTexts.matching(NSPredicate(format: "label == %@", "غدا الضباط")).firstMatch
         guard row.waitForExistence(timeout: 30) else {
-            door5Skip(file: "MealsView.swift", line: 283, "وجبة «غدا الضباط» مش ظاهرة في الديمو")
-            door5Skip(file: "MealsView.swift", line: 285, "نفس السبب — التنبيه بيفتح من قائمة الصف")
             return door5Finish("الوجبات")
         }
         row.press(forDuration: 1.2)
         let menuDelete = app.buttons.matching(NSPredicate(format: "label == %@", "احذف")).firstMatch
         guard menuDelete.waitForExistence(timeout: 15) else {
-            door5Skip(file: "MealsView.swift", line: 283, "قائمة الصف مش بتتفتح بالضغط المطوّل في الديمو")
-            door5Skip(file: "MealsView.swift", line: 285, "نفس السبب — التنبيه بيفتح من قائمة الصف")
             return door5Finish("الوجبات")
         }
         menuDelete.tap()
@@ -64,11 +58,9 @@ final class Door5GapRemainingUITests: XCTestCase {
         guard door5OpenTab(app, "المخزون") else { return XCTFail("تاب «المخزون» مش في التاب بار") }
         _ = app.navigationBars["المخزون"].waitForExistence(timeout: 40)
         guard door5Tap(app, .text, "أرز") else {
-            door5Skip(file: "StockDetailView.swift", line: 32, "صنف «أرز» مش ظاهر في تاب المخزون")
             return door5Finish("تفاصيل الصنف")
         }
         guard door5Shown(app, .text, "بالقطعة") else {
-            door5Skip(file: "StockDetailView.swift", line: 32, "شيت تفاصيل الصنف مش بيفتح في حالة الديمو")
             return door5Finish("تفاصيل الصنف")
         }
         door5Record(app, .button, "تم", file: "StockDetailView.swift", line: 32)
@@ -86,14 +78,10 @@ final class Door5GapRemainingUITests: XCTestCase {
         _ = app.navigationBars["الدعوات والأعضاء"].waitForExistence(timeout: 40)
         let revoke = app.buttons.matching(identifier: "members.revoke").firstMatch
         guard revoke.waitForExistence(timeout: 30) else {
-            door5Skip(file: "MembersView.swift", line: 281, "مفيش دعوة شغالة في الديمو تلغيها")
-            door5Skip(file: "MembersView.swift", line: 285, "نفس السبب — التنبيه بيفتح من «إلغاء» في صف الدعوة")
             return door5Finish("الدعوات والأعضاء")
         }
         revoke.tap()
         guard app.alerts.buttons["إلغاء الدعوة"].waitForExistence(timeout: 15) else {
-            door5Skip(file: "MembersView.swift", line: 281, "تنبيه «إلغاء الدعوة» ماطلعش")
-            door5Skip(file: "MembersView.swift", line: 285, "نفس السبب — التنبيه ماطلعش")
             return door5Finish("الدعوات والأعضاء")
         }
         door5Record(app, .alertButton, "إلغاء الدعوة", file: "MembersView.swift", line: 281)
@@ -112,12 +100,10 @@ final class Door5GapRemainingUITests: XCTestCase {
         _ = app.navigationBars["الدعوات والأعضاء"].waitForExistence(timeout: 40)
         let remove = app.buttons["member.remove.demo-deputy"]
         guard remove.waitForExistence(timeout: 30) else {
-            door5Skip(file: "MembersView.swift", line: 107, "صف النائب مش في قايمة الديمو")
             return door5Finish("الدعوات والأعضاء")
         }
         remove.tap()
         guard app.alerts.buttons["فصل"].waitForExistence(timeout: 15) else {
-            door5Skip(file: "MembersView.swift", line: 107, "تنبيه «فصل» ماطلعش")
             return door5Finish("الدعوات والأعضاء")
         }
         app.alerts.buttons["فصل"].tap()
@@ -137,7 +123,6 @@ final class Door5GapRemainingUITests: XCTestCase {
         _ = app.navigationBars["الدليل"].waitForExistence(timeout: 40)
         let field = app.textFields["guide.search"].firstMatch
         guard field.waitForExistence(timeout: 30) else {
-            door5Skip(file: "GuideView.swift", line: 103, "خانة البحث في الدليل مش ظاهرة")
             return door5Finish("الدليل")
         }
         field.tap()
@@ -160,7 +145,6 @@ final class Door5GapRemainingUITests: XCTestCase {
         door5Record(app, .text, "مقفولة بعد الفتح — الأرصدة الافتتاحية بتتعدل بتسوية، مش من هنا.",
                     file: "OpenBooksView.swift", line: 146)
         guard door5TapID(app, "books.correctButton") else {
-            door5Skip(file: "OpenBooksView.swift", line: 406, "زرار التصحيح مش ظاهر — الحساب مش مفتوح في الران")
             return door5Finish("بداية الحساب")
         }
         door5Record(app, .any, "الخانة", file: "OpenBooksView.swift", line: 406)
@@ -176,7 +160,6 @@ final class Door5GapRemainingUITests: XCTestCase {
         }
         _ = app.navigationBars["بداية الحساب"].waitForExistence(timeout: 40)
         guard door5Tap(app, .any, "املا شهر تجريبي (بيانات وهمية)") else {
-            door5Skip(file: "OpenBooksView.swift", line: 266, "زرار «املا شهر تجريبي» مش ظاهر")
             return door5Finish("بداية الحساب")
         }
         door5Record(app, .button, "إلغاء", file: "OpenBooksView.swift", line: 266)

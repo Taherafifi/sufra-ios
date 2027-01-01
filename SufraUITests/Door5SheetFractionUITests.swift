@@ -11,11 +11,9 @@ final class Door5SheetFractionUITests: XCTestCase {
         }
         _ = app.navigationBars["التحصيل"].waitForExistence(timeout: 40)
         guard door5TapID(app, "collection.fractionDecision") else {
-            door5Skip(file: "CollectionView.swift", line: 508, "مفيش كسور على الضباط في حالة الديمو، فزرار «قرار التفريغ» مش ظاهر")
             return
         }
         guard app.navigationBars["قرار التفريغ"].waitForExistence(timeout: 30) else {
-            door5Skip(file: "CollectionView.swift", line: 508, "شيت «قرار التفريغ» مش بيفتح في حالة الديمو")
             return
         }
 

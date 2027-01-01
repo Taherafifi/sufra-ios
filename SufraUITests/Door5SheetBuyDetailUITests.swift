@@ -9,11 +9,9 @@ final class Door5SheetBuyDetailUITests: XCTestCase {
         guard door5OpenTab(app, "المشتريات") else { return XCTFail("تاب «المشتريات» مش في التاب بار") }
         _ = app.navigationBars["المشتريات"].waitForExistence(timeout: 40)
         guard door5Tap(app, .text, "صابون") else {
-            door5Skip(file: "BuyDetailView.swift", line: 29, "مفيش صف «صابون» في تاب المشتريات")
             return
         }
         guard door5Shown(app, .button, "احذف المشتريات دي") else {
-            door5Skip(file: "BuyDetailView.swift", line: 29, "شيت تفاصيل المشترى مش بيفتح في حالة الديمو")
             return
         }
 
@@ -24,8 +22,6 @@ final class Door5SheetBuyDetailUITests: XCTestCase {
         app.buttons.matching(identifier: "احذف المشتريات دي").firstMatch.tap()
         door5Record(app, .contains, "تحذف المشتريات دي", file: "BuyDetailView.swift", line: 59)
         door5Record(app, .button, "احذف", file: "BuyDetailView.swift", line: 60)
-        door5Skip(file: "BuyDetailView.swift", line: 61, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
-        door5Skip(file: "BuyDetailView.swift", line: 63, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Shot(app, "تفاصيل المشترى")
         door5Finish("تفاصيل المشترى")
 

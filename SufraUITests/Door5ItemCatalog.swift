@@ -1259,8 +1259,8 @@ enum Door5ItemPrinter {
         print("ITEMS44-ITEM \(id) \(file):\(line) \(ok ? "PASS" : "FAIL") \(text)")
     }
 
-    static func skip(file: String, line: Int, reason: String) {
-        let picked = Door5ItemCatalog.id(file: file, line: line, text: reason)
+    static func skip(file: String, line: Int, reason: String, itemText: String? = nil) {
+        let picked = Door5ItemCatalog.id(file: file, line: line, text: itemText ?? reason)
         // مفتاح مشترك بين بندين (زي MonitorView.swift:283 «خطأ» و«ملاحظة عادية»): السبب مش نص
         // البند، فالبحث بيرجع UNMAPPED — وساعتها بنطبع سطر لكل بند على نفس المفتاح بدل ما البند
         // يضيع من الفحص. الصف اللي اتوقف هو نفس السطر في الكود، فالسبب واحد للاتنين.

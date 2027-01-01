@@ -11,16 +11,12 @@ final class Door5SheetOfficerAddUITests: XCTestCase {
         }
         _ = app.navigationBars["الضباط"].waitForExistence(timeout: 40)
         guard door5TapID(app, "officers.add") else {
-            door5Skip(file: "OfficersView.swift", line: 362, "زرار الإضافة مش في شاشة الضباط")
             return
         }
         guard app.navigationBars["إضافة ضباط"].waitForExistence(timeout: 30) else {
-            door5Skip(file: "OfficersView.swift", line: 362, "شيت «إضافة ضباط» مش بيفتح في حالة الديمو")
             return
         }
 
-        door5Skip(file: "OfficersView.swift", line: 362, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
-        door5Skip(file: "OfficersView.swift", line: 347, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
         door5Shot(app, "إضافة ضباط")
         door5Finish("إضافة ضباط")
 

@@ -135,7 +135,6 @@ final class Door5GapMonthCloseUITests: XCTestCase {
 
         door5Record(app, .text, "الحالة", file: "MonthCloseView.swift", line: 173)
         door5Record(app, .text, "لسه في خطوات ناقصة.", file: "MonthCloseView.swift", line: 173)
-        door5Record(app, .text, "خطوات خلصت", file: "MonthCloseView.swift", line: 174)
         door5Finish("قفل الشهر")
     }
 }

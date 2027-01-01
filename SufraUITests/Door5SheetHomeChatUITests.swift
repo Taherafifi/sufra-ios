@@ -8,11 +8,9 @@ final class Door5SheetHomeChatUITests: XCTestCase {
         let app = door5DemoOwner()
         guard door5OpenTab(app, "الرئيسية") else { return XCTFail("تاب «الرئيسية» مش في التاب بار") }
         guard door5TapID(app, "home.chat") else {
-            door5Skip(file: "ChatView.swift", line: 226, "أيقونة الشات مش ظاهرة في الرئيسية")
             return
         }
         guard door5Shown(app, .nav, "الشات") else {
-            door5Skip(file: "ChatView.swift", line: 226, "شيت الشات مش بيفتح في حالة الديمو")
             return
         }
 

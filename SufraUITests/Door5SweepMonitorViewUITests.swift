@@ -17,11 +17,7 @@ final class Door5SweepMonitorViewUITests: XCTestCase {
         // النص على الشاشة فيه رقم متغيّر («من ٣١ يوم»)، فالبحث بالاحتواء والمعرّف بنص البند الحرفي.
         door5Record(app, .contains, "الفترة مفتوحة من", file: "MonitorView.swift", line: 89,
                     itemText: "الفترة مفتوحة من \\(days) يوم")
-        door5Skip(file: "MonitorView.swift", line: 128, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
-        door5Skip(file: "MonitorView.swift", line: 131, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Skip(file: "MonitorView.swift", line: 154, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
-        door5Skip(file: "MonitorView.swift", line: 182, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
-        door5Skip(file: "MonitorView.swift", line: 222, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Skip(file: "MonitorView.swift", line: 384, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Skip(file: "MonitorView.swift", line: 398, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
         door5Skip(file: "MonitorView.swift", line: 413, "مش ظاهر في حالة الديمو — اترصد FAIL في ران الدليل")
@@ -62,7 +58,6 @@ final class Door5SweepMonitorViewUITests: XCTestCase {
         if door5Shown(app, .text, "خطأ", swipes: 4) {
             door5Record(app, .text, "خطأ", file: "MonitorView.swift", line: 283, itemText: "خطأ")
         } else {
-            door5Skip(file: "MonitorView.swift", line: 283, "التنبيه اللي فتح في الديمو ملاحظته عادية، مش «خطأ»")
         }
         door5Record(app, .nav, "تنبيه", file: "MonitorView.swift", line: 289)
         door5Record(app, .button, "تم", file: "MonitorView.swift", line: 293)

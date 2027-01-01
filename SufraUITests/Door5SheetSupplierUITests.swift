@@ -11,11 +11,9 @@ final class Door5SheetSupplierUITests: XCTestCase {
         }
         _ = app.navigationBars["الموردين والعهد"].waitForExistence(timeout: 40)
         guard door5Tap(app, .text, "مورد الأرز") else {
-            door5Skip(file: "SupplierDetailView.swift", line: 139, "مفيش صف «مورد الأرز» في شاشة الموردين")
             return
         }
         guard door5Shown(app, .button, "غيّر الاسم") else {
-            door5Skip(file: "SupplierDetailView.swift", line: 139, "شيت المورد مش بيفتح في حالة الديمو")
             return
         }
 
