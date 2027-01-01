@@ -209,6 +209,54 @@ final class AppModel: ObservableObject {
             empty["iss"] = []
             applyDemo(empty)
         }
+        // **كتيبة بلا ضباط:** «ضيف الضباط الأول من الضباط» (`AccountsView.swift:39`، بند #326)،
+        // «مفيش ضباط لسه» (`OfficersView.swift:62`، #409)، «لسه مفيش ضباط في الكتيبة»
+        // (`MiscView.swift:102`، #476)، و«ضيف الضباط الأول» في بداية الحساب
+        // (`OpenBooksView.swift:228`، #624). الصفوف اللي بتشير لضابط بتتشال معاهم عشان
+        // المحرّكات ماتشتغلش على مرجع مقطوع.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_NO_OFFICERS"] == "1" {
+            var none = rawDoc
+            none["officers"] = []
+            none["deps"] = []
+            none["pays"] = []
+            none["leaves"] = []
+            none["offGone"] = []
+            none["odue"] = []
+            none["settle"] = []
+            applyDemo(none)
+        }
+        // **بلا دفعات:** «مفيش دفعات.» (`AccountsView.swift:283`، #349).
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_NO_PAYS"] == "1" {
+            var none = rawDoc
+            none["pays"] = []
+            applyDemo(none)
+        }
+        // **بلا وجبات:** «مفيش وجبات على حسابه.» (`AccountsView.swift:409`، #355).
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_NO_MEALS"] == "1" {
+            var none = rawDoc
+            none["meals"] = []
+            applyDemo(none)
+        }
+        // **بلا نثريات:** «لسه مفيش نثريات مسجلة.» (`MiscView.swift:57`، #473) — بند النثريات
+        // بيتغذّى من مخزون النثريات والمشتريات اللي نوعها «نثريات».
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_NO_INCIDENTALS"] == "1" {
+            var none = rawDoc
+            none["mst"] = [:]
+            if let buys = none["buys"] as? [[String: Any]] {
+                none["buys"] = buys.filter { ($0["k"] as? String) != "m" }
+            }
+            applyDemo(none)
+        }
+        // **صرف مسجّل:** قسم «صرف (من غير فلوس)» في شيت الوجبة (`MealsView.swift:649`، #1078)
+        // بيظهر بس لما فيه صرف مسجّل. الصف بيتحط على النسخة اللي فتحت وبس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_ISSUED"] == "1" {
+            var withIssue = rawDoc
+            var issues = (withIssue["iss"] as? [[String: Any]]) ?? []
+            issues.append(["id": "issdemo1", "k": "f", "item": "أرز", "unit": "كيلو",
+                           "qty": 2, "d": DemoData.today, "p": 3])
+            withIssue["iss"] = issues
+            applyDemo(withIssue)
+        }
         DemoData.seedReceipt(id: "phdemo1")
         expiringReceipts = [StoredReceipt(id: "phdemo1",
                                           createdAt: Date().addingTimeInterval(-29.4 * 86_400),
