@@ -818,7 +818,7 @@ id,file,line,text,type,screen,plan,coverage_kind,evidence_source
 817,CashBookView.swift,61,مقارنة بالعدّ,بلا,دفتر الخزنة,لقطة/تسجيل برقمه (مطلوب),مثبت بدليله,test.log
 818,CashBookView.swift,62,العدّ الفعلي (اختياري),بلا,دفتر الخزنة,لقطة/تسجيل برقمه (مطلوب),مثبت بدليله,test.log
 819,CashBookView.swift,74,الدفتر (\(rows.count) حركة),بلا,دفتر الخزنة,وحدة على الرقم (مطلوب),غير مغطى,unit.log
-820,CashBookView.swift,143,العدّ الفعلي,بلا,دفتر الخزنة,لقطة/تسجيل برقمه (مطلوب),متوقف بسبب (موثّق),test.log
+820,CashBookView.swift,143,العدّ الفعلي,بلا,دفتر الخزنة,لقطة/تسجيل برقمه (مطلوب),غير مغطى,Door5SweepCashBookViewUITests.swift:23
 821,ChatView.swift,608,الشكاوى والاعتراضات,بلا,الشات,لقطة/تسجيل برقمه (مطلوب),غير مغطى,test.log
 822,ChatView.swift,778,الرسالة دي,بلا,الشات,لقطة/تسجيل برقمه (مطلوب),غير مغطى,test.log
 823,ChatView.swift,831,مرجع وجبة,بلا,الشات,لقطة/تسجيل برقمه (مطلوب),غير مغطى,test.log
