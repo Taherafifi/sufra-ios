@@ -18,7 +18,7 @@ final class Door5UnitHandoversTests: XCTestCase {
         "reason":"عجز ٤٠","kind":"officer"},
        {"id":"h2","from":"كريم","to":"محمود","d":"2026-12-05","expected":50,"given":50,
         "reason":"","kind":"officer"}],
-     "cust":[
+     "cl":[
        {"id":"c1","k":"short","who":"محمود","a":40,"note":"عجز كاش قديم","p":3},
        {"id":"c2","k":"hand","who":"محمود","a":100,"note":"تسليم من محمود إلى سيد — اتسلَّم 60 من 100، عجز 40","p":3}]}
     """
