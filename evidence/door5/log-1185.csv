@@ -326,7 +326,7 @@
 325,MoreView.swift,414,تمام,وحدة,,المزيد,غير مغطى,وحدة (مطلوب),لأ,DeviceCheckFiguresTests.swift:22,XCTAssert,
 326,AccountsView.swift,39,ضيف الضباط الأول من «الضباط».,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 327,AccountsView.swift,49,كروت,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-328,AccountsView.swift,50,جدول,UI,,الحساب,غير مغطى,واجهة (مطلوب),مرشّح,P6PlanSaveTapUITests.swift:66,XCTFail,محتاج تحقق ران على نفس الشاشة (seq964)
+328,AccountsView.swift,50,جدول,UI,,الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5AccountsRowUITests.swift:57,assertion واجهة,"SufraUITests/Door5AccountsRowUITests.swift:57 · testTheAccountScreenSwitchesToTheTableAndShowsTheRowButtons · assertion واجهة · run #613 (passed) على d25ed6b · أرقام #613: gate 1179/1179/0 · unit 1392/1392/0 · UI 1 test, 0 failures · اختيار «جدول» في مفتاح العرض"
 329,AccountsView.swift,71,الحساب,UI,,الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5ScreenTitlesUITests.swift:51,assertion واجهة (navigationBars),"SufraUITests/Door5ScreenTitlesUITests.swift:51 · testTheAccountStatementScreenTitle · assertion واجهة · run #595 (passed) · أرقام #595: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 15 tests, 9 failures (6 تستات فاشلة)"
 330,AccountsView.swift,99,النثريات المستهلكة بتتقسم بالتساوي على كل الضباط. الغاز والهالك الموزّع بيتحسبوا على الوجبات، يعني على اللي أكل. وأكل الوجبة على اللي أكلها. وأساسي الميس اللي الضابط دفعه بيتحسب دفعة مقدّمة على اللي أكله: الصافي في التصفية = حسابه − اللي دفعه.,بلا,plain,الحساب,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 331,AccountsView.swift,103,نصيب الفرد من النثريات: \(Theme.number(accounts.rate)),بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
@@ -337,9 +337,9 @@
 336,AccountsView.swift,141,غاز \(Theme.number(row.gas)),بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 337,AccountsView.swift,142,مدعوم \(Theme.number(row.share - row.nc)),بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 338,AccountsView.swift,143,مرحّل \(Theme.number(row.opening)),بلا,interp,الحساب,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
-339,AccountsView.swift,169,كشف,UI,,الحساب,غير مغطى,واجهة (مطلوب),مرشّح,OfficerRootUITests.swift:100,وجود عنصر,محتاج تحقق ران على نفس الشاشة (seq964)
-340,AccountsView.swift,173,دفع,UI,,الحساب,غير مغطى,واجهة (مطلوب),لأ,P6RowButtonsUITests.swift:49,XCTFail,
-341,AccountsView.swift,177,تصفية,UI,,الحساب,غير مغطى,واجهة (مطلوب),لأ,RowButtonsMoneyUITests.swift:124,XCTAssert,
+339,AccountsView.swift,169,كشف,UI,,الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5AccountsRowUITests.swift:45,assertion واجهة,"SufraUITests/Door5AccountsRowUITests.swift:45 · testTheAccountScreenSwitchesToTheTableAndShowsTheRowButtons · assertion واجهة · run #613 (passed) على d25ed6b · أرقام #613: gate 1179/1179/0 · unit 1392/1392/0 · UI 1 test, 0 failures · زرار «كشف» في صف الضابط"
+340,AccountsView.swift,173,دفع,UI,,الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5AccountsRowUITests.swift:48,assertion واجهة,"SufraUITests/Door5AccountsRowUITests.swift:48 · testTheAccountScreenSwitchesToTheTableAndShowsTheRowButtons · assertion واجهة · run #613 (passed) على d25ed6b · أرقام #613: gate 1179/1179/0 · unit 1392/1392/0 · UI 1 test, 0 failures · زرار «دفع» في صف الضابط"
+341,AccountsView.swift,177,تصفية,UI,,الحساب,مثبت,واجهة (assertion),—,SufraUITests/Door5AccountsRowUITests.swift:51,assertion واجهة,"SufraUITests/Door5AccountsRowUITests.swift:51 · testTheAccountScreenSwitchesToTheTableAndShowsTheRowButtons · assertion واجهة · run #613 (passed) على d25ed6b · أرقام #613: gate 1179/1179/0 · unit 1392/1392/0 · UI 1 test, 0 failures · زرار «تصفية» في صف الضابط"
 342,AccountsView.swift,220,الضابط,UI,,الحساب,غير مغطى,واجهة (مطلوب),لأ,HomeHeaderTests.swift:44,XCTAssert,
 343,AccountsView.swift,221,أكل,وحدة,,الحساب,غير مغطى,وحدة (مطلوب),مرشّح,BooksEngineTests.swift:140,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
 344,AccountsView.swift,222,نثريات+غاز,وحدة,,الحساب,غير مغطى,وحدة (مطلوب),لأ,,,
