@@ -42,20 +42,28 @@ final class Door5AccountsRowUITests: XCTestCase {
                       "شاشة «الحساب» مفتحتش (AccountsView.swift:71)")
 
         let statement = app.buttons["كشف"]
-        XCTAssertTrue(scrollUntil(statement, in: app),
-                      "زرار «كشف» مش في صف الضابط (AccountsView.swift:169)")
+        let door5_339 = scrollUntil(statement, in: app)
+        Door5ItemPrinter.line(file: "AccountsView.swift", line: 169, text: "كشف", ok: door5_339)
+        XCTAssertTrue(door5_339,
+        "زرار «كشف» مش في صف الضابط (AccountsView.swift:169)")
         let pay = app.buttons["دفع"]
-        XCTAssertTrue(scrollUntil(pay, in: app),
-                      "زرار «دفع» مش في صف الضابط (AccountsView.swift:173)")
+        let door5_340 = scrollUntil(pay, in: app)
+        Door5ItemPrinter.line(file: "AccountsView.swift", line: 173, text: "دفع", ok: door5_340)
+        XCTAssertTrue(door5_340,
+        "زرار «دفع» مش في صف الضابط (AccountsView.swift:173)")
         let settle = app.buttons["تصفية"]
-        XCTAssertTrue(scrollUntil(settle, in: app),
-                      "زرار «تصفية» مش في صف الضابط (AccountsView.swift:177)")
+        let door5_341 = scrollUntil(settle, in: app)
+        Door5ItemPrinter.line(file: "AccountsView.swift", line: 177, text: "تصفية", ok: door5_341)
+        XCTAssertTrue(door5_341,
+        "زرار «تصفية» مش في صف الضابط (AccountsView.swift:177)")
 
         // «جدول» اختيار في مفتاح العرض «العرض» (segmented) — بنطابق الليبل زي ما هو على الشاشة.
         app.swipeDown()
         let table = app.buttons["جدول"]
-        XCTAssertTrue(table.waitForExistence(timeout: 20),
-                      "اختيار «جدول» مش في مفتاح العرض (AccountsView.swift:50)")
+        let door5_328 = table.waitForExistence(timeout: 20)
+        Door5ItemPrinter.line(file: "AccountsView.swift", line: 50, text: "جدول", ok: door5_328)
+        XCTAssertTrue(door5_328,
+        "اختيار «جدول» مش في مفتاح العرض (AccountsView.swift:50)")
         table.tap()
         XCTAssertTrue(app.buttons["كروت"].waitForExistence(timeout: 20),
                       "مفتاح العرض مش راسم اختياره التاني «كروت» بعد الدوس على «جدول» (AccountsView.swift:48)")

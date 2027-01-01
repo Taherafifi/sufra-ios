@@ -40,10 +40,14 @@ final class Door5MoreTitlesUITests: XCTestCase {
     func testTheHandoversScreenShowsItsTitleAndDate() {
         let app = demoOwner()
         guard openMore(app, "التسليم", id: "more.handovers") else { return XCTFail("«التسليم» مش في المزيد") }
-        XCTAssertTrue(app.navigationBars["التسليم"].waitForExistence(timeout: 40),
-                      "عنوان «التسليم» مش على الشاشة (HandoversView.swift:171)")
-        XCTAssertTrue(app.staticTexts["التاريخ"].waitForExistence(timeout: 20),
-                      "«التاريخ» مش في شاشة التسليم (HandoversView.swift:87)")
+        let door5_464 = app.navigationBars["التسليم"].waitForExistence(timeout: 40)
+        Door5ItemPrinter.line(file: "HandoversView.swift", line: 171, text: "التسليم", ok: door5_464)
+        XCTAssertTrue(door5_464,
+        "عنوان «التسليم» مش على الشاشة (HandoversView.swift:171)")
+        let door5_460 = app.staticTexts["التاريخ"].waitForExistence(timeout: 20)
+        Door5ItemPrinter.line(file: "HandoversView.swift", line: 87, text: "التاريخ", ok: door5_460)
+        XCTAssertTrue(door5_460,
+        "«التاريخ» مش في شاشة التسليم (HandoversView.swift:87)")
     }
 
     /// HandoversView.swift:337 قسم «السجل» — السطر ده جوّه `CustodyHandoverView` في نفس الملف
@@ -54,8 +58,10 @@ final class Door5MoreTitlesUITests: XCTestCase {
         else { return XCTFail("«تسليم ميس» مش في المزيد") }
         XCTAssertTrue(app.navigationBars["تسليم ميس"].waitForExistence(timeout: 40),
                       "شاشة «تسليم ميس» مفتحتش (HandoversView.swift:360)")
-        XCTAssertTrue(scrollUntil(app.staticTexts["السجل"], in: app),
-                      "قسم «السجل» مش في شاشة تسليم ميس (HandoversView.swift:337)")
+        let door5_881 = scrollUntil(app.staticTexts["السجل"], in: app)
+        Door5ItemPrinter.line(file: "HandoversView.swift", line: 337, text: "السجل", ok: door5_881)
+        XCTAssertTrue(door5_881,
+        "قسم «السجل» مش في شاشة تسليم ميس (HandoversView.swift:337)")
     }
 
     /// SuppliersView.swift:467 عنوان «الموردين والعهد».
@@ -63,15 +69,19 @@ final class Door5MoreTitlesUITests: XCTestCase {
         let app = demoOwner()
         guard openMore(app, "الموردين والعهد", id: "more.suppliers")
         else { return XCTFail("«الموردين والعهد» مش في المزيد") }
-        XCTAssertTrue(app.navigationBars["الموردين والعهد"].waitForExistence(timeout: 40),
-                      "عنوان «الموردين والعهد» مش على الشاشة (SuppliersView.swift:467)")
+        let door5_142 = app.navigationBars["الموردين والعهد"].waitForExistence(timeout: 40)
+        Door5ItemPrinter.line(file: "SuppliersView.swift", line: 467, text: "الموردين والعهد", ok: door5_142)
+        XCTAssertTrue(door5_142,
+        "عنوان «الموردين والعهد» مش على الشاشة (SuppliersView.swift:467)")
     }
 
     /// MonitorView.swift:215 عنوان «المراقبة».
     func testTheMonitorScreenTitle() {
         let app = demoOwner()
         guard openMore(app, "المراقبة", id: "more.monitor") else { return XCTFail("«المراقبة» مش في المزيد") }
-        XCTAssertTrue(app.navigationBars["المراقبة"].waitForExistence(timeout: 40),
-                      "عنوان «المراقبة» مش على الشاشة (MonitorView.swift:215)")
+        let door5_530 = app.navigationBars["المراقبة"].waitForExistence(timeout: 40)
+        Door5ItemPrinter.line(file: "MonitorView.swift", line: 215, text: "المراقبة", ok: door5_530)
+        XCTAssertTrue(door5_530,
+        "عنوان «المراقبة» مش على الشاشة (MonitorView.swift:215)")
     }
 }

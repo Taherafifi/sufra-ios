@@ -287,3 +287,4 @@ SufraTests/PurchaseTrashCycleTests.swift
 SufraTests/TrashNoopTests.swift
 Sufra/StatementPaperModel.swift
 SufraTests/StatementTableTests.swift
+SufraTests/Door5ItemCatalog.swift

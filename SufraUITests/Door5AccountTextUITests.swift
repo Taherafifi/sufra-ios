@@ -39,8 +39,14 @@ final class Door5AccountTextUITests: XCTestCase {
     /// AccountView.swift:27 «الاسم» · :38 «الدور».
     func testTheAccountScreenShowsNameAndRole() {
         guard let app = openAccount(demoOwner()) else { return }
-        XCTAssertTrue(findText(app, "الاسم", swipes: 4), "«الاسم» مش على شاشة حسابي (AccountView.swift:27)")
-        XCTAssertTrue(findText(app, "الدور", swipes: 4), "«الدور» مش على شاشة حسابي (AccountView.swift:38)")
+        let door5_592 = findText(app, "الاسم", swipes: 4)
+        Door5ItemPrinter.line(file: "AccountView.swift", line: 27, text: "الاسم", ok: door5_592)
+        XCTAssertTrue(door5_592,
+        "«الاسم» مش على شاشة حسابي (AccountView.swift:27)")
+        let door5_593 = findText(app, "الدور", swipes: 4)
+        Door5ItemPrinter.line(file: "AccountView.swift", line: 38, text: "الدور", ok: door5_593)
+        XCTAssertTrue(door5_593,
+        "«الدور» مش على شاشة حسابي (AccountView.swift:38)")
     }
 
     /// AccountView.swift:109/120 «كشف حسابي».

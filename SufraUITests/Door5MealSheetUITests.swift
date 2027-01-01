@@ -23,15 +23,23 @@ final class Door5MealSheetUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 30), "زرار + مش في شاشة الوجبات")
         add.tap()
 
-        XCTAssertTrue(app.staticTexts["الوجبة"].waitForExistence(timeout: 20),
-                      "قسم «الوجبة» مش في شيت إضافة الوجبة (MealsView.swift:809)")
+        let door5_902 = app.staticTexts["الوجبة"].waitForExistence(timeout: 20)
+        Door5ItemPrinter.line(file: "MealsView.swift", line: 809, text: "الوجبة", ok: door5_902)
+        XCTAssertTrue(door5_902,
+        "قسم «الوجبة» مش في شيت إضافة الوجبة (MealsView.swift:809)")
         let kind = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "النوع")).firstMatch
-        XCTAssertTrue(kind.waitForExistence(timeout: 10),
-                      "عنوان «النوع» مش في شيت إضافة الوجبة (MealsView.swift:812)")
-        XCTAssertTrue(app.buttons["إلغاء"].waitForExistence(timeout: 10),
-                      "«إلغاء» مش في شيت إضافة الوجبة (MealsView.swift:972)")
-        XCTAssertTrue(app.buttons["سجّل"].waitForExistence(timeout: 10),
-                      "«سجّل» مش في شيت إضافة الوجبة (MealsView.swift:975)")
+        let door5_1080 = kind.waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "MealsView.swift", line: 812, text: "النوع", ok: door5_1080)
+        XCTAssertTrue(door5_1080,
+        "عنوان «النوع» مش في شيت إضافة الوجبة (MealsView.swift:812)")
+        let door5_246 = app.buttons["إلغاء"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "MealsView.swift", line: 972, text: "إلغاء", ok: door5_246)
+        XCTAssertTrue(door5_246,
+        "«إلغاء» مش في شيت إضافة الوجبة (MealsView.swift:972)")
+        let door5_762 = app.buttons["سجّل"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "MealsView.swift", line: 975, text: "سجّل", ok: door5_762)
+        XCTAssertTrue(door5_762,
+        "«سجّل» مش في شيت إضافة الوجبة (MealsView.swift:975)")
         app.buttons["إلغاء"].firstMatch.tap()
     }
 }

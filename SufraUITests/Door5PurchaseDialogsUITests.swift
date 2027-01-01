@@ -26,10 +26,14 @@ final class Door5PurchaseDialogsUITests: XCTestCase {
         let prices = app.buttons["buy.prices"]
         XCTAssertTrue(prices.waitForExistence(timeout: 30), "زرار تاريخ الأسعار مش في شاشة المشتريات")
         prices.tap()
-        XCTAssertTrue(app.navigationBars["تاريخ الأسعار"].waitForExistence(timeout: 20),
-                      "شيت «تاريخ الأسعار» مافتحش (PurchasesView.swift:1273)")
-        XCTAssertTrue(app.buttons["تم"].waitForExistence(timeout: 10),
-                      "«تم» مش في شيت تاريخ الأسعار (PurchasesView.swift:1288)")
+        let door5_119 = app.navigationBars["تاريخ الأسعار"].waitForExistence(timeout: 20)
+        Door5ItemPrinter.line(file: "PurchasesView.swift", line: 1273, text: "تاريخ الأسعار", ok: door5_119)
+        XCTAssertTrue(door5_119,
+        "شيت «تاريخ الأسعار» مافتحش (PurchasesView.swift:1273)")
+        let door5_120 = app.buttons["تم"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "PurchasesView.swift", line: 1288, text: "تم", ok: door5_120)
+        XCTAssertTrue(door5_120,
+        "«تم» مش في شيت تاريخ الأسعار (PurchasesView.swift:1288)")
         app.buttons["تم"].firstMatch.tap()
     }
 
@@ -40,8 +44,10 @@ final class Door5PurchaseDialogsUITests: XCTestCase {
         let del = app.buttons["buy.row.delete"].firstMatch
         XCTAssertTrue(del.waitForExistence(timeout: 30), "زرار حذف المشترى مش في الصف")
         del.tap()
-        XCTAssertTrue(app.buttons["احذف"].waitForExistence(timeout: 15),
-                      "«احذف» مش في تنبيه الحذف (PurchasesView.swift:262)")
+        let door5_91 = app.buttons["احذف"].waitForExistence(timeout: 15)
+        Door5ItemPrinter.line(file: "PurchasesView.swift", line: 262, text: "احذف", ok: door5_91)
+        XCTAssertTrue(door5_91,
+        "«احذف» مش في تنبيه الحذف (PurchasesView.swift:262)")
         // التنبيه بيطلع Popover (ران #605)، وفي العرض ده زر «إلغاء» (role .cancel) مش بيترندر —
         // الإغلاق بيبقى «PopoverDismissRegion». فالتست بيقفل التنبيه من غير ما يدوس «احذف».
         let dismiss = app.descendants(matching: .any)["PopoverDismissRegion"].firstMatch

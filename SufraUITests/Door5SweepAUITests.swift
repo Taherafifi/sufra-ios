@@ -52,9 +52,18 @@ final class Door5SweepAUITests: XCTestCase {
         guard openMore(app, "الدعوات والأعضاء", id: "more.members") else { return XCTFail("«الدعوات والأعضاء» مش في المزيد") }
         XCTAssertTrue(app.navigationBars["الدعوات والأعضاء"].waitForExistence(timeout: 40),
                       "شاشة «الدعوات والأعضاء» مفتحتش")
-        XCTAssertTrue(shown(app, .text, "المسؤولون"), "«المسؤولون» مش على الشاشة (MembersView.swift:144)")
-        XCTAssertTrue(shown(app, .button, "+ دعوة نائب مسؤول ميس"), "«+ دعوة نائب مسؤول ميس» مش على الشاشة (MembersView.swift:194)")
-        XCTAssertTrue(shown(app, .contains, "العضو"), "«العضو» مش على الشاشة (MembersView.swift:209)")
+        let door5_910 = shown(app, .text, "المسؤولون")
+        Door5ItemPrinter.line(file: "MembersView.swift", line: 144, text: "المسؤولون", ok: door5_910)
+        XCTAssertTrue(door5_910,
+        "«المسؤولون» مش على الشاشة (MembersView.swift:144)")
+        let door5_365 = shown(app, .button, "+ دعوة نائب مسؤول ميس")
+        Door5ItemPrinter.line(file: "MembersView.swift", line: 194, text: "+ دعوة نائب مسؤول ميس", ok: door5_365)
+        XCTAssertTrue(door5_365,
+        "«+ دعوة نائب مسؤول ميس» مش على الشاشة (MembersView.swift:194)")
+        let door5_1091 = shown(app, .contains, "العضو")
+        Door5ItemPrinter.line(file: "MembersView.swift", line: 209, text: "العضو", ok: door5_1091)
+        XCTAssertTrue(door5_1091,
+        "«العضو» مش على الشاشة (MembersView.swift:209)")
     }
 
     /// OpenBooksView.swift — عنوان الشاشة والكروت والأزرار.
@@ -63,13 +72,34 @@ final class Door5SweepAUITests: XCTestCase {
         guard openMore(app, "بداية الحساب", id: "more.openbooks") else { return XCTFail("«بداية الحساب» مش في المزيد") }
         XCTAssertTrue(app.navigationBars["بداية الحساب"].waitForExistence(timeout: 40),
                       "شاشة «بداية الحساب» مفتحتش")
-        XCTAssertTrue(shown(app, .nav, "بداية الحساب"), "«بداية الحساب» مش على الشاشة (OpenBooksView.swift:278)")
-        XCTAssertTrue(shown(app, .text, "الموجود"), "«الموجود» مش على الشاشة (OpenBooksView.swift:133)")
-        XCTAssertTrue(shown(app, .button, "إضافة"), "«إضافة» مش على الشاشة (OpenBooksView.swift:168)")
-        XCTAssertTrue(shown(app, .text, "مدين لمين"), "«مدين لمين» مش على الشاشة (OpenBooksView.swift:194)")
-        XCTAssertTrue(shown(app, .button, "إضافة دين"), "«إضافة دين» مش على الشاشة (OpenBooksView.swift:202)")
-        XCTAssertTrue(shown(app, .contains, "الضابط"), "«الضابط» مش على الشاشة (OpenBooksView.swift:217)")
-        XCTAssertTrue(shown(app, .button, "افتح الحساب"), "«افتح الحساب» مش على الشاشة (OpenBooksView.swift:237)")
+        let door5_633 = shown(app, .nav, "بداية الحساب")
+        Door5ItemPrinter.line(file: "OpenBooksView.swift", line: 278, text: "بداية الحساب", ok: door5_633)
+        XCTAssertTrue(door5_633,
+        "«بداية الحساب» مش على الشاشة (OpenBooksView.swift:278)")
+        let door5_942 = shown(app, .text, "الموجود")
+        Door5ItemPrinter.line(file: "OpenBooksView.swift", line: 133, text: "الموجود", ok: door5_942)
+        XCTAssertTrue(door5_942,
+        "«الموجود» مش على الشاشة (OpenBooksView.swift:133)")
+        let door5_776 = shown(app, .button, "إضافة")
+        Door5ItemPrinter.line(file: "OpenBooksView.swift", line: 168, text: "إضافة", ok: door5_776)
+        XCTAssertTrue(door5_776,
+        "«إضافة» مش على الشاشة (OpenBooksView.swift:168)")
+        let door5_945 = shown(app, .text, "مدين لمين")
+        Door5ItemPrinter.line(file: "OpenBooksView.swift", line: 194, text: "مدين لمين", ok: door5_945)
+        XCTAssertTrue(door5_945,
+        "«مدين لمين» مش على الشاشة (OpenBooksView.swift:194)")
+        let door5_778 = shown(app, .button, "إضافة دين")
+        Door5ItemPrinter.line(file: "OpenBooksView.swift", line: 202, text: "إضافة دين", ok: door5_778)
+        XCTAssertTrue(door5_778,
+        "«إضافة دين» مش على الشاشة (OpenBooksView.swift:202)")
+        let door5_1126 = shown(app, .contains, "الضابط")
+        Door5ItemPrinter.line(file: "OpenBooksView.swift", line: 217, text: "الضابط", ok: door5_1126)
+        XCTAssertTrue(door5_1126,
+        "«الضابط» مش على الشاشة (OpenBooksView.swift:217)")
+        let door5_947 = shown(app, .button, "افتح الحساب")
+        Door5ItemPrinter.line(file: "OpenBooksView.swift", line: 237, text: "افتح الحساب", ok: door5_947)
+        XCTAssertTrue(door5_947,
+        "«افتح الحساب» مش على الشاشة (OpenBooksView.swift:237)")
     }
 
     /// OpeningBalanceView.swift — عنوان الشاشة والأزرار والبيكر.
@@ -78,10 +108,22 @@ final class Door5SweepAUITests: XCTestCase {
         guard openMore(app, "رصيد البداية", id: "more.opening") else { return XCTFail("«رصيد البداية» مش في المزيد") }
         XCTAssertTrue(app.navigationBars["رصيد البداية"].waitForExistence(timeout: 40),
                       "شاشة «رصيد البداية» مفتحتش")
-        XCTAssertTrue(shown(app, .nav, "رصيد البداية"), "«رصيد البداية» مش على الشاشة (OpeningBalanceView.swift:295)")
-        XCTAssertTrue(shown(app, .button, "إضافة بضاعة"), "«إضافة بضاعة» مش على الشاشة (OpeningBalanceView.swift:213)")
-        XCTAssertTrue(shown(app, .button, "إضافة"), "«إضافة» مش على الشاشة (OpeningBalanceView.swift:227)")
-        XCTAssertTrue(shown(app, .contains, "الضابط"), "«الضابط» مش على الشاشة (OpeningBalanceView.swift:280)")
+        let door5_616 = shown(app, .nav, "رصيد البداية")
+        Door5ItemPrinter.line(file: "OpeningBalanceView.swift", line: 295, text: "رصيد البداية", ok: door5_616)
+        XCTAssertTrue(door5_616,
+        "«رصيد البداية» مش على الشاشة (OpeningBalanceView.swift:295)")
+        let door5_781 = shown(app, .button, "إضافة بضاعة")
+        Door5ItemPrinter.line(file: "OpeningBalanceView.swift", line: 213, text: "إضافة بضاعة", ok: door5_781)
+        XCTAssertTrue(door5_781,
+        "«إضافة بضاعة» مش على الشاشة (OpeningBalanceView.swift:213)")
+        let door5_782 = shown(app, .button, "إضافة")
+        Door5ItemPrinter.line(file: "OpeningBalanceView.swift", line: 227, text: "إضافة", ok: door5_782)
+        XCTAssertTrue(door5_782,
+        "«إضافة» مش على الشاشة (OpeningBalanceView.swift:227)")
+        let door5_1131 = shown(app, .contains, "الضابط")
+        Door5ItemPrinter.line(file: "OpeningBalanceView.swift", line: 280, text: "الضابط", ok: door5_1131)
+        XCTAssertTrue(door5_1131,
+        "«الضابط» مش على الشاشة (OpeningBalanceView.swift:280)")
         door5Shot(app, "الشاشة")
         door5Finish("الشاشة")
     }

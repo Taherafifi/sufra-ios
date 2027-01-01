@@ -39,14 +39,22 @@ final class Door5OfficerSheetUITests: XCTestCase {
         XCTAssertTrue(openOfficers(app), "شاشة الضباط مافتحتش")
         guard let row = firstOfficerRow(app) else { return XCTFail("مالقاش صف ضابط في شاشة الضباط") }
         row.tap()
-        XCTAssertTrue(app.textFields["الاسم"].waitForExistence(timeout: 20),
-                      "حقل «الاسم» مش في شيت الضابط (OfficersView.swift:449)")
-        XCTAssertTrue(app.staticTexts["حسابه"].waitForExistence(timeout: 10),
-                      "قسم «حسابه» مش في شيت الضابط (OfficersView.swift:471)")
-        XCTAssertTrue(app.buttons["إلغاء"].waitForExistence(timeout: 10),
-                      "«إلغاء» مش في شيت الضابط (OfficersView.swift:510)")
-        XCTAssertTrue(app.buttons["حفظ"].waitForExistence(timeout: 10),
-                      "«حفظ» مش في شيت الضابط (OfficersView.swift:512)")
+        let door5_1118 = app.textFields["الاسم"].waitForExistence(timeout: 20)
+        Door5ItemPrinter.line(file: "OfficersView.swift", line: 449, text: "الاسم", ok: door5_1118)
+        XCTAssertTrue(door5_1118,
+        "حقل «الاسم» مش في شيت الضابط (OfficersView.swift:449)")
+        let door5_1124 = app.staticTexts["حسابه"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "OfficersView.swift", line: 471, text: "حسابه", ok: door5_1124)
+        XCTAssertTrue(door5_1124,
+        "قسم «حسابه» مش في شيت الضابط (OfficersView.swift:471)")
+        let door5_443 = app.buttons["إلغاء"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "OfficersView.swift", line: 510, text: "إلغاء", ok: door5_443)
+        XCTAssertTrue(door5_443,
+        "«إلغاء» مش في شيت الضابط (OfficersView.swift:510)")
+        let door5_444 = app.buttons["حفظ"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "OfficersView.swift", line: 512, text: "حفظ", ok: door5_444)
+        XCTAssertTrue(door5_444,
+        "«حفظ» مش في شيت الضابط (OfficersView.swift:512)")
         app.buttons["إلغاء"].firstMatch.tap()
     }
 

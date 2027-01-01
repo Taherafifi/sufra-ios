@@ -32,9 +32,13 @@ final class Door5OfficersUITests: XCTestCase {
         add.tap()
         XCTAssertTrue(app.navigationBars["إضافة ضباط"].waitForExistence(timeout: 20),
                       "شيت «إضافة ضباط» مافتحش")
-        XCTAssertTrue(app.buttons["إلغاء"].waitForExistence(timeout: 10),
+        let door5_430 = app.buttons["إلغاء"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "OfficersView.swift", line: 366, text: "إلغاء", ok: door5_430)
+        XCTAssertTrue(door5_430,
                       "زرار «إلغاء» مش في شيت إضافة الضباط (OfficersView.swift:366)")
-        XCTAssertTrue(app.buttons["إضافة"].waitForExistence(timeout: 10),
+        let door5_431 = app.buttons["إضافة"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "OfficersView.swift", line: 369, text: "إضافة", ok: door5_431)
+        XCTAssertTrue(door5_431,
                       "زرار «إضافة» مش في شيت إضافة الضباط (OfficersView.swift:369)")
         app.buttons["إلغاء"].tap()
     }
@@ -54,14 +58,22 @@ final class Door5OfficersUITests: XCTestCase {
         leave.tap()
         XCTAssertTrue(app.navigationBars["تسجيل إجازة"].waitForExistence(timeout: 20),
                       "شيت «تسجيل إجازة» مافتحش")
-        XCTAssertTrue(app.staticTexts["الضابط"].waitForExistence(timeout: 10),
+        let door5_1113 = app.staticTexts["الضابط"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "OfficersView.swift", line: 395, text: "الضابط", ok: door5_1113)
+        XCTAssertTrue(door5_1113,
                       "عنوان الحقل «الضابط» مش في شيت الإجازة (OfficersView.swift:1113)")
         // البيكر بيترندر زرار لابله «الضابط، اختار» (شجرة الوصول في ران #599)، فبنشيك على النص جوّاه.
-        XCTAssertTrue(app.staticTexts["اختار"].waitForExistence(timeout: 10),
+        let door5_432 = app.staticTexts["اختار"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "OfficersView.swift", line: 396, text: "اختار", ok: door5_432)
+        XCTAssertTrue(door5_432,
                       "«اختار» مش في بيكر الضابط (OfficersView.swift:432)")
-        XCTAssertTrue(app.buttons["إلغاء"].waitForExistence(timeout: 10),
+        let door5_434 = app.buttons["إلغاء"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "OfficersView.swift", line: 411, text: "إلغاء", ok: door5_434)
+        XCTAssertTrue(door5_434,
                       "«إلغاء» مش في شيت الإجازة (OfficersView.swift:434)")
-        XCTAssertTrue(app.buttons["حفظ"].waitForExistence(timeout: 10),
+        let door5_435 = app.buttons["حفظ"].waitForExistence(timeout: 10)
+        Door5ItemPrinter.line(file: "OfficersView.swift", line: 413, text: "حفظ", ok: door5_435)
+        XCTAssertTrue(door5_435,
                       "«حفظ» مش في شيت الإجازة (OfficersView.swift:435)")
         app.buttons["إلغاء"].firstMatch.tap()
     }

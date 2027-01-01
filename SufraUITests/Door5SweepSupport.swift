@@ -78,6 +78,8 @@ extension XCTestCase {
     func door5Record(_ app: XCUIApplication, _ kind: Door5Kind, _ text: String,
                      file: String, line: Int, swipes: Int = 12) -> Bool {
         let ok = door5Shown(app, kind, text, swipes: swipes)
+        // سطر المعرّف أولًا: الفحص بيقارن معرّفات البنود، مش مواقعها.
+        Door5ItemPrinter.line(file: file, line: line, text: text, ok: ok)
         print("DOOR5-ITEM \(file):\(line) \(ok ? "PASS" : "FAIL") \(text)")
         // اللوج بيطبع من test.log سطور فيها UITEST بس، فالفشل بيتطبع مرتين: مرة بالاسم اللي
         // السجل بيقروه (DOOR5-ITEM) ومرة بشكل يبان في اللوج من غير ما نلمس الـworkflow.
@@ -95,6 +97,7 @@ extension XCTestCase {
     @discardableResult
     func door5RecordTab(_ app: XCUIApplication, _ title: String, file: String, line: Int) -> Bool {
         let ok = app.tabButton(title, timeout: 30) != nil
+        Door5ItemPrinter.line(file: file, line: line, text: title, ok: ok)
         print("DOOR5-ITEM \(file):\(line) \(ok ? "PASS" : "FAIL") \(title)")
         print("ITEMS44-DOOR5 \(file):\(line) \(ok ? "PASS" : "FAIL") \(title)")
         if ok { Door5SweepFailures.shared.pass("\(file):\(line)") } else {
@@ -105,6 +108,7 @@ extension XCTestCase {
 
     /// الشيت اللي مش بيفتح في حالة الديمو بيتوثّق بند-بند بسببه: مش بيتسجل PASS ومش بيفشّل الران.
     func door5Skip(file: String, line: Int, _ reason: String) {
+        Door5ItemPrinter.skip(file: file, line: line, reason: reason)
         print("DOOR5-SKIP \(file):\(line) \(reason)")
         // السبب لازم يبان في صفحة الران كمان، مش في الأرتيفاكت بس.
         print("ITEMS44-SKIP \(file):\(line) \(reason)")

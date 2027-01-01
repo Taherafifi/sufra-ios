@@ -43,17 +43,23 @@ final class Door5MealLineUITests: XCTestCase {
         addLine.tap()
 
         let price = app.textFields["سعر الوحدة"]
-        XCTAssertTrue(scrollUntil(price, in: app),
-                      "خانة «سعر الوحدة» مش في سطر المكوّن (MealsView.swift:852)")
+        let door5_1083 = scrollUntil(price, in: app)
+        Door5ItemPrinter.line(file: "MealsView.swift", line: 852, text: "سعر الوحدة", ok: door5_1083)
+        XCTAssertTrue(door5_1083,
+        "خانة «سعر الوحدة» مش في سطر المكوّن (MealsView.swift:852)")
 
         let pieces = app.switches.matching(NSPredicate(format: "label == %@ OR identifier == %@",
                                                        "بالقطعة", "meal.pieces")).firstMatch
-        XCTAssertTrue(scrollUntil(pieces, in: app),
-                      "علامة «بالقطعة» مش في سطر المكوّن (MealsView.swift:859)")
+        let door5_1084 = scrollUntil(pieces, in: app)
+        Door5ItemPrinter.line(file: "MealsView.swift", line: 859, text: "بالقطعة", ok: door5_1084)
+        XCTAssertTrue(door5_1084,
+        "علامة «بالقطعة» مش في سطر المكوّن (MealsView.swift:859)")
 
         let calc = app.staticTexts["الحساب"]
-        XCTAssertTrue(scrollUntil(calc, in: app, swipes: 12),
-                      "قسم «الحساب» مش في شيت إضافة الوجبة (MealsView.swift:914)")
+        let door5_906 = scrollUntil(calc, in: app, swipes: 12)
+        Door5ItemPrinter.line(file: "MealsView.swift", line: 914, text: "الحساب", ok: door5_906)
+        XCTAssertTrue(door5_906,
+        "قسم «الحساب» مش في شيت إضافة الوجبة (MealsView.swift:914)")
 
         app.buttons["إلغاء"].firstMatch.tap()
     }

@@ -23,8 +23,10 @@ final class Door5MealsTextUITests: XCTestCase {
     func testTheMealsScreenTitle() {
         let app = demoOwner()
         guard openMeals(app) else { return XCTFail("the الوجبات tab is not in the tab bar") }
-        XCTAssertTrue(app.navigationBars["الوجبات"].waitForExistence(timeout: 40),
-                      "شاشة الوجبات مش مفتوحة بعنوانها (MealsView.swift:45)")
+        let door5_216 = app.navigationBars["الوجبات"].waitForExistence(timeout: 40)
+        Door5ItemPrinter.line(file: "MealsView.swift", line: 45, text: "الوجبات", ok: door5_216)
+        XCTAssertTrue(door5_216,
+        "شاشة الوجبات مش مفتوحة بعنوانها (MealsView.swift:45)")
     }
 
     /// MealsView.swift:831/832 — «مخزن» و«صرف». مش على الشاشة الأولى: دول جوّه شيت «وجبة جديدة»

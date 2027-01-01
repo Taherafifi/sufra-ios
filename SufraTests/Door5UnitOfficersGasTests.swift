@@ -35,11 +35,13 @@ final class Door5UnitOfficersGasTests: XCTestCase {
 
     private func record(_ file: String, _ line: Int, _ label: String, got: String, want: String) {
         let ok = got == want
+        Door5ItemPrinter.line(file: file, line: line, text: label, ok: ok)
         print("ITEMS44-DOOR5 \(file):\(line) \(ok ? "PASS" : "FAIL") \(label)")
         XCTAssertTrue(ok, "\(file):\(line) «\(label)» — طلع \(got) والمطلوب \(want)")
     }
 
     private func record(_ file: String, _ line: Int, _ label: String, _ ok: Bool, why: String) {
+        Door5ItemPrinter.line(file: file, line: line, text: label, ok: ok)
         print("ITEMS44-DOOR5 \(file):\(line) \(ok ? "PASS" : "FAIL") \(label)")
         XCTAssertTrue(ok, "\(file):\(line) «\(label)» — \(why)")
     }
