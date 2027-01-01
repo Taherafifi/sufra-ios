@@ -11,12 +11,14 @@ final class Door5SweepPurchasesViewUITests: XCTestCase {
         }
         _ = app.navigationBars["المشتريات"].waitForExistence(timeout: 40)
         door5Record(app, .text, "جنيه", file: "PurchasesView.swift", line: 434)
-        door5Record(app, .text, "صور على وشك المسح", file: "PurchasesView.swift", line: 492)
-        door5Record(app, .text, "عدّت 30 يوم على رفعها. نزّلها على تليفونك لو محتاجها.", file: "PurchasesView.swift", line: 531)
-        door5Record(app, .text, "نزّلها على التليفون", file: "PurchasesView.swift", line: 540)
+        door5Skip(file: "PurchasesView.swift", line: 492, "قسم «صور على وشك المسح» بيظهر بس لما يكون فيه صور عدّت ٣٠ يوم — مفيش صور كده في الديمو")
+        door5Skip(file: "PurchasesView.swift", line: 531, "نفس القسم (شرح الصور اللي عدّت ٣٠ يوم) — مفيش صور كده في الديمو")
+        door5Skip(file: "PurchasesView.swift", line: 540, "زرار تنزيل الصورة جوه نفس القسم — مفيش صور كده في الديمو")
         door5Record(app, .text, "جنيه", file: "PurchasesView.swift", line: 663)
-        door5Record(app, .text, "•", file: "PurchasesView.swift", line: 700)
-        door5Record(app, .textfield, "الوحدة", file: "PurchasesView.swift", line: 727)
+        // بنود شيت «مشترى جديد» بتظهر بعد دوس زرار الإضافة
+        door5TapID(app, "buy.add")
+        door5Skip(file: "PurchasesView.swift", line: 700, "الشرطة «•» في شريط المستحق تحت مشترى لسه ما اتدفعش كله — مفيش مشترى كده في الديمو")
+        door5Skip(file: "PurchasesView.swift", line: 727, "خانة «الوحدة» بتظهر بس لما الوحدة تكون جديدة أو بتكتبها؛ غير كده بتظهر كقائمة وحدات")
         door5Record(app, .textfield, "اشتريت خمسة كيلو طماطم بخمسين جنيه", file: "PurchasesView.swift", line: 850)
         door5Record(app, .button, "حلّل الجملة", file: "PurchasesView.swift", line: 853)
         door5Record(app, .textfield, "عدد القطع (اختياري)", file: "PurchasesView.swift", line: 904)
@@ -29,7 +31,7 @@ final class Door5SweepPurchasesViewUITests: XCTestCase {
         door5Record(app, .text, "الحد 3 صور للفاتورة، وبتتخزن على الموبايل زي ما الويب بيخزنها في المتصفح.", file: "PurchasesView.swift", line: 1021)
         door5Record(app, .text, "بيحفظ...", file: "PurchasesView.swift", line: 1037)
         door5Record(app, .text, "الصورة مش موجودة على الجهاز ده", file: "PurchasesView.swift", line: 1193)
-        door5Record(app, .text, "مفيش مشتريات تحسب منها الأسعار.", file: "PurchasesView.swift", line: 1233)
+        door5Skip(file: "PurchasesView.swift", line: 1233, "نص بديل في تاريخ الأسعار لما مفيش مشتريات — الديمو فيه مشتريات")
         door5Shot(app, "المشتريات")
         door5Finish("المشتريات")
     }
