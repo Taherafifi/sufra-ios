@@ -818,7 +818,7 @@
 817,CashBookView.swift,61,مقارنة بالعدّ,بلا,plain,دفتر الخزنة,مثبت,لقطة/تسجيل برقمه (مطلوب),لأ,SufraUITests/Door5SweepCashBookViewUITests.swift:16,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepCashBookViewUITests.swift:16 · testTheCashBookViewScreenRecordsItsNamedItems · assertion واجهة · run #677 (passed) على 3b6b9da · «مقارنة بالعدّ»,DOOR5
 818,CashBookView.swift,62,العدّ الفعلي (اختياري),بلا,plain,دفتر الخزنة,مثبت,لقطة/تسجيل برقمه (مطلوب),لأ,SufraUITests/Door5SweepCashBookViewUITests.swift,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepCashBookViewUITests.swift · testTheCashBookViewScreenRecordsItsNamedItems · assertion واجهة · run #677 (passed) على 3b6b9da · «العدّ الفعلي (اختياري)»,DOOR5
 819,CashBookView.swift,74,الدفتر (\(rows.count) حركة),بلا,interp,دفتر الخزنة,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
-820,CashBookView.swift,143,العدّ الفعلي,بلا,plain,دفتر الخزنة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة) — DOOR5-SKIP في run #677 على 3b6b9da,
+820,CashBookView.swift,143,العدّ الفعلي,بلا,plain,دفتر الخزنة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,مقيس بسطر قياس في الكود — Door5SweepCashBookViewUITests.swift:23 مع SUFRA_DEMO_SHORT_COUNT (كان FAIL في ران #677 على 3b6b9da),
 821,ChatView.swift,608,الشكاوى والاعتراضات,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 822,ChatView.swift,778,الرسالة دي,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 823,ChatView.swift,831,مرجع وجبة,بلا,plain,الشات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
