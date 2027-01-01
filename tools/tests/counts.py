@@ -34,6 +34,7 @@ TEST_FUNC = re.compile(r'func (test[A-Za-z0-9_]*)\s*\(\s*\)')
 CLASS_DECL = re.compile(r'\b(?:final\s+)?class\s+([A-Za-z0-9_]+)\s*:')
 EXEC_LINE = re.compile(r'Executed (\d+) tests?, with (.*)$')
 SKIP_CASE = re.compile(r"Test Case '-\[[A-Za-z0-9_.]+\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\]' skipped")
+PASSED_CASE = re.compile(r"Test Case '-\[[^\]]+\]' passed[^\n]*")
 SKIP_SUM = re.compile(r'(\d+) tests? skipped')
 FAIL_SUM = re.compile(r'(\d+) failures?')
 
@@ -268,6 +269,12 @@ def main(argv):
     for who in sorted(allowed):
         if who not in named:
             print("counts: skip مسجّل وماحصلش في الران ده: %s" % who)
+
+    # سطور «Test Case … passed» اللي في اللوج نفسه، منقولة حرفيًا زي ما هي. عرض بس:
+    # مابتغيّرش العدّ ولا الـskip ولا الفشل ولا كود الخروج، ومابتخترعش اسم ومابتطبعش تست
+    # مش موجود في اللوج. الهدف إن اسم البند يبان على صفحة الران من غير ما الوركفلو يتلمس.
+    for line in PASSED_CASE.findall(text):
+        print(line)
 
     return 1 if bad else 0
 
