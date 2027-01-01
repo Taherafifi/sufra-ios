@@ -21,7 +21,7 @@ final class Door5SweepMonthCloseViewUITests: XCTestCase {
         door5Record(app, .text, "الخطوات اللي بتتعلّم بإيدك", file: "MonthCloseView.swift", line: 237)
         door5Record(app, .button, "خلّصت الجرد", file: "MonthCloseView.swift", line: 239)
         door5Record(app, .text, "افتح إرسال الكشوف", file: "MonthCloseView.swift", line: 247)
-        door5Skip(file: "MonthCloseView.swift", line: 251, "نفس الزرار في حالته التانية (إلغاء التخطي) — التخطي مش متشغّل في الديمو")
+        door5Skip(file: "MonthCloseView.swift", line: 251, "نفس الزرار في حالته التانية (إلغاء التخطي) — التخطي مش متشغّل في الديمو", itemText: "إلغاء تخطي إرسال الكشوف")
         door5Skip(file: "MonthCloseView.swift", line: 261, "قسم «غاز مش محسوب في المرحّل» بيظهر بس لما يكون فيه غاز متسجل ومش محسوب — مش حالة الديمو")
         door5Skip(file: "MonthCloseView.swift", line: 268, "لينك فتح الغاز جوه قسم «غاز مش محسوب في المرحّل» — القسم نفسه مش ظاهر في الديمو")
         door5Skip(file: "MonthCloseView.swift", line: 277, "قسم «مش هينفع تقفل الشهر دلوقتي» (مشكلة غاز) بيظهر بس لما الغاز يمنع القفل")

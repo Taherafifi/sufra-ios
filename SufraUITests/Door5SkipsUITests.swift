@@ -58,7 +58,7 @@ final class Door5SkipsUITests: XCTestCase {
         door5Skip(file: "RemindersView.swift", line: 59, "محتاج تنبيه متسجل — مش في الديمو")
         door5Skip(file: "RemindersView.swift", line: 80, "محتاج تنبيه متسجل — مش في الديمو")
         door5Skip(file: "RemindersView.swift", line: 84, "محتاج تنبيه متسجل — مش في الديمو")
-        door5Skip(file: "RemindersView.swift", line: 102, "محتاج تنبيه متسجل — مش في الديمو")
+        door5Skip(file: "RemindersView.swift", line: 102, "محتاج تنبيه متسجل — مش في الديمو", itemText: "بيسجّل...")
         door5Skip(file: "RootView.swift", line: 312, "محتاج عضو مفصول يفتح شيت المفصول")
         door5Skip(file: "RootView.swift", line: 391, "محتاج عضو مفصول يفتح شيت المفصول")
         door5Skip(file: "RootView.swift", line: 465, "محتاج عضو مفصول يفتح شيت المفصول")

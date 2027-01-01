@@ -25,6 +25,20 @@ final class Door5SweepMonitorViewUITests: XCTestCase {
         door5Finish("المراقبة")
     }
 
+    /// #765 «الفترة مفتوحة من يوم» — النسخة المفردة، بتظهر لما اليوم يكون تاني يوم في الفترة
+    /// (`SUFRA_DEMO_PERIOD_ONE_DAY`). السطر `MonitorView.swift:89` فيه نسختين: دي، و#766 «من N يوم».
+    func testTheOpenPeriodBannerRecordsTheSingularLine() {
+        let app = door5DemoOwner(env: ["SUFRA_DEMO_OPEN_DAY": "1", "SUFRA_DEMO_PERIOD_ONE_DAY": "1"])
+        guard door5OpenMore(app, "المراقبة", id: "more.monitor") else {
+            return XCTFail("«المراقبة» مش في المزيد")
+        }
+        _ = app.navigationBars["المراقبة"].waitForExistence(timeout: 40)
+        door5Record(app, .text, "الفترة مفتوحة من يوم", file: "MonitorView.swift", line: 89,
+                    itemText: "الفترة مفتوحة من يوم")
+        door5Shot(app, "المراقبة — فترة مفتوحة يوم")
+        door5Finish("المراقبة — فترة مفتوحة يوم")
+    }
+
     /// شيت التنبيه: الديمو فيه تنبيهات «ملاحظة عادية» أصلًا (عهدة، أساسي ناقص، رقم تليفون)،
     /// فالدوس على أول كارت بيفتح الشيت اللي فيه «الحل المقترح» و«مكانها» وسطر الحالة وزرار «تم».
     /// :254 «الحل المقترح» · :259 «مكانها» · :283 «ملاحظة عادية» · :289 عنوان الشيت · :293 «تم».

@@ -33,7 +33,7 @@ final class Door5SweepSettingsViewUITests: XCTestCase {
         // قسم النسخة والاسترجاع في شاشة BackupView، بتتفتح من صف «النسخة الاحتياطية»
         door5Tap(app, .text, "النسخة الاحتياطية")
         door5Record(app, .text, "النسخة الحالية", file: "SettingsView.swift", line: 306, swipes: 40)
-        door5Skip(file: "SettingsView.swift", line: 307, "السطر بيقول «مفيش نسخة» بس لما المستند فاضي — الديمو عنده مستند فالسطر بيبقى عدد الحروف")
+        door5Skip(file: "SettingsView.swift", line: 307, "السطر بيقول «مفيش نسخة» بس لما المستند فاضي — الديمو عنده مستند فالسطر بيبقى عدد الحروف", itemText: "مفيش نسخة.")
         door5Record(app, .button, "مشاركة النسخة", file: "SettingsView.swift", line: 313, swipes: 40)
         door5Record(app, .text, "استرجاع", file: "SettingsView.swift", line: 322, swipes: 40)
         door5Record(app, .button, "استرجاع من النص", file: "SettingsView.swift", line: 332, swipes: 40)
