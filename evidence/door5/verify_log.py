@@ -109,7 +109,46 @@ def main():
                 continue
             key = (m.group(1), int(m.group(2)))
             (passed if m.group(3) == 'PASS' else failed).add(key)
-        proven = {(r['file'], int(r['line'])) for r in rows if r['status'] == 'مثبت'}
+        # **نوعان للدليل** (قرار main): صف نوعه DOOR5 بيتأكد من سطر `DOOR5-ITEM`، وصف نوعه
+        # «assertion في شيت» بيتأكد من سطر `Test Case … passed` للكلاس/التست المذكور في الـref.
+        # أي نوع تالت أو صف مثبت بلا نوع معروف = فشل.
+        def ref_class_method(r):
+            ref = r.get('ref') or ''
+            head = ref.split(' · ')[0]
+            if ':' not in head:
+                return None, None
+            path, _, line = head.partition(':')
+            cls = path.split('/')[-1].split('.')[0]
+            note = r.get('evidence_note') or ''
+            method = None
+            for tok in note.split(' · '):
+                tok = tok.strip()
+                if tok.startswith('test') and ' ' not in tok:
+                    method = tok
+                    break
+            return cls, method
+
+        testcase_lines = open(log_path, encoding='utf-8', errors='replace').read()
+        assertion_missing = []
+        unknown_type = []
+        for r in rows:
+            if r['status'] != 'مثبت':
+                continue
+            et = r.get('evidence_type') or ''
+            if et == 'DOOR5':
+                continue
+            if et == 'assertion في شيت':
+                cls, method = ref_class_method(r)
+                if not cls:
+                    unknown_type.append((r['#'], r['file'], r['line'], 'ref بلا كلاس'))
+                    continue
+                needle = f"SufraUITests.{cls} {method}]' passed" if method else f"SufraUITests.{cls} "
+                if needle not in testcase_lines:
+                    assertion_missing.append((r['#'], r['file'], r['line'], needle.strip()))
+                continue
+            unknown_type.append((r['#'], r['file'], r['line'], et or 'بلا نوع'))
+
+        proven = {(r['file'], int(r['line'])) for r in rows if r['status'] == 'مثبت' and (r.get('evidence_type') == 'DOOR5')}
         # **نطاق المقارنة = بنود المسح بالشاشة** (اللي خطتها كلاس Door5Sweep): الباقي (لقطات/وحدة/وحدة
         # على الرقم) مش بيتسجل بسطر DOOR5-ITEM، والـ٥٧ المثبتين قبل #614 اتحسبوا بسطر assertion
         # مش بسطر DOOR5. فالمقارنة بتتم على نطاق المسح، والباقي بيتحقق من سطوره هو (SHOT-/unit.log).
@@ -134,7 +173,11 @@ def main():
             print(f'  بند طلع PASS وFAIL في نفس الران ({len(both)}):', both[:10])
         if failed:
             print(f'  بنود سجّلت FAIL ({len(failed)}):', sorted(failed)[:10])
-        if missing or extra or both or failed:
+        if assertion_missing:
+            print(f'  مثبت بنوع «assertion في شيت» بلا سطر Test Case passed في اللوج ({len(assertion_missing)}):', assertion_missing[:10])
+        if unknown_type:
+            print(f'  صف مثبت بنوع دليل مش معروف ({len(unknown_type)}):', unknown_type[:10])
+        if missing or extra or both or failed or assertion_missing or unknown_type:
             return 1
         print('DOOR5-ITEM مطابق للسجل: كل مثبت له سطر PASS، ومفيش FAIL ولا زيادة')
 
