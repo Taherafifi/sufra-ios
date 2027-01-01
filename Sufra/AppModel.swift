@@ -170,14 +170,19 @@ final class AppModel: ObservableObject {
         if let raw = ProcessInfo.processInfo.environment["SUFRA_DEMO_SHORT_COUNT"],
            let counted = Double(raw) {
             var short = rawDoc
+            // **العدّ المحفوظ:** الشاشة بتقارن بـ`CashCount.value` اللي بيقرا `count` من
+            // المستند — مش `days[].cnt`. من غير السطرين دول سطر «العدّ الفعلي» (بند #820)
+            // ماكانش بيظهر أصلًا، فالبند ماكانش بيتقاس.
+            short["count"] = counted
+            short["countD"] = today
             if var days = short["days"] as? [[String: Any]],
                let i = days.firstIndex(where: { ($0["d"] as? String) == today }) {
                 let expected = (days[i]["exp"] as? NSNumber)?.doubleValue ?? counted
                 days[i]["cnt"] = counted
                 days[i]["dg"] = counted - expected
                 short["days"] = days
-                applyDemo(short)
             }
+            applyDemo(short)
         }
         // سلة فيها صف واحد: «تفريغ السلة» مش بتظهر على سلة فاضية (الزرار جوّه فرع «فيها
         // حاجة»)، وتست الدوسة محتاج صف. الصف بيتحط على النسخة اللي فتحت وبس.
