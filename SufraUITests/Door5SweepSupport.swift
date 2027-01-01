@@ -63,6 +63,35 @@ extension XCTestCase {
         return ok
     }
 
+    /// الشيت اللي مش بيفتح في حالة الديمو بيتوثّق بند-بند بسببه: مش بيتسجل PASS ومش بيفشّل الران.
+    func door5Skip(file: String, line: Int, _ reason: String) {
+        print("DOOR5-SKIP \(file):\(line) \(reason)")
+    }
+
+    /// بيدوس على أول عنصر مطابق بالاسم — صفوف متكررة زي «دفع» و«كشف» في كل صف ضابط.
+    @discardableResult
+    func door5Tap(_ app: XCUIApplication, _ kind: Door5Kind, _ text: String, swipes: Int = 12) -> Bool {
+        guard door5Shown(app, kind, text, swipes: swipes) else { return false }
+        switch kind {
+        case .text: app.staticTexts.matching(identifier: text).firstMatch.tap()
+        case .button: app.buttons.matching(identifier: text).firstMatch.tap()
+        case .nav: return true
+        case .contains: app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.tap()
+        case .textfield: app.textFields.matching(identifier: text).firstMatch.tap()
+        case .tab: app.tabBars.buttons[text].tap()
+        }
+        return true
+    }
+
+    /// بيدوس على زرار الشاشة اللي ليه id (زي `buy.add` و`meal.add` و`officers.add`).
+    @discardableResult
+    func door5TapID(_ app: XCUIApplication, _ id: String, timeout: TimeInterval = 20) -> Bool {
+        let el = app.buttons[id].firstMatch
+        guard el.waitForExistence(timeout: timeout) else { return false }
+        el.tap()
+        return true
+    }
+
     /// **حكم الران = كل سطور DOOR5-ITEM PASS** (قرار main بعد #614): أي بند سجّل FAIL بيفشّل
     /// التست نفسه، فالران مايطلعش أخضر وفيه FAIL مستخبي. البند اللي فشل بيتوثّق بسببه في السجل.
     func door5Finish(_ screen: String, file: StaticString = #filePath, line: UInt = #line) {
