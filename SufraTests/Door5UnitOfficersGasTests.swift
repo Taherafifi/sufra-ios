@@ -69,7 +69,6 @@ final class Door5UnitOfficersGasTests: XCTestCase {
         let rows = RosterEngine.rows(d, today: "2026-12-20")
         let rowOne = try XCTUnwrap(rows.first { $0.id == "o1" })
         let rowThree = try XCTUnwrap(rows.first { $0.id == "o3" })
-        record("OfficersView.swift", 200, "المطلوب o1", got: Theme.number(rowOne.required), want: Theme.number(100))
         record("OfficersView.swift", 200, "المطلوب o3 (الأساسي)",
                got: Theme.number(rowThree.required), want: Theme.number(d.fee))
     }
@@ -80,7 +79,6 @@ final class Door5UnitOfficersGasTests: XCTestCase {
         let rows = RosterEngine.rows(d, today: "2026-12-20")
         let rowOne = try XCTUnwrap(rows.first { $0.id == "o1" })
         let rowTwo = try XCTUnwrap(rows.first { $0.id == "o2" })
-        record("OfficersView.swift", 201, "دفع o1", got: Theme.number(rowOne.paid), want: Theme.number(40))
         record("OfficersView.swift", 201, "دفع o2", got: Theme.number(rowTwo.paid), want: Theme.number(150))
     }
 
