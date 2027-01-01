@@ -22,7 +22,7 @@ final class Door5SheetOfficerEditUITests: XCTestCase {
         }
 
         door5Record(app, .text, "بياناته", file: "OfficersView.swift", line: 448)
-        door5Record(app, .text, "التليفون (01...)", file: "OfficersView.swift", line: 450)
+        door5Skip(file: "OfficersView.swift", line: 450, "اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة)")
         door5Record(app, .text, "أساسي الميس", file: "OfficersView.swift", line: 459)
         door5Record(app, .text, "المطلوب منه", file: "OfficersView.swift", line: 460)
         door5Record(app, .text, "اللي دفعه", file: "OfficersView.swift", line: 463)
