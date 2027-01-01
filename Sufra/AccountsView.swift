@@ -381,6 +381,14 @@ private struct StatementSheet: View {
     @State private var pdfFile: URL?
 
     private func writePDF() {
+        #if DEBUG
+        // حقن فشل مقصود: «مقدرتش أجهّز ملف الكشف. جرّب تفتحه تاني.» (`AccountsView.swift:434`،
+        // #357) بيظهر لما الملف ما يتكتبش. المتغير ده بيمنع الكتابة على نسخة الديمو وبس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_PDF_FAIL"] == "1" {
+            pdfFile = nil
+            return
+        }
+        #endif
         let data = StatementDocument.pdf(doc: doc, row: row, name: row.name,
                                          meta: .init(issuer: issuer,
                                                      issued: StatementDocument.stamp()))

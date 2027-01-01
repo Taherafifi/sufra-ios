@@ -309,6 +309,44 @@ final class AppModel: ObservableObject {
         if ProcessInfo.processInfo.environment["SUFRA_DEMO_ERROR"] == "1" {
             error = "مش قادر أوصل للسيرفر دلوقتي. جرّب تاني."
         }
+        // **شهر مقفول بأرشيف:** شاشة الوجبات المؤرشفة بتاخد الشهر من صف «months»، فصف واحد
+        // بيفتحها. `SUFRA_DEMO_ARCHIVE=1` بيضيف شهر فيه وجبات (بنود #265 «جنيه» و#267 «مدعومة»)،
+        // و`SUFRA_DEMO_EMPTY_MONTH=1` بيضيف شهر مفيهوش وجبات (بند #264 «الشهر مقفول — بتتقرا بس»).
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_ARCHIVE"] == "1"
+            || ProcessInfo.processInfo.environment["SUFRA_DEMO_EMPTY_MONTH"] == "1" {
+            let empty = ProcessInfo.processInfo.environment["SUFRA_DEMO_EMPTY_MONTH"] == "1"
+            var withMonth = rawDoc
+            var months = (withMonth["months"] as? [[String: Any]]) ?? []
+            months.append(["id": "monthdemo1",
+                           "label": empty ? "شهر فاضي" : "شهر فيه وجبات",
+                           "per": empty ? 1 : doc.per,
+                           "meals": 0, "total": 0, "average": 0, "miscPerMeal": 0,
+                           "approved": true, "approvedBy": "ديمو", "audit": []])
+            withMonth["months"] = months
+            applyDemo(withMonth)
+        }
+        // **ضابط نضيف:** أسباب منع الحذف (`OfficersView.swift:498`، #442) بتظهر لما الضابط
+        // مسجّل في وجبات أو عليه فلوس. المتغير ده بيشيله من الوجبات ويمسح صفوفه المالية،
+        // فقائمة المنع تبقى فاضية وزرار «حذف الضابط» يظهر.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_CLEAN_OFFICER"] == "1" {
+            var clean = rawDoc
+            if var meals = clean["meals"] as? [[String: Any]] {
+                for i in meals.indices {
+                    if let eaters = meals[i]["eaters"] as? [String] {
+                        meals[i]["eaters"] = eaters.filter { $0 == "o3" }
+                    }
+                    if let ings = meals[i]["ings"] as? [[String: Any]] {
+                        meals[i]["ings"] = ings
+                    }
+                }
+                clean["meals"] = meals
+            }
+            clean["deps"] = []
+            clean["pays"] = []
+            clean["odue"] = []
+            clean["settle"] = []
+            applyDemo(clean)
+        }
         DemoData.seedReceipt(id: "phdemo1")
         expiringReceipts = [StoredReceipt(id: "phdemo1",
                                           createdAt: Date().addingTimeInterval(-29.4 * 86_400),
