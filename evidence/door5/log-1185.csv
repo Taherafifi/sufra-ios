@@ -140,7 +140,7 @@
 139,SuppliersView.swift,364,دفع زيادة,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 140,SuppliersView.swift,420,مفيش مستحقات ولا عهد.,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 141,SuppliersView.swift,446,سداد المورد بيخرج من الخزنة وبينقص اللي ليه. اللي ليه = ديون افتتاحية + اللي لسه على كل شراء − كل اللي اتدفع له من الخزنة. لو اتدفع له أكتر من اللي ليه بيظهر «دفع زيادة».,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-142,SuppliersView.swift,467,الموردين والعهد,UI,,الموردين والعهد,غير مغطى,واجهة (مطلوب),لأ,,,
+142,SuppliersView.swift,467,الموردين والعهد,UI,,الموردين والعهد,مثبت,واجهة (assertion),—,SufraUITests/Door5MoreTitlesUITests.swift:54,assertion واجهة,"SufraUITests/Door5MoreTitlesUITests.swift:54 · testTheSuppliersScreenTitle · assertion واجهة · run #609 (passed) على 8fe80b8 · أرقام #609: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 1 failure (التست ده passed) · عنوان «الموردين والعهد» (navigationTitle)"
 143,SuppliersView.swift,481,مورد جديد,بلا,plain,الموردين والعهد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 144,SupplierDetailView.swift,77,قيد مستحق,بلا,plain,تفاصيل مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 145,SupplierDetailView.swift,108,الدفعة بتتخصم من أول بضاعة ليه لآخرها.,بلا,plain,تفاصيل مورد,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -528,7 +528,7 @@
 527,MonitorView.swift,131,بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 528,MonitorView.swift,154,تراجع عن آخر عملية,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 529,MonitorView.swift,182,مفيش حاجة محتاجة انتباهك دلوقتي.,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-530,MonitorView.swift,215,المراقبة,UI,,المراقبة,غير مغطى,واجهة (مطلوب),لأ,SufraShotsCoverageTests.swift:6,تعليق,إحالة على سطر تعليق (seq964)
+530,MonitorView.swift,215,المراقبة,UI,,المراقبة,مثبت,واجهة (assertion),—,SufraUITests/Door5MoreTitlesUITests.swift:62,assertion واجهة,"SufraUITests/Door5MoreTitlesUITests.swift:62 · testTheMonitorScreenTitle · assertion واجهة · run #609 (passed) على 8fe80b8 · أرقام #609: gate 1179/1179/0 · unit 1392/1392/0 · UI 3 tests, 1 failure (التست ده passed) · عنوان «المراقبة» (navigationTitle)"
 531,MonitorView.swift,222,راجع تاني,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 532,MonitorView.swift,289,تنبيه,UI,,المراقبة,غير مغطى,واجهة (مطلوب),مرشّح,DayCloseHitTests.swift:791,XCTFail,محتاج تحقق ران على نفس الشاشة (seq964)
 533,MonitorView.swift,293,تم,UI,,المراقبة,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:305,XCTAssert,
