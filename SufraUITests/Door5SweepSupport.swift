@@ -79,6 +79,8 @@ extension XCTestCase {
     /// الشيت اللي مش بيفتح في حالة الديمو بيتوثّق بند-بند بسببه: مش بيتسجل PASS ومش بيفشّل الران.
     func door5Skip(file: String, line: Int, _ reason: String) {
         print("DOOR5-SKIP \(file):\(line) \(reason)")
+        // السبب لازم يبان في صفحة الران كمان، مش في الأرتيفاكت بس.
+        print("ITEMS44-SKIP \(file):\(line) \(reason)")
     }
 
     /// بيدوس على أول عنصر مطابق بالاسم — صفوف متكررة زي «دفع» و«كشف» في كل صف ضابط.
