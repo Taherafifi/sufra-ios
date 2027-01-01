@@ -11,6 +11,7 @@ final class Door5SweepLogViewUITests: XCTestCase {
         }
         _ = app.navigationBars["السجل"].waitForExistence(timeout: 40)
         door5Record(app, .text, "التصنيف", file: "LogView.swift", line: 32)
+        door5Record(app, .text, "الشخص", file: "LogView.swift", line: 59)
         door5Record(app, .text, "السجل", file: "LogView.swift", line: 119)
         door5Shot(app, "السجل")
         door5Finish("السجل")

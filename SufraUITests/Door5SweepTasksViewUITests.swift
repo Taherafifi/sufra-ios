@@ -10,8 +10,15 @@ final class Door5SweepTasksViewUITests: XCTestCase {
             return XCTFail("«المهمات» مش في المزيد")
         }
         _ = app.navigationBars["المهمات"].waitForExistence(timeout: 40)
+        door5Record(app, .text, "لسه مفيش مهمات.", file: "TasksView.swift", line: 52)
         door5Record(app, .text, "الفعلي", file: "TasksView.swift", line: 68)
         door5Record(app, .textfield, "الفعلي", file: "TasksView.swift", line: 69)
+        door5Record(app, .button, "اعتمد الفعلي", file: "TasksView.swift", line: 76)
+        door5Record(app, .text, "العدد", file: "TasksView.swift", line: 101)
+        door5Record(app, .contains, "الحالة", file: "TasksView.swift", line: 103)
+        door5Record(app, .text, "ملاحظة", file: "TasksView.swift", line: 108)
+        door5Record(app, .button, "إضافة", file: "TasksView.swift", line: 110)
+        door5Record(app, .text, "المهمات", file: "TasksView.swift", line: 119)
         door5Shot(app, "المهمات")
         door5Finish("المهمات")
     }
