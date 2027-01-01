@@ -33,17 +33,13 @@ final class Door5AccountsRowUITests: XCTestCase {
     }
 
     /// AccountsView.swift:50 «جدول» · :169 «كشف» · :173 «دفع» · :177 «تصفية».
+    /// الترتيب مقصود: «جدول» بيبدّل جسم الشاشة (`if showTable { table } else { cards }`)،
+    /// وأزرار الصف جوّه `cards` — فبنشوف الأزرار الأول وبعدين بندوس على «جدول».
     func testTheAccountScreenSwitchesToTheTableAndShowsTheRowButtons() {
         let app = demoOwner()
         guard openMore(app, "الحساب", id: "more.accounts") else { return XCTFail("«الحساب» مش في المزيد") }
         XCTAssertTrue(app.navigationBars["الحساب"].waitForExistence(timeout: 40),
                       "شاشة «الحساب» مفتحتش (AccountsView.swift:71)")
-
-        // «جدول» اختيار في مفتاح العرض «العرض» (segmented) — بنطابق الليبل زي ما هو على الشاشة.
-        let table = app.buttons["جدول"]
-        XCTAssertTrue(table.waitForExistence(timeout: 20),
-                      "اختيار «جدول» مش في مفتاح العرض (AccountsView.swift:50)")
-        table.tap()
 
         let statement = app.buttons["كشف"]
         XCTAssertTrue(scrollUntil(statement, in: app),
@@ -54,5 +50,14 @@ final class Door5AccountsRowUITests: XCTestCase {
         let settle = app.buttons["تصفية"]
         XCTAssertTrue(scrollUntil(settle, in: app),
                       "زرار «تصفية» مش في صف الضابط (AccountsView.swift:177)")
+
+        // «جدول» اختيار في مفتاح العرض «العرض» (segmented) — بنطابق الليبل زي ما هو على الشاشة.
+        app.swipeDown()
+        let table = app.buttons["جدول"]
+        XCTAssertTrue(table.waitForExistence(timeout: 20),
+                      "اختيار «جدول» مش في مفتاح العرض (AccountsView.swift:50)")
+        table.tap()
+        XCTAssertTrue(app.buttons["كروت"].waitForExistence(timeout: 20),
+                      "مفتاح العرض مش راسم اختياره التاني «كروت» بعد الدوس على «جدول» (AccountsView.swift:48)")
     }
 }
