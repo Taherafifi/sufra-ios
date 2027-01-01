@@ -203,10 +203,22 @@ struct ChangeEmailView: View {
     @State private var password = ""
     @State private var newEmail = ""
     @State private var confirm = ""
-    @State private var verified = false
+    @State private var verified = ChangeEmailView.demoVerified
     @State private var busy = false
     @State private var note: String?
     @State private var done = false
+
+    /// **بناء الاختبار بس:** `SUFRA_DEMO_EMAIL_VERIFIED=1` بيفتح فرع «الإيميل الجديد» من غير
+    /// كلمة سر. الحالة دي مالهاش طريق في الديمو العادي، لأن `verified` بيتحط بعد نداء الشبكة
+    /// (`verify()`)، فبنود `AccountView.swift:225` و`:233` و`:234` و`:240` و`:246` مش بتتحقق
+    /// من غيره. في الريليز الدالة بترجع `false` دايمًا، والسلوك زي ما هو.
+    private static var demoVerified: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["SUFRA_DEMO_EMAIL_VERIFIED"] == "1"
+        #else
+        return false
+        #endif
+    }
 
     var body: some View {
         ZStack {
