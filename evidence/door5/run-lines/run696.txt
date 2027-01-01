@@ -1,0 +1,77 @@
+# test.log: grep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log
+Test Case '-[SufraUITests.Door5SweepAUITests testTheMembersScreenShowsItsSectionInviteAndPicker]' started.
+UITEST-ROW-ZONE id=more.members zone=middle frame=(28.0, 393.33333333333326, 334.0, 37.333333333333314) window=(0.0, 0.0, 390.0, 844.0) tabbar=(21.0, 744.0, 348.0, 56.33333333333337) spot=centre(0.5) swipes=2 hittable=true
+UITEST-ROW id=more.members attempt=1 zone=middle spot=centre(0.5) swipes=2 left=20s frame=(28.0, 393.33333333333326, 334.0, 37.333333333333314) window=(0.0, 0.0, 390.0, 844.0) tabbar=(21.0, 744.0, 348.0, 56.33333333333337) hittable=true
+UITEST-ROW-TAP id=more.members zone=middle spot=centre(0.5) frame=(28.0, 393.33333333333326, 334.0, 37.333333333333314) window=(0.0, 0.0, 390.0, 844.0) tabbar=(21.0, 744.0, 348.0, 56.33333333333337) hittable=true
+UITEST-ROW-RESULT id=more.members opened=attempt1 zone=middle frame=(28.0, 393.33333333333326, 334.0, 37.333333333333314) tabbar=(21.0, 744.0, 348.0, 56.33333333333337)
+Test Case '-[SufraUITests.Door5SweepAUITests testTheMembersScreenShowsItsSectionInviteAndPicker]' passed (79.787 seconds).
+Test Case '-[SufraUITests.Door5SweepAUITests testTheOpenBooksScreenShowsItsCardsAndButtons]' started.
+UITEST-ROW-ZONE id=more.openbooks zone=clear frame=(28.0, 498.33333333333326, 334.0, 37.33333333333326) window=(0.0, 0.0, 390.0, 844.0) tabbar=(21.0, 744.0, 348.0, 56.33333333333337) spot=centre(0.5) swipes=4 hittable=true
+UITEST-ROW id=more.openbooks attempt=1 zone=clear spot=centre(0.5) swipes=4 left=8s frame=(28.0, 498.33333333333326, 334.0, 37.33333333333326) window=(0.0, 0.0, 390.0, 844.0) tabbar=(21.0, 744.0, 348.0, 56.33333333333337) hittable=true
+UITEST-ROW-TAP id=more.openbooks zone=clear spot=centre(0.5) frame=(28.0, 498.33333333333326, 334.0, 37.33333333333326) window=(0.0, 0.0, 390.0, 844.0) tabbar=(21.0, 744.0, 348.0, 56.33333333333337) hittable=true
+UITEST-ROW-RESULT id=more.openbooks opened=attempt1 zone=clear frame=(28.0, 498.33333333333326, 334.0, 37.33333333333326) tabbar=(21.0, 744.0, 348.0, 56.33333333333337)
+Test Case '-[SufraUITests.Door5SweepAUITests testTheOpenBooksScreenShowsItsCardsAndButtons]' passed (47.328 seconds).
+Test Case '-[SufraUITests.Door5SweepAUITests testTheOpeningBalanceScreenShowsItsButtonsAndPickers]' started.
+UITEST-ROW-ZONE id=more.opening zone=middle frame=(28.0, 450.99999999999983, 334.0, 37.33333333333343) window=(0.0, 0.0, 390.0, 844.0) tabbar=(21.0, 744.0, 348.0, 56.33333333333337) spot=centre(0.5) swipes=3 hittable=true
+UITEST-ROW id=more.opening attempt=1 zone=middle spot=centre(0.5) swipes=3 left=14s frame=(28.0, 450.99999999999983, 334.0, 37.33333333333343) window=(0.0, 0.0, 390.0, 844.0) tabbar=(21.0, 744.0, 348.0, 56.33333333333337) hittable=true
+UITEST-ROW-TAP id=more.opening zone=middle spot=centre(0.5) frame=(28.0, 450.99999999999983, 334.0, 37.33333333333343) window=(0.0, 0.0, 390.0, 844.0) tabbar=(21.0, 744.0, 348.0, 56.33333333333337) hittable=true
+UITEST-ROW-RESULT id=more.opening opened=attempt1 zone=middle frame=(28.0, 450.99999999999983, 334.0, 37.33333333333343) tabbar=(21.0, 744.0, 348.0, 56.33333333333337)
+    t =    40.14s Added attachment named 'DOOR5-SHOT-الشاشة'
+SHOT: DOOR5-SHOT-الشاشة
+ITEMS44-SHOT الشاشة covers=0 
+SHOT-HASH: DOOR5-SHOT-الشاشة d2d788c5786941f333b2e7447bed133e
+Test Case '-[SufraUITests.Door5SweepAUITests testTheOpeningBalanceScreenShowsItsButtonsAndPickers]' passed (40.484 seconds).
+** TEST SUCCEEDED **
+# unit.log: grep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" unit.log
+Test Case '-[SufraTests.Door5UnitNumbersTests testTheAccountsScreenNumbers]' started.
+ITEMS44-DOOR5 AccountsView.swift:331 PASS نصيب الفرد من النثريات
+ITEMS44-DOOR5 AccountsView.swift:332 PASS وجبات مسجلة
+ITEMS44-DOOR5 AccountsView.swift:333 PASS مدعوم
+ITEMS44-DOOR5 AccountsView.swift:334 PASS أكل محمود
+ITEMS44-DOOR5 AccountsView.swift:335 PASS نثريات محمود
+ITEMS44-DOOR5 AccountsView.swift:336 PASS غاز محمود
+ITEMS44-DOOR5 AccountsView.swift:337 PASS مدعوم محمود
+ITEMS44-DOOR5 AccountsView.swift:338 PASS مرحّل محمود
+ITEMS44-DOOR5 AccountsView.swift:334 PASS أكل سيد
+ITEMS44-DOOR5 AccountsView.swift:335 PASS نثريات سيد
+ITEMS44-DOOR5 AccountsView.swift:336 PASS غاز سيد
+ITEMS44-DOOR5 AccountsView.swift:337 PASS مدعوم سيد
+ITEMS44-DOOR5 AccountsView.swift:338 PASS مرحّل سيد
+ITEMS44-DOOR5 AccountsView.swift:334 PASS أكل كريم
+ITEMS44-DOOR5 AccountsView.swift:335 PASS نثريات كريم
+ITEMS44-DOOR5 AccountsView.swift:336 PASS غاز كريم
+ITEMS44-DOOR5 AccountsView.swift:337 PASS مدعوم كريم
+ITEMS44-DOOR5 AccountsView.swift:338 PASS مرحّل كريم
+Test Case '-[SufraTests.Door5UnitNumbersTests testTheAccountsScreenNumbers]' passed (0.468 seconds).
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_GasView_103_waitingMeals]' started.
+ITEMS44-DOOR5 GasView.swift:103 PASS وجبات مستنية الغاز
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_GasView_103_waitingMeals]' passed (0.020 seconds).
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_GasView_122_planMeals]' started.
+ITEMS44-DOOR5 GasView.swift:122 PASS وجبات الخطة
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_GasView_122_planMeals]' passed (0.001 seconds).
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_GasView_190_remaining]' started.
+ITEMS44-DOOR5 GasView.swift:190 PASS الفاضل في الأنبوبة
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_GasView_190_remaining]' passed (0.001 seconds).
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_GasView_213_cylinderSuffix]' started.
+ITEMS44-DOOR5 GasView.swift:213 PASS لاحقة هوية الأنبوبة
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_GasView_213_cylinderSuffix]' passed (0.001 seconds).
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_OfficersView_144_officersCount]' started.
+ITEMS44-DOOR5 OfficersView.swift:144 PASS عدد الضباط
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_OfficersView_144_officersCount]' passed (0.008 seconds).
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_OfficersView_149_leavesCount]' started.
+ITEMS44-DOOR5 OfficersView.swift:149 PASS عدد الإجازات
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_OfficersView_149_leavesCount]' passed (0.001 seconds).
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_OfficersView_200_required]' started.
+ITEMS44-DOOR5 OfficersView.swift:200 PASS المطلوب o1
+ITEMS44-DOOR5 OfficersView.swift:200 PASS المطلوب o3 (الأساسي)
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_OfficersView_200_required]' passed (0.001 seconds).
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_OfficersView_201_paid]' started.
+ITEMS44-DOOR5 OfficersView.swift:201 PASS دفع o1
+ITEMS44-DOOR5 OfficersView.swift:201 PASS دفع o2
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_OfficersView_201_paid]' passed (0.004 seconds).
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_OfficersView_202_shortfall]' started.
+ITEMS44-DOOR5 OfficersView.swift:202 PASS ناقص محمود
+ITEMS44-DOOR5 OfficersView.swift:202 PASS ناقص سيد
+ITEMS44-DOOR5 OfficersView.swift:202 PASS ناقص كريم
+Test Case '-[SufraTests.Door5UnitOfficersGasTests testDoor5_OfficersView_202_shortfall]' passed (0.001 seconds).
+** TEST SUCCEEDED **

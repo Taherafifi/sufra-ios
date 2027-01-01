@@ -1,0 +1,10 @@
+# test.log: grep -m 200 -E "Test Case|UITEST|error:|SHOT-|ITEMS44-|TEST (SUCCEEDED|FAILED)" test.log
+Test Case '-[SufraUITests.Door5MealSheetUITests testTheAddMealSheetShowsItsSectionAndButtons]' started.
+Test Case '-[SufraUITests.Door5MealSheetUITests testTheAddMealSheetShowsItsSectionAndButtons]' passed (36.672 seconds).
+** TEST SUCCEEDED **
+# unit.log: ملخص المجموع بس (١٣٩٢ تست — سطور المجموعات مش منشورة هنا)
+Test Suite 'SufraTests.xctest' started at 2027-01-01 00:11:52.056.
+Test Suite 'SufraTests.xctest' passed at 2027-01-01 00:12:50.554.
+	 Executed 1392 tests, with 0 failures (0 unexpected) in 35.881 (58.497) seconds
+	 Executed 1392 tests, with 0 failures (0 unexpected) in 35.881 (58.502) seconds
+** TEST SUCCEEDED **

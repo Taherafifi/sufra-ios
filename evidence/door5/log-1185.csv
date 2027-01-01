@@ -413,12 +413,12 @@
 412,OfficersView.swift,99,رجوع,UI,,الضباط,غير مغطى,واجهة (مطلوب),لأ,,,متوقف بسبب: زرار رجوع نظامي / تنبيه حذف متوقف — DOOR5-SKIP في run #655 على 3e195a6,
 413,OfficersView.swift,101,هيرجع على القايمة ببياناته وحسابه زي ما كان، والفلوس اللي اتحركت في التصفية هتتشال من الخزنة. بعد قفل الشهر مفيش رجوع.,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 414,OfficersView.swift,105,الضباط,UI,,الضباط,مثبت,واجهة (assertion),—,SufraUITests/Door5ScreenTitlesUITests.swift:59,assertion واجهة (navigationBars),"SufraUITests/Door5ScreenTitlesUITests.swift:59 · testTheOfficersScreenTitle · assertion واجهة · run #595 (passed) · أرقام #595: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 15 tests, 9 failures (6 تستات فاشلة)",assertion في شيت
-415,OfficersView.swift,144,\(rows.count) ضابط,بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
-416,OfficersView.swift,149,\(model.doc.leaves.count) إجازة,بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
+415,OfficersView.swift,144,\(rows.count) ضابط,بلا,interp,الضباط,مثبت,وحدة على الرقم (مطلوب),لأ,SufraTests/Door5UnitOfficersGasTests.swift,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraTests/Door5UnitOfficersGasTests.swift · testDoor5_OfficersView_144_officersCount · assertion وحدة · run #696 (passed) على a2c1bd4 · «عدد الضباط»,DOOR5
+416,OfficersView.swift,149,\(model.doc.leaves.count) إجازة,بلا,interp,الضباط,مثبت,وحدة على الرقم (مطلوب),لأ,SufraTests/Door5UnitOfficersGasTests.swift,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraTests/Door5UnitOfficersGasTests.swift · testDoor5_OfficersView_149_leavesCount · assertion وحدة · run #696 (passed) على a2c1bd4 · «عدد الإجازات»,DOOR5
 417,OfficersView.swift,186,إجازة,وحدة,,الضباط,غير مغطى,وحدة (مطلوب),مرشّح,P7TextTests.swift:350,XCTAssert,متوقف بسبب: اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة) — DOOR5-SKIP في run #687 على 2e1afb7,
-418,OfficersView.swift,200,المطلوب \(Theme.number(row.required)),بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
-419,OfficersView.swift,201,دفع \(Theme.number(row.paid)),بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
-420,OfficersView.swift,202,ناقص \(Theme.number(row.shortfall)),بلا,interp,الضباط,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
+418,OfficersView.swift,200,المطلوب \(Theme.number(row.required)),بلا,interp,الضباط,مثبت,وحدة على الرقم (مطلوب),لأ,SufraTests/Door5UnitOfficersGasTests.swift,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraTests/Door5UnitOfficersGasTests.swift · testDoor5_OfficersView_200_required · assertion وحدة · run #696 (passed) على a2c1bd4 · «المطلوب o1»,DOOR5
+419,OfficersView.swift,201,دفع \(Theme.number(row.paid)),بلا,interp,الضباط,مثبت,وحدة على الرقم (مطلوب),لأ,SufraTests/Door5UnitOfficersGasTests.swift,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraTests/Door5UnitOfficersGasTests.swift · testDoor5_OfficersView_201_paid · assertion وحدة · run #696 (passed) على a2c1bd4 · «دفع o1»,DOOR5
+420,OfficersView.swift,202,ناقص \(Theme.number(row.shortfall)),بلا,interp,الضباط,مثبت,وحدة على الرقم (مطلوب),لأ,SufraTests/Door5UnitOfficersGasTests.swift,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraTests/Door5UnitOfficersGasTests.swift · testDoor5_OfficersView_202_shortfall · assertion وحدة · run #696 (passed) على a2c1bd4 · «ناقص محمود»,DOOR5
 421,OfficersView.swift,207,بياكل ومش دافع أساسي الميس,بلا,plain,الضباط,مثبت,لقطة/تسجيل برقمه (مطلوب),لأ,SufraUITests/Door5SweepOfficersViewUITests.swift:16,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepOfficersViewUITests.swift:16 · testTheOfficersViewScreenRecordsItsNamedItems · assertion واجهة · run #687 (passed) على 2e1afb7 · «بياكل ومش دافع أساسي الميس»,DOOR5
 422,OfficersView.swift,238,افتح السجل,بلا,plain,الضباط,مثبت,لقطة/تسجيل برقمه (مطلوب),لأ,SufraUITests/Door5SweepOfficersViewUITests.swift:17,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraUITests/Door5SweepOfficersViewUITests.swift:17 · testTheOfficersViewScreenRecordsItsNamedItems · assertion واجهة · run #687 (passed) على 2e1afb7 · «افتح السجل»,DOOR5
 423,OfficersView.swift,269,رصيد متبقّي:,بلا,plain,الضباط,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,متوقف بسبب: اتسجل FAIL في ران الدليل — محتاج تحقق يدوي (تقليب/حالة) — DOOR5-SKIP في run #687 على 2e1afb7,
@@ -635,7 +635,7 @@
 634,GasView.swift,68,مفيش أنبوبة غاز مفتوحة. سجّل أنبوبة من المشتريات، وهي هتفتح لوحدها.,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 635,GasView.swift,86,افتح الأنبوبة تاني,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 636,GasView.swift,98,أنبوبة صرف — مجانية: مفيش مبلغ فيها، فمفيش حاجة تتحمّل على الوجبات.,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-637,GasView.swift,103,\(waiting.count) وجبة متعلّم عليها استخدام الغاز وهيتشال عنها لما تقفلها.,بلا,interp,غاز الأنبوبة,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
+637,GasView.swift,103,\(waiting.count) وجبة متعلّم عليها استخدام الغاز وهيتشال عنها لما تقفلها.,بلا,interp,غاز الأنبوبة,مثبت,وحدة على الرقم (مطلوب),لأ,SufraTests/Door5UnitOfficersGasTests.swift,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraTests/Door5UnitOfficersGasTests.swift · testDoor5_GasView_103_waitingMeals · assertion وحدة · run #696 (passed) على a2c1bd4 · «وجبات مستنية الغاز»,DOOR5
 638,GasView.swift,139,الأنبوبة خلصت — وزّع الباقي كله,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 639,GasView.swift,151,توزيع في الفترة المفتوحة,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 640,GasView.swift,153,آخر توزيع حطّ \(Theme.number(reversible.cents / 100)) جنيه على \(reversible.mealIds.count) وجبة. تقدر تلغيه وترجّع الباقي للأنبوبة طول ما الفترة دي مفتوحة.,بلا,interp,غاز الأنبوبة,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
@@ -643,10 +643,10 @@
 642,GasView.swift,170,خلصت — سجّلها,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 643,GasView.swift,175,لسه شغالة,وحدة,,غاز الأنبوبة,غير مغطى,وحدة (مطلوب),لأ,,,,
 644,GasView.swift,188,مستنية دورها · لسه مقفولة، ومفيش وجبة اتحسب عليها,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-645,GasView.swift,190,فاضل فيها \(Theme.number(c.remainingCents / 100)) جنيه، وباقيها هيفضل على الميس لحد ما تبدأها.,بلا,interp,غاز الأنبوبة,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
+645,GasView.swift,190,فاضل فيها \(Theme.number(c.remainingCents / 100)) جنيه، وباقيها هيفضل على الميس لحد ما تبدأها.,بلا,interp,غاز الأنبوبة,مثبت,وحدة على الرقم (مطلوب),لأ,SufraTests/Door5UnitOfficersGasTests.swift,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraTests/Door5UnitOfficersGasTests.swift · testDoor5_GasView_190_remaining · assertion وحدة · run #696 (passed) على a2c1bd4 · «الفاضل في الأنبوبة»,DOOR5
 646,GasView.swift,200,اقفل الشغالة على الباقي وابدأ المستنية,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 647,GasView.swift,206,ابدأ استخدامها,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-648,GasView.swift,213,ابدأ استخدام الأنبوبة \(String(c.id.suffix(4))),بلا,interp,غاز الأنبوبة,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
+648,GasView.swift,213,ابدأ استخدام الأنبوبة \(String(c.id.suffix(4))),بلا,interp,غاز الأنبوبة,مثبت,وحدة على الرقم (مطلوب),لأ,SufraTests/Door5UnitOfficersGasTests.swift,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraTests/Door5UnitOfficersGasTests.swift · testDoor5_GasView_213_cylinderSuffix · assertion وحدة · run #696 (passed) على a2c1bd4 · «لاحقة هوية الأنبوبة»,DOOR5
 649,GasView.swift,235,\(meal.eaters.count) أكلوا,بلا,interp,غاز الأنبوبة,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
 650,GasView.swift,267,غاز الأنبوبة بيتحسب على اللي أكل الوجبة بس. اللي بتكتبه هنا هو اللي فاضل في الأنبوبة، والفرق هو اللي بيتوزّع.,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 651,GasView.swift,274,غاز الأنبوبة,وحدة,,غاز الأنبوبة,غير مغطى,وحدة (مطلوب),لأ,GasGuardTests.swift:121,XCTAssert,,
@@ -852,7 +852,7 @@
 851,GasView.swift,107,الأنبوبة خلصت — اقفلها,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 852,GasView.swift,115,توزيع الغاز,وحدة,,غاز الأنبوبة,غير مغطى,وحدة (مطلوب),مرشّح,GasGuardTests.swift:32,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964),
 853,GasView.swift,116,فاضل كام جنيه في الأنبوبة؟,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
-854,GasView.swift,122,هيتوزّع على \(plan.meals.count) وجبة,بلا,interp,غاز الأنبوبة,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,,
+854,GasView.swift,122,هيتوزّع على \(plan.meals.count) وجبة,بلا,interp,غاز الأنبوبة,مثبت,وحدة على الرقم (مطلوب),لأ,SufraTests/Door5UnitOfficersGasTests.swift,DOOR5 (سطر ITEMS44-DOOR5 في لوج الران),SufraTests/Door5UnitOfficersGasTests.swift · testDoor5_GasView_122_planMeals · assertion وحدة · run #696 (passed) على a2c1bd4 · «وجبات الخطة»,DOOR5
 855,GasView.swift,124,يفضل في الأنبوبة,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 856,GasView.swift,135,بيوزّع...,بلا,plain,غاز الأنبوبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,,
 857,GasView.swift,135,وزّع على الوجبات,وحدة,,غاز الأنبوبة,غير مغطى,وحدة (مطلوب),لأ,,,,

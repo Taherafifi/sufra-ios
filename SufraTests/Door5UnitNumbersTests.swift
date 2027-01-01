@@ -41,38 +41,38 @@ final class Door5UnitNumbersTests: XCTestCase {
         let d = try doc(fixture)
         let accounts = BalanceEngine.accounts(d)
 
-        // AccountsView.swift:331 «نصيب الفرد من النثريات» — النثريات المستهلكة ÷ عدد الضباط
+        // AccountsView.swift:103 «نصيب الفرد من النثريات» — النثريات المستهلكة ÷ عدد الضباط
         let rateWant = accounts.count != 0 ? accounts.indirectTotal / accounts.count : 0
-        record("AccountsView.swift", 331, "نصيب الفرد من النثريات",
+        record("AccountsView.swift", 103, "نصيب الفرد من النثريات",
                got: Theme.number(accounts.rate), want: Theme.number(rateWant))
 
-        // AccountsView.swift:332 «وجبات مسجلة … نصيب» — مجموع اللي أكلوا في كل الوجبات
+        // AccountsView.swift:104 «وجبات مسجلة … نصيب» — مجموع اللي أكلوا في كل الوجبات
         let portionsWant = d.meals.reduce(0.0) { $0 + Double($1.eaters.count) }
-        record("AccountsView.swift", 332, "وجبات مسجلة",
+        record("AccountsView.swift", 104, "وجبات مسجلة",
                got: Theme.number(accounts.portions), want: Theme.number(portionsWant))
 
-        // AccountsView.swift:333 «مدعوم» — والمدعوم ÷ عدد الضباط = نصيب الفرد من المدعوم
+        // AccountsView.swift:105 «مدعوم» — والمدعوم ÷ عدد الضباط = نصيب الفرد من المدعوم
         let shareWant = accounts.count != 0 ? accounts.subsTotal / accounts.count : 0
-        record("AccountsView.swift", 333, "مدعوم",
+        record("AccountsView.swift", 105, "مدعوم",
                got: Theme.number(accounts.share), want: Theme.number(shareWant))
 
         XCTAssertFalse(accounts.rows.isEmpty, "الفييكستشر لازم يكون فيه ضباط")
         for row in accounts.rows {
-            // AccountsView.swift:334 «أكل» — الإجمالي ناقص نصيبه وناقص المرحّل
-            record("AccountsView.swift", 334, "أكل \(row.name)",
+            // AccountsView.swift:139 «أكل» — الإجمالي ناقص نصيبه وناقص المرحّل
+            record("AccountsView.swift", 139, "أكل \(row.name)",
                    got: Theme.number(row.own),
                    want: Theme.number(row.total - row.share - row.opening))
-            // AccountsView.swift:335 «نثريات» — نصيبه بلا الغاز
-            record("AccountsView.swift", 335, "نثريات \(row.name)",
+            // AccountsView.swift:140 «نثريات» — نصيبه بلا الغاز
+            record("AccountsView.swift", 140, "نثريات \(row.name)",
                    got: Theme.number(row.incidentals), want: Theme.number(row.nc - row.gas))
-            // AccountsView.swift:336 «غاز» — نصيبه من الغاز مابيبقاش سالب
-            record("AccountsView.swift", 336, "غاز \(row.name)", row.gas >= -0.005,
+            // AccountsView.swift:141 «غاز» — نصيبه من الغاز مابيبقاش سالب
+            record("AccountsView.swift", 141, "غاز \(row.name)", row.gas >= -0.005,
                    why: "نصيب الغاز طلع \(Theme.number(row.gas))")
-            // AccountsView.swift:337 «مدعوم» — نصيبه الكامل ناقص اللي عليه
-            record("AccountsView.swift", 337, "مدعوم \(row.name)", row.share - row.nc >= -0.005,
+            // AccountsView.swift:142 «مدعوم» — نصيبه الكامل ناقص اللي عليه
+            record("AccountsView.swift", 142, "مدعوم \(row.name)", row.share - row.nc >= -0.005,
                    why: "share − nc طلع \(Theme.number(row.share - row.nc))")
-            // AccountsView.swift:338 «مرحّل» — المرحّل = اللي في المستند + اللي عليه للميس
-            record("AccountsView.swift", 338, "مرحّل \(row.name)",
+            // AccountsView.swift:143 «مرحّل» — المرحّل = اللي في المستند + اللي عليه للميس
+            record("AccountsView.swift", 143, "مرحّل \(row.name)",
                    got: Theme.number(row.standing),
                    want: Theme.number(row.total - row.paid - row.feePaid))
         }
