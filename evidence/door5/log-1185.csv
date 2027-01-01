@@ -244,7 +244,7 @@
 243,MealsView.swift,951,الباقي في الأنبوبة \(Theme.number(cylinder.remainingCents / 100)) جنيه. اللي تكتبه هنا بيتقسم على اللي أكلوا، وبيتخصم من الأنبوبة.,بلا,interp,الوجبات,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 244,MealsView.swift,954,نصيب الواحد غاز \(Theme.number(draft.gasCents / 100 / Double(draft.eaters.count))) جنيه,بلا,interp,الوجبات,غير مغطى,وحدة على الرقم (مطلوب),لأ,,,
 245,MealsView.swift,958,مفيش أنبوبة غاز مفتوحة دلوقتي، فمفيش غاز يتحسب على الوجبة دي. سجّل الأنبوبة من المشتريات لو الوجبة استخدمت غاز.,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-246,MealsView.swift,972,إلغاء,UI,,الوجبات,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:803,وجود عنصر,
+246,MealsView.swift,972,إلغاء,UI,,الوجبات,مثبت,واجهة (assertion),—,SufraUITests/Door5MealSheetUITests.swift:31,assertion واجهة,"SufraUITests/Door5MealSheetUITests.swift:31 · testTheAddMealSheetShowsItsSectionAndButtons · assertion واجهة · run #607 (passed) على 2d0e1b2 · أرقام #607: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · زرار «إلغاء» في شيت إضافة الوجبة"
 247,MealsView.swift,1035,(إجازة),بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 248,MealPlanView.swift,75,الأسبوع اللي فات,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 249,MealPlanView.swift,85,الأسبوع الجاي,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -760,7 +760,7 @@
 759,MealsView.swift,968,وجبة جديدة,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 760,MealsView.swift,968,تعديل وجبة,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,
 761,MealsView.swift,975,بيحفظ...,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-762,MealsView.swift,975,سجّل,UI,,الوجبات,غير مغطى,واجهة (مطلوب),لأ,DayCloseHitTests.swift:791,XCTFail,
+762,MealsView.swift,975,سجّل,UI,,الوجبات,مثبت,واجهة (assertion),—,SufraUITests/Door5MealSheetUITests.swift:33,assertion واجهة,"SufraUITests/Door5MealSheetUITests.swift:33 · testTheAddMealSheetShowsItsSectionAndButtons · assertion واجهة · run #607 (passed) على 2d0e1b2 · أرقام #607: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · زرار «سجّل» في شيت إضافة الوجبة"
 763,MealsView.swift,975,احفظ,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,
 764,MiscView.swift,46,مفيش أنبوبة,وحدة,,النثريات,غير مغطى,وحدة (مطلوب),مرشّح,GasEngineTests.swift:92,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
 765,MonitorView.swift,89,الفترة مفتوحة من يوم,بلا,plain,المراقبة,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
@@ -900,7 +900,7 @@
 899,MealPlanView.swift,310,نصيب الغاز — ,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 900,MealPlanView.swift,318,الآكلين,بلا,plain,الجدول,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 901,MealsView.swift,450,وجبات محفوظة,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
-902,MealsView.swift,809,الوجبة,UI,,الوجبات,غير مغطى,واجهة (مطلوب),مرشّح,DayCloseHitTests.swift:795,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
+902,MealsView.swift,809,الوجبة,UI,,الوجبات,مثبت,واجهة (assertion),—,SufraUITests/Door5MealSheetUITests.swift:26,assertion واجهة,"SufraUITests/Door5MealSheetUITests.swift:26 · testTheAddMealSheetShowsItsSectionAndButtons · assertion واجهة · run #607 (passed) على 2d0e1b2 · أرقام #607: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · قسم «الوجبة» في شيت إضافة الوجبة"
 903,MealsView.swift,825,المكونات,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,MealNumbersTests.swift:32,XCTAssert,
 904,MealsView.swift,883,مين أكل,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),مرشّح,BooksEngineTests.swift:140,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
 905,MealsView.swift,893,الضيوف,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,
@@ -1078,7 +1078,7 @@
 1077,MealsView.swift,627,مشتريات (بفلوس),بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1078,MealsView.swift,649,صرف (من غير فلوس),بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1079,MealsView.swift,810,اسم الوجبة,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),مرشّح,BooksRequiredFieldsTests.swift:58,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
-1080,MealsView.swift,812,النوع,UI,,الوجبات,غير مغطى,واجهة (مطلوب),لأ,,,
+1080,MealsView.swift,812,النوع,UI,,الوجبات,مثبت,واجهة (assertion),—,SufraUITests/Door5MealSheetUITests.swift:28,assertion واجهة,"SufraUITests/Door5MealSheetUITests.swift:28 · testTheAddMealSheetShowsItsSectionAndButtons · assertion واجهة · run #607 (passed) على 2d0e1b2 · أرقام #607: gate 1179/1179/0 · unit 1392/1392/0 · UI Executed 1 test, with 0 failures · عنوان «النوع» في شيت إضافة الوجبة (مطابقة احتواء لأن لابل الـPicker بيجمع العنوان والقيمة)"
 1081,MealsView.swift,816,وجبة مدعومة,وحدة,,الوجبات,غير مغطى,وحدة (مطلوب),لأ,,,
 1082,MealsView.swift,852,صرف — بدون سعر,بلا,plain,الوجبات,غير مغطى,لقطة/تسجيل برقمه (مطلوب),لأ,,,
 1083,MealsView.swift,852,سعر الوحدة,UI,,الوجبات,غير مغطى,واجهة (مطلوب),مرشّح,P5ScreensShots.swift:216,XCTAssert,محتاج تحقق ران على نفس الشاشة (seq964)
