@@ -105,7 +105,7 @@ final class Door5UnitOfficersGasTests: XCTestCase {
     /// GasView.swift:122 «هيتوزّع على N وجبة» — نفس الوجبات اللي الخطة بتوزّع عليها.
     func testDoor5_GasView_122_planMeals() throws {
         let d = try doc(gas)
-        let plan = GasEngine.plan(d, cylinderID: "c1", leftInCylinder: 280)
+        let plan = GasEngine.plan(d, cylinderID: "c1", leftInCylinder: 200)
         record("GasView.swift", 122, "وجبات الخطة", got: "\(plan.meals.count) وجبة", want: "3 وجبة")
     }
 
