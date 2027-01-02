@@ -400,3 +400,23 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
 ### البوابة
 - `python3 Tools/check_all.py` → **exit 0 · no new findings**
 - **مفيش ران** قبل مراجعة المعاون واعتماد المفتش.
+
+## تحديث (الدفعة التاسعة عشرة): تنبيه الحذف بكود المعاون + لقطة بند ١٢٥ — الهيد المجمد
+
+**الهيد المجمد:** كوميت السجل ده على `p4-fixture-synthetic-user`، فوق باتش تنبيه الحذف. الـSHA بيتبعت في تقرير الدفعة.
+
+### اللي في التست (كود المعاون بالحرف + اللقطة)
+- **الـguard:** على زرار «احذف» (`destructive`) — مش «إلغاء».
+- **٥ سطور تشخيص بأنواع العناصر:** `sheets/alerts/hittable` · `sheet-buttons` · `app-buttons` · `cancel-in-sheet/cancel-any/destructive` · `cancel-elements=[type=… id=…]`.
+- **`:61` («إلغاء»):** `.any` لو ظهر، وإلا `door5Skip` بسببه الموثّق («مش عنصر في شجرة الوصول: لا app.buttons ولا sheet.buttons ولا .any؛ الشيت فيه «احذف» بس»).
+- **`:63` (بند ١٢٥):** `door5Record(app, .text, "الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.", line: 63)` + **لقطة `DOOR5-SHOT-BuyDetail-125`** والتنبيه مفتوح — الرقم في اسم اللقطة، والربط بالـPNG في `shots/manifest.txt`.
+
+### `only=` بتاعة ران الحذف (بالحرف)
+`Door5GapBuyDeleteDialogUITests` — `counts.py expected` = **1**.
+
+### المدخلات (بالحرف — و`shots=true` معتمد للران دي بس)
+- `suite=full` · `unit=` **فاضية** · `device=iPhone 16e` · `runner=macos-26` · `writes=false` · **`shots=true`** · `ref=p4-fixture-synthetic-user`.
+
+### البوابة
+- `python3 Tools/check_all.py` → **exit 0 · no new findings**
+- **مفيش ران** قبل مراجعة المعاون واعتماد المفتش.
