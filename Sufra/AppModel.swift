@@ -415,6 +415,15 @@ final class AppModel: ObservableObject {
             }
             applyDemo(withTag)
         }
+        // **المراقبة الهادية:** فرع «كل حاجة مظبوطة» (`MonitorView.swift:125-140`) و«مفيش حاجة
+        // محتاجة انتباهك دلوقتي.» (`:180-187`) بيتشرطوا بـ`findings.isEmpty`، والديمو العادي فيه
+        // تنبيهات مقصودة (الفترة مفتوحة، أساسي مش مسجل، رقم تليفون ناقص) — فالحالة الهادية مالهاش
+        // طريق في الديمو. المتغير ده بياخد `DemoData.quiet` اللي بيقفلهم من غير ما يلمس
+        // `DemoData.document`، فالتستات اللي بتقيس حالة التنبيهات (`:48` و`:59`) بتفضل على
+        // الديمو العادي. ديمو بس.
+        if ProcessInfo.processInfo.environment["SUFRA_DEMO_MONITOR_QUIET"] == "1" {
+            applyDemo(DemoData.quiet(rawDoc))
+        }
         // **الفترة مفتوحة من يوم:** النص القصير في كارت الفترة (`MonitorView.swift:89`، بند #765)
         // بيظهر لما اليوم يكون تاني يوم من الفترة. باقي الأيام بتاخد صيغة «من N يوم» (بند #766).
         if ProcessInfo.processInfo.environment["SUFRA_DEMO_PERIOD_ONE_DAY"] == "1" {
@@ -1591,4 +1600,3 @@ final class AppModel: ObservableObject {
         return data
     }
 }
-
