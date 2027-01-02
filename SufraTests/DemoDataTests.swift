@@ -55,6 +55,16 @@ final class DemoDataTests: XCTestCase {
         }
     }
 
+    /// الحالة الهادية في «المراقبة» (`MonitorView.swift:125-140` و`:180-187`) مش بتترسم غير لما
+    /// `findings` تبقى فاضية، والديمو العادي فيه تنبيهات مقصودة. `DemoData.quiet` بيقفلهم من غير
+    /// ما يلمس `document` — والتست ده بيثبّت إنه قفلهم فعلًا، وإن أي تنبيه جديد يظهر في الديمو
+    /// بيتقال بالاسم هنا بدل ما يخفي الفرع الهادي في تست واجهة.
+    func testTheQuietDemoHasNoMonitorFindings() {
+        let findings = MonitorEngine.findings(DemoData.quietDoc(), today: DemoData.today)
+        let names = findings.map { $0.id + " (" + $0.severity + "): " + $0.title }.joined(separator: " · ")
+        XCTAssertTrue(findings.isEmpty, "الديمو الهادي لسه فيه تنبيهات: " + names)
+    }
+
     /// Every term the card uses, one line each, so the build log alone is enough to correct the
     /// document: both sides line by line, the difference, and the identity's own terms.
     private static func report(_ card: ClosingCard, stock: Double, cash: Double) -> String {
