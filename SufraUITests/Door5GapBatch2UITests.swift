@@ -180,34 +180,37 @@ final class Door5GapBuyDeleteDialogUITests: XCTestCase {
         guard del.isHittable else { return XCTFail("زرار حذف المشترى مش قابل للدوس") }
         del.tap()
 
-        // (٤) زرار «إلغاء» بيتسأل في `app.buttons`. و(١) السحب على الشيت نفسه لو لسه مفتوح
-        // ومش لاقيين الزرار — مش على التطبيق كله.
+        // (٤) التنبيه فتح لما «احذف» يظهر — مش لما «إلغاء» يظهر.
         let sheet = app.sheets.firstMatch
-        let cancel = app.buttons.matching(NSPredicate(format: "label == %@", "إلغاء")).firstMatch
-        if !cancel.waitForExistence(timeout: 20), sheet.exists {
-            sheet.swipeUp()
-            _ = cancel.waitForExistence(timeout: 10)
-        }
+        let destructive = app.buttons.matching(NSPredicate(format: "label == %@", "احذف")).firstMatch
+        let cancelInSheet = sheet.descendants(matching:.any).matching(NSPredicate(format: "label == %@", "إلغاء")).firstMatch
+        let cancelAny = cancelInSheet.exists ? cancelInSheet
+           : app.descendants(matching:.any).matching(NSPredicate(format: "label == %@", "إلغاء")).firstMatch
 
-        // (٦) أربع سطور تشخيص بليبلات الزراير، قبل أي حكم.
         print("UITEST-DIALOG sheets=\(app.sheets.count) alerts=\(app.alerts.count) hittable=\(del.isHittable)")
         print("UITEST-DIALOG sheet-buttons=\(sheet.buttons.allElementsBoundByIndex.map { $0.label })")
         print("UITEST-DIALOG app-buttons=\(app.buttons.allElementsBoundByIndex.map { $0.label })")
-        print("UITEST-DIALOG cancel-exists=\(cancel.exists) sheet-exists=\(sheet.exists)")
+        print("UITEST-DIALOG cancel-in-sheet=\(cancelInSheet.exists) cancel-any=\(cancelAny.exists) destructive=\(destructive.exists)")
+        print("UITEST-DIALOG cancel-elements=\(app.descendants(matching:.any).allElementsBoundByIndex.filter { $0.label == "إلغاء" }.map { "type=\($0.elementType.rawValue) id=\($0.identifier)" })")
 
-        // (٥) المحاولة التانية محمية بفحص إن الشيت لسه مفتوح، ومن غير أي دوسة إحداثيات.
-        if !cancel.exists, sheet.exists, del.isHittable {
+        if !destructive.exists, sheet.exists, del.isHittable {
             del.tap()
-            _ = cancel.waitForExistence(timeout: 15)
+            _ = destructive.waitForExistence(timeout: 15)
         }
 
-        guard cancel.exists else { return XCTFail("تنبيه الحذف مافتحش") }
+        guard destructive.exists else { return XCTFail("تنبيه الحذف مافتحش — «احذف» مش ظاهر") }
 
-        // السجل بـ`.sheetButton` (التنبيه بيترسم sheet)، والـguard فوق بـ`app.buttons` —
-        // عشان الدليل ما يبقاش دائري: الحكم على وجود الزرار، والسجل على نوع التنبيه.
-        door5Record(app, .sheetButton, "إلغاء", file: "BuyDetailView.swift", line: 61)
-        door5Record(app, .text, "الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.", file: "BuyDetailView.swift", line: 63)
-        cancel.tap()
+        if cancelAny.exists {
+            door5Record(app,.any, "إلغاء", file: "BuyDetailView.swift", line: 61)
+        } else {
+            door5Skip(file: "BuyDetailView.swift", line: 61,
+                      "«إلغاء» في confirmationDialog جوّه sheet على iOS 26 مش عنصر في شجرة الوصول: لا في app.buttons ولا في sheet.buttons ولا بـ.any. الشيت فيه «احذف» بس — محتاج يتأكد بالعين على الشاشة")
+        }
+        door5Record(app,.text, "الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.", file: "BuyDetailView.swift", line: 63)
+        // لقطة بند ١٢٥ (BuyDetailView.swift:63) بالرقم في الاسم — دليل اللقطة في shots/manifest.txt.
+        door5Shot(app, "BuyDetail-125")
+
+        if cancelAny.exists { cancelAny.tap() }
         door5Finish("تفاصيل شراء — تنبيه الحذف")
     }
 }
