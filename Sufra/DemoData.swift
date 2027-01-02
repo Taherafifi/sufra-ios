@@ -75,6 +75,10 @@ enum DemoData {
         {"id":"m4","date":"2026-12-12","t":"l","name":"عزومة","total":430,"eaters":["o2"],"g":{"n":1,"mode":"o","host":"o2"},
          "ings":[{"n":"لحمة","s":"b","use":1,"q":1,"p":430}]}
       ],
+      "tmpl": [
+        {"id":"tdemo1","name":"وجبة ديمو محفوظة","t":"l","eaters":["o1","o2"],
+         "ings":[{"n":"أرز","s":"b","use":2,"q":2,"p":32}]}
+      ],
       "days": [
         {"d":"2026-12-15","at":1766000000000,"inn":2000,"out":1900,"net":100,"cash":7114,"gap":0,
          "n":6,"cnt":7114,"exp":7114,"dg":0,"by":"طاهر","sgs":[],"sys":0}
@@ -166,6 +170,38 @@ enum DemoData {
 
     static func raw() -> [String: Any] {
         ((try? JSONSerialization.jsonObject(with: Data(shifted(document).utf8))) as? [String: Any]) ?? [:]
+    }
+
+    /// نسخة الديمو اللي المراقبة فيها هادية: صفر تنبيهات. الديمو العادي فيه أربع تنبيهات
+    /// مقصودة من `MonitorEngine.findings`: الفترة مفتوحة (`perStart` قبل النهاردة)، ومحمود
+    /// وسيد أساسي الميس مش مسجل باسمهم، وكريم من غير رقم تليفون — ودي اللي بتخلي كارت
+    /// «حاجة محتاجة انتباهك» هو الظاهر بدل الفرع الهادي.
+    ///
+    /// النسخة دي بتقفل الأربعة من غير ما تلمس `document`: `perStart` بيتفضّى (فالفترة مش
+    /// مفتوحة)، وكل ضابط بياخد `dep` قد المطلوب منه، واللي من غير رقم بياخد رقم.
+    ///
+    /// `dep` مش بيمسك فلوس: `FinanceEngine.feePaid` بيقرا صفوف العهدة الأول ويرجع لـ`dep` بس
+    /// لما مفيش صفوف، والدرج والدفتر بيقروا الصفوف — فالنسخة دي بتغيّر التنبيهات وبس، والأرقام
+    /// زي ما هي. متأكد منها `DemoDataTests.testTheQuietDemoHasNoMonitorFindings`.
+    static func quiet(_ raw: [String: Any]) -> [String: Any] {
+        var out = raw
+        out["perStart"] = ""
+        if var officers = out["officers"] as? [[String: Any]] {
+            for i in officers.indices {
+                let required = (officers[i]["req"] as? NSNumber)?.doubleValue ?? 0
+                if required > 0 { officers[i]["dep"] = required }
+                let phone = (officers[i]["ph"] as? String ?? "")
+                    .trimmingCharacters(in: .whitespaces)
+                if phone.isEmpty { officers[i]["ph"] = "0100000000" + String(i) }
+            }
+            out["officers"] = officers
+        }
+        return out
+    }
+
+    static func quietDoc() -> BattalionData {
+        guard let data = try? JSONSerialization.data(withJSONObject: quiet(raw())) else { return doc() }
+        return (try? JSONDecoder().decode(BattalionData.self, from: data)) ?? doc()
     }
 
     /// `discharged` بيحط `status` مختلف عشان شاشة المفصول تفتح في بناء الاختبار. الحالة بتتحدد من
