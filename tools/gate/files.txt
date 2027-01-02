@@ -146,6 +146,7 @@ SufraTests/DailyCloseEngineTests.swift
 SufraTests/DebtAgeTests.swift
 SufraTests/DeficitSplitTests.swift
 SufraTests/DemoBooksTests.swift
+SufraTests/DemoDataTests.swift
 SufraTests/DeviceCheckFiguresTests.swift
 SufraTests/DeviceCheckNetTests.swift
 SufraTests/DocLossyReadTests.swift
