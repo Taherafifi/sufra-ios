@@ -212,3 +212,11 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
 - **النتيجة:** `tools/gate/gate.sh` → **1198 تست · 0 فشل** (`counts: target=gate expected=1198 executed=1198 failures=0`). `Tools/check_all.py` → exit 0.
 - `verify_log.py`: ١١٨٥/١١٨٥/٠/٠/٠ · `check_item_ids.py`: ١١٠٢ · ١٠٦٣ · ٤٠ · ٠.
 - **ملف واحد** في الدفعة.
+
+## تحديث (الدفعة الحادية عشرة): أرتيفاكت لوجات صغير
+
+- سبب الإضافة: أرتيفاكت `sufra-ios` في #702 طلع **1000 ميجا** (الصور هي الأغلب)، وصفحة جيتهاب بتقطع اللوج عند ~٤٠ سطر لكل خطوة — فمقدرتش أشغّل `verify_1185` ولا أطلع سطر `Executed` ولا قائمة FAIL كاملة.
+- الإضافة في `.github/workflows/ios.yml`: خطوة واحدة جديدة في آخر الملف — `Upload logs only` بـ`if: always()`، أرتيفاكت `sufra-logs` فيه `test.log` + `unit.log` + `build.log`، `retention-days: 7`.
+- **مفيش أي تغيير في أي خطوة تانية** ولا في أي مدخل.
+- `Tools/check_all.py`: exit 0. `verify_log.py`: ١١٨٥/١١٨٥/٠/٠/٠. `check_item_ids.py`: ١١٠٢ · ١٠٦٣ · ٤٠ · ٠.
+- **ملف واحد** في الدفعة.
