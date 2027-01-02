@@ -41,7 +41,9 @@ final class Door5GapMealsUITests: XCTestCase {
         guard app.navigationBars["وجبة جديدة"].waitForExistence(timeout: 30) else {
             return XCTFail("شيت «وجبة جديدة» مافتحش")
         }
-        door5Record(app, .nav, "وجبة جديدة", file: "MealsView.swift", line: 968)
+        // عنوان الشريط في الشيت بيوصل كـidentifier مش كـlabel (نفس السبب اللي كتبه
+        // `Door5SweepSupport.swift:53-55` لوجود `.navid`).
+        door5Record(app, .navid, "وجبة جديدة", file: "MealsView.swift", line: 968)
 
         // سطر المكوّن: «اختار الصنف» نص السطر وهو فاضي (Text جوّه زرار).
         let addLine = app.buttons["meal.addLine"]
@@ -65,7 +67,7 @@ final class Door5GapMealsUITests: XCTestCase {
         guard app.navigationBars["تعديل وجبة"].waitForExistence(timeout: 40) else {
             return XCTFail("شيت «تعديل وجبة» مافتحش من صف محفوظ")
         }
-        door5Record(app, .nav, "تعديل وجبة", file: "MealsView.swift", line: 968)
+        door5Record(app, .navid, "تعديل وجبة", file: "MealsView.swift", line: 968)
         app.buttons["إلغاء"].firstMatch.tap()
         door5Finish("تعديل وجبة")
     }
@@ -86,9 +88,12 @@ final class Door5GapMembersUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["الدعوات والأعضاء"].waitForExistence(timeout: 40),
                       "شاشة الأعضاء مافتحتش")
 
+        // النص على الشاشة «دعوة نائب: » + اسم النائب (`MembersView.swift:159`)، فالمساواة بالحرف
+        // على «دعوة نائب:» مابتطابقش — البحث بالاحتواء.
         var swipes = 0
-        while !app.staticTexts["دعوة نائب:"].exists && swipes < 8 { app.swipeUp(); swipes += 1 }
-        door5Record(app, .text, "دعوة نائب:", file: "MembersView.swift", line: 159)
+        let deputyLine = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "دعوة نائب:")).firstMatch
+        while !deputyLine.exists && swipes < 8 { app.swipeUp(); swipes += 1 }
+        door5Record(app, .contains, "دعوة نائب:", file: "MembersView.swift", line: 159)
         door5Finish("الدعوات والأعضاء")
     }
 }
