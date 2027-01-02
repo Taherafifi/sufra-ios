@@ -13,8 +13,10 @@ final class Door5GapInventoryUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["المخزون"].waitForExistence(timeout: 40), "المخزون مافتحش")
 
         door5Record(app, .button, "تحديث المخزون", file: "InventoryView.swift", line: 117)
-        door5Record(app, .text, "جرد موجّه", file: "InventoryView.swift", line: 203)
-        door5Record(app, .text, "اقترح وجبة من المخزون", file: "InventoryView.swift", line: 216)
+        // الاتنين `Text` جوه `Button` بـ`.buttonStyle(.plain)` (`InventoryView.swift:200-228`)،
+        // فالعنصر زرار. نفس بند :124 بيتسجّل `.button` في `Door5SheetStocktakeUITests.swift:11`.
+        door5Record(app, .button, "جرد موجّه", file: "InventoryView.swift", line: 203)
+        door5Record(app, .button, "اقترح وجبة من المخزون", file: "InventoryView.swift", line: 216)
         door5Finish("المخزون")
     }
 }
