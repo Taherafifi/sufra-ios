@@ -40,9 +40,11 @@ final class Door5GapChangeEmailUITests: XCTestCase {
         }
         XCTAssertTrue(app.navigationBars["حسابي"].waitForExistence(timeout: 40), "حسابي مافتحش")
 
+        // الصف في «حسابي» مكتوب «تغيير إيميل الدخول» (`AccountView.swift:89`)، و«تغيير الإيميل»
+        // هو عنوان الشاشة اللي جوه (`:274`) — البحث بالعنوان مش بيلاقي الصف.
         var swipes = 0
-        while !app.staticTexts["تغيير الإيميل"].exists && swipes < 10 { app.swipeUp(); swipes += 1 }
-        let row = app.staticTexts["تغيير الإيميل"].firstMatch
+        while !app.staticTexts["تغيير إيميل الدخول"].exists && swipes < 10 { app.swipeUp(); swipes += 1 }
+        let row = app.staticTexts["تغيير إيميل الدخول"].firstMatch
         guard row.waitForExistence(timeout: 20) else { return XCTFail("صف «تغيير الإيميل» مش في حسابي") }
         row.tap()
         guard app.navigationBars["تغيير الإيميل"].waitForExistence(timeout: 30) else {
@@ -139,7 +141,8 @@ final class Door5GapDeviceCheckUITests: XCTestCase {
             return XCTFail("الفحص ماخلصش، فقسم «التقرير» مظهرش")
         }
         door5Record(app, .text, "التقرير", file: "DeviceCheckView.swift", line: 64)
-        door5Record(app, .text, "شارك التقرير", file: "DeviceCheckView.swift", line: 66)
+        // «شارك التقرير» جوه `ShareLink` (`DeviceCheckView.swift:65-67`)، فالعنصر زرار مش staticText.
+        door5Record(app, .button, "شارك التقرير", file: "DeviceCheckView.swift", line: 66)
         door5Finish("فحص الجهاز")
     }
 }
@@ -154,7 +157,10 @@ final class Door5GapBuyDeleteDialogUITests: XCTestCase {
         guard app.tapTab("المشتريات") else { return XCTFail("تاب «المشتريات» مش في الشريط") }
         XCTAssertTrue(app.navigationBars["المشتريات"].waitForExistence(timeout: 40), "المشتريات مافتحتش")
 
-        let row = app.buttons["buy.row.b1"]
+        // الـidentifier محطوط على حاوية `.accessibilityElement(children: .contain)`
+        // (`PurchasesView.swift:578-580`)، فالصف مش زرار — البحث بـ`descendants(.any)` زي التست
+        // الشغال (`SufraShotsCoverageTests.swift:203-206`).
+        let row = app.descendants(matching: .any).matching(identifier: "buy.row.b1").firstMatch
         var swipes = 0
         while !row.exists && swipes < 6 { app.swipeUp(); swipes += 1 }
         guard row.waitForExistence(timeout: 30) else { return XCTFail("صف المشترى b1 مش ظاهر") }
