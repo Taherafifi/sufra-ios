@@ -523,3 +523,16 @@ jobs:
             test.log
             unit.log
             build.log
+
+      # أرتيفاكت صغير للفحص: اللوجات النصية بس، من غير الصور (الصور هي اللي بتوصّل الحجم لـ١٠٠٠ ميجا).
+      - name: Upload logs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sufra-logs
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            test.log
+            unit.log
+            build.log
