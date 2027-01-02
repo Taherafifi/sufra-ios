@@ -122,8 +122,8 @@ id,file,line,text,type,screen,plan,coverage_kind,evidence_source
 121,BuyDetailView.swift,29,احذف المشتريات دي,بلا,تفاصيل شراء,لقطة/تسجيل برقمه (مطلوب),مثبت بدليله,test.log
 122,BuyDetailView.swift,55,تم,UI,تفاصيل شراء,واجهة (مطلوب),مثبت بدليله,test.log
 123,BuyDetailView.swift,60,احذف,UI,تفاصيل شراء,واجهة (مطلوب),مثبت بدليله,test.log
-124,BuyDetailView.swift,61,إلغاء,UI,تفاصيل شراء,واجهة (مطلوب),متوقف بسبب (موثّق),test.log
-125,BuyDetailView.swift,63,الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.,بلا,تفاصيل شراء,لقطة/تسجيل برقمه (مطلوب),متوقف بسبب (موثّق),test.log
+124,BuyDetailView.swift,61,إلغاء,UI,تفاصيل شراء,واجهة (مطلوب),متوقف بسبب (موثّق),test.log · UITEST-DIALOG run #710
+125,BuyDetailView.swift,63,الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.,بلا,تفاصيل شراء,لقطة/تسجيل برقمه (مطلوب),مثبت بدليله,shots/DOOR5-SHOT-BuyDetail-125
 126,SuppliersView.swift,61,إجمالي المستحق للموردين,بلا,الموردين والعهد,لقطة/تسجيل برقمه (مطلوب),مثبت بدليله,test.log
 127,SuppliersView.swift,69,جنيه,UI,الموردين والعهد,واجهة (مطلوب),مثبت بدليله,test.log
 128,SuppliersView.swift,79,عهد مع المسؤولين,بلا,الموردين والعهد,لقطة/تسجيل برقمه (مطلوب),مثبت بدليله,test.log
