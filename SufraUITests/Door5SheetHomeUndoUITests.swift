@@ -13,7 +13,8 @@ final class Door5SheetHomeUndoUITests: XCTestCase {
         }
 
         door5Record(app, .button, "تراجع", file: "HomeView.swift", line: 129)
-        door5Record(app, .button, "إلغاء", file: "HomeView.swift", line: 130)
+        // «إلغاء» في `confirmationDialog` (sheet) — البحث بـ`.any` زي بند ١٢٤.
+        door5Record(app, .any, "إلغاء", file: "HomeView.swift", line: 130)
         door5Record(app, .contains, "هيرجع المستند لحالته", file: "HomeView.swift", line: 132)
         door5Shot(app, "تراجع")
         door5Finish("تراجع")

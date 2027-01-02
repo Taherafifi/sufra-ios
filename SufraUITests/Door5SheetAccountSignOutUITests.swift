@@ -16,7 +16,8 @@ final class Door5SheetAccountSignOutUITests: XCTestCase {
 
         door5Record(app, .contains, "تخرج من الحساب", file: "AccountView.swift", line: 188)
         door5Record(app, .button, "خروج", file: "AccountView.swift", line: 189)
-        door5Record(app, .button, "إلغاء", file: "AccountView.swift", line: 190)
+        // «إلغاء» في `confirmationDialog` (sheet) — البحث بـ`.any` زي بند ١٢٤.
+        door5Record(app, .any, "إلغاء", file: "AccountView.swift", line: 190)
         door5Record(app, .contains, "هتحتاج تسجل دخول تاني", file: "AccountView.swift", line: 192)
         door5Shot(app, "خروج")
         door5Finish("خروج")

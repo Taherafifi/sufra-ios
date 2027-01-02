@@ -211,7 +211,7 @@ final class Door5RemainingLinesUITests: XCTestCase {
         door5Skip(file: "GasView.swift", line: 68, "مفيش كلاس مسح بيفتح الشاشة دي — السطر محتاج قياس لسه")
         door5Skip(file: "GasView.swift", line: 86, "مفيش كلاس مسح بيفتح الشاشة دي — السطر محتاج قياس لسه")
         door5Skip(file: "GasView.swift", line: 98, "مفيش كلاس مسح بيفتح الشاشة دي — السطر محتاج قياس لسه")
-        door5Skip(file: "GasView.swift", line: 139, "مفيش كلاس مسح بيفتح الشاشة دي — السطر محتاج قياس لسه")
+        // :139 بقى بيتسجل في `Door5SheetGasUITests` (سطر door5Record بنفس النص) — سكبه هنا كان هيكرّر المفتاح.
         door5Skip(file: "GasView.swift", line: 151, "مفيش كلاس مسح بيفتح الشاشة دي — السطر محتاج قياس لسه")
         door5Skip(file: "GasView.swift", line: 153, "نص متغيّر بالحساب (فيه \\(...)) — مش نص ثابت على الشاشة، محتاج بيانات الحالة")
         door5Skip(file: "GasView.swift", line: 159, "مفيش كلاس مسح بيفتح الشاشة دي — السطر محتاج قياس لسه")

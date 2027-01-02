@@ -20,7 +20,8 @@ final class Door5SheetOpenBooksUITests: XCTestCase {
         }
         door5Record(app, .contains, "افتح الحساب؟", file: "OpenBooksView.swift", line: 238)
         door5Record(app, .button, "افتح الحساب", file: "OpenBooksView.swift", line: 239)
-        door5Record(app, .button, "إلغاء", file: "OpenBooksView.swift", line: 240)
+        // «إلغاء» في `confirmationDialog` (sheet) — البحث بـ`.any` زي بند ١٢٤.
+        door5Record(app, .any, "إلغاء", file: "OpenBooksView.swift", line: 240)
         door5Shot(app, "افتح الحساب؟")
         door5Finish("افتح الحساب؟")
         if app.buttons["إلغاء"].exists { app.buttons["إلغاء"].tap() }
@@ -38,7 +39,8 @@ final class Door5SheetOpenBooksUITests: XCTestCase {
         door5Record(app, .contains, "افتح من صفر (مفيش أرصدة قديمة)", file: "OpenBooksView.swift", line: 244)
         door5Record(app, .contains, "افتح الحساب من صفر؟", file: "OpenBooksView.swift", line: 247)
         door5Record(app, .button, "افتح من صفر", file: "OpenBooksView.swift", line: 248)
-        door5Record(app, .button, "إلغاء", file: "OpenBooksView.swift", line: 249)
+        // «إلغاء» في `confirmationDialog` (sheet) — البحث بـ`.any` زي بند ١٢٤.
+        door5Record(app, .any, "إلغاء", file: "OpenBooksView.swift", line: 249)
         door5Shot(app, "افتح من صفر")
         door5Finish("افتح من صفر")
         if app.buttons["إلغاء"].exists { app.buttons["إلغاء"].tap() }

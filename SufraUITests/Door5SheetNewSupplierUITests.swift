@@ -19,7 +19,8 @@ final class Door5SheetNewSupplierUITests: XCTestCase {
 
         door5Record(app, .contains, "مورد جديد", file: "NewSupplierPrompt.swift", line: 24)
         door5Record(app, .button, "ضيف", file: "NewSupplierPrompt.swift", line: 26)
-        door5Record(app, .button, "إلغاء", file: "NewSupplierPrompt.swift", line: 27)
+        // «إلغاء» في `confirmationDialog` (sheet) — البحث بـ`.any` زي بند ١٢٤.
+        door5Record(app, .any, "إلغاء", file: "NewSupplierPrompt.swift", line: 27)
         door5Record(app, .contains, "المورد بيتسجل بالاسم", file: "NewSupplierPrompt.swift", line: 29)
         door5Shot(app, "مورد جديد")
         door5Finish("مورد جديد")
