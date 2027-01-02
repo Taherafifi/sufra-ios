@@ -174,20 +174,19 @@ enum DemoData {
 
     /// نسخة الديمو اللي المراقبة فيها هادية: صفر تنبيهات. `MonitorEngine.findings` بيجمع
     /// تنبيهات المراقبة **وتنبيهات المراجعة** (`audit:*`)، والديمو العادي فيه منهم: الفترة مفتوحة،
-    /// أساسي مش مسجل، رقم تليفون ناقص، وسطرين عهدة (الميس مديون لسيد ومحمود) — ودي اللي بتخلي
-    /// كارت «حاجة محتاجة انتباهك» هو الظاهر بدل الفرع الهادي.
+    /// أساسي مش مسجل، رقم تليفون ناقص، وسطرين عهدة (الميس مديون لسيد ومحمود).
     ///
-    /// النسخة دي بتقفلهم كلهم من غير ما تلمس `document`، وبأقل تغيير ممكن:
+    /// النسخة دي بتقفلهم **بشغل حقيقي** زي اللي المستخدم بيعمله، مش بمسح الصفوف:
     /// - `perStart` بيتفضّى → الفترة مش مفتوحة.
     /// - كل ضابط من غير رقم بياخد رقم.
-    /// - كل ضابط لسه من غير إيداع نقدي بياخد **إيداع نقدي حقيقي** في `deps`، مش `dep`: `dep`
-    ///   بيكفي الحساب بس (`FinanceEngine.feePaid` بيرجع له)، والدرج مابيشوفهوش، فـ
-    ///   `audit:feeindrawer` بيقول «مسجّل مدفوع ومفيش إيداع في الخزنة» — وده اللي حصل في #704.
-    ///   الإيداع بيمشي في الدرج والدفتر مع بعض، فالاتنين بيتحركوا نفس الحركة.
-    /// - `cl` و`cu` بيتشالوا: صفوف العهدة والمشتريات اللي اتدفعت من جيب حد هي اللي بتخلي
-    ///   `audit:custody` يسمّي سيد ومحمود. الدرج والدفتر بيقروا نفس الصفوف، فالاتنين بيتحركوا مع بعض.
-    /// - `pays` بيتشال: `audit:payover` بيقارن الدفعة بحساب الضابط، والحساب بيتغيّر مع الإيداع —
-    ///   فالحالة الهادية بتشيل الدفعات بدل ما تخمّن.
+    /// - كل ضابط لسه من غير إيداع نقدي بياخد **إيداع نقدي حقيقي** في `deps`: `dep` بيكفي الحساب
+    ///   بس (`FinanceEngine.feePaid` بيرجع له) والدرج مابيشوفهوش، فـ`audit:feeindrawer` بيقول
+    ///   «مسجّل مدفوع ومفيش إيداع في الخزنة» — وده اللي وقع في #704. الإيداع بيمشي في الدرج
+    ///   والدفتر مع بعض.
+    /// - **تسوية العهدة:** اللي الميس مديون له بيتسلّم فلوسه سلفة (`adv`) بقيمة الدين بالظبط —
+    ///   `custodyBalance = adv - ret - spent - trOut + trIn` (`BalanceEngine.swift:288-297`)،
+    ///   فالسطر اللي بيرجّع الرصيد لصفر هو `adv` مش `ret`: `ret` بتتطرح، فبتزوّد الدين.
+    ///   `cl` و`cu` و`pays` بتفضل كلها زي ما هي.
     ///
     /// متأكد منها `DemoDataTests.testTheQuietDemoHasNoMonitorFindings`.
     static func quiet(_ raw: [String: Any]) -> [String: Any] {
@@ -214,12 +213,16 @@ enum DemoData {
             }
             out["deps"] = deposits
         }
-        out["cl"] = []
-        if var buys = out["buys"] as? [[String: Any]] {
-            for i in buys.indices { buys[i].removeValue(forKey: "cu") }
-            out["buys"] = buys
+        guard let data = try? JSONSerialization.data(withJSONObject: out),
+              let probe = try? JSONDecoder().decode(BattalionData.self, from: data) else { return out }
+        var custodies = out["cl"] as? [[String: Any]] ?? []
+        for name in BalanceEngine.custodyNames(probe).sorted() {
+            let balance = BalanceEngine.custodyBalance(probe, name)
+            guard balance < -0.005 else { continue }
+            custodies.append(["k": "adv", "who": name, "a": -balance, "d": today,
+                              "p": probe.per, "by": "طاهر", "note": "تسوية عهدة"])
         }
-        out["pays"] = []
+        out["cl"] = custodies
         return out
     }
 
