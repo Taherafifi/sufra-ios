@@ -169,8 +169,14 @@ final class Door5GapBuyDeleteDialogUITests: XCTestCase {
         let del = app.buttons["buy.detail.delete"]
         guard del.waitForExistence(timeout: 30) else { return XCTFail("زرار حذف المشترى مش في التفاصيل") }
 
-        // (٣) الزرار لازم يبقى قابل للدوس قبل أي محاولة، ومفيش دوسة إحداثيات على عنصر مش hittable:
-        // في #706 الدوسة الإحداثيات على زرار مش hittable هي اللي قفلت الشيت.
+        // (٣) قبل الدوسة: حلقة سحب على شيت التفاصيل نفسه لحد ما الزرار يبقى قابل للدوس أو ٨ سحبات،
+        // وبعدها الحكم. (شيت التفاصيل هو `app.sheets.firstMatch`؛ `sheets=1` في #706 كانت هي،
+        // مش التنبيه.) مفيش دوسة إحداثيات على عنصر مش hittable خالص.
+        var scrolls = 0
+        while !del.isHittable && scrolls < 8 {
+            if app.sheets.firstMatch.exists { app.sheets.firstMatch.swipeUp() } else { app.swipeUp() }
+            scrolls += 1
+        }
         guard del.isHittable else { return XCTFail("زرار حذف المشترى مش قابل للدوس") }
         del.tap()
 
@@ -197,7 +203,9 @@ final class Door5GapBuyDeleteDialogUITests: XCTestCase {
 
         guard cancel.exists else { return XCTFail("تنبيه الحذف مافتحش") }
 
-        door5Record(app, .button, "إلغاء", file: "BuyDetailView.swift", line: 61)
+        // السجل بـ`.sheetButton` (التنبيه بيترسم sheet)، والـguard فوق بـ`app.buttons` —
+        // عشان الدليل ما يبقاش دائري: الحكم على وجود الزرار، والسجل على نوع التنبيه.
+        door5Record(app, .sheetButton, "إلغاء", file: "BuyDetailView.swift", line: 61)
         door5Record(app, .text, "الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.", file: "BuyDetailView.swift", line: 63)
         cancel.tap()
         door5Finish("تفاصيل شراء — تنبيه الحذف")
