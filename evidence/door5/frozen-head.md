@@ -220,3 +220,35 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
 - **مفيش أي تغيير في أي خطوة تانية** ولا في أي مدخل.
 - `Tools/check_all.py`: exit 0. `verify_log.py`: ١١٨٥/١١٨٥/٠/٠/٠. `check_item_ids.py`: ١١٠٢ · ١٠٦٣ · ٤٠ · ٠.
 - **ملف واحد** في الدفعة.
+
+## تحديث (الدفعة الثانية عشرة): الست تستات + بيانات ديمو للحالتين
+
+- **أمر طاهر** (`chatevent-01MBA1M6100000000000000000`): أوقف #703، وصلّح الـ٦ تستات من غير لمس الشاشات، وضيف بيانات ديمو للحالتين، وجمّد هيد جديد. **مفيش ران في الدفعة دي.**
+- **#703 اتلغت** (run 53232113599) وهي في `build` بعد ١د٣٥ث — مفيش ولا تست اتنفّذ.
+
+### الست تستات — التغيير في طريقة السؤال بس، ولا قيمة متوقعة اتغيّرت ولا بند اتشال
+| البند | كان | بقى | الدليل |
+|---|---|---|---|
+| `buy.row.b1` | `app.buttons[...]` | `descendants(.any)` بنفس الـidentifier | الـidentifier على حاوية `.accessibilityElement(children: .contain)` (`PurchasesView.swift:578-580`)، والتست الشغال بيسأل بـ`.any` (`SufraShotsCoverageTests.swift:203-206`) |
+| صف تغيير الإيميل | `staticTexts["تغيير الإيميل"]` | `staticTexts["تغيير إيميل الدخول"]` | الصف في حسابي بالنص ده (`AccountView.swift:89`)، و«تغيير الإيميل» عنوان الشاشة (`:274`) |
+| `DeviceCheckView.swift:66` | `.text` | `.button` | «شارك التقرير» جوّه `ShareLink` (`DeviceCheckView.swift:65-67`) |
+| `InventoryView.swift:203` و`:216` | `.text` | `.button` | الاتنين `Text` جوّه `Button(.plain)` (`InventoryView.swift:200-228`)؛ نفس البند :124 مسجّل `.button` (`Door5SheetStocktakeUITests.swift:11`) |
+| `MembersView.swift:159` | `.text` مساواة بالحرف | `.contains` على «دعوة نائب:» | النص على الشاشة «دعوة نائب: » + اسم النائب (`MembersView.swift:159`) |
+| `MealsView.swift:968` | `.nav` | `.navid` | عنوان الشريط بيوصل identifier مش label — نفس سبب وجود `.navid` في `Door5SweepSupport.swift:53-55` |
+
+### بيانات الديمو للحالتين
+- **الوجبات:** `"tmpl"` اتضاف لدوك الديمو (`DemoData.swift`) — قالب واحد «وجبة ديمو محفوظة» — فكارت «وجبات محفوظة» (`MealsView.swift:139-143`، البندان :450 و:471) بقى بيترسم.
+- **المراقبة:** الديمو العادي هو حالة التنبيهات (زي ما هو، والبندان :48 و:59 بيعتمدوا عليها). الحالة الهادية بقت من `DemoData.quiet` + سويتش `SUFRA_DEMO_MONITOR_QUIET=1` في `enterDemo`: `perStart` بيتفضّى، وكل ضابط بياخد `dep` قد المطلوب منه، واللي من غير رقم بياخد رقم — من غير ما يتلمس `DemoData.document`.
+- `dep` مش بيمسك فلوس: `FinanceEngine.feePaid` بيرجع لـ`dep` بس لما مفيش صفوف عهدة، والدرج والدفتر بيقروا الصفوف — الأرقام زي ما هي.
+- **تثبيت:** `DemoDataTests.testTheQuietDemoHasNoMonitorFindings` بيفشل بالاسم لو أي تنبيه فضل في النسخة الهادية.
+- **صفر `door5Skip` جديد**، ومفيش بند اتشال.
+
+### البوابة على الهيد المجمد
+- `python3 Tools/check_all.py` → **exit 0 · no new findings**
+- `verify_log.py <head>` → **1185 صف · 1185 exact-line · 0 window · 0 bad · 0 missing_files**
+- `check_item_ids.py` → call_sites=1102 · distinct_keys=1063 · mapped=1063 · shared=40 · **unmapped=0**
+- `.github/workflows/ios.yml` سليم: ٢٠ خطوة، آخرها `Upload logs only` (مفيش تغيير في الدفعة دي)
+- **٧ ملفات** اتغيّرت: `Sufra/DemoData.swift` · `Sufra/AppModel.swift` · `SufraTests/DemoDataTests.swift` · `SufraUITests/Door5GapBatch2UITests.swift` · `SufraUITests/Door5GapMoreScreensUITests.swift` · `SufraUITests/Door5GapScreensUITests.swift` · `SufraUITests/Door5GapMonitorAccountsUITests.swift`
+
+### ملاحظة على تاريخ الرفع
+الرفع الأول في الدفعة دي غلط مسار: الملفات نزلت في جذر الريبو بدل مجلداتها. اتصلح برفع الملفات في مجلداتها الصحيحة، وبعدين حذف ١٥ ملف زيادة من الجذر (`/delete/...`) — شجرة الريبو على الهيد المجمد نضيفة: مفيش أي ملف باسم فيه `(n)`.
