@@ -354,3 +354,30 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
 - `counts.py expected --target ui --only "<نفس القائمة بـAccounts ككلاس>"` → **12** (الفرق هو التست اللي بند ٣ شاله)
 - `counts.py expected --target unit` → **1422**
 - **مفيش ران في الدفعة دي** قبل مراجعة المعاون للفرق واعتماد المفتش.
+
+## تحديث (الدفعة السابعة عشرة): إصلاح تنبيه الحذف بتشخيص المعاون — الهيد المجمد
+
+**الهيد المجمد:** كوميت السجل ده على `p4-fixture-synthetic-user`، فوق باتش `Door5GapBuyDeleteDialogUITests`. الـSHA بيتبعت في تقرير الدفعة.
+
+### التشخيص اللي بنى عليه الإصلاح (من #706)
+- `UITEST-DIALOG sheets=1 alerts=0 hittable=false` ← التنبيه فتح كـsheet.
+- `UITEST-DIALOG retry sheets=0 alerts=0 hittable=true` ← المحاولة التانية (دوسة إحداثيات على عنصر مش hittable) **قفلت الشيت**.
+- يعني: الزرار مش قابل للدوس، والسحب على التطبيق ما وصّلوش، والدوسة الإحداثيات هي اللي ضيّعت التنبيه.
+
+### اللي اتغيّر في `Door5GapBuyDeleteDialogUITests` (الستة بالحرف)
+1. السحب بقى على `app.sheets.firstMatch` لو الشيت لسه مفتوح — مش على التطبيق كله.
+2. **مفيش دوسة إحداثيات على عنصر مش hittable خالص** (اتشالت `tapDelete()` بالكامل).
+3. `guard del.isHittable` قبل الدوسة، وبيفشل برسالته لو الزرار مش قابل للدوس.
+4. سؤال «إلغاء» في `app.buttons` (والسجل بقى `.button`).
+5. المحاولة التانية محمية بـ`!cancel.exists, sheet.exists, del.isHittable`.
+6. أربع سطور تشخيص: `sheets/alerts/hittable` · `sheet-buttons=[…]` · `app-buttons=[…]` · `cancel-exists/sheet-exists`.
+
+### `only=` بتاعة ران الحذف لوحدها (بالحرف)
+`Door5GapBuyDeleteDialogUITests` — تست واحد، و`counts.py expected` = **1**.
+
+### باقي المدخلات
+- `suite=full` · `unit=` **فاضية** · `device=iPhone 16e` · `runner=macos-26` · `writes=false` · `shots=false` · `ref=p4-fixture-synthetic-user`.
+
+### البوابة
+- `python3 Tools/check_all.py` → **exit 0 · no new findings**
+- **مفيش ران** قبل مراجعة المعاون واعتماد المفتش.
