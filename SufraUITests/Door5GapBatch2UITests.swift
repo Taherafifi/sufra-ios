@@ -187,16 +187,23 @@ final class Door5GapBuyDeleteDialogUITests: XCTestCase {
         // فالسؤال على `sheets` الأول وبعدين `alerts` (`.sheetButton`). وسطر تشخيص قبل الـguard
         // بيقول إيه اللي اترسم فعلًا لو التنبيه مافتحش.
         print("UITEST-DIALOG sheets=\(app.sheets.count) alerts=\(app.alerts.count) hittable=\(del.isHittable)")
-        let dialogCancel = app.sheets.buttons.matching(NSPredicate(format: "label == %@", "إلغاء")).firstMatch
-        if !dialogCancel.waitForExistence(timeout: 20) {
+        let cancelInSheet = app.sheets.buttons.matching(NSPredicate(format: "label == %@", "إلغاء")).firstMatch
+        let cancelInAlert = app.alerts.buttons.matching(NSPredicate(format: "label == %@", "إلغاء")).firstMatch
+        // الـguard بيدوّر في `sheets` الأول وبعدين `alerts` — نفس ترتيب `.sheetButton`، عشان التنبيه
+        // اللي فتح صح مايتحكمش عليه بالفشل.
+        func dialogOpen(seconds: TimeInterval) -> Bool {
+            if cancelInSheet.waitForExistence(timeout: seconds) { return true }
+            return cancelInAlert.waitForExistence(timeout: seconds)
+        }
+        if !dialogOpen(seconds: 20) {
             tapDelete()
             print("UITEST-DIALOG retry sheets=\(app.sheets.count) alerts=\(app.alerts.count) hittable=\(del.isHittable)")
-            guard dialogCancel.waitForExistence(timeout: 20) else { return XCTFail("تنبيه الحذف مافتحش") }
+            guard dialogOpen(seconds: 20) else { return XCTFail("تنبيه الحذف مافتحش") }
         }
 
         door5Record(app, .sheetButton, "إلغاء", file: "BuyDetailView.swift", line: 61)
         door5Record(app, .text, "الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.", file: "BuyDetailView.swift", line: 63)
-        dialogCancel.tap()
+        if cancelInSheet.exists { cancelInSheet.tap() } else { cancelInAlert.tap() }
         door5Finish("تفاصيل شراء — تنبيه الحذف")
     }
 }
