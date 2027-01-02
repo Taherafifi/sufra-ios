@@ -303,3 +303,28 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
 - `verify_log.py <head>` → **1185 صف · 1185 exact-line · 0 window · 0 bad · 0 missing_files**
 - `check_item_ids.py` → call_sites=1102 · distinct_keys=1063 · mapped=1063 · shared=40 · **unmapped=0**
 - **مفيش ران في الدفعة دي.**
+
+## تحديث (الدفعة الخامسة عشرة): باتش إصلاح الاستعلامات وتنبيه الحذف — الهيد المجمد
+
+**الهيد المجمد:** كوميت السجل ده على `p4-fixture-synthetic-user`، فوق `2180d5b` (باتش الاستعلامات) اللي فوق `b615a1b`. الـSHA بيتبعت في تقرير الدفعة.
+
+### اللي في الباتش (٥ ملفات · +٦٧/−١٦ — ملفات التست بس، والوركفلو زي ما هو)
+- `SufraUITests/Door5GapMoreScreensUITests.swift` — مراجعة الأرقام: `:90` `.text`→`.button` · `:342` `.nav`→`.navid` · `:294` `.text`→`.any`. (`:103` و`:298` متلمسوش.)
+- `SufraUITests/Door5GapMonitorAccountsUITests.swift` — الحساب: `:343` `.nav`→`.navid`.
+- `SufraUITests/Door5GapScreensUITests.swift` — `testTheEditMealSheetRecordsItsTitle`: البحث بالاسم «غدا الضباط» (`DemoData.swift:68`) بدل `cells.element(boundBy: 0)`.
+- `SufraUITests/Door5GapBatch2UITests.swift` — `testTheDeleteDialogRecordsItsCancelAndMessage`: سحب لحد `isHittable` قبل الدوسة، ودوسة إحداثيات زي `TabBarLookup.tapFixed`، والتنبيه بيتسأل `.sheetButton`، وسطر تشخيص `UITEST-DIALOG sheets=N alerts=M` قبل الـguard.
+- `SufraUITests/Door5SweepSupport.swift` — `Door5Kind.sheetButton` جديد (بي دوّر في `app.sheets.buttons` الأول وبعدين `app.alerts.buttons`)، و`.alertButton` بقى يدوّر في الاتنين برضه.
+
+مفيش بند اتغير ومفيش قيمة متوقعة اتغيرت.
+
+### only= بتاعة ران #705 (السبعة بالحرف)
+`Door5GapBuyDeleteDialogUITests,Door5GapChangeEmailUITests,Door5GapDeviceCheckUITests,Door5GapInventoryUITests,Door5GapMembersUITests,Door5GapMealsUITests/testTheMealsScreenAndTheNewMealSheetRecordTheirTitles,Door5GapMonitorUITests/testTheQuietMonitorRecordsItsSummaryAndRetryLine`
+
+### only= بتاعة ران الباتش (عشرة بالحرف)
+`Door5GapAuditUITests,Door5GapAccountsUITests,Door5GapBuyDeleteDialogUITests,Door5GapChangeEmailUITests,Door5GapDeviceCheckUITests,Door5GapInventoryUITests,Door5GapMembersUITests,Door5GapMealsUITests/testTheEditMealSheetRecordsItsTitle,Door5GapMealsUITests/testTheMealsScreenAndTheNewMealSheetRecordTheirTitles,Door5GapMonitorUITests/testTheQuietMonitorRecordsItsSummaryAndRetryLine`
+
+### البوابة على الهيد
+- `python3 Tools/check_all.py` → **exit 0 · no new findings**
+- `verify_log.py b615a1b` → **1185 صف · 1185 exact-line · 0 bad · 0 missing_files**
+- `check_item_ids.py` → call_sites=1102 · distinct_keys=1063 · mapped=1063 · shared=40 · **unmapped=0**
+- **مفيش ران في الدفعة دي** قبل مراجعة المعاون واعتماد المفتش.
