@@ -7,7 +7,9 @@ extension XCTestCase {
     /// `secure`: خانات `SecureField` بتقع في `secureTextFields` مش في `textFields`، وبند زي
     /// «كلمة السر الحالية» (AccountView.swift:216) نصه زي عنوان القسم فوقه بالحرف — من غير النوع
     /// ده مفيش استعلام بيفرّق بينهم.
-    enum Door5Kind { case text, button, nav, navid, contains, textfield, secure, tab, any, alertButton }
+    /// `sheetButton`: زرار جوّه تنبيه اترسم `confirmationDialog` (بيطلع sheet مش alert، زي
+    /// حذف المشترى في `BuyDetailView.swift:59-64`) — بيدوّر في `sheets` الأول وبعدين `alerts`.
+    enum Door5Kind { case text, button, nav, navid, contains, textfield, secure, tab, any, alertButton, sheetButton }
 
     /// `env`: سويتشات ديمو إضافية بتتحدد قبل الإطلاق (زي `SUFRA_DEMO_SHORT_COUNT` أو
     /// `SUFRA_DEMO_OPEN_DAY`). كلها `#if DEBUG` في التطبيق ومالهاش وجود في الريليز.
@@ -54,8 +56,17 @@ extension XCTestCase {
                 // شريط التنقّل بالـidentifier: عنوان الشريط مش دايمًا بيوصل كـlabel
                 return app.navigationBars.matching(NSPredicate(format: "identifier == %@", text)).firstMatch
             case .alertButton:
-                // زرار جوه تنبيه: نفس الليبل موجود على زرار الصف، فالسؤال لازم يكون على التنبيه نفسه
-                return app.alerts.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch
+                // زرار جوه تنبيه: نفس الليبل موجود على زرار الصف، فالسؤال لازم يكون على التنبيه نفسه.
+                // بعض التنبيهات بتترسم alert وبعضها sheet، فالاتنين بالترتيب بدل ما البند يسجّل FAIL
+                // على تنبيه فتح صح.
+                let inAlert = app.alerts.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch
+                return inAlert.exists ? inAlert
+                    : app.sheets.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch
+            case .sheetButton:
+                // تنبيه `confirmationDialog` بيطلع sheet: `sheets` الأول وبعدين `alerts`.
+                let inSheet = app.sheets.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch
+                return inSheet.exists ? inSheet
+                    : app.alerts.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch
             case .textfield:
                 return app.textFields.matching(
                     NSPredicate(format: "label == %@ OR placeholderValue == %@", text, text)).firstMatch
@@ -127,6 +138,13 @@ extension XCTestCase {
         print("ITEMS44-SKIP \(file):\(line) \(reason)")
     }
 
+    /// بيدوس على زرار تنبيه: `sheets` الأول وبعدين `alerts` (نفس ترتيب `sheetButton`).
+    func door5TapDialog(_ app: XCUIApplication, _ text: String) {
+        let inSheet = app.sheets.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch
+        if inSheet.exists { inSheet.tap(); return }
+        app.alerts.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
+    }
+
     /// بيدوس على أول عنصر مطابق بالاسم — صفوف متكررة زي «دفع» و«كشف» في كل صف ضابط.
     @discardableResult
     func door5Tap(_ app: XCUIApplication, _ kind: Door5Kind, _ text: String, swipes: Int = 12) -> Bool {
@@ -136,7 +154,8 @@ extension XCTestCase {
         case .button: app.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
         case .nav: return true
         case .navid: return true
-        case .alertButton: app.alerts.buttons.matching(NSPredicate(format: "label == %@", text)).firstMatch.tap()
+        case .alertButton: door5TapDialog(app, text)
+        case .sheetButton: door5TapDialog(app, text)
         case .contains: app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.tap()
         case .textfield:
             app.textFields.matching(NSPredicate(format: "label == %@ OR placeholderValue == %@", text, text))

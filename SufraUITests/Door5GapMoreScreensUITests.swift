@@ -101,7 +101,8 @@ final class Door5GapAuditUITests: XCTestCase {
         guard openMore(app, id: "more.audit", title: "مراجعة الأرقام", nav: "مراجعة الأرقام") else {
             return XCTFail("«مراجعة الأرقام» مافتحتش من المزيد")
         }
-        door5Record(app, .text, "إعادة الفحص", file: "AuditView.swift", line: 90)
+        // «إعادة الفحص» زرار في شريط الشاشة (`AuditView.swift:84-98`)، مش `Text`.
+        door5Record(app, .button, "إعادة الفحص", file: "AuditView.swift", line: 90)
         door5Record(app, .text, "الفحوص السبعة", file: "AuditView.swift", line: 103)
         door5Finish("مراجعة الأرقام")
     }
@@ -111,8 +112,10 @@ final class Door5GapAuditUITests: XCTestCase {
         guard openMore(app, id: "more.references", title: "المراجع", nav: "المراجع") else {
             return XCTFail("«المراجع» مافتحتش من المزيد")
         }
-        door5Record(app, .nav, "المراجع", file: "AuditView.swift", line: 342)
-        door5Record(app, .text, "جمّعها بالقسم", file: "AuditView.swift", line: 294)
+        // عنوان شاشة «المراجع» بيوصل كـidentifier مش كـlabel (نفس سبب `.navid` في `Door5SweepSupport.swift:53-55`).
+        door5Record(app, .navid, "المراجع", file: "AuditView.swift", line: 342)
+        // «جمّعها بالقسم» لابل `Toggle` (`AuditView.swift:294`)، فالعنصر مش `staticText`.
+        door5Record(app, .any, "جمّعها بالقسم", file: "AuditView.swift", line: 294)
         door5Record(app, .text, "التجميع بالقسم بس — مفيش تجميع بالشخص ولا باليوم.", file: "AuditView.swift", line: 298)
         door5Finish("المراجع")
     }

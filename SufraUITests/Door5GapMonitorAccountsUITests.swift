@@ -112,7 +112,8 @@ final class Door5GapAccountsUITests: XCTestCase {
         guard app.navigationBars["دفع"].waitForExistence(timeout: 30) else {
             return XCTFail("شاشة «دفع» مافتحتش")
         }
-        door5Record(app, .nav, "دفع", file: "AccountsView.swift", line: 343)
+        // عنوان شيت «دفع» بيوصل كـidentifier مش كـlabel.
+        door5Record(app, .navid, "دفع", file: "AccountsView.swift", line: 343)
         app.buttons["إلغاء"].firstMatch.tap()
         door5Finish("شاشة الدفع")
     }

@@ -3,7 +3,7 @@ import XCTest
 /// باب ٥ — الدفعة التانية: بنود شرطها بيتحقق بدوسة أو اختيار، مش حالة ديمو.
 ///
 /// كل بند بيتسجّل بـ`door5Record` بنفس `file:line` ونفس النص من `gap-810.csv`. اللي جوّه تنبيه
-/// بيتسأل بـ`.alertButton` (زرار التنبيه نفسه، مش زرار الصف اللي بنفس الليبل).
+/// بيتسأل بـ`.sheetButton`/`.alertButton` (زرار التنبيه نفسه، مش زرار الصف اللي بنفس الليبل).
 
 /// الحساب — مفتاح العرض: `AccountsView.swift:48` `Picker("العرض")` وخياره :49 «كروت».
 /// الديمو فيه ضباط، فالمفتاح ظاهر (الفرع التاني بتاع `if accounts.rows.isEmpty`).
@@ -168,12 +168,35 @@ final class Door5GapBuyDeleteDialogUITests: XCTestCase {
 
         let del = app.buttons["buy.detail.delete"]
         guard del.waitForExistence(timeout: 30) else { return XCTFail("زرار حذف المشترى مش في التفاصيل") }
-        del.tap()
-        guard app.buttons["إلغاء"].waitForExistence(timeout: 20) else { return XCTFail("تنبيه الحذف مافتحش") }
 
-        door5Record(app, .alertButton, "إلغاء", file: "BuyDetailView.swift", line: 61)
+        // قبل الدوسة: سحب لحد ما الزرار يبقى قابل للدوس فعلًا (`isHittable`)، والدوسة نفسها
+        // إحداثيات لو `tap()` مش مضمون — `tap()` على زرار SwiftUI بيرجّع kAXErrorCannotComplete
+        // على السيميوليتور (`SufraShotsCoverageTests.swift:209-215`، ونفس فكرة `TabBarLookup.tapFixed`).
+        var scrolls = 0
+        while !del.isHittable && scrolls < 6 { app.swipeUp(); scrolls += 1 }
+        func tapDelete() {
+            if del.isHittable {
+                del.tap()
+            } else {
+                del.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            }
+        }
+        tapDelete()
+
+        // التنبيه `confirmationDialog` (`BuyDetailView.swift:59-64`) بيترسم sheet مش alert،
+        // فالسؤال على `sheets` الأول وبعدين `alerts` (`.sheetButton`). وسطر تشخيص قبل الـguard
+        // بيقول إيه اللي اترسم فعلًا لو التنبيه مافتحش.
+        print("UITEST-DIALOG sheets=\(app.sheets.count) alerts=\(app.alerts.count) hittable=\(del.isHittable)")
+        let dialogCancel = app.sheets.buttons.matching(NSPredicate(format: "label == %@", "إلغاء")).firstMatch
+        if !dialogCancel.waitForExistence(timeout: 20) {
+            tapDelete()
+            print("UITEST-DIALOG retry sheets=\(app.sheets.count) alerts=\(app.alerts.count) hittable=\(del.isHittable)")
+            guard dialogCancel.waitForExistence(timeout: 20) else { return XCTFail("تنبيه الحذف مافتحش") }
+        }
+
+        door5Record(app, .sheetButton, "إلغاء", file: "BuyDetailView.swift", line: 61)
         door5Record(app, .text, "الصف بيتشال من الحساب ويفضل في السلة ٣٠ يوم.", file: "BuyDetailView.swift", line: 63)
-        app.buttons["إلغاء"].firstMatch.tap()
+        dialogCancel.tap()
         door5Finish("تفاصيل شراء — تنبيه الحذف")
     }
 }

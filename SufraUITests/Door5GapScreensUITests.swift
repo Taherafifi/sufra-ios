@@ -61,9 +61,14 @@ final class Door5GapMealsUITests: XCTestCase {
         guard openMeals(app) else { return XCTFail("تاب «الوجبات» مش في الشريط") }
         XCTAssertTrue(app.navigationBars["الوجبات"].waitForExistence(timeout: 40), "الوجبات مافتحتش")
 
-        let cells = app.cells
-        guard cells.count > 0 else { return XCTFail("مفيش وجبة محفوظة على شاشة الوجبات") }
-        cells.element(boundBy: 0).tap()
+        // صف الوجبة المحفوظة اللي بيفتح «تعديل وجبة» اسمه في الديمو «غدا الضباط»
+        // (`DemoData.swift:68`). `cells.element(boundBy: 0)` كان بيدوس على أول خلية في الشجرة
+        // ومش مضمون إنها الوجبة نفسها، فالتحقق بالاسم وسحب لحد ما تبان.
+        let meal = app.staticTexts.matching(NSPredicate(format: "label == %@", "غدا الضباط")).firstMatch
+        guard scrollUntil(meal, in: app) else {
+            return XCTFail("مفيش وجبة محفوظة اسمها «غدا الضباط» على شاشة الوجبات")
+        }
+        meal.tap()
         guard app.navigationBars["تعديل وجبة"].waitForExistence(timeout: 40) else {
             return XCTFail("شيت «تعديل وجبة» مافتحش من صف محفوظ")
         }
