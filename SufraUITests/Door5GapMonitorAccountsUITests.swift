@@ -30,7 +30,9 @@ final class Door5GapMonitorUITests: XCTestCase {
     }
 
     func testTheQuietMonitorRecordsItsSummaryAndRetryLine() {
-        let app = door5DemoOwner()
+        // الفرع الهادي بيتشرط بـ`findings.isEmpty`، والديمو العادي فيه تنبيهات — الحالة دي
+        // بتتطلب بسويتش الديمو `SUFRA_DEMO_MONITOR_QUIET` (`AppModel.enterDemo`).
+        let app = door5DemoOwner(env: ["SUFRA_DEMO_MONITOR_QUIET": "1"])
         guard openMonitor(app) else { return XCTFail("«المراقبة» مافتحتش من المزيد") }
 
         door5Record(app, .text, "كل حاجة مظبوطة", file: "MonitorView.swift", line: 128)
