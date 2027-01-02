@@ -252,3 +252,28 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
 
 ### ملاحظة على تاريخ الرفع
 الرفع الأول في الدفعة دي غلط مسار: الملفات نزلت في جذر الريبو بدل مجلداتها. اتصلح برفع الملفات في مجلداتها الصحيحة، وبعدين حذف ١٥ ملف زيادة من الجذر (`/delete/...`) — شجرة الريبو على الهيد المجمد نضيفة: مفيش أي ملف باسم فيه `(n)`.
+
+## تحديث (الدفعة الثالثة عشرة): شرط خطوة الواجهة + الديمو الهادي بعد #704
+
+### اللي #704 كشفه
+- الران الجزئية على `c335bb2` وقعت في **Unit tests** (تست `DemoDataTests.testTheQuietDemoHasNoMonitorFindings`)، وخطوة الواجهة اتخطّت (0s) لأن شرطها كان `inputs.suite == 'full'` لوحده — فأول ما خطوة قبله تقع، الخطوة بتتخطى. النتيجة: ولا تست واجهة اتنفّذ، والرسالة اللي ظهرت كانت «the UI test step was supposed to run and produced no test.log».
+- **سبب فشل التست:** `MonitorEngine.findings` بيجمع تنبيهات المراجعة (`audit:*`) مع تنبيهات المراقبة. النسخة الهادية كانت بتكتب `dep` على الضابط، و`dep` بيكفي الحساب بس (`FinanceEngine.feePaid`) والدرج مابيشوفهوش → `audit:feeindrawer:o2/o3`. وسطرين العهدة (`audit:custody:سيد/محمود`) أصليين في الديمو (صفوف `cl` والمشترى b3 اللي اتدفع من جيب محمود).
+
+### الإصلاح ١ — الديمو الهادي (`b075ea6`)
+- `DemoData.quiet`: `perStart` فاضي · رقم تليفون لكل ضابط · **إيداع نقدي حقيقي في `deps`** لكل ضابط ناقص (مش `dep`) · `cl` = [] و`cu` بتتشال من المشتريات · `pays` = [].
+- الديمو العادي `document` **متلمسش**، فالبندان `MonitorView.swift:48` و`:59` لسه على حالة التنبيهات.
+- التست الوحدة `testTheQuietDemoHasNoMonitorFindings` هو الحارس: بيفشل بأسماء التنبيهات لو رجع أي واحد.
+
+### الإصلاح ٢ — شرط خطوة الواجهة (هيد الدفعة)
+- `Build for testing (compile only)` بقى ليه `id: buildtesting`، وخطوة `UI test with screenshots` بقى شرطها:
+  `inputs.suite == 'full' && steps.buildtesting.outcome == 'success'`
+  يعني بتشتغل لو **البناء** نجح حتى لو الوحدة وقعت، وبتتخطى لو البناء نفسه وقع أو اتخطّى (الـoutcome مش success).
+- خطوة `Fail if any test failed`: لو `test.log` مش موجود و`suite=full` و`steps.uitest.outcome == 'skipped'` → بتقول إن الواجهة ماشتغلتش لأن البناء مانجحش وبتخرج 0 (الحكم للبناء الواقع)، ولو الواجهة اشتغلت ومالقيتش لوج لسه بتفشل.
+- **مفيش شرط تاني اتغيّر**، وعدد الخطوات زي ما هو (٢٠).
+
+### البوابة على الهيد النهائي
+- `python3 Tools/check_all.py` → **exit 0 · no new findings**
+- `verify_log.py <head>` → **1185 صف · 1185 exact-line · 0 window · 0 bad · 0 missing_files**
+- `check_item_ids.py` → call_sites=1102 · distinct_keys=1063 · mapped=1063 · shared=40 · **unmapped=0**
+- `.github/workflows/ios.yml` بيتقرا: ٢٠ خطوة، `uitest` شرطها اللي فوق.
+- **مفيش ران في الدفعة دي.**
