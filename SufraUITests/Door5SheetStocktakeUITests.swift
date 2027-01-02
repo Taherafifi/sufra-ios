@@ -1,7 +1,8 @@
 import XCTest
 
-/// باب ٥ — حوار «تأكيد الجرد» (StocktakeView.swift:84) من «جرد موجّه» في تاب المخزون:
-/// بيتفتح وبيتقفل بـ«إلغاء» — مفيش جرد بيتثبت.
+/// باب ٥ — شاشة «جرد موجّه» (StocktakeView) وحوار «تأكيد الجرد» (:84) من تاب المخزون:
+/// الترتيب: الشاشة تفتح → سجّل :95/:44/:116 → دوس «جرد» :124 → الـalert يفتح → سجّل :84/:89/:91 → لقطة.
+/// «إلغاء» هنا جوّه `alert` (role .cancel) — بحث `.button` زي باقي الـalerts. مفيش جرد بيتثبت.
 final class Door5SheetStocktakeUITests: XCTestCase {
 
     func testTheStocktakeDialogRecordsItsItems() {
@@ -12,26 +13,35 @@ final class Door5SheetStocktakeUITests: XCTestCase {
         guard door5Tap(app, .button, "جرد موجّه") else {
             return XCTFail("زرار «جرد موجّه» مش في المخزون")
         }
-        guard door5Shown(app, .button, "سجّل") else {
-            return XCTFail("زرار «سجّل» مش ظاهر في شاشة الجرد")
+
+        // الشاشة: نستنى عنوان الـnav «جرد موجّه» أو خانة العدّ نفسها — مش زرار «سجّل» (ده جوّه الـalert).
+        let nav = app.navigationBars["جرد موجّه"]
+        let countField = app.textFields["stocktake.count"]
+        let screenReady = nav.waitForExistence(timeout: 30) || countField.waitForExistence(timeout: 10)
+        if !screenReady {
+            return XCTFail("شاشة «جرد موجّه» مافتحتش (لا عنوان nav ولا خانة العدّ)")
         }
+        _ = countField.waitForExistence(timeout: 10)
+
         door5Record(app, .text, "جرد موجّه", file: "StocktakeView.swift", line: 95)
         door5Record(app, .text, "اسم الصنف", file: "StocktakeView.swift", line: 44)
         door5Record(app, .text, "العدّ", file: "StocktakeView.swift", line: 116)
-        door5Record(app, .text, "جرد", file: "StocktakeView.swift", line: 124)
-        app.buttons.matching(identifier: "سجّل").firstMatch.tap()
+
+        // «جرد» جوّه صف الـList (borderless) — دوسة على الزرار نفسه، وبعدها الـalert هو اللي يتحكم.
+        door5Record(app, .button, "جرد", file: "StocktakeView.swift", line: 124)
+        guard door5Tap(app, .button, "جرد") else {
+            return XCTFail("زرار «جرد» مش في صف الجرد")
+        }
         guard door5Shown(app, .contains, "تأكيد الجرد") else {
-            return XCTFail("حوار «تأكيد الجرد» مافتحش")
+            return XCTFail("alert «تأكيد الجرد» مافتحش")
         }
 
         door5Record(app, .contains, "تأكيد الجرد", file: "StocktakeView.swift", line: 84)
         door5Record(app, .button, "سجّل", file: "StocktakeView.swift", line: 89)
-        // «إلغاء» هنا جوّه `confirmationDialog` (بيترسم sheet مش alert) — زي بند ١٢٤: البحث بـ`.any`.
-        door5Record(app, .any, "إلغاء", file: "StocktakeView.swift", line: 91)
+        door5Record(app, .button, "إلغاء", file: "StocktakeView.swift", line: 91)
         door5Shot(app, "تأكيد الجرد")
         door5Finish("تأكيد الجرد")
 
-        let cancelAny = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "إلغاء")).firstMatch
-        if cancelAny.exists { cancelAny.tap() }
+        if app.buttons["إلغاء"].exists { app.buttons["إلغاء"].tap() }
     }
 }

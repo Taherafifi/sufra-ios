@@ -24,12 +24,11 @@ final class Door5SheetGasUITests: XCTestCase {
 
         door5Record(app, .contains, "تقفل الأنبوبة وتوزّع الباقي؟", file: "GasView.swift", line: 276)
         door5Record(app, .button, "وزّع", file: "GasView.swift", line: 277)
-        // «إلغاء» جوّه `confirmationDialog` (sheet مش alert) — البحث بـ`.any` زي بند ١٢٤.
-        door5Record(app, .any, "إلغاء", file: "GasView.swift", line: 278)
+        // «إلغاء» جوّه `alert` (role .cancel) — البحث `.button`.
+        door5Record(app, .button, "إلغاء", file: "GasView.swift", line: 278)
         door5Shot(app, "إقفال الأنبوبة")
         door5Finish("إقفال الأنبوبة")
 
-        let cancelAny = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "إلغاء")).firstMatch
-        if cancelAny.exists { cancelAny.tap() }
+        if app.buttons["إلغاء"].exists { app.buttons["إلغاء"].tap() }
     }
 }
