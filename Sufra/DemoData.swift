@@ -172,30 +172,54 @@ enum DemoData {
         ((try? JSONSerialization.jsonObject(with: Data(shifted(document).utf8))) as? [String: Any]) ?? [:]
     }
 
-    /// نسخة الديمو اللي المراقبة فيها هادية: صفر تنبيهات. الديمو العادي فيه أربع تنبيهات
-    /// مقصودة من `MonitorEngine.findings`: الفترة مفتوحة (`perStart` قبل النهاردة)، ومحمود
-    /// وسيد أساسي الميس مش مسجل باسمهم، وكريم من غير رقم تليفون — ودي اللي بتخلي كارت
-    /// «حاجة محتاجة انتباهك» هو الظاهر بدل الفرع الهادي.
+    /// نسخة الديمو اللي المراقبة فيها هادية: صفر تنبيهات. `MonitorEngine.findings` بيجمع
+    /// تنبيهات المراقبة **وتنبيهات المراجعة** (`audit:*`)، والديمو العادي فيه منهم: الفترة مفتوحة،
+    /// أساسي مش مسجل، رقم تليفون ناقص، وسطرين عهدة (الميس مديون لسيد ومحمود) — ودي اللي بتخلي
+    /// كارت «حاجة محتاجة انتباهك» هو الظاهر بدل الفرع الهادي.
     ///
-    /// النسخة دي بتقفل الأربعة من غير ما تلمس `document`: `perStart` بيتفضّى (فالفترة مش
-    /// مفتوحة)، وكل ضابط بياخد `dep` قد المطلوب منه، واللي من غير رقم بياخد رقم.
+    /// النسخة دي بتقفلهم كلهم من غير ما تلمس `document`، وبأقل تغيير ممكن:
+    /// - `perStart` بيتفضّى → الفترة مش مفتوحة.
+    /// - كل ضابط من غير رقم بياخد رقم.
+    /// - كل ضابط لسه من غير إيداع نقدي بياخد **إيداع نقدي حقيقي** في `deps`، مش `dep`: `dep`
+    ///   بيكفي الحساب بس (`FinanceEngine.feePaid` بيرجع له)، والدرج مابيشوفهوش، فـ
+    ///   `audit:feeindrawer` بيقول «مسجّل مدفوع ومفيش إيداع في الخزنة» — وده اللي حصل في #704.
+    ///   الإيداع بيمشي في الدرج والدفتر مع بعض، فالاتنين بيتحركوا نفس الحركة.
+    /// - `cl` و`cu` بيتشالوا: صفوف العهدة والمشتريات اللي اتدفعت من جيب حد هي اللي بتخلي
+    ///   `audit:custody` يسمّي سيد ومحمود. الدرج والدفتر بيقروا نفس الصفوف، فالاتنين بيتحركوا مع بعض.
+    /// - `pays` بيتشال: `audit:payover` بيقارن الدفعة بحساب الضابط، والحساب بيتغيّر مع الإيداع —
+    ///   فالحالة الهادية بتشيل الدفعات بدل ما تخمّن.
     ///
-    /// `dep` مش بيمسك فلوس: `FinanceEngine.feePaid` بيقرا صفوف العهدة الأول ويرجع لـ`dep` بس
-    /// لما مفيش صفوف، والدرج والدفتر بيقروا الصفوف — فالنسخة دي بتغيّر التنبيهات وبس، والأرقام
-    /// زي ما هي. متأكد منها `DemoDataTests.testTheQuietDemoHasNoMonitorFindings`.
+    /// متأكد منها `DemoDataTests.testTheQuietDemoHasNoMonitorFindings`.
     static func quiet(_ raw: [String: Any]) -> [String: Any] {
         var out = raw
         out["perStart"] = ""
         if var officers = out["officers"] as? [[String: Any]] {
             for i in officers.indices {
-                let required = (officers[i]["req"] as? NSNumber)?.doubleValue ?? 0
-                if required > 0 { officers[i]["dep"] = required }
                 let phone = (officers[i]["ph"] as? String ?? "")
                     .trimmingCharacters(in: .whitespaces)
                 if phone.isEmpty { officers[i]["ph"] = "0100000000" + String(i) }
             }
             out["officers"] = officers
         }
+        if var deposits = out["deps"] as? [[String: Any]] {
+            var funded = Set<String>()
+            for row in deposits {
+                if let officer = row["o"] as? String, !officer.isEmpty { funded.insert(officer) }
+            }
+            for officer in out["officers"] as? [[String: Any]] ?? [] {
+                guard let id = officer["id"] as? String, !funded.contains(id) else { continue }
+                let required = (officer["req"] as? NSNumber)?.doubleValue ?? 0
+                guard required > 0 else { continue }
+                deposits.append(["o": id, "a": required, "cash": true, "folded": false, "d": today])
+            }
+            out["deps"] = deposits
+        }
+        out["cl"] = []
+        if var buys = out["buys"] as? [[String: Any]] {
+            for i in buys.indices { buys[i].removeValue(forKey: "cu") }
+            out["buys"] = buys
+        }
+        out["pays"] = []
         return out
     }
 
