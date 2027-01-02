@@ -429,7 +429,7 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
    `HomeView.swift:130` · `AccountView.swift:190` · `OpenBooksView.swift:240` · `OpenBooksView.swift:249`.
 2. **«إلغاء» في `alert` → `.button`** (٣ بنود — الـalert بيعرض زرايره في `app.buttons`):
    `NewSupplierPrompt.swift:27` (alert «مورد جديد») · `StocktakeView.swift:91` (alert «تأكيد الجرد») · `GasView.swift:278` (alert «تقفل الأنبوبة وتوزّع الباقي؟»).
-3. **`Door5SheetStocktakeUITests` — التسلسل اتصحّح:** كان بيستنى زرار «سجّل» (ده جوّه الـalert، مش على الشاشة). بقى: يفتح «جرد موجّه» → يستنى عنوان الـnav أو خانة العدّ `stocktake.count` → يسجّل `:95` و`:44` و`:116` → يدوس «جرد» `:124` كـ`.button` → يستنى alert «تأكيد الجرد» → يسجّل `:84` و`:89` و`:91` → لقطة. الـ٣ `return` المبكرة بقت `XCTFail`.
+3. **`Door5SheetStocktakeUITests` — التسلسل اتصحّح:** كان بيستنى زرار «سجّل» (ده جوّه الـalert، مش على الشاشة). بقى: يفتح «جرد موجّه» → يستنى عنوان الـnav أو خانة العدّ `stocktake.count` → يسجّل `:95` (`.text`) و`:44` و`:116` (`.textfield` — الاتنين placeholder خانات: `TextField(placeholder, text:)` في `FieldRow` وخانة العدّ) → يدوس «جرد» `:124` كـ`.button` → يستنى alert «تأكيد الجرد» → يسجّل `:84` و`:89` و`:91` → لقطة. الـ٣ `return` المبكرة بقت `XCTFail`.
 4. **`Door5SheetGasUITests` كمّل:** سجل `GasView.swift:139` («الأنبوبة خلصت — وزّع الباقي كله»)، نص `:276` «تقفل الأنبوبة وتوزّع الباقي؟»، `:278` `.button`، والـguards `XCTFail`.
 5. **`Door5RemainingLinesUITests`:** سكب `GasView.swift:139` اتشال (بقى مسجّل في تست الغاز).
 
