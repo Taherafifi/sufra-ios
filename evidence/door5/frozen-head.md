@@ -360,9 +360,9 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
 **الهيد المجمد:** كوميت السجل ده على `p4-fixture-synthetic-user`، فوق باتش `Door5GapBuyDeleteDialogUITests`. الـSHA بيتبعت في تقرير الدفعة.
 
 ### التشخيص اللي بنى عليه الإصلاح (من #706)
-- `UITEST-DIALOG sheets=1 alerts=0 hittable=false` ← التنبيه فتح كـsheet.
-- `UITEST-DIALOG retry sheets=0 alerts=0 hittable=true` ← المحاولة التانية (دوسة إحداثيات على عنصر مش hittable) **قفلت الشيت**.
-- يعني: الزرار مش قابل للدوس، والسحب على التطبيق ما وصّلوش، والدوسة الإحداثيات هي اللي ضيّعت التنبيه.
+- `UITEST-DIALOG sheets=1 alerts=0 hittable=false` ← الـ١ sheet دي **شيت التفاصيل نفسه** (`BuyDetailView`)، **والتنبيه ما فتحش**. (التفسير الأول هنا كان غلط واتصحح بأمر المعاون.)
+- `UITEST-DIALOG retry sheets=0 alerts=0 hittable=true` ← المحاولة التانية (دوسة إحداثيات على عنصر مش hittable) **قفلت شيت التفاصيل**.
+- يعني: الزرار مش قابل للدوس، والسحب على التطبيق ما وصّلوش، والدوسة الإحداثيات هي اللي ضيّعت الشاشة، والتنبيه ما فتحش أصلًا.
 
 ### اللي اتغيّر في `Door5GapBuyDeleteDialogUITests` (الستة بالحرف)
 1. السحب بقى على `app.sheets.firstMatch` لو الشيت لسه مفتوح — مش على التطبيق كله.
@@ -374,6 +374,25 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
 
 ### `only=` بتاعة ران الحذف لوحدها (بالحرف)
 `Door5GapBuyDeleteDialogUITests` — تست واحد، و`counts.py expected` = **1**.
+
+### باقي المدخلات
+- `suite=full` · `unit=` **فاضية** · `device=iPhone 16e` · `runner=macos-26` · `writes=false` · `shots=false` · `ref=p4-fixture-synthetic-user`.
+
+### البوابة
+- `python3 Tools/check_all.py` → **exit 0 · no new findings**
+- **مفيش ران** قبل مراجعة المعاون واعتماد المفتش.
+
+## تحديث (الدفعة الثامنة عشرة): تصحيح حلقة السحب والسجل — الهيد المجمد
+
+**الهيد المجمد:** كوميت السجل ده على `p4-fixture-synthetic-user`، فوق باتش التصحيح. الـSHA بيتبعت في تقرير الدفعة.
+
+### اللي اتغيّر (٣ بنود من مراجعة المعاون)
+1. **حلقة سحب قبل الحكم وقبل الدوسة:** `while !del.isHittable && scrolls < 8 { app.sheets.firstMatch.swipeUp() }` (ولو مفيش sheet: `app.swipeUp()`)، وبعدها `guard del.isHittable`. الحلقة القديمة كانت اتشالت، فالزرار اللي كان `hittable=false` بعد ٦ سحبات كان هيفشل فورًا من غير سحب.
+2. **السجل رجع `.sheetButton`** والـguard فضل على `app.buttons` — عشان الدليل ما يبقاش دائري: الحكم على وجود الزرار في `app.buttons`، والسجل على نوع التنبيه.
+3. **تصحيح تفسير `sheets=1` في السجل:** دي شيت التفاصيل نفسه، والتنبيه ما فتحش.
+
+### `only=` بتاعة ران الحذف لوحدها (بالحرف)
+`Door5GapBuyDeleteDialogUITests` — `counts.py expected` = **1**.
 
 ### باقي المدخلات
 - `suite=full` · `unit=` **فاضية** · `device=iPhone 16e` · `runner=macos-26` · `writes=false` · `shots=false` · `ref=p4-fixture-synthetic-user`.
