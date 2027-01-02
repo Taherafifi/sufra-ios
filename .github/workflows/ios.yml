@@ -249,6 +249,7 @@ jobs:
       # compile only: the app and both test targets, nothing run. A compile error is what a batch
       # of patches is judged on first, and this answers in about a minute and a half instead of four.
       - name: Build for testing (compile only)
+        id: buildtesting
         # **بيشتغل في full كمان** (قرار طاهر، ٢٩ ديسمبر ٢٠٢٦): التست تارجت يتجمّع هنا الأول، فأي خطأ
         # بناء في التستات (زي actor isolation في #545) يظهر في ~دقيقة بدل ما يستنى بناء الـ٤ دقايق
         # وبعده خطوة Unit tests. في build أصلاً كان بيشتغل.
@@ -395,7 +396,13 @@ jobs:
           echo "unit tests passed"
 
       - name: UI test with screenshots
-        if: inputs.suite == 'full'
+        id: uitest
+        # **الشرط بقى «البناء نجح» مش «اللي قبله نجح»** (قرار طاهر، ٢ يناير ٢٠٢٧): الشرط القديم
+        # (`inputs.suite == 'full'`) كان بيتخطى الخطوة لو أي خطوة قبله وقعت — في #704 الوحدة وقعت
+        # (تست ديمو) فولا تست واجهة اتنفّذ، والران قالت «no test.log». البناء (`buildtesting`) هو
+        # اللي الواجهة محتاجاه فعلًا: لو نجح، الواجهة بتشتغل ولو الوحدة وقعت؛ ولو البناء وقع،
+        # الـoutcome بتاعه مش success (فاشل أو متخطّى) فالخطوة بتتخطى زي الأول.
+        if: inputs.suite == 'full' && steps.buildtesting.outcome == 'success'
         continue-on-error: true
         env:
           SUFRA_TEST_EMAIL: ${{ secrets.SUFRA_TEST_EMAIL }}
@@ -474,6 +481,12 @@ jobs:
           if [ ! -f test.log ]; then
             if [ "${{ inputs.suite }}" != "full" ]; then
               echo "suite '${{ inputs.suite }}' does not run UI tests, so no test.log was expected; the unit step above is the judge here"
+              exit 0
+            fi
+            # الواجهة اتخطّت لأن البناء اللي محتاجاه ما نجحش: الحكم هنا للبناء الواقع، ومطالبة
+            # الواجهة بلوج هي بالظبط اللي خبّت نتيجة #704 ورا رسالة مضللة.
+            if [ "${{ steps.uitest.outcome }}" = "skipped" ]; then
+              echo "the UI step never ran: the build it needs did not succeed, and that failure is the verdict here — not a missing test.log"
               exit 0
             fi
             echo "the UI test step was supposed to run and produced no test.log: that is a failure, not a skip"
