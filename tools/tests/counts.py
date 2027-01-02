@@ -73,6 +73,41 @@ def tests_in(path):
     return [] if text is None else TEST_FUNC.findall(text)
 
 
+def tests_in_class(path, name):
+    """تستات الكلاس ده بس — مش كل تستات الملف.
+
+    الملف الواحد فيه أكتر من كلاس (زي `Door5GapScreensUITests.swift`: الوجبات والأعضاء وحسابي
+    وبداية الحساب والمشتريات)، فعدّ الملف كله بيكبّر المقام ويكسّر خطوة الحكم حتى لو كله عدّى.
+    """
+    text = read(path)
+    if text is None:
+        return []
+    decl = re.compile(r'\b(?:final\s+)?class\s+' + re.escape(name) + r'\s*:')
+    lines = text.splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        if decl.search(line):
+            start = i
+            break
+    if start is None:
+        return []
+    depth, seen, out = 0, False, []
+    for line in lines[start:]:
+        code = line.split("//")[0]
+        if seen:
+            for m in TEST_FUNC.finditer(code):
+                out.append(m.group(1))
+        for ch in code:
+            if ch == "{":
+                depth += 1
+                seen = True
+            elif ch == "}":
+                depth -= 1
+        if seen and depth <= 0:
+            break
+    return out
+
+
 def class_files(target, name):
     """الملفات اللي بتعلن الكلاس ده. الكلاس اللي اتقسم على ملفين بيتجمعوا."""
     hits = []
@@ -101,7 +136,7 @@ def expected(target, names=None):
             found = class_files(target, cls)
             if not found:
                 return 0, "", "الكلاس «%s» مش موجود في كود التارجت" % cls
-            if not any(method in tests_in(p) for p in found):
+            if not any(method in tests_in_class(p, cls) for p in found):
                 return 0, "", "الدالة «%s» مش موجودة في الكلاس «%s»" % (method, cls)
             total += 1
             parts.append(name)
@@ -109,7 +144,7 @@ def expected(target, names=None):
             found = class_files(target, name)
             if not found:
                 return 0, "", "الكلاس «%s» مش موجود في كود التارجت" % name
-            n = sum(len(tests_in(p)) for p in found)
+            n = sum(len(tests_in_class(p, name)) for p in found)
             if n == 0:
                 return 0, "", "الكلاس «%s» موجود ومفيهوش ولا تست" % name
             total += n
