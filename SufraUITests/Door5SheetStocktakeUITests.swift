@@ -24,8 +24,9 @@ final class Door5SheetStocktakeUITests: XCTestCase {
         _ = countField.waitForExistence(timeout: 10)
 
         door5Record(app, .text, "جرد موجّه", file: "StocktakeView.swift", line: 95)
-        door5Record(app, .text, "اسم الصنف", file: "StocktakeView.swift", line: 44)
-        door5Record(app, .text, "العدّ", file: "StocktakeView.swift", line: 116)
+        // «اسم الصنف» placeholder خانة البحث في `FieldRow`، و«العدّ» placeholder خانة العدّ — النوع `.textfield`.
+        door5Record(app, .textfield, "اسم الصنف", file: "StocktakeView.swift", line: 44)
+        door5Record(app, .textfield, "العدّ", file: "StocktakeView.swift", line: 116)
 
         // «جرد» جوّه صف الـList (borderless) — دوسة على الزرار نفسه، وبعدها الـalert هو اللي يتحكم.
         door5Record(app, .button, "جرد", file: "StocktakeView.swift", line: 124)
