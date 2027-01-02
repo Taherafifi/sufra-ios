@@ -328,3 +328,29 @@ python3 evidence/door5/tools/sync_plan.py          # ٣٨٣ / ٣١٣ / ٤٨٩ ز
 - `verify_log.py b615a1b` → **1185 صف · 1185 exact-line · 0 bad · 0 missing_files**
 - `check_item_ids.py` → call_sites=1102 · distinct_keys=1063 · mapped=1063 · shared=40 · **unmapped=0**
 - **مفيش ران في الدفعة دي** قبل مراجعة المعاون واعتماد المفتش.
+
+## تحديث (الدفعة السادسة عشرة): أربعة إصلاحات المعاون على هيد `12326af` — الهيد المجمد
+
+**الهيد المجمد:** كوميت السجل ده على `p4-fixture-synthetic-user`، فوق `12326af` (باتش الاستعلامات + سجل التجميد) اللي فوق `2180d5b` فوق `b615a1b`. الـSHA بيتبعت في تقرير الدفعة.
+
+### ١) `tools/tests/counts.py` — المتوقع بقى تستات الكلاس نفسه
+- الدالة الجديدة `tests_in_class(path, name)`: بتقرا جسم الكلاس (من سطر `class <name>:` لحد قوس الإغلاق) وبتعدّ `func test…()` جوّه، مش كل تستات الملف.
+- `expected()` بقى بيستخدمها في الفرعين: الكلاس لوحده، و`Class/method`.
+- **السبب بالأرقام:** قبل الإصلاح، قائمة الباتش طلعت **49** (ده مجموع تستات الملفات الأربعة، مش تستات الكلاسات المطلوبة)؛ بعد الإصلاح نفس القائمة = **12**، وبعد تضييق الحساب على الميثود (بند ٣) = **11**.
+- **بند ٣ بالحرف:** `Door5GapAccountsUITests` اتشال منه `testTheAccountTableRecordsItsColumnHeaders` (مش بيغطي `AccountsView.swift:343`)؛ المدخل بقى `Door5GapAccountsUITests/testThePaySheetRecordsItsTitle`.
+
+### ٢) guard تنبيه الحذف بقى `sheets` الأول وبعدين `alerts`
+- `Door5GapBatch2UITests.swift`: `cancelInSheet` و`cancelInAlert`، والدالة `dialogOpen(seconds:)` بتدوّر في `sheets` الأول وبعدين `alerts` — نفس ترتيب `.sheetButton` — والـguard والمحاولة التانية والدوسة كلهم على نفس الترتيب.
+
+### ٣) `only=` بتاعة ران الباتش (١١ تستًا بالحرف، عشرة مدخلات)
+`Door5GapAuditUITests,Door5GapAccountsUITests/testThePaySheetRecordsItsTitle,Door5GapBuyDeleteDialogUITests,Door5GapChangeEmailUITests,Door5GapDeviceCheckUITests,Door5GapInventoryUITests,Door5GapMembersUITests,Door5GapMealsUITests/testTheEditMealSheetRecordsItsTitle,Door5GapMealsUITests/testTheMealsScreenAndTheNewMealSheetRecordTheirTitles,Door5GapMonitorUITests/testTheQuietMonitorRecordsItsSummaryAndRetryLine`
+
+### ٤) باقي المدخلات
+- `suite=full` · `unit=` **فاضية** (كل الـ١٤٢٢ تست وحدة، `counts.py expected --target unit` = 1422) · `device=iPhone 16e` · `runner=macos-26` · `writes=false` · `shots=false`.
+
+### البوابة على الهيد
+- `python3 Tools/check_all.py` → **exit 0 · no new findings**
+- `counts.py expected --target ui --only "<القائمة فوق>"` → **11**
+- `counts.py expected --target ui --only "<نفس القائمة بـAccounts ككلاس>"` → **12** (الفرق هو التست اللي بند ٣ شاله)
+- `counts.py expected --target unit` → **1422**
+- **مفيش ران في الدفعة دي** قبل مراجعة المعاون للفرق واعتماد المفتش.
